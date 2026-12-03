@@ -553,6 +553,25 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
       already available) rather than the integral triangle inequality;
     * `Ch18`'s 3^n union bound bounds the resulting arc-integrals with the needed `mQ` scale.
 
+48. **Correction of item 46 + Dirichlet kernel realness on minor arcs (round 85)**
+    * **Correction**: `∫_𝔪 D_N` is NOT `O(P)`; the earlier estimate wrongly multiplied the
+      `k = 0` Fourier coefficient by `2N+1`.  In fact
+      `∫_{|\u03b1|\u2264Δ} D_N dα = 2Δ + 2Σ_{k\u22651} sin(2πkΔ)/(πk) = 1 + 2Δ + O(1/k)` — it is `O(1)`,
+      and the package already proves the sharp statement `kappa_total_sum_bound`
+      (`Chapter21_Synthesis.lean:4270`, proved, no axiom):
+      `|symPartialSum N κ| ≤ C/paramP N`, i.e. `|∫_𝔪 D_N| ≤ C/P`.  The round-83 "problem" is resolved.
+    * Added `import Goldbach.Chapter21_Synthesis` (no cycle: Chapter21 does not import Chapter20b, which
+      in turn will import SwWeighted) and proved
+      `dirichletKernel_im_zero_of_mem_minorArcs`: `α ∈ 𝔪 ⇒ Im D_N(α) = 0`
+      (`α ∉ M(1,0) ⇒ distToInteger α > Δ₁ > 0`, then the sine-quotient form).
+    * **Plan for `N·U_m`** (all pieces now available): from `Uterm_eq_re_classIntegral` and the triangle
+      inequality over `b`,
+      `|U_m| ≤ (1/m)(|∫_𝔪 D_N| + Σ_{b=1}^{m-1}|∫_𝔪 D_N(·+b/m)|)`,
+      with `|∫_𝔪 D_N| ≤ C/P` (kappa_total_sum_bound + realness) and
+      `|∫_𝔪 D_N(·+b/m)| ≤ 36mQ/(2N+1)` (`b ≥ 1`, round 35).  Hence
+      `N|U_m| ≤ NC/(mP) + 18mQ ≤ C' mQ` for `1 ≤ m ≤ P`.  Together with `|V_m| ≤ 19mQ/(2π)`,
+      this gives `|T_m| ≤ C'' mQ` — **Lemma 17.9a**.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:

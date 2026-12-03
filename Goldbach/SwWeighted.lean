@@ -19,6 +19,7 @@ is proved here.
 -/
 
 import Goldbach.Chapter17_Ramanujan
+import Goldbach.Chapter21_Synthesis
 import Goldbach.Chapter18_PoleCancellation
 import Goldbach.Chapter16b_MajorArcDecomp
 
@@ -4687,5 +4688,45 @@ lemma Uterm_eq_re_classIntegral (N q : ℕ) (hq : 0 < q) (a : ℤ) :
       simp
   rw [hU]
   rw [integral_minorArcs_class_cexp_eq N q hq a]
+
+/-- On the minor arcs the Dirichlet kernel is real: its imaginary part vanishes. -/
+lemma dirichletKernel_im_zero_of_mem_minorArcs (N J : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) {α : ℝ}
+    (hα : α ∈ minorArcs N) : (dirichletKernel J α).im = 0 := by
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hΔpos : 0 < paramDelta N 1 := paramDelta_one_pos N hN
+  have hΔle1 : paramDelta N 1 ≤ 1 := by
+    have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+    rw [paramDelta_one_eq, div_le_one (by linarith)]
+    linarith
+  have hmem1 : α ∉ majorArc N 1 0 := by
+    intro hc
+    exact hα.2 (majorArc_subset_majorArcs N 1 0 (by norm_num) (by simpa using hP1) (by norm_num) (by norm_num) hc)
+  have hdist : paramDelta N 1 < distToInteger α := by
+    by_contra hcon
+    rw [not_lt] at hcon
+    have hle : distToInteger α ≤ paramDelta N 1 := hcon
+    have hmem : α ∈ majorArc N 1 0 := by
+      rw [majorArc_one_zero_eq N hΔpos hΔle1]
+      rcases hα.1 with ⟨h0, h1⟩
+      by_cases hhalf : α ≤ 1 / 2
+      · left
+        rw [distToInteger_eq_self α h0 hhalf] at hle
+        exact ⟨h0, hle⟩
+      · right
+        push_neg at hhalf
+        have hdist : distToInteger α = min α (1 - α) :=
+          distToInteger_eq_min_sub α h0 (by linarith)
+        rw [hdist, min_eq_right (by linarith)] at hle
+        constructor
+        · linarith
+        · exact h1
+    exact hmem1 hmem
+  have hsin : Real.sin (Real.pi * α) ≠ 0 := by
+    have hle := abs_sin_ge_two_mul_distToInteger α
+    have hpos : 0 < |Real.sin (Real.pi * α)| := lt_of_lt_of_le (by linarith) hle
+    exact abs_pos.mp hpos
+  rw [dirichletKernel_eq_sin J α hsin]
+  exact Complex.ofReal_im _
 
 end Goldbach
