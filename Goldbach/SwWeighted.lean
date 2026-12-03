@@ -2763,4 +2763,160 @@ lemma sum_norm_intervalIntegral_majorArc_shift_le (N m b : ℕ)
         field_simp
         ring
 
+/-- Endpoint order for the pole-free window split: `1/Q ≤ p − Δ_{q₀}`. -/
+lemma pole_left_endpoint_le (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N) :
+    1 / paramQ N ≤ poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b) := by
+  have hm0 : 0 < m := by omega
+  have hPpos : (0 : ℝ) < paramP N := by linarith [paramP_ge_one N]
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hQ2m : 2 * (m : ℝ) ≤ paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by
+    exact_mod_cast poleDen_pos m b hm0
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_le : (b : ℝ) / (m : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [div_le_iff₀ hmR]
+    have hb1 : (b : ℝ) ≤ (m : ℝ) - 1 := by
+      have h2 : (b : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast (by omega : b + 1 ≤ m)
+      linarith
+    have hmul : (1 - 1 / (m : ℝ)) * (m : ℝ) = (m : ℝ) - 1 := by field_simp
+    rw [hmul]; linarith
+  have hp_ge : 1 / (m : ℝ) ≤ poleNum m b / (poleDen m b : ℝ) := by
+    rw [hp_eq]; linarith [hbm_le]
+  have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by
+    exact_mod_cast poleDen_pos m b hm0
+  have hΔle : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := by
+    rw [show paramDelta N (poleDen m b) = 1 / ((poleDen m b : ℝ) * paramQ N) from rfl]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    nlinarith [hQ2m, hq0_one, hmR]
+  have hQinv : 1 / paramQ N ≤ 1 / (2 * (m : ℝ)) := by
+    rw [div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  have heq : 1 / (m : ℝ) - 1 / (2 * (m : ℝ)) = 1 / (2 * (m : ℝ)) := by
+    field_simp
+    ring
+  linarith [hQinv, hp_ge, hΔle, heq]
+
+/-- Endpoint order for the pole-free window split: `p + Δ_{q₀} ≤ 1 − 1/Q`. -/
+lemma pole_right_endpoint_le (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N) :
+    poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b) ≤ 1 - 1 / paramQ N := by
+  have hm0 : 0 < m := by omega
+  have hPpos : (0 : ℝ) < paramP N := by linarith [paramP_ge_one N]
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hQ2m : 2 * (m : ℝ) ≤ paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_ge : 1 / (m : ℝ) ≤ (b : ℝ) / (m : ℝ) := by
+    apply div_le_div_of_nonneg_right _ hmR.le
+    exact_mod_cast hb
+  have hp_le : poleNum m b / (poleDen m b : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [hp_eq]; linarith
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by
+    exact_mod_cast poleDen_pos m b hm0
+  have hΔle : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := by
+    rw [show paramDelta N (poleDen m b) = 1 / ((poleDen m b : ℝ) * paramQ N) from rfl]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    have hq0 : (1 : ℝ) ≤ (poleDen m b : ℝ) := by
+      exact_mod_cast poleDen_pos m b hm0
+    nlinarith [hQ2m, hq0, hmR]
+  have hQinv : 1 / paramQ N ≤ 1 / (2 * (m : ℝ)) := by
+    rw [div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  have heq : 1 - 1 / (m : ℝ) + 1 / (2 * (m : ℝ)) = 1 - 1 / (2 * (m : ℝ)) := by
+    field_simp
+    ring
+  linarith [hp_le, hΔle, hQinv, heq]
+
+/-- **The pole arc is the interval `[p − Δ_{q₀}, p + Δ_{q₀}]`**: for `1 ≤ b < m`,
+`M(poleDen m b, poleNum m b) = [p − Δ_{q₀}, p + Δ_{q₀}]`, so the middle piece of the window split
+equals the (subtracted) pole-arc integral. -/
+lemma integral_pole_arc_eq_interval (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) :
+    (∫ α in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+        (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)),
+        dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+      = ∫ α in majorArc N (poleDen m b) (poleNum m b),
+          dirichletKernel N (α + (b : ℝ) / (m : ℝ)) := by
+  have hm0 : 0 < m := by omega
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hq0pos : 0 < poleDen m b := poleDen_pos m b hm0
+  have hp := poleNum_pos_lt m b hb hbm
+  have hmaj := majorArc_eq_Icc N (poleDen m b) (poleNum m b) hN (by omega) hp.1 hp.2
+  rw [hmaj, ← interval_integral_eq_setIntegral_Icc'
+    ((poleNum m b : ℝ) / (poleDen m b : ℝ) - paramDelta N (poleDen m b))
+    ((poleNum m b : ℝ) / (poleDen m b : ℝ) + paramDelta N (poleDen m b))
+    (by linarith [paramDelta_pos N (poleDen m b) hNpos hq0pos])
+    (fun α => dirichletKernel N (α + (b : ℝ) / (m : ℝ)))]
+
+set_option maxHeartbeats 600000 in
+/-- **Window split at the pole.**  The full window integral splits into the two pole-free pieces and
+the pole-arc piece:
+`∫_{1/Q}^{1−1/Q} = ∫_{1/Q}^{p−Δ} + ∫_{p−Δ}^{p+Δ} + ∫_{p+Δ}^{1−1/Q}`. -/
+lemma integral_Icc_inv_paramQ_split_at_pole (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N) :
+    (∫ α in (1 / paramQ N)..(1 - 1 / paramQ N),
+        dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+      = (∫ α in (1 / paramQ N)..
+            (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)),
+          dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        + (∫ α in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+            (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)),
+          dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        + ∫ α in (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b))..
+            (1 - 1 / paramQ N), dirichletKernel N (α + (b : ℝ) / (m : ℝ)) := by
+  have hcont : Continuous (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (m : ℝ))) :=
+    (dirichletKernel_continuous N).comp (by fun_prop)
+  have hInt : ∀ x y : ℝ,
+      IntervalIntegrable (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        MeasureTheory.volume x y := fun x y => hcont.intervalIntegrable x y
+  have hleft := pole_left_endpoint_le N m b hN hb hbm hmP
+  have hright := pole_right_endpoint_le N m b hN hb hbm hmP
+  have hm0 : 0 < m := by omega
+  have hΔpos : 0 < paramDelta N (poleDen m b) := by
+    have hNpos : 0 < N := by
+      have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+      exact_mod_cast h2
+    exact paramDelta_pos N (poleDen m b) hNpos (poleDen_pos m b hm0)
+  have hmiddle : poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)
+      ≤ poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b) := by linarith
+  have hsplit1 :
+      (∫ x in (1 / paramQ N)..(1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+      = (∫ x in (1 / paramQ N)..
+            (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)),
+          dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+        + (∫ x in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+            (1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ))) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hInt (1 / paramQ N) (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)))
+      (hInt (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)) (1 - 1 / paramQ N))).symm
+  have hsplit2 :
+      (∫ x in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+          (1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+      = (∫ x in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+            (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)),
+          dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+        + (∫ x in (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b))..
+            (1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ))) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hInt (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))
+        (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)))
+      (hInt (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)) (1 - 1 / paramQ N))).symm
+  rw [hsplit1, hsplit2]
+  ring
+
 end Goldbach

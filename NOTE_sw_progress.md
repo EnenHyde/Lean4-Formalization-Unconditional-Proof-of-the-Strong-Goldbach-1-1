@@ -237,6 +237,21 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     the interval splitting of `∫_{1/Q}^{1−1/Q}` at `p ± Δ` and the identification
     `∫_{p−Δ}^{p+Δ} = ∫_{M(q₀,poleNum)}`.
 
+26. **Window split at the pole and the pole-arc identification** (round 34, proved)
+    * `pole_left_endpoint_le`: `1/Q ≤ p − Δ_{q₀}`;
+    * `pole_right_endpoint_le`: `p + Δ_{q₀} ≤ 1 − 1/Q`;
+    * `integral_pole_arc_eq_interval`: the middle piece equals the pole-arc integral,
+      `∫_{p−Δ}^{p+Δ} D_N(α+b/m) dα = ∫_{M(q₀, poleNum)} D_N(α+b/m)`,
+      via `majorArc_eq_Icc` for the pole arc (`2 ≤ q₀`, `1 ≤ poleNum < poleDen`, coprime;
+      item 24's `two_le_poleDen`) and the interval/set-integral bridge;
+    * `integral_Icc_inv_paramQ_split_at_pole`: the full window splits as
+      `∫_{1/Q}^{1−1/Q} = ∫_{1/Q}^{p−Δ} + ∫_{p−Δ}^{p+Δ} + ∫_{p+Δ}^{1−1/Q}`
+      (interval additivity, `Continuous.intervalIntegrable` for the shifted kernel).
+    Together with item 23 this gives the exact decomposition
+    `∫_𝔪 f = (∫_{1/Q}^{p−Δ} + ∫_{p+Δ}^{1−1/Q}) f − Σ_{other arcs} ∫_{M} f`
+    once the pole term is extracted from the double sum (next step), and then the U-term bound
+    `‖∫_𝔪 D_N(α+b/m)‖ ≤ 36 mQ/(2N+1)` of item 25.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
