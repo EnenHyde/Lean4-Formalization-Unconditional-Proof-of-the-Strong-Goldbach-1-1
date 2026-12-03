@@ -63,7 +63,53 @@ theorem strong_goldbach_main_assembly :
   -- (4) E₂ bound (E2int_norm_le + cancellation_first_two_orders)
   have he2 : ∀ᶠ N : ℕ in Filter.atTop,
       ‖E2int N‖ ≤ (c/16) * ((N:ℝ)/(logN N)^2) := by
-    sorry
+    obtain ⟨C, x0, hC, hbound⟩ := cancellation_first_two_orders 0
+    have hlog : Filter.Tendsto (fun N : ℕ => logN N) Filter.atTop Filter.atTop := by
+      have h := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+      simpa [logN, Function.comp_def] using h
+    have hinv : Filter.Tendsto (fun N : ℕ => (logN N)⁻¹) Filter.atTop (nhds 0) :=
+      tendsto_inv_atTop_zero.comp hlog
+    have h2 : Filter.Tendsto (fun N : ℕ => 2 / logN N) Filter.atTop (nhds 0) := by
+      have h := hinv.const_mul 2
+      simpa [div_eq_mul_inv] using h
+    have h3 : Filter.Tendsto (fun N : ℕ => C / (logN N)^2) Filter.atTop (nhds 0) := by
+      have hsq : Filter.Tendsto (fun N : ℕ => ((logN N)⁻¹)^2) Filter.atTop (nhds 0) := by
+        simpa using hinv.pow 2
+      have h := hsq.const_mul C
+      simpa [div_eq_mul_inv, mul_pow] using h
+    have hsmall : Filter.Tendsto (fun N : ℕ => 2 / logN N + C / (logN N)^2)
+        Filter.atTop (nhds 0) := by
+      have h := h2.add h3
+      have h0 : (0:ℝ) + 0 = 0 := by ring
+      rwa [h0] at h
+    have hsmall' : ∀ᶠ N : ℕ in Filter.atTop, 2 / logN N + C / (logN N)^2 ≤ c/16 :=
+      hsmall.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
+    filter_upwards [hsmall', Filter.eventually_ge_atTop (Nat.ceil x0), eventually_gt_atTop 2]
+      with N hNsmall hNx0 hN2
+    have hNx0' : x0 ≤ (N:ℝ) := le_trans (Nat.le_ceil x0) (by exact_mod_cast hNx0)
+    have hb := hbound (N:ℝ) hNx0'
+    have hb' : |L2normSq (ES N) - 2 * (N:ℝ) / (logN N) ^ 3|
+        ≤ C * ((N:ℝ) / (logN N) ^ 4) := by
+      simpa [abs_of_nonneg (by positivity : (0:ℝ) ≤ (N:ℝ) / (logN N) ^ 4)] using hb
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hL4 : (0:ℝ) < (logN N)^4 := pow_pos hLpos 4
+    have hL2 : (0:ℝ) < (logN N)^2 := pow_pos hLpos 2
+    have hNL : (0:ℝ) < (N:ℝ)/(logN N)^2 := div_pos hNpos hL2
+    have hL : L2normSq (ES N)
+        ≤ 2 * (N:ℝ) / (logN N)^3 + C * ((N:ℝ) / (logN N)^4) := by
+      have h := (abs_le.mp hb').2
+      linarith [h]
+    have hrhs : 2 * (N:ℝ) / (logN N)^3 + C * ((N:ℝ) / (logN N)^4)
+        = ((N:ℝ)/(logN N)^2) * (2 / logN N + C / (logN N)^2) := by
+      field_simp
+      try ring
+    calc ‖E2int N‖ ≤ L2normSq (ES N) := E2int_norm_le N
+      _ ≤ 2 * (N:ℝ) / (logN N)^3 + C * ((N:ℝ) / (logN N)^4) := hL
+      _ = ((N:ℝ)/(logN N)^2) * (2 / logN N + C / (logN N)^2) := hrhs
+      _ ≤ ((N:ℝ)/(logN N)^2) * (c/16) :=
+          mul_le_mul_of_nonneg_left hNsmall hNL.le
+      _ = (c/16) * ((N:ℝ)/(logN N)^2) := by ring
   -- (5) combine
   have hmain : ∀ᶠ N : ℕ in (Filter.atTop ⊓ Filter.principal {N : ℕ | Even N}),
       (0:ℝ) < (goldbachReps N : ℝ) := by

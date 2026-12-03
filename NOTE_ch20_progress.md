@@ -99,3 +99,25 @@ proof in §17.4:
 The remaining algebraic step identifies `Σ_k κ(k)(R(k) − R(0))` with
 `Σ_k κ(k)R(k) − R(0)Σ_k κ(k)` and uses the complexification bridge
 `kappaComplex N k = (kappa N k : ℂ)` (`kappaComplex_eq_kappa`) to match the paper's real `κ`.
+
+
+## Chapter 22 progress: final assembly (`strong_goldbach_main_assembly`)
+
+The final assembly of Theorem 21.3/§21.2 in `Chapter22_FinalAssembly.lean` is now **fully proved**.
+Its last remaining gap was the `E₂`-integral bound
+
+```
+‖E2int N‖ ≤ (c/16) · N / (log N)²   (eventually; c = C₂ > 0 the twin-prime constant)
+```
+
+which is derived as follows, entirely from proved lemmas:
+* `E2int_norm_le` (this chapter of Ch20b): `‖E2int N‖ ≤ L2normSq (ES N)`;
+* `cancellation_first_two_orders` (Theorem 5.7):
+  `|L2normSq (ES N) − 2N/L³| ≤ C·N/L⁴`, hence `L2normSq (ES N) ≤ 2N/L³ + C·N/L⁴`;
+* `2/L + C/L² → 0`, so eventually `2/L + C/L² ≤ c/16`, and
+  `2N/L³ + C·N/L⁴ = (N/L²)·(2/L + C/L²) ≤ (c/16)·N/L²`.
+
+Hence Chapter 22 has no `sorry` left. The final theorem's remaining *inputs* are the explicit
+targets `Vmin_target` (Ch20b) and `Cmin_target` (Ch19, Theorem 19.8); the major-arc coefficient
+cancellation (`coefficient_cancellation`, Ch13) and the singular-series bound
+(`singularSeries_ge_two_C2`) used by the assembly are proved.
