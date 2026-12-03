@@ -158,3 +158,7 @@ with the `{x | 0 ≤ x ∧ x ≤ 1}` spelling of `minorArcs`/`majorArcs`, which 
 current attempt stopped.)  After that identity, one subtracts the pole-containing arc
 `A₀ = M(q₀,a₀)` (centre `1 − b/m`) from the `∫_0^1` term, so that the pole cancels and all
 remaining interval integrals are bounded by `norm_intervalIntegral_dirichletKernel_shift_le`.
+
+13. **Combined pointwise Dirichlet-kernel bound** dirichletKernel_norm_le_min:
+    ‖D_J(x)‖ ≤ min (2J+1) (1/|sin πx|) — the pointwise input for the near-pole estimates in
+    the case P < m ≤ 2P.

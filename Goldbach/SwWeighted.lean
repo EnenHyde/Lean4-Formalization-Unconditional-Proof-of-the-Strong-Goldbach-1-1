@@ -1555,4 +1555,21 @@ lemma integral_majorArcs_eq_sum_of_continuous (N : ℕ) {f : ℝ → ℂ} (hf : 
   intro a ha
   rfl
 
+/-- Combined pointwise bound for the Dirichlet kernel: `‖D_J(x)‖ ≤ min (2J+1) (1/|sin πx|)`.
+This is the pointwise input for the near-pole estimates (case `P < m ≤ 2P`, where
+`α ↦ D_N(α+b/m)` can have poles inside `𝔪`). -/
+lemma dirichletKernel_norm_le_min (J : ℕ) (x : ℝ) (hx : e x ≠ 1) :
+    ‖dirichletKernel J x‖ ≤
+      min (((2 * J + 1 : ℕ)) : ℝ) (1 / |Real.sin (Real.pi * x)|) := by
+  refine le_min ?_ (dirichletKernel_abs_le J x hx)
+  unfold dirichletKernel
+  calc ‖∑ k ∈ Finset.range (2 * J + 1), e ((((k : ℤ) : ℝ) - ((J : ℤ) : ℝ)) * x)‖
+      ≤ ∑ k ∈ Finset.range (2 * J + 1), ‖e ((((k : ℤ) : ℝ) - ((J : ℤ) : ℝ)) * x)‖ :=
+        norm_sum_le _ _
+    _ = ∑ k ∈ Finset.range (2 * J + 1), (1 : ℝ) := by
+        apply Finset.sum_congr rfl
+        intro k _
+        exact norm_e_eq_one _
+    _ = (((2 * J + 1 : ℕ)) : ℝ) := by simp
+
 end Goldbach
