@@ -742,6 +742,20 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Session audit: `#print axioms strong_goldbach_conjecture` is unchanged (no new axioms introduced by
     the WIP module); the package builds fully (8762 jobs) and `Goldbach.SwWeighted` builds (8752 jobs).
 
+57. **Note on the failed expansion attempts (rounds 118) and the fix** (round 119)
+    Attempting `Tterm_ramanujan_expand` (the first step of the tail: expand `κ(k)` via
+    `kappa_ramanujan_expansion` and swap the `j`- and `q`-sums) hit a Lean elaboration trap:
+    the class condition `((2*d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ)))`
+    inside an `if` makes `Finset.sum_filter` (used backwards) infer the filter over `ℤ` rather than `ℕ`,
+    so later `Finset.filter_congr`/set-equality rewrites fail.
+    **Fix (for the next session)**: first rewrite `Tterm` to its `ℕ`-form sum
+    `Σ_{j ∈ range(2N+1), (2d) ∣ j} (N+(j-N))κ(j-N)` using the `hiff`/`by_cases` pattern that already
+    works in `Tterm_two_mul_crude_le`, expose it as a standalone lemma
+    (`Tterm_two_mul_eq_nat_form`), then (i) erase `j = N` (the `k = 0` term) from the `ℕ`-filtered set,
+    (ii) apply `kappa_ramanujan_expansion` to each `k ≠ 0`, (iii) `Finset.sum_comm`.
+    After that, the `j`-sum is a sine sum over the AP `k ≡ -N (2d)` and the sawtooth bounds
+    `abs_sum_sin_le` (Ch14:1496) / `abs_sum_sin_div_le` (Ch15:811) apply directly.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
