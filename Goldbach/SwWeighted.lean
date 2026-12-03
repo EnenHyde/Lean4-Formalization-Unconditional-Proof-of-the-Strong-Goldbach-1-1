@@ -4914,4 +4914,30 @@ lemma abs_Uterm_le : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
         have hPne : paramP N ≠ 0 := ne_of_gt hPpos
         field_simp
 
+/-- **Lemma 17.9a (weighted class finite-truncation bound)**: `|T_m(a)| ≤ C·mQ`
+for `1 ≤ m ≤ P`. -/
+lemma abs_Tterm_le : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ m → (m : ℝ) ≤ paramP N →
+    |Tterm N m a| ≤ C * (m : ℝ) * paramQ N := by
+  obtain ⟨CU, hU⟩ := abs_Uterm_le
+  refine ⟨CU + 19 / (2 * Real.pi), fun N m a hN hP2 hP4 hm hmP => ?_⟩
+  rw [Tterm_eq]
+  have hQN : paramQ N = (N : ℝ) / paramP N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hNnonneg : (0 : ℝ) ≤ (N : ℝ) := by positivity
+  calc |(N : ℝ) * Uterm N m a + Vterm N m a|
+      ≤ |(N : ℝ) * Uterm N m a| + |Vterm N m a| := abs_add_le _ _
+    _ = (N : ℝ) * |Uterm N m a| + |Vterm N m a| := by
+        rw [abs_mul, abs_of_nonneg hNnonneg]
+    _ ≤ (N : ℝ) * (CU * (m : ℝ) / paramP N)
+          + 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by
+        apply add_le_add
+        · exact mul_le_mul_of_nonneg_left (hU N m a hN hP2 hP4 hm hmP) hNnonneg
+        · exact abs_Vterm_le N m a hN hP2 hP4 hm hmP
+    _ = (CU + 19 / (2 * Real.pi)) * (m : ℝ) * paramQ N := by
+        rw [hQN]
+        field_simp
+
 end Goldbach
