@@ -1220,4 +1220,143 @@ lemma integral_minorArcs_class_cexp_eq (N q : ℕ) (hq : 0 < q) (a : ℤ) :
         intro b _
         rw [MeasureTheory.integral_const_mul]
 
+/-! ## Step 4j: the sine-quotient form of the Dirichlet kernel
+
+The paper's class-sum estimate integrates `D_N` by parts, which requires the closed form
+`D_N(α) = sin((2N+1)πα)/sin(πα)`.  The two half-angle identities below convert the geometric
+form `e(−Nα)(1−e((2N+1)α))/(1−e α)` of `dirichletKernel_eq` into that sine quotient. -/
+
+/-- Half-angle factorization: `1 − e(x) = −e(x/2)·2i·sin(πx)`. -/
+lemma one_sub_cexp_eq (x : ℝ) :
+    (1 : ℂ) - e x = (-(e (x / 2)) * (2 * Complex.I)) * ((Real.sin (Real.pi * x) : ℝ) : ℂ) := by
+  have h2 : e (x / 2) * e (-(x / 2)) = 1 := by
+    rw [e_add]
+    have harg : x / 2 + -(x / 2) = 0 := by ring
+    rw [harg]
+    simp [e]
+  have h1 : e (x / 2) * e (x / 2) = e x := by
+    rw [e_add]
+    congr 1
+    ring
+  have hsub : e (x / 2) - e (-(x / 2)) = (2 * Complex.I) * ((Real.sin (Real.pi * x) : ℝ) : ℂ) := by
+    have h := e_sub_e_neg (x / 2)
+    have harg : 2 * Real.pi * (x / 2) = Real.pi * x := by ring
+    rwa [harg] at h
+  calc (1 : ℂ) - e x = -(e x - 1) := by ring
+    _ = -(e (x / 2) * e (x / 2) - 1) := by rw [← h1]
+    _ = -(e (x / 2) * (e (x / 2) - e (-(x / 2)))) := by rw [mul_sub, h2]
+    _ = -(e (x / 2) * ((2 * Complex.I) * ((Real.sin (Real.pi * x) : ℝ) : ℂ))) := by rw [hsub]
+    _ = (-(e (x / 2)) * (2 * Complex.I)) * ((Real.sin (Real.pi * x) : ℝ) : ℂ) := by ring
+
+/-- `e(y/2) − e(−y/2) = 2i·sin(πy)`. -/
+lemma cexp_sub_cexp_neg_eq (y : ℝ) :
+    e (y / 2) - e (-(y / 2)) = (2 * Complex.I) * ((Real.sin (Real.pi * y) : ℝ) : ℂ) := by
+  have h := e_sub_e_neg (y / 2)
+  have harg : 2 * Real.pi * (y / 2) = Real.pi * y := by ring
+  rwa [harg] at h
+
+/-- The Dirichlet kernel is the sine quotient `D_J(α) = sin((2J+1)πα)/sin(πα)`. -/
+lemma dirichletKernel_eq_sin (J : ℕ) (α : ℝ) (hα : Real.sin (Real.pi * α) ≠ 0) :
+    dirichletKernel J α =
+      ((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * α)) / Real.sin (Real.pi * α) : ℝ) : ℂ) := by
+  have he : e α ≠ 1 := by
+    intro h
+    have h2 : Complex.exp (2 * Real.pi * Complex.I * α) = 1 := by simpa [e] using h
+    obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp h2
+    have h2pi : (2 * Real.pi * Complex.I) ≠ 0 := by
+      norm_num [Complex.I_ne_zero, Real.pi_ne_zero]
+    have hn' : (2 * Real.pi * Complex.I) * (α : ℂ) = (2 * Real.pi * Complex.I) * (n : ℂ) := by
+      simpa [mul_comm, mul_left_comm, mul_assoc] using hn
+    have hαn : α = (n : ℝ) := by
+      field_simp [h2pi] at hn'
+      exact_mod_cast hn'
+    apply hα
+    rw [hαn, show Real.pi * (n : ℝ) = (n : ℝ) * Real.pi by ring]
+    exact Real.sin_int_mul_pi n
+  have hsinα : ((Real.sin (Real.pi * α) : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast hα
+  have hfac : e (-(J : ℝ) * α) *
+      (e ((((2 * J + 1 : ℕ) : ℝ) * α) / 2) / e (α / 2)) = 1 := by
+    rw [← e_sub, e_add]
+    have harg : -(J : ℝ) * α + ((((2 * J + 1 : ℕ) : ℝ) * α) / 2 - α / 2) = 0 := by
+      push_cast
+      ring
+    rw [harg]
+    simp [e]
+  have hcast : ((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * α)) / Real.sin (Real.pi * α) : ℝ) : ℂ)
+      = ((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * α)) : ℝ) : ℂ) /
+        ((Real.sin (Real.pi * α) : ℝ) : ℂ) := by
+    push_cast
+    ring
+  rw [dirichletKernel_eq J α he, hcast,
+    one_sub_cexp_eq (((2 * J + 1 : ℕ) : ℝ) * α), one_sub_cexp_eq α]
+  have hI : (2 * Complex.I) ≠ 0 := by
+    simp [Complex.I_ne_zero]
+  have heY : e (α / 2) ≠ 0 := by
+    unfold e
+    exact Complex.exp_ne_zero _
+  have heY2 : e ((((2 * J + 1 : ℕ) : ℝ) * α) / 2) ≠ 0 := by
+    unfold e
+    exact Complex.exp_ne_zero _
+  calc e (-(J : ℝ) * α) *
+        ((-(e ((((2 * J + 1 : ℕ) : ℝ) * α) / 2)) * (2 * Complex.I)) *
+          ((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * α)) : ℝ) : ℂ)) /
+        ((-(e (α / 2)) * (2 * Complex.I)) * ((Real.sin (Real.pi * α) : ℝ) : ℂ))
+      = e (-(J : ℝ) * α) *
+          (e ((((2 * J + 1 : ℕ) : ℝ) * α) / 2) / e (α / 2)) *
+          ((((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * α)) : ℝ) : ℂ)) /
+            ((Real.sin (Real.pi * α) : ℝ) : ℂ)) := by
+        field_simp [hI, heY, heY2, hsinα]
+    _ = (((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * α)) : ℝ) : ℂ)) /
+          ((Real.sin (Real.pi * α) : ℝ) : ℂ) := by
+        rw [hfac, one_mul]
+
+/-! ## Step 4k: the Dirichlet-kernel IBP bound on intervals away from the integers
+
+This is Chapter 18's `dirichlet_kernel_integral_subinterval_le`, transported to the closed form
+`D_J(x) = sin(π(2J+1)x)/sin(πx)`, together with an additive shift `x + c` (used when integrating
+`D_N(α + b/m)` over intervals of `𝔪`). -/
+
+/-- On `[a,b] ⊆ [1/Q, 1−1/Q]`: `‖∫_a^b D_J‖ ≤ 2Q/(2J+1)`. -/
+lemma norm_intervalIntegral_dirichletKernel_le (Q : ℝ) (hQ2 : 2 < Q) (J : ℕ) {a b : ℝ}
+    (ha : 1 / Q ≤ a) (hab : a ≤ b) (hb : b ≤ 1 - 1 / Q) :
+    ‖∫ x in a..b, dirichletKernel J x‖ ≤ 2 * Q / ((2 * J + 1 : ℕ) : ℝ) := by
+  have hQpos : 0 < Q := by linarith
+  have h1Q : 0 < 1 / Q := one_div_pos.mpr hQpos
+  have hsin_ne : ∀ x ∈ Set.Icc a b, Real.sin (Real.pi * x) ≠ 0 := by
+    intro x hx
+    have hx1 : 0 < x := lt_of_lt_of_le h1Q (le_trans ha hx.1)
+    have hx2 : x < 1 := lt_of_le_of_lt (le_trans hx.2 hb) (by linarith)
+    have hpos : 0 < Real.sin (Real.pi * x) := by
+      apply Real.sin_pos_of_pos_of_lt_pi
+      · positivity
+      · nlinarith [Real.pi_pos]
+    exact ne_of_gt hpos
+  have hpt : Set.EqOn (fun x : ℝ => dirichletKernel J x)
+      (fun x : ℝ =>
+        (((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * x)) / Real.sin (Real.pi * x)) : ℝ) : ℂ))
+      (Set.uIcc a b) := by
+    intro x hx
+    have hxI : x ∈ Set.Icc a b := by simpa [Set.uIcc_of_le hab] using hx
+    exact dirichletKernel_eq_sin J x (hsin_ne x hxI)
+  rw [intervalIntegral.integral_congr hpt, intervalIntegral.integral_ofReal, Complex.norm_real]
+  have harg : ∀ x : ℝ,
+      Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * x)) / Real.sin (Real.pi * x)
+        = Real.sin (Real.pi * ((2 * J + 1 : ℕ) : ℝ) * x) / Real.sin (Real.pi * x) := by
+    intro x
+    rw [show Real.pi * (((2 * J + 1 : ℕ) : ℝ) * x) = Real.pi * ((2 * J + 1 : ℕ) : ℝ) * x by ring]
+  simp only [harg]
+  have hM : (0 : ℝ) < ((2 * J + 1 : ℕ) : ℝ) := by positivity
+  exact dirichlet_kernel_integral_subinterval_le Q ((2 * J + 1 : ℕ) : ℝ) hQ2 hM ha hab hb
+
+/-- Shifted form: if `[a+c, b+c] ⊆ [1/Q, 1−1/Q]`, then `‖∫_a^b D_J(x+c)‖ ≤ 2Q/(2J+1)`. -/
+lemma norm_intervalIntegral_dirichletKernel_shift_le (Q : ℝ) (hQ2 : 2 < Q) (J : ℕ) {a b c : ℝ}
+    (ha : 1 / Q ≤ a + c) (hab : a ≤ b) (hb : b + c ≤ 1 - 1 / Q) :
+    ‖∫ x in a..b, dirichletKernel J (x + c)‖ ≤ 2 * Q / ((2 * J + 1 : ℕ) : ℝ) := by
+  have hcomp : (∫ x in a..b, dirichletKernel J (x + c))
+      = ∫ y in a + c..b + c, dirichletKernel J y :=
+    intervalIntegral.integral_comp_add_right (fun y : ℝ => dirichletKernel J y) c
+  rw [hcomp]
+  exact norm_intervalIntegral_dirichletKernel_le Q hQ2 J ha (by linarith) hb
+
 end Goldbach

@@ -54,6 +54,15 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
 8. **Integrated form of (2251)** `integral_minorArcs_class_cexp_eq`:
    `Σ_{|k|≤N, k≡a(q)} ∫_𝔪 e(kα)dα = (1/q)Σ_{b<q} e(−ab/q)∫_𝔪 D_N(α+b/q)dα`.
    This is precisely the `U`-quantity `N·S_N^{(m)}` of the manuscript's Lemma 17.9a.
+9. **Sine-quotient form of the Dirichlet kernel** (needed for the integration-by-parts
+   estimates): half-angle identities `one_sub_cexp_eq` (`1 − e(x) = −e(x/2)·2i·sin πx`) and
+   `cexp_sub_cexp_neg_eq` (`e(y/2) − e(−y/2) = 2i·sin πy`), and the kernel form
+   `dirichletKernel_eq_sin`: `D_J(α) = sin((2J+1)πα)/sin(πα)`.
+10. **Interval IBP bounds for the (shifted) Dirichlet kernel**
+    `norm_intervalIntegral_dirichletKernel_le` and `..._shift_le`: on `[a,b]` with
+    `[a+c, b+c] ⊆ [1/Q, 1−1/Q]`,
+    `‖∫_a^b D_J(x+c)dx‖ ≤ 2Q/(2J+1)` (Chapter 18's `dirichlet_kernel_integral_subinterval_le`
+    transported through the sine form and the additive shift).
 
 
 ## Next steps (paper §17.4 route, in progress)
@@ -84,17 +93,30 @@ Write `T_m(a) = Σ_{|k|≤N, k≡a (m)} κ(k)(N+k) = N·U_m(a) + V_m(a)`, with
 `U_m(a) = Σ_{k≡a(m)}∫_𝔪 e(kα)dα` and `V_m(a) = Σ_{k≡a(m)} k·κ(k)`.
 
 **The `U` term, case `1 ≤ m ≤ P` (clean; no interior poles).** Using (2251),
-`U_m(a) = (1/m)Σ_{b<m} e(−ab/m)·I_b`, `I_b = ∫_𝔪 D_N(α + b/m)dα`.  For `0 < b < m`
-the only pole of `α ↦ D_N(α+b/m)` in `(0,1)` is `α₀ = 1 − b/m` (also `b = 0` gives poles
-only at `0,1`).  Since `α₀` is a rational with denominator `≤ m ≤ P`, the whole
-`δ`-neighbourhood `δ = 1/(mQ)` of `α₀` lies inside the major arcs `𝔐`; hence `𝔪` is
-contained in `[1/Q, α₀−δ] ∪ [α₀+δ, 1−1/Q]`, and on each of these intervals the shifted
-variable `α + b/m` ranges inside `[1/(mQ), 1−1/(mQ)]`, so Chapter 18's
-`dirichlet_kernel_integral_subinterval_le` with `Q' = mQ`, `M = 2N+1` gives
-`|I_b| ≤ 2mQ/(2N+1)`.  Summing over `b` gives the manuscript's `N·U_m ≪ mQ`
-(`mQ = mN/P`), i.e. exactly the class-sum bound for the `N`-weighted part when `m ≤ P`.
-The formal ingredients are all available: `inv_mul_paramQ_le_distToInteger_shift` (distance from
-`𝔪` to rationals of denominator `≤ P`), plus the interval-nature of `𝔪`.
+`U_m(a) = (1/m)Σ_{b<m} e(−ab/m)·I_b`, `I_b = ∫_𝔪 D_N(α + b/m)dα`.
+
+For `1 ≤ m ≤ P` the poles of `α ↦ D_N(α+b/m)` are the rationals `n − b/m`, whose reduced
+denominator is `≤ m ≤ P`; such points are major-arc centres, hence **no pole lies in `𝔪`**.
+Since `𝔪 ⊆ [1/Q, 1−1/Q]` and `𝔪` is a finite disjoint union of intervals whose endpoints are
+(outer) `1/Q, 1−1/Q` and (inner) major-arc boundaries `a'/r ± Δ_r`, the fundamental theorem
+of calculus plus `norm_intervalIntegral_dirichletKernel_shift_le` gives
+`|∫_𝔪 D_N(α+b/m)dα| ≤ Σ_{endpoints e of ∂𝔪} C·(2mQ)/(2N+1)·…`, i.e. one IBP per component.
+The endpoint distances fall into three classes (with `Δ_r = 1/(rQ)`):
+
+* **generic arc boundary** `a'/r ± Δ_r` with `r ∤ m a'`: the shift is bounded away from
+  integers by `≥ (1/r)(1/m − 1/Q) ≥ 1/(2rm)`, so `1/dist ≤ 2rm`;
+  summed over the `≤ 2P²` arc boundaries this contributes `≪ mP³`;
+* **special arc boundary** (`r | m`, the shifted pole coincides with the arc centre):
+  `dist = Δ_r`, so `1/dist = rQ`; there is only one such `a'` per `(b, r)`, and
+  `Σ_{r|m} r = σ(m)`, so this contributes `≪ Q·σ(m)`;
+* the two **outer endpoints** `1/Q, 1−1/Q` contribute `2mQ`.
+
+Consequently `|I_b| ≤ (2/(π(2N+1)))·(mP³ + Q·σ(m) + mQ)` and hence
+`N·|U_m| ≤ (1/π)(mP³ + Q σ(m) + mQ)`.  Since `P⁴ ≪ N` and `σ(m)/m ≪ log log m`, this is
+`≪ mQ·(log L)^{O(1)} = mN/P·(log L)^{O(1)}`, which is exactly the manuscript's class-sum
+bound for the `N`-weighted part when `m ≤ P`.  (This corrects the earlier plan: the pole of
+`D_N(α+b/m)` carried by the major arc centred at `1 − b/m` is cancelled against the
+`∫_{[1/Q,1−1/Q]}` term, so no `1/δ`-loss occurs.)
 
 **The `V` term.** `V_m(a)` is a `b`-summed *boundary* contribution:
 `V_m(a) = (1/(2πi m))Σ_b e(−ab/m)Σ_{endpoints e of ∂𝔪} ±D_N(e+b/m)`.
@@ -103,14 +125,16 @@ After the `b`-sum only AP exponential sums `m·Σ_{k≡a(m)}e(ke)` survive.  For
 * if `r ∤ m a'` then `|1 − e(me)| ≥ 4/r`, giving per-endpoint `≤ r/2`;
   summing over all `≤ 2 P²` endpoints gives `V_m ≪ P³ ≪ mQ·(log L)^{O(1)}` (using `P⁴ ≪ N`);
 * if `r | m a'` (i.e. `r | m`, only `r ≤ P` dividing `m`): the AP sum is geometric with
-  ratio `e(±mΔ_r)`, `|1 − ratio| ≈ 2π/(rQ)`, and cancellation over the `r | m` structur
-  is where the manuscript's "Ramanujan sums `Σ c_q(N)` together with effective Mertens"
-  input is used; here the available classical input is `pnt_effective` (Mertens).
+  ratio `e(±mΔ_r)`, `|1 − ratio| ≈ 2π/(rQ)`, and cancellation over the `r | m` structure
+  uses the manuscript's Ramanujan-sum/Mertens input; here the available classical input is
+  `pnt_effective` (Mertens).
 
 **Case `P < m ≤ 2P`.** Some poles of `α ↦ D_N(α+b/m)` now lie *inside* `𝔪`
 (when the reduced denominator `m'` of `b/m` exceeds `P`).  The plan is to split `𝔪` at the
 poles and use the pointwise bound `‖D_N‖ ≤ min(2N+1, 1/|sin π(·)|)` near them (the crude
-part has total measure `O(1/P)` and contributes `O(P)`), while the pole-free pieces are
+part has total measure `O(1/N)` and contributes `O(1)`), while the pole-free pieces are
 treated by the same integration-by-parts bound as above (with `Q' = mQ` on the
-free zone, whose radius is `≥ 1/(mP) − 1/Q ≈ 1/(mP)`).
+free zone, whose radius is `≥ 1/(mP) − 1/Q ≈ 1/(mP)`).  Note `mQ = mN/P ≥ N` in this
+range, so the constant `O(1)` near-pole loss is harmless there.
+
 
