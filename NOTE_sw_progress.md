@@ -295,6 +295,17 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     the weighted class-sum identity `Σ_{k≡a(m)} kκ(k) = (1/(2πi m))Σ_b e(−ab/m)∫_𝔪 D_N'(α+b/m)`,
     the summation `|V_m| ≪ mP³ + mQ ≪ mQ`.
 
+30. **`V`-term: the pole arc contributes exactly zero** (round 38, proved)
+    * `paramDelta_le_half` (`Δ_q ≤ 1/2` for `q ≥ 2`), `distToInteger_paramDelta_eq`
+      (`distToInteger Δ_q = Δ_q`), `norm_dirichletKernel_paramDelta_le`
+      (`‖D_N(Δ_q)‖ ≤ qQ/2`), and `dirichletKernel_one_sub_paramDelta`
+      (`D_N(1 − Δ_q) = D_N(Δ_q)`, from `1-Δ = (-Δ)+1`, periodicity and the sine form);
+    * **`norm_integral_poleArc_dirichletKernelDeriv_le`**: for the pole arc,
+      `∫_{M(q₀,poleNum)} D_N'(α+b/m) dα = D_N(1+Δ) − D_N(1−Δ) = D_N(Δ) − D_N(Δ) = 0`,
+      so the pole arc contributes **exactly `0`** (and `≤ q₀Q` a fortiori).
+    Remaining for `V_m`: the `q = 1` arc (`M(1,0) = [0,Δ₁]∪[1−Δ₁,1]`, bounded by `2m`),
+    the weighted class-sum identity and the arc summation (`≪ mP³ + mQ ≪ mQ`).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:

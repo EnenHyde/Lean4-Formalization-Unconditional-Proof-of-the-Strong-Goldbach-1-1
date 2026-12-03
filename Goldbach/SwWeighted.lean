@@ -3308,4 +3308,142 @@ lemma norm_integral_majorArc_dirichletKernelDeriv_le (N q a m b : ℕ)
     _ ≤ (q : ℝ) * (m : ℝ) + (q : ℝ) * (m : ℝ) := by linarith
     _ = 2 * ((q : ℝ) * (m : ℝ)) := by ring
 
+/-- The arc half-width is `≤ 1/2` for `q ≥ 2`. -/
+lemma paramDelta_le_half (N q : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q) :
+    paramDelta N q ≤ 1 / 2 := by
+  have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+  have hqR : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+  rw [show paramDelta N q = 1 / ((q : ℝ) * paramQ N) from rfl]
+  rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (q : ℝ) * paramQ N) (by norm_num : (0 : ℝ) < 2)]
+  nlinarith
+
+/-- `distToInteger (Δ_q) = Δ_q` for `q ≥ 2`. -/
+lemma distToInteger_paramDelta_eq (N q : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 2 ≤ q) :
+    distToInteger (paramDelta N q) = paramDelta N q := by
+  have hqpos : 0 < q := by omega
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hhalf : paramDelta N q ≤ 1 / 2 := paramDelta_le_half N q hN hq
+  exact distToInteger_eq_self (paramDelta N q) hpos.le hhalf
+
+/-- `‖D_N(Δ_q)‖ ≤ qQ/2` for `q ≥ 2`. -/
+lemma norm_dirichletKernel_paramDelta_le (N q : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 2 ≤ q) :
+    ‖dirichletKernel N (paramDelta N q)‖ ≤ (q : ℝ) * paramQ N / 2 := by
+  have hqpos : 0 < q := by omega
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hdist : distToInteger (paramDelta N q) = paramDelta N q := distToInteger_paramDelta_eq N q hN hq
+  have hdpos : 0 < distToInteger (paramDelta N q) := by rw [hdist]; exact hpos
+  have hb := norm_dirichletKernel_le_inv_two_dist N hdpos
+  rw [hdist] at hb
+  refine hb.trans ?_
+  have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hQpos : (0 : ℝ) < paramQ N := by linarith
+  rw [show paramDelta N q = 1 / ((q : ℝ) * paramQ N) from rfl]
+  rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (1 / ((q : ℝ) * paramQ N)))
+    (by norm_num : (0 : ℝ) < 2)]
+  field_simp
+  ring_nf
+  nlinarith
+
+/-- `D_N` is even in the sense needed at the pole arc: `D_N(1 − Δ) = D_N(Δ)`. -/
+lemma dirichletKernel_one_sub_paramDelta (N q : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 2 ≤ q) :
+    dirichletKernel N (1 - paramDelta N q) = dirichletKernel N (paramDelta N q) := by
+  have hqpos : 0 < q := by omega
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hhalf : paramDelta N q ≤ 1 / 2 := paramDelta_le_half N q hN hq
+  -- `1 − Δ = (-Δ) + 1`
+  rw [show (1 : ℝ) - paramDelta N q = (-(paramDelta N q)) + 1 from by ring,
+    dirichletKernel_add_one]
+  -- `D_N(-Δ) = D_N(Δ)` via the sine form
+  have hsin : Real.sin (Real.pi * (-(paramDelta N q))) ≠ 0 := by
+    have hd : distToInteger (-(paramDelta N q)) = paramDelta N q := by
+      rw [distToInteger_neg, distToInteger_paramDelta_eq N q hN hq]
+    have h2 := abs_sin_ge_two_mul_distToInteger (-(paramDelta N q))
+    have hpos2 : 0 < |Real.sin (Real.pi * (-(paramDelta N q)))| := by
+      rw [hd] at h2
+      exact lt_of_lt_of_le (by linarith) h2
+    exact abs_pos.mp hpos2
+  have hsin2 : Real.sin (Real.pi * paramDelta N q) ≠ 0 := by
+    have hd := distToInteger_paramDelta_eq N q hN hq
+    have h2 := abs_sin_ge_two_mul_distToInteger (paramDelta N q)
+    rw [hd] at h2
+    have hpos2 : 0 < |Real.sin (Real.pi * paramDelta N q)| := lt_of_lt_of_le (by linarith) h2
+    exact abs_pos.mp hpos2
+  rw [dirichletKernel_eq_sin N (-(paramDelta N q)) hsin,
+    dirichletKernel_eq_sin N (paramDelta N q) hsin2]
+  have hnum : Real.sin (Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (-(paramDelta N q))))
+      = - Real.sin (Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (paramDelta N q))) := by
+    rw [show Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (-(paramDelta N q)))
+        = -(Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (paramDelta N q))) from by ring, Real.sin_neg]
+  have hden : Real.sin (Real.pi * (-(paramDelta N q)))
+      = - Real.sin (Real.pi * (paramDelta N q)) := by
+    rw [show Real.pi * (-(paramDelta N q)) = -(Real.pi * (paramDelta N q)) from by ring, Real.sin_neg]
+  rw [hnum, hden, neg_div_neg_eq]
+
+/-- **`V`-term: the pole-arc integral of `D_N'` is `≤ q₀Q`.** -/
+lemma norm_integral_poleArc_dirichletKernelDeriv_le (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) :
+    ‖∫ α in majorArc N (poleDen m b) (poleNum m b),
+        dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ (poleDen m b : ℝ) * paramQ N := by
+  have hm0 : 0 < m := by omega
+  have hp := poleNum_pos_lt m b hb hbm
+  have hq0 : 2 ≤ poleDen m b := two_le_poleDen m b hb hbm
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hq0pos : 0 < poleDen m b := by omega
+  have hΔpos : 0 < paramDelta N (poleDen m b) := paramDelta_pos N (poleDen m b) hNpos hq0pos
+  set p : ℝ := (poleNum m b : ℝ) / (poleDen m b : ℝ) with hpdef
+  set Δ : ℝ := paramDelta N (poleDen m b) with hΔdef
+  have hpadd' : p + (b : ℝ) / (m : ℝ) = 1 := by rw [hpdef]; exact hpadd
+  have hmaj := majorArc_eq_Icc N (poleDen m b) (poleNum m b) hN (by omega : 1 ≤ poleDen m b)
+    hp.1 hp.2
+  have hlu : p - Δ ≤ p + Δ := by linarith
+  have hftc : (∫ α in (p - Δ)..(p + Δ),
+      dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = dirichletKernel N (p + Δ + (b : ℝ) / (m : ℝ))
+        - dirichletKernel N (p - Δ + (b : ℝ) / (m : ℝ)) :=
+    intervalIntegral_dirichletKernelDeriv_shift N ((b : ℝ) / (m : ℝ)) hlu
+  have hset : (∫ α in majorArc N (poleDen m b) (poleNum m b),
+        dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = ∫ α in (p - Δ)..(p + Δ), dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)) := by
+    rw [hmaj]
+    exact (interval_integral_eq_setIntegral_Icc' (p - Δ) (p + Δ) hlu
+      (fun α => dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))).symm
+  -- rewrite the two boundary values as `1 + Δ` and `1 - Δ`
+  have hu : p + Δ + (b : ℝ) / (m : ℝ) = 1 + Δ := by linarith
+  have hl : p - Δ + (b : ℝ) / (m : ℝ) = 1 - Δ := by linarith
+  rw [hset, hftc, hu, hl]
+  -- `‖D_N(1+Δ)‖ = ‖D_N(Δ)‖` and `‖D_N(1−Δ)‖ = ‖D_N(Δ)‖`
+  have h1 : dirichletKernel N (1 + Δ) = dirichletKernel N Δ := by
+    rw [show (1 : ℝ) + Δ = Δ + 1 from by ring, dirichletKernel_add_one]
+  have h2 : dirichletKernel N (1 - Δ) = dirichletKernel N Δ := by
+    rw [hΔdef]
+    exact dirichletKernel_one_sub_paramDelta N (poleDen m b) hN hq0
+  rw [h1, h2]
+  have hb1 := norm_dirichletKernel_paramDelta_le N (poleDen m b) hN hq0
+  rw [← hΔdef] at hb1
+  calc ‖dirichletKernel N Δ - dirichletKernel N Δ‖ = 0 := by simp
+    _ ≤ (poleDen m b : ℝ) * paramQ N := by
+        have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by exact_mod_cast hq0pos
+        have hQpos : (0 : ℝ) < paramQ N := by
+          have := paramQ_ge_two N hN
+          linarith
+        positivity
+
 end Goldbach
