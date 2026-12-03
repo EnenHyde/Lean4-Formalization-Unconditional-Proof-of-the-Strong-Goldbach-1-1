@@ -4665,4 +4665,27 @@ lemma Tterm_eq (N q : ℕ) (a : ℤ) :
   · simp only [h, if_false]
     ring
 
+/-- **`U`-term identity**: `U_m(a) = Re((1/m)Σ_b e(−ab/m)∫_\U0001d52a D_N(α+b/m)dα)`
+(the `N`-weighted part of Lemma 17.9a). -/
+lemma Uterm_eq_re_classIntegral (N q : ℕ) (hq : 0 < q) (a : ℤ) :
+    Uterm N q a
+      = ((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ))).re := by
+  have hU : Uterm N q a
+      = (∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then ∫ α in minorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0).re := by
+    unfold Uterm
+    rw [Complex.re_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · simp only [h, if_true]
+      simpa using kappa_eq_re_integral N ((j : ℤ) - (N : ℤ))
+    · simp only [h, if_false]
+      simp
+  rw [hU]
+  rw [integral_minorArcs_class_cexp_eq N q hq a]
+
 end Goldbach
