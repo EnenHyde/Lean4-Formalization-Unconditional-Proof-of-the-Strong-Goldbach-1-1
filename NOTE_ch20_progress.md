@@ -141,3 +141,24 @@ sharp bound crosses the constant at a finite `N₀`. Concretely, since `𝔖(N) 
 **explicit hypotheses** here — an honest modularization: the remaining gap is precisely
 `Vmin_target` (Theorem 15.10) and `Cmin_target` (Theorem 19.8), and Theorem 21.7 itself is proved
 from them.
+
+
+## Statement-fidelity corrections in the Chapter 17 block
+
+Comparing the deferred Chapter 17 targets against the manuscript revealed two misstated placeholders
+(both were unused):
+
+1. **`Sw_weighted_kappa_sum` (Proposition 17.9, paper (17.12)).** The old statement quantified a
+   `BigO` as `x → ∞` for fixed `N`, whereas the paper bounds the symmetric partial sum over
+   `|k| ≤ N`. The old form is false: for fixed `N` the symmetric partial sum grows like
+   `P·log J·x` in `x`. The statement is now, faithfully,
+   `Σ_k κ(k)·R̃^{sm}(k) = o(N/L)` with the smooth model
+   `R̃^{sm}(k) = 𝔖(N+k)(N+k)/L²` (new definition `RtildeSm`; the parity indicator `1_{2|N+k}` is
+   built into `𝔖`, which vanishes on odd arguments). This matches (17.12) after absorbing
+   `g_norm = 1_{2|M}/L²` into `R̃^{sm}`.
+2. **`RCount_expansion` (Lemma 17.10a, paper (17.13)).** The old statement claimed
+   `R(k) − 𝔖(M)M/L² = O(N/L³)`, which is not the paper's lemma and is false (the zero-residue sum
+   `Σ_{|γ|≤T} (m_ρ/(Lρ))C_ρ M^ρ` is of size `≫ N/L³`). The paper's actual content is the
+   five-term decomposition (17.13)/(17.13a), which requires definitions of `R^{aff}`, `C_ρ` and the
+   strict remainder `R^{err}` that the package does not yet have. The false placeholder has been
+   withdrawn and the paper lemma recorded as a *deferred target* in `FIDELITY.md`.

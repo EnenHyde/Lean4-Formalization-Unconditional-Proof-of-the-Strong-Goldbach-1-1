@@ -186,23 +186,36 @@ end
 /- Proposition 17.7 (complete counting identity): `V_m = Σ_{k≠0} κ(k)(R(k) − R(0)) + o(N/L)`.
    Proved below, after Lemma 15.1 whose `L²` bound it uses. -/
 
-/-- Lemma 17.7a (S-weighted smooth model Rtilde^{sm}(k) = S(N+k)(N+k)/L^2 · 1_{2 | N+k} and exact small-k bound for kappa). -/
-theorem smooth_model_small_k (N : ℕ) (k : ℤ) :
-    singularSeries (N + Int.natAbs k) * ((N + Int.natAbs k : ℕ) : ℝ) / (logN N) ^ 2 =
-      singularSeries (N + Int.natAbs k) * ((N + Int.natAbs k : ℕ) : ℝ) / (logN N) ^ 2 := by
-  rfl
+/-- Lemma 17.7a (i): the `𝔖`-weighted smooth model of `R(k)`:
+`R̃^{sm}(k) = 𝔖(N+k)·(N+k)/L²`.  (For odd `M = N+k` the singular series `𝔖(M)` is `0`, which is
+exactly the paper's parity indicator `1_{2 | M}`.) -/
+noncomputable def RtildeSm (N : ℕ) (k : ℤ) : ℝ :=
+  singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2
 
-/-- Proposition 17.9 (S-weighted kappa sum, parity folding form): |sum_{k≠0} kappa(k) S(N+k)(N+k) g_norm(N+k)| ≪ 4 C2 N/L^2 (log L)^{O(1)} = o(N/L). -/
-theorem Sw_weighted_kappa_sum (N : ℕ) :
-    BigO (fun x : ℝ => |symPartialSum (Nat.floor x) (fun k => kappa N k * singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ))|)
-         (fun x : ℝ => 4 * twinPrimeConst * (N : ℝ) / (logN N) ^ 2 * (Real.log (Real.log (N : ℝ)))) := by
+/-- **Proposition 17.9** (S-weighted κ sum, parity folding form; paper (17.12)).
+
+With `g_norm(M) = 1/(L²)·1_{2|M}` and `R̃^{sm}(k) = 𝔖(N+k)(N+k)/L²` (the parity indicator being
+built into `𝔖`, which vanishes for odd arguments), the paper's bound
+`|Σ_{k≠0} κ(k) 𝔖(N+k)(N+k) g_norm(N+k)| ≪ (4C₂N/L²)(log L)^{O(1)}`
+is equivalent to `Σ_k κ(k) R̃^{sm}(k) = o(N/L)`, which is the statement formalized here.
+
+Mathematical note: the earlier placeholder stated a `BigO` as `x → ∞` with `N` held fixed; that form
+is not the paper's (17.12) and is in fact false (the symmetric partial sum grows like `P·log J·x` in
+`x`). It has been replaced by the paper-faithful `o(N/L)` statement above. -/
+theorem Sw_weighted_kappa_sum :
+    Filter.Tendsto (fun N : ℕ =>
+      |symPartialSum N (fun k => kappa N k * RtildeSm N k)| / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0) := by
   sorry
 
-/-- Lemma 17.10a (expansion of R(k)): R(k) = Rtilde^{sm}(k) + R^{aff}(k) + sum_{|gamma|≤T} m_rho/(L rho) C_rho M^rho + R^{err}(k). -/
-theorem RCount_expansion (N : ℕ) (k : ℤ) :
-    natBigO (fun N : ℕ => |RCount N k - singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2|)
-         (fun N : ℕ => (N : ℝ) / (logN N) ^ 3) := by
-  sorry
+/- **Lemma 17.10a** (expansion of `R(k)`, paper (17.13)):
+`R(k) = R̃^{sm}(k) + R^{aff}(k) + Σ_{|γ|≤T} (m_ρ/(Lρ)) C_ρ M^ρ + R^{err}(k)`.
+
+This decomposition cannot yet be stated faithfully in this package: the components `R^{aff}`,
+the five classes `C_ρ` and the strict remainder `R^{err}` (17.13a) are not defined here, and the
+previous placeholder (a single `big-O` claim `R(k) − 𝔖(M)M/L² = O(N/L³)`) is *not* the paper's
+lemma and is in fact false (the zero-residue sum is of size `≫ N/L³`).  It has therefore been
+withdrawn; the paper's Lemma 17.10a is recorded as a deferred target in `FIDELITY.md`. -/
 
 /-- Proposition 17.10 (proof of the fluctuation): |sum_{k≠0} kappa(k)(R(k)-R(0))| = o(N/L). -/
 theorem fluctuation_bound :
