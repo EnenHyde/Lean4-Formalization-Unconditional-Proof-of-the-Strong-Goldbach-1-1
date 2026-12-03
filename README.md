@@ -231,7 +231,7 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 | | |
 |---|---|
 | Modules | 56 (55 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 56,159 |
+| Lines of Lean | 56,208 |
 | `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
 | Custom `axiom`s | 16, of which 8 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |

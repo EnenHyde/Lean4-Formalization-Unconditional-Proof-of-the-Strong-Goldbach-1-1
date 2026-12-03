@@ -243,4 +243,53 @@ theorem finset_riemannZeta_zeros_in_strip (S : Finset ℂ)
   intro ρ hρ
   exact riemannZeta_nontrivial_zero_in_strip (hS ρ hρ) (hnt ρ hρ)
 
+/-! ## A concrete finite truncation of the nontrivial zeros of `ζ`
+
+The paper uses the nontrivial zeros with `|Im ρ| ≤ T(N)` (`T(N) = N^{1+ε}`).  We provide the
+concrete finite set of zeros of `ζ` in the box `-1 ≤ Re ≤ 2`, `-T ≤ Im ≤ T` (the box excludes all
+trivial zeros, which have `Re = -2,-4,... ≤ -2`). -/
+
+/-- The truncated box `-1 ≤ Re s ≤ 2`, `-T ≤ Im s ≤ T` is compact. -/
+private lemma isCompact_zetaBox (T : ℝ) :
+    IsCompact {s : ℂ | s.re ∈ Set.Icc (-1 : ℝ) 2 ∧ s.im ∈ Set.Icc (-T) T} := by
+  have h := (isCompact_Icc : IsCompact (Set.Icc (-1 : ℝ) 2)).reProdIm
+    (isCompact_Icc : IsCompact (Set.Icc (-T) T))
+  convert h using 1
+  ext s
+  simp [Complex.reProdIm]
+
+/-- The actual finite set of zeros of `ζ` in the truncated critical box. -/
+noncomputable def zetaZerosUpTo (T : ℝ) : Finset ℂ :=
+  ((isCompact_zetaBox T).inter_riemannZetaZeros_finite).toFinset
+
+/-- Membership in `zetaZerosUpTo`. -/
+theorem mem_zetaZerosUpTo {T : ℝ} {ρ : ℂ} :
+    ρ ∈ zetaZerosUpTo T ↔
+      riemannZeta ρ = 0 ∧ ρ.re ∈ Set.Icc (-1 : ℝ) 2 ∧ ρ.im ∈ Set.Icc (-T) T := by
+  unfold zetaZerosUpTo
+  rw [Set.Finite.mem_toFinset]
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, riemannZetaZeros,
+    Set.mem_preimage, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, hζ⟩
+    exact ⟨hζ, h1, h2⟩
+  · rintro ⟨hζ, h1, h2⟩
+    exact ⟨⟨h1, h2⟩, hζ⟩
+
+/-- Every element of the truncated zero set lies in the open critical strip. -/
+theorem zetaZerosUpTo_subset_strip (T : ℝ) :
+    ∀ ρ ∈ zetaZerosUpTo T, 0 < ρ.re ∧ ρ.re < 1 := by
+  refine finset_riemannZeta_zeros_in_strip (zetaZerosUpTo T) ?_ ?_
+  · intro ρ hρ
+    exact (mem_zetaZerosUpTo.mp hρ).1
+  · intro ρ hρ htriv
+    obtain ⟨-, hre1, -⟩ := mem_zetaZerosUpTo.mp hρ
+    obtain ⟨n, rfl⟩ := htriv
+    have hre : ((-2 * ((n : ℂ) + 1))).re = -2 * ((n : ℝ) + 1) := by simp
+    simp only [Set.mem_Icc] at hre1
+    rw [hre] at hre1
+    have : (0:ℝ) ≤ (n : ℝ) := by positivity
+    linarith [hre1.1]
+
 end Goldbach
+

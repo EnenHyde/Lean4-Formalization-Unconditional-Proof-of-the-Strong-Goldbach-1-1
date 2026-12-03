@@ -61,3 +61,29 @@ lake build → Build completed successfully (8762 jobs)   (0 errors)
 0 `sorry`, 16 custom axioms (unchanged by this round)
 verify.ps1 → OK (manifest)
 ```
+
+
+## Phase 1 (done): concrete finite truncation data
+
+`Goldbach/ZetaZeros.lean` now also provides the concrete data needed to replace the opaque set:
+
+* `isCompact_zetaBox` (private) — the box `-1 ≤ Re ≤ 2`, `-T ≤ Im ≤ T` is compact
+  (via `IsCompact.reProdIm` on `Complex.reProdIm`);
+* **`zetaZerosUpTo (T : ℝ) : Finset ℂ`** — the actual finite set of zeros of `ζ` in that box
+  (excluding all trivial zeros automatically, since they have `Re ≤ -2`);
+* **`mem_zetaZerosUpTo`** — `ρ ∈ zetaZerosUpTo T ↔ ζ(ρ) = 0 ∧ -1 ≤ Re ρ ≤ 2 ∧ -T ≤ Im ρ ≤ T`;
+* **`zetaZerosUpTo_subset_strip`** — every element of the truncated zero set lies in the open
+  critical strip `0 < Re ρ < 1` (follows from the classification theorem).
+
+`lake build` green; still 0 `sorry`, 16 axioms.
+
+## Phase 2 (next): replace the opaque `zetaZeros`
+
+In `Chapter18`: replace `opaque zetaZeros : Finset ℂ` by a truncation-height definition
+`T(N) = N²` (paper: `N^{1+ε}`) and
+`noncomputable def zetaZeros (N : ℕ) : Finset ℂ := zetaZerosUpTo (T N)`,
+then mechanically make all 86 use sites `zetaZeros N` (files: Chapter18 (61), Chapter19 (39),
+Chapter20_FivePiece (26), Chapter20b (2)), turning the `hZ` hypotheses into
+`∀ N, ∀ ρ ∈ zetaZeros N, ...`.  After that the axiom `zeta_zeros_critical_strip` is discharged by
+`zetaZerosUpTo_subset_strip` and can be deleted (16 → 15 axioms).  Every use site is in the list
+produced by `Select-String 'zetaZeros'`.
