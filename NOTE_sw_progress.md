@@ -406,6 +406,21 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     With item 42 (`C = 19mQ` for `q = m`) this gives the `V`-term bound in the form
     `‖classWeightedIntegral N m a‖ ≤ 19mQ/(2π)`, i.e. `V_m ≪ mQ` after the `κ`-bridge.
 
+39. **Handoff: the `κ`-bridge (round 48 status)**
+    Need `kappaComplex N k = ((kappa N k : ℝ) : ℂ)` inside `SwWeighted` itself (cannot import
+    `Chapter20b`, which in turn must import `SwWeighted` when the axiom is replaced).
+    * `kappaComplex_re` (Ch14, available) gives the real part; the imaginary part is
+      `∫_𝔪 sin(2πkα)dα` (`kappaComplex` definition: `∫_𝔪 e(kα)`);
+    * prove `minorArcs N` is invariant under `x ↦ 1 − x` (from `majorArc` definition and
+      `distToInteger_neg`/`distToInteger_add_int`: `1 − x − a/q = −(x − (1 − a/q))`, and the arc family is
+      closed under `a/q ↦ 1 − a/q`; `0 ≤ x ≤ 1` is preserved);
+    * use the measure-preserving substitution `x ↦ 1 − x` (`MeasureTheory.MeasurePreserving` for
+      `fun x ↦ 1 - x`, via `measurableEmbedding` + translation/negation invariance of Lebesgue
+      measure) to get `∫_𝔪 sin(2πk(1−x)) = ∫_𝔪 sin(2πkx)`; since
+      `sin(2πk(1−x)) = −sin(2πkx)`, the integral is its own negative, hence `0`.
+    Then `classWeightedIntegral N m a` (item 38) coincides with `V_m` and item 38 gives
+    `|V_m| ≤ 19mQ/(2π)`; with the U-term bound (`N‖U_m‖ ≤ 36mQ`) this yields `T_m ≪ mQ`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
