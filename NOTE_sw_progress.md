@@ -73,6 +73,13 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     `[a+c, b+c] ⊆ [1/Q, 1−1/Q]`,
     `‖∫_a^b D_J(x+c)dx‖ ≤ 2Q/(2J+1)` (Chapter 18's `dirichlet_kernel_integral_subinterval_le`
     transported through the sine form and the additive shift).
+13. **Combined pointwise Dirichlet-kernel bound** dirichletKernel_norm_le_min:
+    ‖D_J(x)‖ ≤ min (2J+1) (1/|sin πx|) — the pointwise input for the near-pole estimates in
+    the case P < m ≤ 2P.
+14. **Minor-arc decomposition for continuous functions**
+    `integral_minorArcs_eq_Icc_sub_sum`:
+    `∫_𝔪 f = (∫_0^1 f) − Σ_{q≤P} Σ_{(a,q)=1} ∫_{M(q,a)} f` for continuous `f : ℝ → ℂ`
+    (round 22; see the section below for the parsing trap that had blocked it).
 
 
 ## Next steps (paper §17.4 route, in progress)
@@ -147,18 +154,43 @@ treated by the same integration-by-parts bound as above (with `Q' = mQ` on the
 free zone, whose radius is `≥ 1/(mP) − 1/Q ≈ 1/(mP)`).  Note `mQ = mN/P ≥ N` in this
 range, so the constant `O(1)` near-pole loss is harmless there.
 
-### Minor-arc integral decomposition (next round)
+### Minor-arc integral decomposition (done, round 22)
 
-The remaining assembly step is the identity
-`∫_𝔪 f = ∫_0^1 f − Σ_{q≤P} Σ_{(a,q)=1} ∫_{M(q,a)} f` for continuous `f`,
-obtained from `minorArcs = [0,1] \ 𝔐` and `∫_{s \ t} = ∫_s − ∫_t` together with
-`integral_majorArcs_eq_sum_of_continuous`.  (The mathematical content is immediate; the
-formalization has to align the set-integral notation of `MeasureTheory.setIntegral_sdiff`
-with the `{x | 0 ≤ x ∧ x ≤ 1}` spelling of `minorArcs`/`majorArcs`, which is where the
-current attempt stopped.)  After that identity, one subtracts the pole-containing arc
-`A₀ = M(q₀,a₀)` (centre `1 − b/m`) from the `∫_0^1` term, so that the pole cancels and all
-remaining interval integrals are bounded by `norm_intervalIntegral_dirichletKernel_shift_le`.
+The identity `∫_𝔪 f = ∫_0^1 f − Σ_{q≤P} Σ_{(a,q)=1} ∫_{M(q,a)} f` for continuous `f : ℝ → ℂ`
+is now proved as `integral_minorArcs_eq_Icc_sub_sum` (from `minorArcs = Icc 0 1 \ 𝔐`,
+`MeasureTheory.setIntegral_sdiff` and `integral_majorArcs_eq_sum_of_continuous`).
+*Formalization trap solved*: the earlier failure was a parsing issue, not a set/measure mismatch —
+in `∫ α in s, f α - g` the integrand is `f α - g`, so the first integral must be parenthesized as
+`(∫ α in s, f α) - g` when the following `-` is meant at the outer level.
 
-13. **Combined pointwise Dirichlet-kernel bound** dirichletKernel_norm_le_min:
-    ‖D_J(x)‖ ≤ min (2J+1) (1/|sin πx|) — the pointwise input for the near-pole estimates in
-    the case P < m ≤ 2P.
+### Plan for Lemma 17.9a: shifted-kernel IBP on general intervals (next rounds)
+
+The remaining analytic input for the `U`-term is: for `1 ≤ m ≤ P` and `0 ≤ b < m`, bound
+`∫_𝔪 D_N(α+b/m)dα`, where the poles of `α ↦ D_N(α+b/m)` (the points `n − b/m`) are never in `𝔪`
+(NOTE item 10).  Two infrastructure lemmas are planned, avoiding the `3^{card}` loss of
+Chapter 18's `setIntegral_finset_biUnion_Icc_le` (unusable here: `card ~ P²`):
+
+1. **Generalized IBP lemma** `dirichlet_kernel_integral_subinterval_dist_le`:
+   if `∀ x ∈ Icc a b, distToInteger x ≥ 1/Q` (`2 < Q`, `b − a` arbitrary with no integer hit),
+   then `‖∫_a^b D_N(x)‖ ≤ 2Q/(2N+1)`.
+   Proof: `n = ⌊a⌋` gives `x ∈ [n+1/Q, n+1−1/Q]` for all `x ∈ [a,b]` (no length hypothesis
+   needed: if the interval crossed an integer or `n+1−1/Q`, the distance hypothesis would fail
+   at an interior point); then use 1-periodicity of `D_N(α) = sin(π(2N+1)α)/sin(πα)`
+   (`sin(π(2N+1)(x+1)) = −sin(π(2N+1)x)`, `sin(π(x+1)) = −sin(πx)`, since `2N+1` is odd) to
+   transport the interval integral to `[1/Q, 1−1/Q]` and apply Chapter 18's
+   `dirichlet_kernel_integral_subinterval_le`.  The shifted version follows by the substitution
+   `x ↦ x+c`, with `1/Q_eff = min_{x∈[a+c,b+c]} distToInteger x`.
+2. **Disjoint interval decomposition**: `[1/Q, 1−1/Q] = 𝔪 ⊔ (𝔐 ∩ [1/Q,1−1/Q])` with the major-arc
+   intersection a *pairwise disjoint* finite union of clamped intervals
+   (`majorArcIntervals`, indexed by `(q,a,n)` rather than images to keep disjointness), so that
+   `∫_{𝔐∩…} f = Σ ∫_{clamped intervals} f` **without** the `3^n` loss (disjointness follows from
+   `major_arcs_mutually_disjoint`).  Then `∫_𝔪 D_N(·+b/m) = ∫_{[1/Q,1−1/Q]} D_N(·+b/m)
+   − Σ_{arcs} ∫_{arc} D_N(·+b/m)`, the pole-containing arc being paired with the outer interval so
+   that the pole cancels; all remaining pieces are pole-free with explicit lower bounds on
+   `distToInteger(α+b/m)` and are estimated with lemma 1, giving
+   `|∫_𝔪 D_N(α+b/m)dα| ≤ (2/(π(2N+1)))·(mP³ + Q·σ(m) + mQ)`, hence `N|U_m| ≪ mQ·(log L)^{O(1)}`
+   for `m ≤ P`.  Equivalently one may pair each major arc with the `[1/Q,1−1/Q]` interval directly
+   and sum the per-arc effective denominators `Q_eff = 2rm` (generic arcs) and `Q_eff = rQ`
+   (special arcs `r | m`).
+
+

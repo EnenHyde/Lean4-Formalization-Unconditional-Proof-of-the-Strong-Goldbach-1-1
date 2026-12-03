@@ -1572,4 +1572,22 @@ lemma dirichletKernel_norm_le_min (J : ℕ) (x : ℝ) (hx : e x ≠ 1) :
         exact norm_e_eq_one _
     _ = (((2 * J + 1 : ℕ)) : ℝ) := by simp
 
+/-- Minor-arc decomposition for a continuous function:
+`∫_𝔪 f = ∫_{[0,1]} f - Σ_{q,a} ∫_{M(q,a)} f`. -/
+lemma integral_minorArcs_eq_Icc_sub_sum (N : ℕ) {f : ℝ → ℂ} (hf : Continuous f)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ∫ α in minorArcs N, f α =
+      (∫ α in Set.Icc (0 : ℝ) 1, f α) -
+        ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+          ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            ∫ α in majorArc N q a, f α := by
+  have hmaj : MeasurableSet (majorArcs N) := majorArcs_measurable N
+  have hfull : MeasureTheory.IntegrableOn f (Set.Icc (0 : ℝ) 1) := hf.integrableOn_Icc
+  have hsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := majorArcs_subset_Icc N
+  have hsplit : (∫ α in Set.Icc (0 : ℝ) 1 \ majorArcs N, f α)
+      = (∫ α in Set.Icc (0 : ℝ) 1, f α) - ∫ α in majorArcs N, f α :=
+    MeasureTheory.setIntegral_sdiff hmaj hfull hsub
+  have hminor : minorArcs N = Set.Icc (0 : ℝ) 1 \ majorArcs N := rfl
+  rw [hminor, hsplit, integral_majorArcs_eq_sum_of_continuous N hf hN]
+
 end Goldbach
