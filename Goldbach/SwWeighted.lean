@@ -689,4 +689,146 @@ lemma abs_sum_range_succ_mul_cexp_le (J : ℕ) {x : ℂ} (hx1 : x ≠ 1) (hnorm 
         · exact hbound
     _ = 4 * (J : ℝ) / ‖1 - x‖ := by ring_nf
 
+/-! ## Step 4c: the full-circle/major-arc split of the weighted class sum (paper §17.4)
+
+Matching the manuscript's derivation of Lemma 17.9a: the weighted class sum over `m ≡ 0 (d)` is
+`N·1_{d|N}` (the `k = 0` / full-circle term) minus the integral of the corresponding cosine sum over
+the major arcs.  This is the exact starting point for the `≪ mQ·polylog` bound. -/
+
+/-- The weighted cosine sum over `m ≡ 0 (d)`, `m ≤ 2N`. -/
+noncomputable def classCos (N d : ℕ) (α : ℝ) : ℝ :=
+  ∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => d ∣ m),
+    (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α)
+
+/-- The weighted class sum of `κ` as the minor-arc integral of its cosine sum. -/
+lemma classSum_eq_integral_minor (N d : ℕ) :
+    (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => d ∣ m),
+        kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ))
+      = ∫ α in minorArcs N, classCos N d α := by
+  classical
+  set s := (Finset.range (2 * N + 1)).filter (fun m => d ∣ m) with hs
+  have hmeas : MeasurableSet (minorArcs N) := by
+    unfold minorArcs
+    exact measurableSet_Icc.diff (majorArcs_measurable N)
+  have hsub : minorArcs N ⊆ Set.Icc (0 : ℝ) 1 := by
+    intro x hx
+    exact hx.1
+  have hterm : ∀ m ∈ s, kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)
+      = ∫ α in minorArcs N, (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α) := by
+    intro m hm
+    have hκ : kappa N ((m : ℤ) - (N : ℤ))
+        = ∫ α in minorArcs N, Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α) := by
+      simpa [kappa, e_re, mul_assoc, Int.cast_sub, Int.cast_natCast] using rfl
+    rw [hκ, mul_comm, ← MeasureTheory.integral_const_mul]
+  have hint : ∀ m ∈ s, MeasureTheory.IntegrableOn
+      (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α))
+      (minorArcs N) := by
+    intro m hm
+    have hcont : Continuous (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α)) := by
+      fun_prop
+    exact (hcont.integrableOn_Icc).mono_set hsub
+  calc (∑ m ∈ s, kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ))
+      = ∑ m ∈ s, ∫ α in minorArcs N, (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α) :=
+        Finset.sum_congr rfl hterm
+    _ = ∫ α in minorArcs N, ∑ m ∈ s, (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α) := by
+        rw [MeasureTheory.integral_finsetSum s hint]
+    _ = ∫ α in minorArcs N, classCos N d α := by
+        rw [hs]; rfl
+
+/-- The full-circle integral of `classCos` is the `k = 0` term `N·1_{d|N}`. -/
+lemma integral_Icc_classCos (N d : ℕ) :
+    (∫ α in Set.Icc (0 : ℝ) 1, classCos N d α) = (N : ℝ) * (if d ∣ N then (1 : ℝ) else 0) := by
+  classical
+  set s := (Finset.range (2 * N + 1)).filter (fun m => d ∣ m) with hs
+  have hcos_int : ∀ j : ℤ,
+      (∫ α in Set.Icc (0 : ℝ) 1, Real.cos (2 * Real.pi * (j : ℝ) * α)) = if j = 0 then (1 : ℝ) else 0 := by
+    intro j
+    rw [MeasureTheory.integral_Icc_eq_integral_Ioc]
+    rw [← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+    by_cases hj : j = 0
+    · subst hj; simp
+    · rw [if_neg hj]; exact integral_cos_unit j hj
+  have hint : ∀ m ∈ s, MeasureTheory.IntegrableOn
+      (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α))
+      (Set.Icc (0 : ℝ) 1) := by
+    intro m hm
+    have hcont : Continuous (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α)) := by
+      fun_prop
+    exact hcont.integrableOn_Icc
+  have hswap : (∫ α in Set.Icc (0 : ℝ) 1, classCos N d α)
+      = ∑ m ∈ s, ∫ α in Set.Icc (0 : ℝ) 1,
+          (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α) := by
+    rw [hs]
+    exact MeasureTheory.integral_finsetSum s hint
+  rw [hswap]
+  have hterm : ∀ m ∈ s, (∫ α in Set.Icc (0 : ℝ) 1,
+        (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α))
+      = (m : ℝ) * (if m = N then (1 : ℝ) else 0) := by
+    intro m hm
+    rw [MeasureTheory.integral_const_mul]
+    congr 1
+    have hcast : (((m : ℤ) - (N : ℤ) : ℤ) : ℝ) = (m : ℝ) - (N : ℝ) := by push_cast; ring
+    have h := hcos_int ((m : ℤ) - (N : ℤ))
+    rw [hcast] at h
+    rw [h]
+    by_cases hmN : m = N
+    · have hz : ((m : ℤ) - (N : ℤ)) = 0 := by rw [hmN]; simp
+      rw [if_pos hz, if_pos hmN]
+    · have hz : ((m : ℤ) - (N : ℤ)) ≠ 0 := by
+        intro h0
+        apply hmN
+        have : (m : ℤ) = (N : ℤ) := by omega
+        exact_mod_cast this
+      rw [if_neg hz, if_neg hmN]
+  rw [Finset.sum_congr rfl hterm]
+  -- only the `m = N` term survives
+  have hmemN : N ∈ s ↔ d ∣ N := by
+    rw [hs, Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨-, hdvd⟩; exact hdvd
+    · intro hdvd; exact ⟨by omega, hdvd⟩
+  have hsingle : ∀ m ∈ s, (m : ℝ) * (if m = N then (1 : ℝ) else 0)
+      = if m = N then (N : ℝ) else 0 := by
+    intro m hm
+    by_cases h : m = N
+    · subst h; simp
+    · rw [if_neg h, if_neg h]; ring
+  rw [Finset.sum_congr rfl hsingle]
+  rw [Finset.sum_ite_eq' s N (fun _ => (N : ℝ))]
+  by_cases hN : N ∈ s
+  · rw [if_pos hN, if_pos (hmemN.mp hN)]
+    ring
+  · rw [if_neg hN]
+    have : ¬ d ∣ N := by simpa [hmemN] using hN
+    rw [if_neg this]
+    ring
+
+/-- **Full-circle/major-arc split of the weighted class sum** (paper §17.4, the identity behind
+Lemma 17.9a): the weighted class sum equals `N·1_{d|N}` minus the major-arc integral of the
+cosine sum `classCos`. -/
+theorem classSum_eq_fullCircle_sub_majorArc (N d : ℕ) :
+    (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => d ∣ m),
+        kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ))
+      = (N : ℝ) * (if d ∣ N then (1 : ℝ) else 0)
+        - ∫ α in majorArcs N, classCos N d α := by
+  classical
+  rw [classSum_eq_integral_minor N d]
+  -- split the full circle into minor + major arcs
+  have hmaj : MeasurableSet (majorArcs N) := majorArcs_measurable N
+  have hfull : MeasureTheory.IntegrableOn (classCos N d) (Set.Icc (0 : ℝ) 1) := by
+    have hcont : Continuous (classCos N d) := by
+      unfold classCos
+      apply continuous_finsetSum
+      intro m hm
+      fun_prop
+    exact hcont.integrableOn_Icc
+  have hsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := by
+    intro x hx
+    exact ⟨hx.1, hx.2.1⟩
+  have hsplit : (∫ α in Set.Icc (0 : ℝ) 1 \ majorArcs N, classCos N d α)
+      = (∫ α in Set.Icc (0 : ℝ) 1, classCos N d α) - ∫ α in majorArcs N, classCos N d α :=
+    MeasureTheory.setIntegral_sdiff hmaj hfull hsub
+  have hminor : minorArcs N = Set.Icc (0 : ℝ) 1 \ majorArcs N := rfl
+  rw [hminor, hsplit, integral_Icc_classCos]
+
 end Goldbach

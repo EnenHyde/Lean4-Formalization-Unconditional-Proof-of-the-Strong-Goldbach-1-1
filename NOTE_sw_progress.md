@@ -34,20 +34,24 @@ independent paper result of §17.4).
    for `‖x‖ = 1`, `x ≠ 1`, `‖Σ_{j<J}(j+1)x^{j+1}‖ ≤ 4J/‖1−x‖`
    (one factor of the denominator, as needed for the class-sum estimate).
 
-## Remaining gap (honest statement)
+## Next steps (paper §17.4 route, in progress)
 
-The last step is paper **Lemma 17.9a**:
-`|Σ_{k≡a(m), |k|≤N} κ(k)(N+k)| ≪ m·Q·polylog(N)` for `1 ≤ m ≤ 2P`.
-The paper's proof sketch ("distance computation") bounds the derivative part explicitly but
-does not detail the cancellation in the `N·S_N^{(m)}` term (nor the count of major-arc
-components), so it cannot be transcribed literally. The package currently has the
-following related, *proved* tools that are expected to suffice after further work:
-`kappa_total_sum_bound` (`|Σ_k κ(k)| ≪ 1/P`, i.e. Φ(1)), `symPartialSum_kappa_mul_N_add_k_bound`
-(`|Σ_k κ(k)(N+k)| ≪ N/P`, i.e. Φ(2)), the odd/even κ-moment theorems
-(`kappa_odd_moment_zero`, `kappa_moment_bound`, `kappa_even_moment_bound`), and the
-Dirichlet-kernel truncation lemmas of Chapter 17/18.
+The exact starting point for Lemma 17.9a is now formalized as
+`classSum_eq_fullCircle_sub_majorArc`:
+`C_d = N·1_{d|N} − ∫_{𝔐} classCos_d`, with
+`classCos_d(α) = Σ_{m≡0 (d), m≤2N} m·cos(2π(m−N)α)`.
+The proof follows the manuscript: full-circle orthogonality
+(`integral_Icc_classCos`, `∫₀¹cos(2πjα) = 1_{j=0}`), the set decomposition
+`[0,1] = 𝔪 ⊔ 𝔐` (`setIntegral_sdiff`), and the paper's identity
+`∫_𝔪 cos = −∫_𝔐 cos` (`integral_minorArcs_eq_neg_majorArcs`).
 
-Until this bound is supplied, `Sw_weighted_kappa_sum_axiom` remains in
-`Goldbach/Chapter20b_TypeITargets.lean` and the WIP module is *not* imported into
-`Goldbach.lean`. The module is nevertheless kept in the repository (and in the SHA-256
-manifest) so that the verified steps are preserved and reproducible.
+Building on this, the plan (matching the manuscript's own estimates) is:
+1. bound `∫_{𝔐} classCos_d` on the major arcs by the Abel/Dirichlet-kernel estimates
+   (`abs_sum_range_succ_mul_cexp_le`, `inv_mul_paramQ_le_distToInteger_shift`,
+   `arcHalfWidth_le_distToInteger_of_mem_minorArcs`), obtaining the class-sum bound
+   `|C_d| ≪ dQ·(log L)^{O(1)}` of Lemma 17.9a;
+2. handle `d > P` with the manuscript's sharper tail estimate
+   `|C_d| ≪ N·1_{d|N} + N L^{O(1)}/d` (using the exact Ramanujan expansion
+   `kappa_ramanujan_expansion` of κ, which is already proved as paper Theorem 17.1);
+3. assemble `Sw = (2C₂/L²)Σ_{d odd squarefree}(1/φ₂(d))C_d = o(N/L)` and delete
+   `Sw_weighted_kappa_sum_axiom` from `Chapter20b_TypeITargets.lean`.
