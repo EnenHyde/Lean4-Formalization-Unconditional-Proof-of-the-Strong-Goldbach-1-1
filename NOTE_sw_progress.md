@@ -496,6 +496,28 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     `C:\Users\ASUS\Desktop\秦的手稿\An Unconditional Proof of the Strong Goldbach Conjecture 1+1.txt`,
     re-derive the exact statement, then assemble `T_m` accordingly (do not add any axiom or sorry).
 
+45. **Manuscript re-read: Lemma 17.9a and the `k = 0` term** (round 79)
+    Manuscript lines 2276–2288: Lemma 17.9a states
+    `|Σ_{|k|≤N, k≡a(m)} κ(k)(N+k)| ≪ mQ·L^{O(1)}` for `1 ≤ m ≤ 2P`, and its proof splits
+    `N·S_N^{(m)} + Σ_{k≡a(m)} kκ(k)` with
+    `S_N^{(m)} = (1/m)Σ_{b mod m} e(−ab/m)∫_𝔪 D_N(α+b/m)dα`.
+    * the second sum is estimated by the translated-kernel identity
+      `Σ k e(kα) = (1/2πi)D_N'(α)` and the boundary bound
+      `|D_N| ≪ mQ` on `∂𝔪` (our `intervalIntegral_dirichletKernelDeriv_shift` + endpoint bounds,
+      rounds 36–39 — the `V`-term, done: `|V_m| ≤ 19mQ/(2π)`);
+    * **the `b = 0` / `k = 0` term is separated in the manuscript** (line 2253: "the whole-circle
+      integral gives `N·ℙ_{d|N}` (the `k = 0` term)"): the `b = 0` summand `∫_𝔪 D_N` is
+      `O(P)` (not `mQ/N`), so it contributes the explicit term `N·κ(0)·ℙ_{a≡0}`-like piece and
+      must **not** be fed into the IBP/arc-endpoint estimate.  In the application (Prop 17.9, Step 3,
+      manuscript line 2268) the sum is explicitly over `k ≠ 0` (`Σ_{k≠0}`), so the `k = 0`
+      contribution is absent from the sw sum.
+    **Consequence for the WIP assembly**: when forming `T_m` from our class identities, split off the
+    `k = 0` term (it is `0` for the `V`-part since `kκ(k) = 0` at `k=0`, but is `N·κ(0)` for the
+    `U`-part) and only apply the `U`-term bound
+    `‖∫_𝔪 D_N(·+b/m)‖ ≤ 36mQ/(2N+1)` to `b ≠ 0` (already the case: `b ≥ 1`), combining with
+    `|m^{-1}∫_𝔪 D_N| = O(P/m)` for the `b = 0` piece — or better, keep the exact `k = 0` term and
+    exclude it in the final `Sw` sum (which is `Σ_{k≠0}` by Prop 17.9, manuscript line 2231).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
