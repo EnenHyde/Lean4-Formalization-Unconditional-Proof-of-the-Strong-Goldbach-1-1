@@ -5324,4 +5324,148 @@ lemma Tterm_two_mul_crude_le (N d : ℕ) (hd : 1 ≤ d) (hP2 : 2 ≤ paramP N)
     _ ≤ (N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by
         linarith [h0, hsumfin]
 
+/-- Mid-range main term: `P/2 < d ≤ P` contributes at most `C·N·P²` (crude `T`-bound). -/
+lemma sw_mid_d_le : ∃ C : ℝ, ∀ N : ℕ,
+    2 * paramP N * paramP N < (N : ℝ) → 2 ≤ paramP N →
+    ‖∑ d ∈ ((((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N)).filter
+          (fun d => paramP N < ((2 * d : ℕ) : ℝ))),
+        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C * (N : ℝ) * (paramP N) ^ 2 := by
+  refine ⟨100, fun N hstrict hP2 => ?_⟩
+  classical
+  set Cs : Finset ℕ := ((((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N)).filter
+          (fun d => paramP N < ((2 * d : ℕ) : ℝ))) with hCs
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hNpos : (0 : ℝ) < (N : ℝ) := by
+    have h2 : (0 : ℝ) < 2 * paramP N * paramP N := by positivity
+    linarith
+  have hPN : paramP N ≤ (N : ℝ) := by nlinarith [hstrict, hPpos]
+  have hterm : ∀ d ∈ Cs,
+      ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        ≤ (N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by
+    intro d hd
+    have hd1 := Finset.mem_filter.mp hd
+    have hd2 := Finset.mem_filter.mp hd1.1
+    have hodd : Odd d := (Finset.mem_filter.mp hd2.1).2.1
+    have hdpos : 1 ≤ d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hinv : ‖(1 / (phi2 d : ℝ))‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_of_pos (div_pos one_pos (lt_of_lt_of_le zero_lt_one (one_le_phi2 hodd)))]
+      rw [div_le_one (phi2_pos hodd)]
+      exact one_le_phi2 hodd
+    have hT := Tterm_two_mul_crude_le N d hdpos hP2 hstrict
+    calc ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        = ‖(1 / (phi2 d : ℝ))‖ * ‖Tterm N (2 * d) (-(N : ℤ))‖ := norm_mul _ _
+      _ ≤ 1 * ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) :=
+          mul_le_mul hinv hT (norm_nonneg _) (by norm_num)
+      _ = (N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by ring
+  have hsum : ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ ∑ d ∈ Cs,
+          ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) :=
+    le_trans (norm_sum_le _ _) (Finset.sum_le_sum hterm)
+  have hdle : ∀ d ∈ Cs, (d : ℝ) ≤ paramP N := by
+    intro d hd
+    have h2d : ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N := (Finset.mem_filter.mp (Finset.mem_filter.mp hd).1).2
+    have hd0 : (0 : ℝ) ≤ (d : ℝ) := by positivity
+    have h2 : ((2 * d : ℕ) : ℝ) = 2 * (d : ℝ) := by push_cast; ring
+    rw [h2] at h2d
+    linarith
+  have hdgt : ∀ d ∈ Cs, paramP N < 2 * (d : ℝ) := by
+    intro d hd
+    have h := (Finset.mem_filter.mp hd).2
+    have h2 : ((2 * d : ℕ) : ℝ) = 2 * (d : ℝ) := by push_cast; ring
+    rw [h2] at h
+    exact h
+  have hcardle : ((Cs.card : ℝ)) ≤ 2 * paramP N := by
+    have hsub : Cs ⊆ Finset.range (Nat.floor (paramP N) + 1) := by
+      intro d hd
+      rw [Finset.mem_range]
+      have hfloor : d ≤ Nat.floor (paramP N) := Nat.le_floor (hdle d hd)
+      omega
+    have hle := Finset.card_le_card hsub
+    rw [Finset.card_range] at hle
+    have hfl : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ paramP N + 1 := by
+      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
+      push_cast
+      linarith
+    calc ((Cs.card : ℝ)) ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) := by exact_mod_cast hle
+      _ ≤ paramP N + 1 := hfl
+      _ ≤ 2 * paramP N := by linarith
+  have hsumN : (∑ d ∈ Cs, (N : ℝ) / (d : ℝ)) ≤ 4 * (N : ℝ) := by
+    have hb : ∀ d ∈ Cs, (N : ℝ) / (d : ℝ) ≤ 2 * (N : ℝ) / paramP N := by
+      intro d hd
+      have h1 : paramP N < 2 * (d : ℝ) := hdgt d hd
+      have hdpos : (0 : ℝ) < (d : ℝ) := by nlinarith [h1, hPpos]
+      rw [div_le_div_iff₀ hdpos hPpos]
+      nlinarith [hNpos]
+    calc (∑ d ∈ Cs, (N : ℝ) / (d : ℝ)) ≤ ∑ _d ∈ Cs, 2 * (N : ℝ) / paramP N :=
+          Finset.sum_le_sum hb
+      _ = ((Cs.card : ℝ)) * (2 * (N : ℝ) / paramP N) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (2 * paramP N) * (2 * (N : ℝ) / paramP N) := by
+          apply mul_le_mul_of_nonneg_right hcardle (by positivity)
+      _ = 4 * (N : ℝ) := by
+          field_simp
+          ring
+  have hsplit : (∑ d ∈ Cs,
+      ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)))
+      = (N : ℝ) * ((Cs.card : ℝ))
+        + 4 * (paramP N + 1) * paramP N
+          * ((∑ d ∈ Cs, (N : ℝ) / (d : ℝ)) + ((Cs.card : ℝ))) := by
+    have hterm2 : ∀ d ∈ Cs,
+        ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1))
+          = (N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ))
+            + 4 * (paramP N + 1) * paramP N := by
+      intro d _
+      ring
+    calc (∑ d ∈ Cs,
+          ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)))
+        = ∑ d ∈ Cs,
+            ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ))
+              + 4 * (paramP N + 1) * paramP N) := Finset.sum_congr rfl hterm2
+      _ = (∑ _d ∈ Cs, (N : ℝ))
+            + (∑ d ∈ Cs, 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ)))
+            + (∑ _d ∈ Cs, 4 * (paramP N + 1) * paramP N) := by
+          rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
+      _ = (N : ℝ) * ((Cs.card : ℝ))
+            + 4 * (paramP N + 1) * paramP N * (∑ d ∈ Cs, (N : ℝ) / (d : ℝ))
+            + 4 * (paramP N + 1) * paramP N * ((Cs.card : ℝ)) := by
+          rw [Finset.sum_const, nsmul_eq_mul, Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+          ring
+      _ = (N : ℝ) * ((Cs.card : ℝ))
+            + 4 * (paramP N + 1) * paramP N
+              * ((∑ d ∈ Cs, (N : ℝ) / (d : ℝ)) + ((Cs.card : ℝ))) := by
+          ring
+  have hbound : (∑ d ∈ Cs,
+      ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)))
+      ≤ 100 * (N : ℝ) * (paramP N) ^ 2 := by
+    rw [hsplit]
+    have h1 : (N : ℝ) * ((Cs.card : ℝ)) ≤ (N : ℝ) * (2 * paramP N) :=
+      mul_le_mul_of_nonneg_left hcardle (le_of_lt hNpos)
+    have h2 : (∑ d ∈ Cs, (N : ℝ) / (d : ℝ)) + ((Cs.card : ℝ))
+        ≤ 4 * (N : ℝ) + 2 * paramP N := by linarith [hsumN, hcardle]
+    have h3 : 4 * (paramP N + 1) * paramP N
+        * ((∑ d ∈ Cs, (N : ℝ) / (d : ℝ)) + ((Cs.card : ℝ)))
+        ≤ 4 * (paramP N + 1) * paramP N * (4 * (N : ℝ) + 2 * paramP N) := by
+      apply mul_le_mul_of_nonneg_left h2
+      positivity
+    have hPleN : paramP N ≤ (N : ℝ) := hPN
+    have hP2' : (2 : ℝ) ≤ paramP N := hP2
+    have hPp1 : paramP N + 1 ≤ 2 * paramP N := by linarith
+    have hP3 : (paramP N) ^ 3 ≤ (N : ℝ) * (paramP N) ^ 2 := by nlinarith [hPleN, hPpos]
+    have hNP : (N : ℝ) * paramP N ≤ (N : ℝ) * (paramP N) ^ 2 := by nlinarith [hP1, hNpos, hPpos]
+    have hPP : (4 : ℝ) * (paramP N + 1) * paramP N * (4 * (N : ℝ) + 2 * paramP N)
+        ≤ 4 * (2 * paramP N) * paramP N * (4 * (N : ℝ) + 2 * paramP N) := by
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      nlinarith [hPp1, hPpos]
+    nlinarith [h1, h3, hPp1, hP3, hNP, hPpos, hP1, hNpos, hPleN, hP2']
+  calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ ∑ d ∈ Cs,
+          ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) := hsum
+    _ ≤ 100 * (N : ℝ) * (paramP N) ^ 2 := hbound
+
 end Goldbach
