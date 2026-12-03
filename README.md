@@ -42,6 +42,23 @@ shared definitions and the cited theorems that the numbered chapters build on.
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
 
+## Chapter 19 progress
+
+Chapter 19 (`Goldbach/Chapter19_ZeroResidual.lean`) now also contains the fully proved
+**§19.1 lemma** of the paper (manuscript L2592–L2604), which was previously missing from the Lean
+chapter:
+
+* `residuePhi_norm_le` — **Lemma 19.1**: for `Re s ≥ 1`,
+  `‖Φ(s)‖ ≤ (2N)^{Re s − 1} Σ_k |κ(k)|`;
+* `residuePhi_norm_le_P` — the `P·L²` form `‖Φ(s)‖ ≪ N^{Re s − 1} P L²`, using
+  `kappa_pointwise_bound` (Corollary 17.2) and `Σ τ(k)/k ≤ (1 + log(N+1))²`
+  (paper's interchange of summation over `k = dm`);
+* `residuePhi_norm_le_of_lt_one` — the `Re s < 1` variant
+  `‖Φ(s)‖ ≤ 2^{Re s − 1} Σ_k |κ(k)|`.
+
+The four targets of §19.2–§19.5 (`Vmin_31_perron_representation`, `R1_target`, `C33_bound`,
+`Cmin_target`) still require the zero-free-region / zero-count analysis and remain `sorry`.
+
 ## Chapter 20 progress (complete)
 
 Chapter 20 (`Goldbach/Chapter20_FivePiece.lean`, the five-piece decomposition of the sum of double
@@ -101,7 +118,7 @@ are 18 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 53,807 |
+| Lines of Lean | 53,917 |
 | `sorry` occurrences | 18, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
 | Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
@@ -214,7 +231,7 @@ synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
-| `Goldbach/Chapter19_ZeroResidual.lean` | 30, 35, 70, 75 | 4 |
+| `Goldbach/Chapter19_ZeroResidual.lean` | 140, 145, 180, 185 | 4 |
 | `Goldbach/Chapter20b_TypeITargets.lean` | 24, 29, 34, 159, 171, 177, 183, 835, 1702, 1743, 1753 | 11 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4394, 4526 | 2 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | 66 | 1 |
