@@ -32,7 +32,7 @@ Source file index — English edition, Chapters 1–22
    5010  Goldbach/Chapter17_Ramanujan.lean
    2386  Goldbach/Chapter18_PoleCancellation.lean
      77  Goldbach/Chapter19_ZeroResidual.lean
-    591  Goldbach/Chapter20_FivePiece.lean
+    637  Goldbach/Chapter20_FivePiece.lean
    1837  Goldbach/Chapter20b_TypeITargets.lean
    4550  Goldbach/Chapter21_Synthesis.lean
     170  Goldbach/Chapter22_FinalAssembly.lean
@@ -56,4 +56,4 @@ Source file index — English edition, Chapters 1–22
      19  Goldbach/Main.lean
      52  Goldbach.lean
   -------  ----
-  53761  total (53 Lean files)
+  53807  total (53 Lean files)

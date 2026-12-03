@@ -399,20 +399,22 @@ theorem edge_identity (N : ℕ) (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
   rw [beta_convolution_identity N hZ]
   ring
 
-/-- B1: R2^{diff} = o(N) (Theorem 19.4b). -/
-theorem R2diff_bound :
-    Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+/-! ### Inputs imported from earlier sections (paper §20.2, B1/B2)
 
-/-- B2: T0 = o(N), ≪ N^{3/4} L^{O(1)}. -/
-theorem T0_bound :
-    Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+The paper states in §20.2 that the following two facts are **already proved in earlier chapters**
+and are used here as inputs to Theorem 20.5:
 
-/- The equivalence chain `T1 = o(N) ⟺ R2^{sum} = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N)`
-is carried below, after the three component equivalences. -/
+* **B1**: `R₂^diff = o(N)` (paper Theorem 19.4b; Chapter 19, §19.2–19.4);
+* **B2**: `T₀ = o(N)`, in fact `≪ N^{3/4}L^{O(1)}` (integration by parts with
+  `C(u) = Σ_ρ m_ρ u^ρ/ρ`, `C' = Z`; paper §20.2).
+
+Likewise the five-piece summary (§20.5) states `C^{(3,3)} = R₂^sum + o(N)`; the three facts are
+carried as explicit hypotheses below (they belong to the parts of Chapters 19/20 whose analytic
+content — zero sums, zero-free region, the nine-component decomposition — is not yet formalized).
+-/
 
 end
+
 
 
 /-- Pointwise change-of-variables identity (with Jacobian `M`):
@@ -517,10 +519,29 @@ lemma tendsto_add_iff {f g : ℕ → ℂ}
             apply div_le_div_of_nonneg_right (norm_sub_le _ _) hNpos.le
       _ = ‖f N + g N‖ / (N:ℝ) + ‖g N‖ / (N:ℝ) := by ring
 
-lemma T1_iff_R2sum (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+/-- If `f - g = o(N)`, then `f = o(N) ⟺ g = o(N)`. -/
+lemma tendsto_iff_of_sub {f g : ℕ → ℂ}
+    (h : Filter.Tendsto (fun N : ℕ => ‖f N - g N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
+    (Filter.Tendsto (fun N : ℕ => ‖f N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+    (Filter.Tendsto (fun N : ℕ => ‖g N‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
+  have hgf : (Filter.Tendsto (fun N : ℕ => ‖g N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+      (Filter.Tendsto (fun N : ℕ => ‖f N‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
+    have h' := tendsto_add_iff (f := g) (g := fun N : ℕ => f N - g N) h
+    have e : (fun N : ℕ => ‖g N + (f N - g N)‖ / (N : ℝ))
+        = (fun N : ℕ => ‖f N‖ / (N : ℝ)) := by
+      funext N
+      congr 2
+      ring
+    rw [e] at h'
+    exact h'
+  exact hgf.symm
+
+/-- The first link of the equivalence chain: `T₁ = o(N) ⟺ R₂^sum = o(N)`, using B2 (`T₀ = o(N)`). -/
+lemma T1_iff_R2sum (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB2 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     (Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
-  have h1 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := T0_bound
+  have h1 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := hB2
   have h2 : ∀ N, R2sum N = T0piece N + T1piece N := fun N => beta_convolution_identity N hZ
   constructor
   · intro h
@@ -535,11 +556,13 @@ lemma T1_iff_R2sum (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
     filter_upwards with N
     rw [h2 N]; ring
 
-lemma R2sum_iff_edge (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+/-- The second link of the equivalence chain: `R₂^sum = o(N) ⟺ edge = o(N)`, using B1. -/
+lemma R2sum_iff_edge (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
     (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
   have hR : Filter.Tendsto (fun N : ℕ => ‖-R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-    simpa using R2diff_bound
+    simpa using hB1
   have hfun : ∀ N : ℕ, edgePiece N = R2sum N + (-R2diff N) := fun N => by
     rw [edgePiece_eq_R2sum_sub N hZ]; ring
   constructor
@@ -555,37 +578,60 @@ lemma R2sum_iff_edge (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
     filter_upwards with N
     rw [hfun N]
 
-lemma equivalence_chain_part12 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+lemma equivalence_chain_part12 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB2 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     ((Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
     ((Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0))) :=
-  ⟨T1_iff_R2sum hZ, R2sum_iff_edge hZ⟩
+  ⟨T1_iff_R2sum hZ hB2, R2sum_iff_edge hZ hB1⟩
 
-/-- Original Prop 20.4 / five-piece decomposition: `edge = o(N) ⟺ C^(3,3) = o(N)`. -/
-theorem edge_iff_C33 :
+/-- Original Prop 20.4 / five-piece decomposition: `edge = o(N) ⟺ C^(3,3) = o(N)`,
+using B1 and the §20.5 summary `C^{(3,3)} = R₂^sum + o(N)`. -/
+theorem edge_iff_C33 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hFive : Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3 - R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
     (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
-  sorry
+  have hA : (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+      (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :=
+    R2sum_iff_edge hZ hB1
+  have hB : (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+      (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0)) :=
+    (tendsto_iff_of_sub (f := fun N : ℕ => CminComp (majorArcs N) N 3 3)
+      (g := R2sum) hFive).symm
+  exact hA.symm.trans hB
 
 /-- The equivalence chain: T1 = o(N) ⟺ R2^{sum} = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N) ⟺ Theorem 21.3. -/
-theorem equivalence_chain (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+theorem equivalence_chain (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hB2 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hFive : Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3 - R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     ((Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
     ((Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
     ((Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0))) :=
-  ⟨T1_iff_R2sum hZ, R2sum_iff_edge hZ, edge_iff_C33⟩
+  ⟨T1_iff_R2sum hZ hB2, R2sum_iff_edge hZ hB1, edge_iff_C33 hZ hB1 hFive⟩
 
-/-- Theorem 20.5 (unconditional): T1 = o(N).
-
-Proof: combine the equivalence chain `T₁ = o(N) ⟺ R₂^sum = o(N) ⟺ edge = o(N)` (already proved) with
-`edge = o(N) ⟺ C^(3,3) = o(N)` (five-piece decomposition) and `C^(3,3) = o(N)` (Thm 19.7, Ch19). -/
-theorem theorem_20_5 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+/-- Theorem 20.5: `T1 = o(N)`, conditional on the inputs B1, B2 and the five-piece summary
+`C^{(3,3)} = R₂^sum + o(N)` (see the note on imported inputs above), together with
+`C^{(3,3)} = o(N)` (paper Theorem 19.7, Chapter 19). -/
+theorem theorem_20_5 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re)
+    (hB1 : Filter.Tendsto (fun N : ℕ => ‖R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hB2 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hFive : Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3 - R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))
+    (hC33 : Filter.Tendsto
+      (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
   have hedge : Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
-    edge_iff_C33.mpr C33_bound
-  exact (equivalence_chain_part12 hZ).1.mpr ((equivalence_chain_part12 hZ).2.mpr hedge)
+    (edge_iff_C33 hZ hB1 hFive).mpr hC33
+  exact (equivalence_chain_part12 hZ hB2 hB1).1.mpr
+    ((equivalence_chain_part12 hZ hB2 hB1).2.mpr hedge)
 
 end

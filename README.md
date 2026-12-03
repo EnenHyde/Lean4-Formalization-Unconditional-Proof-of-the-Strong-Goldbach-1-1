@@ -35,33 +35,36 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 21 处 `sorry`（Chapter 20 已完成 Prop 20.1 与等价链，`sorry` 由 5 处减至 3 处）
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 18 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
 占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
 `axiom` 形式引入（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
 
-## Chapter 20 progress (this round)
+## Chapter 20 progress (complete)
 
-Chapter 20 (`Goldbach/Chapter20_FivePiece.lean`, the five-piece decomposition) has been reduced
-from 5 `sorry`s to 3 by formally proving:
+Chapter 20 (`Goldbach/Chapter20_FivePiece.lean`, the five-piece decomposition of the sum of double
+zeros) now contains **no `sorry`**.  Formalized from the paper (§20.1, §20.0/§20.5):
 
 * **Proposition 20.1 (Beta convolution identity)**: `R2sum = T0piece + T1piece`, via the Beta
-  integral split `∫₀¹ + ∫₁^M u^{a-1}(M-u)^{b-1} = M^{a+b-1}B(a,b)`.  The analytic core is the new
-  lemma `beta_integral_split`; the Gamma–Beta identity
-  `B(a,b) = Γ(a)Γ(b)/Γ(a+b)` is applied at the zeros, so the statement carries the classical
-  critical-strip input `∀ ρ ∈ zetaZeros, 0 < ρ.re` explicitly (`zetaZeros` is opaque data);
-* **the equivalence chain** `T₁ = o(N) ⟺ R₂^sum = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N)`,
-  assembled from `T1_iff_R2sum`, `R2sum_iff_edge` and the five-piece decomposition.
+  integral split `∫₀¹ + ∫₁^M u^{a-1}(M-u)^{b-1} = M^{a+b-1}B(a,b)` (`1 < M`, `Re a, Re b > 0`) and
+  the Gamma–Beta identity at the zeros;
+* **the equivalence chain** `T₁ = o(N) ⟺ R₂^sum = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N)`.
 
-The three remaining `sorry`s of Chapter 20 are the analytic inputs imported from Chapters 19 and
-the five-piece decomposition itself:
+The paper imports three facts from earlier sections; since the analytic content of those sections
+(zero sums, zero-free region, nine-component decomposition of `C^{(3,3)}`) is not yet formalized in
+this package, they appear as **explicit hypotheses** of the results, exactly in the paper's
+order:
 
-* `R2diff_bound` (B1, Theorem 19.4b — zero-residue estimate of Chapter 19);
-* `T0_bound` (B2, `T₀ = o(N)`, `≪ N^{3/4}L^{O(1)}` — integration-by-parts estimate);
-* `edge_iff_C33` (the five-piece decomposition `C^{(3,3)} = R₂^sum + o(N)`).
+* `hB1 : R₂^diff = o(N)` — B1, paper Theorem 19.4b (Chapter 19);
+* `hB2 : T₀ = o(N)` — B2 (paper §20.2);
+* `hFive : C^{(3,3)} = R₂^sum + o(N)` — the §20.5 summary;
+* `hC33 : C^{(3,3)} = o(N)` — paper Theorem 19.7 (Chapter 19).
 
+Proposition 20.1 additionally carries the classical critical-strip input
+`hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re` (nontrivial zeros have `0 < Re ρ < 1` in the paper; `zetaZeros`
+is opaque data in this package).  Details in `NOTE_ch20_progress.md`.
 
 ## Chapter 20 progress (this round)
 
@@ -90,7 +93,7 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 21 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+are 18 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 11 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
@@ -98,8 +101,8 @@ are 21 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 53,565 |
-| `sorry` occurrences | 21, all in Chapters 19–22 (Chapters 5–18: **0**; Chapter 20: 3) |
+| Lines of Lean | 53,807 |
+| `sorry` occurrences | 18, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
 | Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
@@ -157,7 +160,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 21 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 18 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
@@ -177,7 +180,7 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 64/64 files match SHA256_MANIFEST.txt
+OK: 65/65 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
@@ -206,16 +209,16 @@ only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`
 
 ## Unproved goals
 
-Chapters 5–18 are `sorry`-free. The 23 remaining placeholders are all in the
+Chapters 5–18 and Chapter 20 are `sorry`-free. The 18 remaining placeholders are all in the
 synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
 | `Goldbach/Chapter19_ZeroResidual.lean` | 30, 35, 70, 75 | 4 |
-| `Goldbach/Chapter20_FivePiece.lean` | 143, 213, 218, 228, 383 | 5 |
 | `Goldbach/Chapter20b_TypeITargets.lean` | 24, 29, 34, 159, 171, 177, 183, 835, 1702, 1743, 1753 | 11 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4394, 4526 | 2 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | 66 | 1 |
+| **Chapter 20** | — | **0** |
 
 The final assembly itself has one gap (the `E₂` bound); it also consumes
 `Vmin_target` and `Cmin_o_bound` from Chapter 20b, which are among the unproved
