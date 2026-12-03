@@ -135,6 +135,13 @@ placeholder theorem: the existing `perron_representation_axiom` only has an `O(N
 for this sharp form. Theorem 19.6 is then proved from `hperron` + Theorem 19.3 (`R1_target`,
 proved), exactly as in the paper.
 
+**External contributions integrated (PR #14).** The new module `Goldbach/Mertens.lean` (856 lines)
+proves, from the effective PNT already available in the archive, **Mertens I → II → III**
+(`sum_log_div_p_abel`, `mertens_first_nat`, `mertens_second_nat`, `mertens_third_theorem`), and the
+`mertens_third_theorem` custom axiom has been **removed** from `Literature.lean` (custom axioms
+18 → 17). Chapter 10 / Chapter 16b now import the proved theorem; duplicated local Mertens blocks
+were removed from Chapter 10.
+
 **External contributions integrated (PR review).** From the six community pull requests
 (#3, #4, #5, #8, #9, #10) the following **genuinely proved** parts were integrated:
 
@@ -204,7 +211,7 @@ the five-piece decomposition itself:
 
 ## What the current build establishes
 
-All 54 Lean modules in this snapshot type-check, and the whole chain from the
+All 55 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **The package
 contains no `sorry`.** The analytic steps that are not yet formalized are
@@ -217,10 +224,10 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 
 | | |
 |---|---|
-| Modules | 54 (53 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 55,343 |
+| Modules | 55 (54 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
+| Lines of Lean | 55,773 |
 | `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
-| Custom `axiom`s | 18, of which 8 are documented interface axioms (below) |
+| Custom `axiom`s | 17, of which 8 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -297,17 +304,18 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 69/69 files match SHA256_MANIFEST.txt
+OK: 70/70 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
 
-All eighteen axioms are **actually used** by proofs in this archive (none is dead
-code). Ten of them quote standard theorems of analytic number theory or the paper's own Theorem 12.2;
+All seventeen axioms are **actually used** by proofs in this archive (none is dead
+code). Nine of them quote standard theorems of analytic number theory or the paper's own Theorem 12.2;
 `perron_representation_axiom` packages the classical truncated Perron formula together with the
 residue theorem; and the remaining **eight** are the *documented interface axioms* for the
 unfinished synthesis analysis (see `NOTE_zero_sorry_interface.md`). (The twin-prime-constant
-positivity was formerly an axiom; it is now **proved** in Chapter 10.)
+positivity and **Mertens' third theorem** were formerly axioms; both are now **proved** — in
+Chapter 10 and in the new module `Goldbach/Mertens.lean` respectively.)
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
@@ -319,8 +327,7 @@ positivity was formerly an axiom; it is now **proved** in Chapter 10.)
 | 6 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
 | 7 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
 | 8 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
-| 9 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
-| 10 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 9 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
 ### Interface axioms (documented, not proved)
 
 These eight axioms package the analytic steps of the paper that are not yet formalized here; they
@@ -373,8 +380,8 @@ lakefile.toml              Lake package definition
 lean-toolchain             leanprover/lean4:v4.33.1
 lake-manifest.json         resolved dependency lockfile
 Goldbach.lean              root aggregate module (imports all chapters)
-Goldbach/                  53 modules (Chapters 5–22, Definitions, Literature, Main)
-.lake/build/               prebuilt Lean artifacts for all 54 modules
+Goldbach/                  54 modules (Chapters 5–22, Definitions, Literature, Mertens, Main)
+.lake/build/               prebuilt Lean artifacts for all 55 modules
 .lake/packages/mathlib/    mathlib source checkout (v4.33.1)
 .lake/packages/{aesop,…}   mathlib's eight dependencies
 ```

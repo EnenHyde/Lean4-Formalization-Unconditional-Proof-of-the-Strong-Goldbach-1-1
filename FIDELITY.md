@@ -21,15 +21,15 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 
 | paper result | Lean declaration | file:line | status |
 |---|---|---|---|
-| Lemma 3.14 | `ramanujanSum` | `Goldbach/Chapter10_SingularSeries.lean:22` | proved |
-| Theorem 10.2 | `singular_series_euler_product` | `Goldbach/Chapter10_SingularSeries.lean:26` | proved |
-| Lemma 3.14 | `ramanujanSum_prime` | `Goldbach/Chapter10_SingularSeries.lean:143` | proved |
-| Lemma 3.14 | `ramanujanSum_prime_pow` | `Goldbach/Chapter10_SingularSeries.lean:176` | proved |
-| Corollary 10.3 | `singular_series_lower_bound` | `Goldbach/Chapter10_SingularSeries.lean:446` | proved |
-| Lemma 10.4 | `singularSeriesTruncated` | `Goldbach/Chapter10_SingularSeries.lean:596` | proved |
-| Theorem 10.2 | `singularSeriesLimit` | `Goldbach/Chapter10_SingularSeries.lean:1024` | proved |
-| Lemma 10.4 | `inner_sum_tail` | `Goldbach/Chapter10_SingularSeries.lean:1612` | proved |
-| Lemma 10.4 | `singularSeriesTruncated_decompose` | `Goldbach/Chapter10_SingularSeries.lean:1855` | proved |
+| Lemma 3.14 | `ramanujanSum` | `Goldbach/Chapter10_SingularSeries.lean:23` | proved |
+| Theorem 10.2 | `singular_series_euler_product` | `Goldbach/Chapter10_SingularSeries.lean:27` | proved |
+| Lemma 3.14 | `ramanujanSum_prime` | `Goldbach/Chapter10_SingularSeries.lean:144` | proved |
+| Lemma 3.14 | `ramanujanSum_prime_pow` | `Goldbach/Chapter10_SingularSeries.lean:177` | proved |
+| Corollary 10.3 | `singular_series_lower_bound` | `Goldbach/Chapter10_SingularSeries.lean:447` | proved |
+| Lemma 10.4 | `singularSeriesTruncated` | `Goldbach/Chapter10_SingularSeries.lean:597` | proved |
+| Theorem 10.2 | `singularSeriesLimit` | `Goldbach/Chapter10_SingularSeries.lean:1025` | proved |
+| Lemma 10.4 | `inner_sum_tail` | `Goldbach/Chapter10_SingularSeries.lean:1613` | proved |
+| Lemma 10.4 | `singularSeriesTruncated_decompose` | `Goldbach/Chapter10_SingularSeries.lean:1856` | proved |
 | Theorem 11.1 | `EF` | `Goldbach/Chapter11_MajorArcExpansion.lean:21` | proved |
 | Theorem 11.2 | `ES0` | `Goldbach/Chapter11_MajorArcExpansion.lean:25` | proved |
 | Theorem 11.3 | `RS` | `Goldbach/Chapter11_MajorArcExpansion.lean:29` | proved |
@@ -89,7 +89,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 16.4 | `laplace_mellin_duality` | `Goldbach/Chapter16_LaplaceMellin.lean:1309` | proved |
 | Corollary 16.6 | `mellin_barnes_form` | `Goldbach/Chapter16_LaplaceMellin.lean:1321` | proved |
 | Theorem 11.1 | `F1_major_arc_expansion` | `Goldbach/Chapter16_LaplaceMellin.lean:2353` | proved |
-| Lemma 12.5 | `ramanujanSum_eq_moebius_of_coprime` | `Goldbach/Chapter16b_MajorArcDecomp.lean:355` | proved |
+| Lemma 12.5 | `ramanujanSum_eq_moebius_of_coprime` | `Goldbach/Chapter16b_MajorArcDecomp.lean:356` | proved |
 | Corollary 17.2 | `divisorCount` | `Goldbach/Chapter17_Ramanujan.lean:34` | proved |
 | Proposition 17.7 | `RCount` | `Goldbach/Chapter17_Ramanujan.lean:161` | proved |
 | Theorem 17.1 | `kappa_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:1652` | proved |

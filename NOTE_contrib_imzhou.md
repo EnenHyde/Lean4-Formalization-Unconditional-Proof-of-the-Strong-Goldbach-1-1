@@ -57,3 +57,20 @@ State after integration: `lake build` succeeds (8760 jobs), **7 `sorry`s**, **10
 * If the release-level goal is "0 `sorry`", the axiom-interface route is available, but it should be
   a *separate, clearly labelled* branch/tag (e.g. `interface-axioms`) and the README must state that
   the final theorem rests on the listed axioms — decide before adopting.
+
+
+## PR #14 (same author): Mertens I → II → III (integrated)
+
+Opened against the (renamed) repository
+`Qinzt-foreer/Lean4-Formalization-Unconditional-Proof-of-the-Strong-Goldbach-1-1`.
+Content: a new module `Goldbach/Mertens.lean` proving, from the effective PNT already available in
+the archive, Mertens I (`mertens_first_nat`), Abel-form Mertens II (`mertens_second_nat`) and
+**Mertens III** (`mertens_third_theorem`), and removing the `mertens_third_theorem` custom axiom
+from `Literature.lean`; Chapter 10 / Chapter 16b are rewired to the proved theorem and the
+duplicated local Mertens blocks are dropped from Chapter 10.
+
+Integration: the new module was ported onto the current `main` (the PR's patch did not apply
+cleanly because the two repositories' Chapter 9/10 files differ slightly); the two duplicated
+Mertens blocks (428 lines) were removed from `Chapter10_SingularSeries.lean`, the axiom removed from
+`Literature.lean`, the imports wired, and the full build re-verified. **Custom axioms: 18 → 17**
+(`mertens_third_theorem` is now a theorem). This is a genuine proof contribution — no new axioms.

@@ -551,8 +551,7 @@ axiom dirichlet_convergence (g : ℝ → ℂ) (hg : eVariationOn g (Set.Icc (0 :
 
 /-! ## §3.9 Mertens function and M₁(U) -/
 
-/-- Mertens' third theorem (1874): `∏_{p≤x}(1−1/p)⁻¹ ≪ log x`. External (original form, unconditional, user-approved). -/
-axiom mertens_third_theorem :
-    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 2 ≤ n → (∏ p ∈ (Finset.range (n+1)).filter Nat.Prime, (1 - 1/(p:ℝ))⁻¹) ≤ C * Real.log (n : ℝ)
+/-! Mertens' third theorem is **proved** (no longer an axiom) in `Goldbach.Mertens`:
+`Goldbach.Mertens.mertens_third_theorem`. -/
 
 end
