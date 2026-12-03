@@ -5657,4 +5657,32 @@ lemma Tterm_ramanujan_expand (N d : ℕ)
   congr 1
   rw [Finset.sum_comm]
 
+/-- Multiples of `2d` in `[0, 2N]` are exactly `{2dt : t ≤ N/d}`. -/
+lemma filter_multiples_two_mul_eq_image (N d : ℕ) (hd : 1 ≤ d) :
+    (Finset.range (2 * N + 1)).filter (fun j => (2 * d) ∣ j)
+      = (Finset.range (N / d + 1)).image (fun t => 2 * d * t) := by
+  have hd0 : 0 < d := hd
+  ext j
+  constructor
+  · intro hj
+    obtain ⟨hjr, t, ht⟩ := Finset.mem_filter.mp hj
+    refine Finset.mem_image.mpr ⟨t, ?_, ht.symm⟩
+    rw [Finset.mem_range]
+    have hjle : j < 2 * N + 1 := Finset.mem_range.mp hjr
+    rw [ht] at hjle
+    have htle : t ≤ N / d := by
+      rw [Nat.le_div_iff_mul_le hd0]
+      nlinarith
+    omega
+  · intro hj
+    obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hj
+    rw [Finset.mem_filter, Finset.mem_range]
+    refine ⟨?_, t, rfl⟩
+    have htle : t ≤ N / d := by
+      have := Finset.mem_range.mp ht
+      omega
+    have h1 : d * (N / d) ≤ N := Nat.mul_div_le N d
+    have h2 : d * t ≤ d * (N / d) := Nat.mul_le_mul_left d htle
+    nlinarith
+
 end Goldbach
