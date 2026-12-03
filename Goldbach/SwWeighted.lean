@@ -4996,4 +4996,125 @@ lemma one_le_phi2 {d : ℕ} (hd : Odd d) : 1 ≤ phi2 d := by
   have h3 : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp3
   linarith
 
+/-- **Main-term bound (`2d ≤ P`)**: the `d`-part of the double sum with `2d ≤ P` is `≤ C·N·P`. -/
+lemma sw_main_d_le : ∃ C : ℝ, ∀ N : ℕ,
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) →
+    ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+          (fun d => ((2 * d : ℕ) : ℝ) ≤ paramP N),
+        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C * (N : ℝ) * paramP N := by
+  obtain ⟨C0, hC0⟩ := abs_Tterm_two_mul_le
+  refine ⟨2 * C0, fun N hN hP2 hP4 => ?_⟩
+  classical
+  set Cs : Finset ℕ := ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+      (fun d => ((2 * d : ℕ) : ℝ) ≤ paramP N) with hCs
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hPone : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hQN : paramQ N = (N : ℝ) / paramP N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+  have hC0nonneg : (0 : ℝ) ≤ C0 := by
+    have h := hC0 N 1 (-(N : ℤ)) hN hP2 hP4 (by norm_num : 1 ≤ 2 * 1) (by
+      have h2 : ((2 * 1 : ℕ) : ℝ) = 2 := by norm_num
+      rw [h2]; exact hP2)
+    have habs : (0 : ℝ) ≤ ‖Tterm N (2 * 1) (-(N : ℤ))‖ := norm_nonneg _
+    have h' : ‖Tterm N (2 * 1) (-(N : ℤ))‖ ≤ C0 * paramQ N := by
+      simpa using h
+    have hle : (0 : ℝ) ≤ C0 * paramQ N := le_trans habs h'
+    exact (mul_nonneg_iff_of_pos_right hQpos).mp hle
+  -- each term
+  have hterm : ∀ d ∈ Cs,
+      ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ ≤ C0 * (d : ℝ) * paramQ N := by
+    intro d hd
+    have hmem1 := Finset.mem_filter.mp hd
+    have h2dP : ((2 * d : ℕ) : ℝ) ≤ paramP N := hmem1.2
+    have hodd : Odd d := (Finset.mem_filter.mp hmem1.1).2.1
+    have hdpos : 0 < d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have h2d1 : 1 ≤ 2 * d := by omega
+    have hT := hC0 N d (-(N : ℤ)) hN hP2 hP4 h2d1 h2dP
+    have hinv : ‖(1 / (phi2 d : ℝ))‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_of_pos (div_pos one_pos (lt_of_lt_of_le zero_lt_one (one_le_phi2 hodd)))]
+      rw [div_le_one (phi2_pos hodd)]
+      exact one_le_phi2 hodd
+    calc ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        = ‖(1 / (phi2 d : ℝ))‖ * ‖Tterm N (2 * d) (-(N : ℤ))‖ := norm_mul _ _
+      _ ≤ 1 * (C0 * (d : ℝ) * paramQ N) := mul_le_mul hinv hT (norm_nonneg _) (by norm_num)
+      _ = C0 * (d : ℝ) * paramQ N := by ring
+  have hsum : ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C0 * paramQ N * (∑ d ∈ Cs, (d : ℝ)) := by
+    calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        ≤ ∑ d ∈ Cs, ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ :=
+          norm_sum_le _ _
+      _ ≤ ∑ d ∈ Cs, C0 * (d : ℝ) * paramQ N := Finset.sum_le_sum hterm
+      _ = C0 * paramQ N * (∑ d ∈ Cs, (d : ℝ)) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro d _
+          ring
+  -- bound the `d`-sum: each `d ≤ P` and there are `≤ P+1` terms
+  have hdP : ∀ d ∈ Cs, (d : ℝ) ≤ paramP N := by
+    intro d hd
+    have h2dP : ((2 * d : ℕ) : ℝ) ≤ paramP N := (Finset.mem_filter.mp hd).2
+    have hd0 : (0 : ℝ) ≤ (d : ℝ) := by positivity
+    have h2 : (d : ℝ) ≤ ((2 * d : ℕ) : ℝ) := by push_cast; linarith
+    linarith
+  have hsumd : (∑ d ∈ Cs, (d : ℝ)) ≤ ((Cs.card : ℝ)) * paramP N := by
+    calc (∑ d ∈ Cs, (d : ℝ)) ≤ ∑ _d ∈ Cs, paramP N := Finset.sum_le_sum hdP
+      _ = ((Cs.card : ℝ)) * paramP N := by rw [Finset.sum_const, nsmul_eq_mul]
+  have hcard : ((Cs.card : ℝ)) ≤ paramP N + 1 := by
+    have hsub : Cs ⊆ Finset.range (N + 1) := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+    have hcardN : Cs.card ≤ N + 1 := by
+      have := Finset.card_le_card hsub
+      simpa using this
+    -- also `d ≤ P` for all `d \in Cs`, so `card ≤ floor P + 1`
+    have hsub2 : Cs ⊆ Finset.range (Nat.floor (paramP N) + 1) := by
+      intro d hd
+      rw [Finset.mem_range]
+      have h2dP : ((2 * d : ℕ) : ℝ) ≤ paramP N := (Finset.mem_filter.mp hd).2
+      have hdP' : (d : ℝ) ≤ paramP N := by
+        have hd0 : (0 : ℝ) ≤ (d : ℝ) := by positivity
+        have h2 : (d : ℝ) ≤ ((2 * d : ℕ) : ℝ) := by push_cast; linarith
+        linarith
+      have hfloor : d ≤ Nat.floor (paramP N) := Nat.le_floor hdP'
+      omega
+    have hcardP : Cs.card ≤ Nat.floor (paramP N) + 1 := by
+      have := Finset.card_le_card hsub2
+      simpa using this
+    have hfloorR : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ paramP N + 1 := by
+      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
+      push_cast
+      linarith
+    calc ((Cs.card : ℝ)) ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) := by
+          exact_mod_cast hcardP
+      _ ≤ paramP N + 1 := hfloorR
+  have hP2 : paramP N + 1 ≤ 2 * paramP N := by linarith
+  have hbound : C0 * paramQ N * (∑ d ∈ Cs, (d : ℝ)) ≤ 2 * C0 * (N : ℝ) * paramP N := by
+    have h1 : (∑ d ∈ Cs, (d : ℝ)) ≤ (paramP N + 1) * paramP N := by
+      calc (∑ d ∈ Cs, (d : ℝ)) ≤ ((Cs.card : ℝ)) * paramP N := hsumd
+        _ ≤ (paramP N + 1) * paramP N := by
+            apply mul_le_mul_of_nonneg_right hcard hPpos.le
+    have h2 : (paramP N + 1) * paramP N ≤ 2 * paramP N * paramP N := by
+      apply mul_le_mul_of_nonneg_right hP2 hPpos.le
+    have h3 : paramQ N * paramP N = (N : ℝ) := by
+      rw [hQN]; field_simp
+    have h4 : C0 * paramQ N * ((paramP N + 1) * paramP N) ≤ C0 * paramQ N * (2 * paramP N * paramP N) := by
+      apply mul_le_mul_of_nonneg_left h2 (by positivity)
+    have h5 : C0 * paramQ N * (2 * paramP N * paramP N) = 2 * C0 * (N : ℝ) * paramP N := by
+      rw [show C0 * paramQ N * (2 * paramP N * paramP N) = 2 * C0 * (paramQ N * paramP N) * paramP N by ring]
+      rw [h3]
+    calc C0 * paramQ N * (∑ d ∈ Cs, (d : ℝ))
+        ≤ C0 * paramQ N * ((paramP N + 1) * paramP N) := by
+          apply mul_le_mul_of_nonneg_left h1
+          positivity
+      _ ≤ C0 * paramQ N * (2 * paramP N * paramP N) := h4
+      _ = 2 * C0 * (N : ℝ) * paramP N := h5
+  calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C0 * paramQ N * (∑ d ∈ Cs, (d : ℝ)) := hsum
+    _ ≤ 2 * C0 * (N : ℝ) * paramP N := hbound
+
 end Goldbach
