@@ -1,5 +1,6 @@
 import Goldbach.Chapter12g_MainTermSharp
 import Goldbach.Chapter12l_FejerSum
+import Goldbach.Chapter12n_VminMajor
 set_option maxHeartbeats 1600000
 
 
@@ -4136,7 +4137,339 @@ lemma Cmin_even_o :
   have hg_o : Asymptotics.IsLittleO atTop g (fun _ : ℕ => (1:ℝ)) := (Asymptotics.isLittleO_one_iff ℝ).mpr hg
   exact (Asymptotics.isLittleO_one_iff ℝ).mp (hO.trans_isLittleO hg_o)
 
+/-- `Σ_{d|N} μ(d)²/φ(d) = ∏_{p|N} p/(p−1) ≤ C (log log N)^K` for large `N`. -/
+lemma sum_muSq_div_phi_le_loglog :
+    ∃ C : ℝ, 0 < C ∧ ∃ K : ℝ, 0 < K ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      (∑ d ∈ N.divisors, (moebius d)^2 / eulerPhi d) ≤ C * (Real.log (Real.log (N:ℝ)))^K := by
+  rcases sum_inv_primeFactors_le_logloglog with ⟨Csum, hCsum, Nsum, hsum⟩
+  refine ⟨Real.exp (2 * Csum), Real.exp_pos _, 2 * Csum, by positivity, max (Nsum + 1) 3, ?_⟩
+  intro N hN
+  have hN3 : 3 ≤ N := le_trans (le_max_right _ _) hN
+  have hN0 : N ≠ 0 := by omega
+  have hsumN : (∑ p ∈ N.primeFactors, (1:ℝ)/(p:ℝ))
+      ≤ Csum * (Real.log (Real.log (Real.log (N:ℝ))) + 1) :=
+    hsum N (le_trans (Nat.le_succ Nsum) (le_trans (le_max_left (Nsum + 1) 3) hN))
+  rw [sum_muSq_div_phi N hN0]
+  have hprod : (∏ p ∈ N.primeFactors, ((p:ℝ) / ((p:ℝ) - 1)))
+      ≤ ∏ p ∈ N.primeFactors, Real.exp (2 / (p:ℝ)) := by
+    refine Finset.prod_le_prod ?_ ?_
+    · intro p hp
+      have hpprime := Nat.prime_of_mem_primeFactors hp
+      have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.two_le
+      exact div_nonneg (Nat.cast_nonneg p) (by linarith)
+    · intro p hp
+      have hpprime := Nat.prime_of_mem_primeFactors hp
+      have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hpprime.two_le
+      have hden : (0 : ℝ) < (p : ℝ) - 1 := by linarith
+      have hppos : (0 : ℝ) < (p : ℝ) := by linarith
+      have hsplit : (p:ℝ) / ((p:ℝ) - 1) = 1 + 1 / ((p:ℝ) - 1) := by
+        field_simp [ne_of_gt hden]
+        ring
+      have h1 : 1 + 1 / ((p:ℝ) - 1) ≤ Real.exp (1 / ((p:ℝ) - 1)) := by
+        simpa [add_comm] using Real.add_one_le_exp (1 / ((p:ℝ) - 1))
+      have h2 : 1 / ((p:ℝ) - 1) ≤ 2 / (p:ℝ) := by
+        rw [div_le_div_iff₀ hden hppos]
+        linarith
+      calc (p:ℝ) / ((p:ℝ) - 1)
+          = 1 + 1 / ((p:ℝ) - 1) := hsplit
+        _ ≤ Real.exp (1 / ((p:ℝ) - 1)) := h1
+        _ ≤ Real.exp (2 / (p:ℝ)) := Real.exp_le_exp.mpr h2
+  have hexp : (∏ p ∈ N.primeFactors, Real.exp (2 / (p:ℝ)))
+      = Real.exp (∑ p ∈ N.primeFactors, 2 / (p:ℝ)) :=
+    (Real.exp_sum N.primeFactors (fun p : ℕ => 2 / (p:ℝ))).symm
+  have hsum2 : (∑ p ∈ N.primeFactors, 2 / (p:ℝ)) = 2 * (∑ p ∈ N.primeFactors, (1:ℝ) / (p:ℝ)) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl (fun p _ => by ring)
+  have hexp_le : Real.exp (2 * (∑ p ∈ N.primeFactors, (1:ℝ)/(p:ℝ)))
+      ≤ Real.exp (2 * (Csum * (Real.log (Real.log (Real.log (N:ℝ))) + 1))) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hsumN (by norm_num : (0:ℝ) ≤ 2))
+  have hLLpos : 0 < Real.log (Real.log (N:ℝ)) := by
+    have hlog3 : (1:ℝ) < Real.log 3 := by
+      have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+      rw [Real.log_exp] at h
+      exact h
+    have hlogN : Real.log 3 ≤ Real.log (N:ℝ) := Real.log_le_log (by norm_num) (by exact_mod_cast hN3)
+    exact Real.log_pos (lt_of_lt_of_le hlog3 hlogN)
+  have hfinal : Real.exp (2 * (Csum * (Real.log (Real.log (Real.log (N:ℝ))) + 1)))
+      = Real.exp (2 * Csum) * (Real.log (Real.log (N:ℝ)))^(2 * Csum) := by
+    have hrpow : Real.exp (2 * Csum * Real.log (Real.log (Real.log (N:ℝ))))
+        = (Real.log (Real.log (N:ℝ)))^(2 * Csum) := by
+      have h := (Real.rpow_def_of_pos hLLpos (2 * Csum)).symm
+      rw [show (2 * Csum * Real.log (Real.log (Real.log (N:ℝ))))
+          = (Real.log (Real.log (Real.log (N:ℝ))) * (2 * Csum)) by ring]
+      exact h
+    calc Real.exp (2 * (Csum * (Real.log (Real.log (Real.log (N:ℝ))) + 1)))
+        = Real.exp (2 * Csum * Real.log (Real.log (Real.log (N:ℝ))) + 2 * Csum) := by ring_nf
+      _ = Real.exp (2 * Csum * Real.log (Real.log (Real.log (N:ℝ)))) * Real.exp (2 * Csum) := by
+          rw [Real.exp_add]
+      _ = (Real.log (Real.log (N:ℝ)))^(2 * Csum) * Real.exp (2 * Csum) := by rw [hrpow]
+      _ = Real.exp (2 * Csum) * (Real.log (Real.log (N:ℝ)))^(2 * Csum) := by ring
+  calc (∏ p ∈ N.primeFactors, ((p:ℝ) / ((p:ℝ) - 1)))
+      ≤ ∏ p ∈ N.primeFactors, Real.exp (2 / (p:ℝ)) := hprod
+    _ = Real.exp (∑ p ∈ N.primeFactors, 2 / (p:ℝ)) := hexp
+    _ = Real.exp (2 * (∑ p ∈ N.primeFactors, (1:ℝ)/(p:ℝ))) := by rw [hsum2]
+    _ ≤ Real.exp (2 * (Csum * (Real.log (Real.log (Real.log (N:ℝ))) + 1))) := hexp_le
+    _ = Real.exp (2 * Csum) * (Real.log (Real.log (N:ℝ)))^(2 * Csum) := hfinal
+
+/-- Odd `N` has singular series zero (the factor `if 2 ∣ N`). -/
+lemma singularSeries_of_odd (N : ℕ) (hodd : ¬ 2 ∣ N) : singularSeries N = 0 := by
+  unfold singularSeries
+  rw [if_neg hodd, mul_zero]
+
+/-- Odd `N > 0` has singular-series limit zero: the finite ratio in
+`singularSeriesLimit_mul_finite` is positive, and the right-hand side vanishes. -/
+lemma singularSeriesLimit_of_odd (N : ℕ) (hN : 0 < N) (hodd : ¬ 2 ∣ N) :
+    singularSeriesLimit N = 0 := by
+  have hmul := singularSeriesLimit_mul_finite N hN
+  rw [if_neg hodd, zero_mul] at hmul
+  have hpos : 0 < ∏ p ∈ (Finset.range (N + 1)).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ N),
+      (1 - 1 / (((p : ℕ) : ℝ) - 1) ^ 2) := by
+    refine Finset.prod_pos ?_
+    intro p hp
+    rw [Finset.mem_filter, Finset.mem_range] at hp
+    have hp3 : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (by omega : 3 ≤ p)
+    have hden : (0 : ℝ) < ((p : ℝ) - 1) ^ 2 := by
+      have : (0 : ℝ) < (p : ℝ) - 1 := by linarith
+      positivity
+    have hfrac : 1 / (((p : ℝ) - 1) ^ 2) < 1 := by
+      rw [div_lt_one hden]
+      have : (1 : ℝ) < (p : ℝ) - 1 := by linarith
+      nlinarith
+    linarith
+  exact (mul_eq_zero.mp hmul).resolve_right (ne_of_gt hpos)
+
+/-- Truncation error `|𝔖_{≤P}(N) − 𝔖(N)| = o(1)` along odd `N = 2n+1`.
+For odd `N`, both `𝔖(N)` and `S(∞)` vanish, so the error is the weighted inner sum,
+which `inner_sum_error_le` bounds by `(log log N) / (log N)^{1/4}` times
+`Σ μ²/φ ≪ (log log N)^{O(1)}`. -/
+lemma truncation_odd_o :
+    Tendsto (fun n : ℕ =>
+        |singularSeriesTruncated (2 * n + 1) (Nat.floor (paramP (2 * n + 1)))
+          - singularSeries (2 * n + 1)|)
+      atTop (nhds 0) := by
+  rcases inner_sum_error_le with ⟨Cinner, Nin, hCinner, hinner⟩
+  rcases sum_muSq_div_phi_le_loglog with ⟨Csig, hCsig, K, -, Nsig, hsig⟩
+  set ratio : ℕ → ℝ := fun n =>
+    (Real.log (Real.log ((2 * n + 1 : ℕ) : ℝ))) ^ (K + 1)
+      / (Real.log ((2 * n + 1 : ℕ) : ℝ)) ^ (1 / 4 : ℝ)
+  have hratio : Tendsto ratio atTop (nhds 0) := by
+    have hlo := isLittleO_log_rpow_rpow_atTop (s := (1 / 4 : ℝ)) (K + 1) (by norm_num : (0 : ℝ) < 1 / 4)
+    have hM : Tendsto (fun n : ℕ => 2 * n + 1) atTop atTop :=
+      tendsto_atTop_mono
+        (fun n => le_trans (Nat.le_mul_of_pos_left n (by norm_num : 0 < 2)) (Nat.le_succ _))
+        tendsto_id
+    exact hlo.tendsto_div_nhds_zero.comp
+      (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hM))
+  set C : ℝ := Cinner * Csig
+  have hle : ∀ᶠ n : ℕ in atTop,
+      |singularSeriesTruncated (2 * n + 1) (Nat.floor (paramP (2 * n + 1)))
+        - singularSeries (2 * n + 1)| ≤ C * ratio n := by
+    filter_upwards [eventually_ge_atTop (max Nin Nsig), eventually_ge_atTop 3] with n hn hnge
+    set M : ℕ := 2 * n + 1
+    have hMin : Nin ≤ M := by
+      have h1 : Nin ≤ n := le_trans (le_max_left _ _) hn
+      dsimp [M]; omega
+    have hMsig : Nsig ≤ M := by
+      have h1 : Nsig ≤ n := le_trans (le_max_right _ _) hn
+      dsimp [M]; omega
+    have hMpos : 0 < M := by dsimp [M]; omega
+    have hodd : ¬ 2 ∣ M := by
+      dsimp [M]
+      omega
+    have hS : singularSeries M = 0 := singularSeries_of_odd M hodd
+    have hlim : singularSeriesLimit M = 0 := singularSeriesLimit_of_odd M hMpos hodd
+    set P : ℕ := Nat.floor (paramP M)
+    set w : ℕ → ℝ := fun g => (moebius g)^2 / eulerPhi g
+    set I : ℕ → ℝ := fun g =>
+      ∑ q ∈ (Finset.range (P / g + 1)).filter (fun q => 0 < q ∧ Nat.Coprime q M),
+        moebius q / (eulerPhi q)^2
+    set F : Finset ℕ := M.divisors.filter (fun g => g ≤ P)
+    set SIG : ℝ := ∑ g ∈ M.divisors, w g
+    set LG : ℝ := Real.log (Real.log (M : ℝ)) / (Real.log (M : ℝ)) ^ (1 / 4 : ℝ)
+    have hM3 : 3 ≤ M := by dsimp [M]; omega
+    have hLpos : 0 < Real.log (M : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < M))
+    have hL1 : (1 : ℝ) ≤ Real.log (M : ℝ) := by
+      have hlog3N : Real.log 3 ≤ Real.log (M : ℝ) :=
+        Real.log_le_log (by norm_num) (by exact_mod_cast hM3)
+      exact le_trans (le_of_lt (by
+        rw [← Real.log_exp 1]
+        exact Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three)) hlog3N
+    have hlogLpos : 0 < Real.log (Real.log (M : ℝ)) := Real.log_pos (by
+      have : (1 : ℝ) < Real.log (M : ℝ) := lt_of_lt_of_le (by
+        have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+        rw [Real.log_exp] at h
+        exact h) (Real.log_le_log (by norm_num) (by exact_mod_cast hM3))
+      exact this)
+    have hw_nonneg : ∀ g, 0 ≤ w g := by
+      intro g
+      exact div_nonneg (sq_nonneg _) (by unfold eulerPhi; exact_mod_cast (Nat.zero_le (Nat.totient g)))
+    have hT : singularSeriesTruncated M P = ∑ g ∈ F, w g * I g := by
+      rw [singularSeriesTruncated_decompose M P]
+      refine Finset.sum_congr ?_ (fun g _ => rfl)
+      ext g
+      rw [Finset.mem_filter, Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
+      constructor
+      · intro hg; exact ⟨⟨hg.2, by omega⟩, by omega⟩
+      · intro hg; exact ⟨by omega, hg.1.1⟩
+    have hA1 : |∑ g ∈ F, w g * I g| ≤ ∑ g ∈ F, w g * |I g| := by
+      calc |∑ g ∈ F, w g * I g| ≤ ∑ g ∈ F, |w g * I g| := Finset.abs_sum_le_sum_abs _ _
+        _ = ∑ g ∈ F, w g * |I g| := Finset.sum_congr rfl (fun g _ => by
+            rw [abs_mul, abs_of_nonneg (hw_nonneg g)])
+    have hA2 : (∑ g ∈ F, w g * |I g|) ≤ Cinner * LG * SIG := by
+      have h := hinner M hMin
+      simp only [hlim, sub_zero, F, w, I, LG, SIG, P, paramP] at h ⊢
+      exact h
+    have hSIG : SIG ≤ Csig * (Real.log (Real.log (M : ℝ)))^K := by
+      simpa [SIG, w] using hsig M hMsig
+    have hrpow : (Real.log (Real.log (M : ℝ)))^K * Real.log (Real.log (M : ℝ))
+        = (Real.log (Real.log (M : ℝ)))^(K + 1) := by
+      calc (Real.log (Real.log (M : ℝ)))^K * Real.log (Real.log (M : ℝ))
+          = (Real.log (Real.log (M : ℝ)))^K * (Real.log (Real.log (M : ℝ)))^1 := by
+            congr 1; exact (Real.rpow_one _).symm
+        _ = (Real.log (Real.log (M : ℝ)))^(K + 1) := (Real.rpow_add hlogLpos K 1).symm
+    have hLG : Cinner * LG * (Csig * (Real.log (Real.log (M : ℝ)))^K) = C * ratio n := by
+      dsimp [C, LG, ratio, M]
+      calc Cinner * (Real.log (Real.log (M : ℝ)) / (Real.log (M : ℝ)) ^ (1 / 4 : ℝ))
+              * (Csig * (Real.log (Real.log (M : ℝ)))^K)
+          = Cinner * Csig * ((Real.log (Real.log (M : ℝ)))^K * Real.log (Real.log (M : ℝ)))
+              / (Real.log (M : ℝ)) ^ (1 / 4 : ℝ) := by ring
+        _ = Cinner * Csig * (Real.log (Real.log (M : ℝ)))^(K + 1)
+              / (Real.log (M : ℝ)) ^ (1 / 4 : ℝ) := by rw [hrpow]
+        _ = (Cinner * Csig) * ((Real.log (Real.log ((2 * n + 1 : ℕ) : ℝ)))^(K + 1)
+              / (Real.log ((2 * n + 1 : ℕ) : ℝ)) ^ (1 / 4 : ℝ)) := by
+            dsimp [M]; ring
+    have hbound : |singularSeriesTruncated M P| ≤ C * ratio n := by
+      calc |singularSeriesTruncated M P|
+          = |∑ g ∈ F, w g * I g| := by rw [hT]
+        _ ≤ ∑ g ∈ F, w g * |I g| := hA1
+        _ ≤ Cinner * LG * SIG := hA2
+        _ ≤ Cinner * LG * (Csig * (Real.log (Real.log (M : ℝ)))^K) := by
+            exact mul_le_mul_of_nonneg_left hSIG (by positivity)
+        _ = C * ratio n := hLG
+    simpa [M, P, hS, paramP] using hbound
+  have hnn : ∀ᶠ n : ℕ in atTop, 0 ≤
+      |singularSeriesTruncated (2 * n + 1) (Nat.floor (paramP (2 * n + 1)))
+        - singularSeries (2 * n + 1)| :=
+    Eventually.of_forall (fun _ => abs_nonneg _)
+  have hCtend : Tendsto (fun n : ℕ => C * ratio n) atTop (nhds 0) := by
+    simpa [mul_comm] using hratio.const_mul C
+  exact squeeze_zero' hnn hle hCtend
+
+/-- Truncation error `|𝔖_{≤P}(N) − 𝔖(N)| → 0` for every `N`, by the even and odd subsequences. -/
+lemma truncation_all_o :
+    Tendsto (fun N : ℕ =>
+        |singularSeriesTruncated N (Nat.floor (paramP N)) - singularSeries N|)
+      atTop (nhds 0) := by
+  have he := truncation_even_o
+  have ho := truncation_odd_o
+  rw [Metric.tendsto_atTop] at he ho ⊢
+  intro ε hε
+  obtain ⟨Ne, hNe⟩ := he ε hε
+  obtain ⟨No, hNo⟩ := ho ε hε
+  refine ⟨max (2 * Ne) (2 * No + 1), ?_⟩
+  intro N hN
+  by_cases h : Even N
+  · obtain ⟨k, hk⟩ := h
+    have hk2 : N = 2 * k := by omega
+    have hkge : Ne ≤ k := by
+      have : 2 * Ne ≤ N := le_trans (le_max_left _ _) hN
+      omega
+    simpa [hk2] using hNe k hkge
+  · have hodd : Odd N := Nat.not_even_iff_odd.mp h
+    obtain ⟨k, hk⟩ := hodd
+    have hk2 : N = 2 * k + 1 := by omega
+    have hkge : No ≤ k := by
+      have : 2 * No + 1 ≤ N := le_trans (le_max_right _ _) hN
+      omega
+    simpa [hk2] using hNo k hkge
+
 end Goldbach.MainTermSharp
+
+/-- **Original Theorem 12.2**: `V_𝔐 = 𝔖(N)·N/L² + o(N/L²)`.
+
+The major-arc integral splits as `𝔖_{≤P}(N)·N/L² + kernelDefect + remainder`
+(`Vmin_sub_trunc_eq`). The truncated series converges to `𝔖(N)`
+(`truncation_all_o`). The kernel defect and the `R_S` / `E_F` remainders are
+`o(N/L²)` by `Vmin_kernel_remainder_o`. -/
+theorem Vmin_major_arc :
+    Filter.Tendsto (fun N : ℕ =>
+        (‖Vmin (minorArcs N) N - (singularSeries N * (N : ℝ) / (logN N)^2)‖ : ℝ)
+          / ((N : ℝ) / (logN N)^2))
+      Filter.atTop (nhds 0) := by
+  have hker := Goldbach.VminMajor.Vmin_kernel_remainder_o
+  have htrunc := Goldbach.MainTermSharp.truncation_all_o
+  have hsep := Goldbach.MainTermSharp.eventually_two_paramP_sq_lt_N
+  let f : ℕ → ℝ := fun N =>
+    (‖Vmin (minorArcs N) N - (singularSeries N * (N : ℝ) / (logN N)^2)‖ : ℝ)
+      / ((N : ℝ) / (logN N)^2)
+  let g : ℕ → ℝ := fun N =>
+    ‖Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N‖
+        / ((N : ℝ) / (logN N)^2)
+      + |singularSeriesTruncated N (Nat.floor (paramP N)) - singularSeries N|
+  have hle : ∀ᶠ N : ℕ in atTop, f N ≤ g N := by
+    filter_upwards [hsep, eventually_ge_atTop 3] with N hstrict hN3
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : (0 : ℝ) < logN N := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+    have hden : (0 : ℝ) < (N : ℝ) / (logN N) ^ 2 := by positivity
+    set trunc : ℝ := singularSeriesTruncated N (Nat.floor (paramP N))
+    set mainR : ℝ := (N : ℝ) / (logN N) ^ 2
+    have hsub := Goldbach.VminMajor.Vmin_sub_trunc_eq N hstrict
+    have hsplit : Vmin (minorArcs N) N - ((singularSeries N * mainR : ℝ) : ℂ)
+        = (Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N)
+          + (((trunc - singularSeries N) * mainR : ℝ) : ℂ) := by
+      have hdiff : (trunc * mainR - singularSeries N * mainR : ℝ) = (trunc - singularSeries N) * mainR := by
+        ring
+      calc Vmin (minorArcs N) N - ((singularSeries N * mainR : ℝ) : ℂ)
+          = (Vmin (minorArcs N) N - ((trunc * mainR : ℝ) : ℂ))
+              + (((trunc - singularSeries N) * mainR : ℝ) : ℂ) := by
+            rw [← hdiff]
+            push_cast
+            ring
+        _ = (Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N)
+              + (((trunc - singularSeries N) * mainR : ℝ) : ℂ) := by
+            have hmain : ((trunc * mainR : ℝ) : ℂ)
+                = ((singularSeriesTruncated N (Nat.floor (paramP N)) * (N : ℝ) / (logN N) ^ 2 : ℝ) : ℂ) := by
+              dsimp [trunc, mainR]
+              push_cast
+              ring
+            rw [hmain, hsub]
+    have htri : ‖Vmin (minorArcs N) N - ((singularSeries N * mainR : ℝ) : ℂ)‖
+        ≤ ‖Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N‖
+          + ‖(((trunc - singularSeries N) * mainR : ℝ) : ℂ)‖ := by
+      rw [hsplit]
+      exact norm_add_le _ _
+    have hreal : ‖(((trunc - singularSeries N) * mainR : ℝ) : ℂ)‖
+        = |(trunc - singularSeries N) * mainR| := by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+    have habs : |(trunc - singularSeries N) * mainR|
+        = |trunc - singularSeries N| * mainR := by
+      rw [abs_mul, abs_of_pos hden]
+    dsimp [f, g]
+    rw [show (N : ℝ) / (logN N) ^ 2 = mainR from rfl]
+    have hform : ‖Vmin (minorArcs N) N - (singularSeries N * (N : ℝ) / (logN N) ^ 2)‖
+        = ‖Vmin (minorArcs N) N - ((singularSeries N * mainR : ℝ) : ℂ)‖ := by
+      congr 1
+      dsimp [mainR]
+      push_cast
+      ring
+    calc ‖Vmin (minorArcs N) N - (singularSeries N * (N : ℝ) / (logN N) ^ 2)‖ / mainR
+        ≤ (‖Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N‖
+            + ‖(((trunc - singularSeries N) * mainR : ℝ) : ℂ)‖) / mainR := by
+          rw [hform]
+          gcongr
+      _ = (‖Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N‖
+            + |trunc - singularSeries N| * mainR) / mainR := by
+          rw [hreal, habs]
+      _ = ‖Goldbach.VminMajor.kernelDefect N + Goldbach.VminMajor.Vremainder N‖ / mainR
+            + |trunc - singularSeries N| := by field_simp [ne_of_gt hden]
+  have hg : Tendsto g atTop (nhds 0) := by
+    dsimp [g]
+    simpa using hker.add htrunc
+  have hf0 : ∀ᶠ N : ℕ in atTop, 0 ≤ f N :=
+    Eventually.of_forall (fun N => by
+      dsimp [f]
+      exact div_nonneg (by positivity) (div_nonneg (Nat.cast_nonneg _) (sq_nonneg _)))
+  exact squeeze_zero' hf0 hle hg
 
 
 /-- Lemma 3 (pointwise bound in ε form): the core estimate of the original (12.9).

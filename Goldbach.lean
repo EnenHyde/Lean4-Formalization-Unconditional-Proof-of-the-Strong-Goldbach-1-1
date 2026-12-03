@@ -18,6 +18,7 @@ import Goldbach.Chapter12j_MainTerm
 import Goldbach.Chapter12k_AuxBounds
 import Goldbach.Chapter12l_FejerSum
 import Goldbach.Chapter12m_FejerGcd
+import Goldbach.Chapter12n_VminMajor
 import Goldbach.Chapter13_CoefficientCancellation
 import Goldbach.Chapter13a_MajorArcUtility
 import Goldbach.Chapter14_Vaughan
