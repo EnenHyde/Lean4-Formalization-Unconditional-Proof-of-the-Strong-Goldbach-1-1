@@ -608,6 +608,25 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     This is the remaining mathematical work for the `Sw` target; everything else (Lemma 17.9a,
     double-sum form, main term) is proved and committed.
 
+51. **Tail: existing sawtooth/cancellation machinery located** (round 99)
+    The needed sine-cancellation bounds are already proved in the package:
+    * `abs_sum_sin_le` (`Chapter14_Vaughan.lean:1496`): `|Σ_{i≤j} sin(iθ)| ≤ 1/|sin(θ/2)|`
+      (`0 < θ < 2π`), geometric-sum telescoping;
+    * `abs_sum_sin_div_le` (`Chapter15_TypeIEstimate.lean:811`): `|Σ_{j<M} sin((j+1)θ)/(j+1)| ≤ 2/|sin(θ/2)|`
+      (Abel summation).
+    Tail route (formal): `S_d := Σ_{k≡−N(2d), k≠0}κ(k)(N+k)`; write `k = −N + 2dj`
+    (then `N+k = 2dj`), insert `kappa_ramanujan_expansion`:
+    `κ(k) = −(1/(πk))Σ_{q≤P} c_q(k) sin(2πkP/(qN))`, so
+    `S_d = −Σ_{q≤P}Σ_j (2dj/(πk)) c_q(k) sin(2π(−N+2dj)P/(qN))`;
+    the `j`-sum is a sine sum in arithmetic progression with step `θ_q = 4πdP/(qN)`, so
+    `abs_sum_sin_le`/`abs_sum_sin_div_le` give the `O(1/|θ_q|)` boundary terms (with `|c_q| ≤ q·τ(q)`),
+    and the `1/k` Abel weight produces exactly the paper's `N·1_{2d|N} + NL^{O(1)}/d` (manuscript 2255),
+    with `Σ_{q≤P} q·|c_q(N)|` controlled by `pnt_effective`, and `singularSeries_tail_le`
+    (`Chapter10_SingularSeries.lean:2726`) available for the `d`-sum.
+    Also confirmed: `R0_mul_kappa_sum_tendosto_zero` (Ch20b:553) uses only `kappa_total_sum_bound`,
+    so `Sw_weighted_kappa_sum_axiom` is genuinely off-chain (consistent with the earlier audit), and
+    the wiring `Ch21 → SwWeighted → Ch20b` is needed only to discharge this one axiom.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
