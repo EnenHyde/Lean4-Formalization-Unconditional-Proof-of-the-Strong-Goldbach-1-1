@@ -2,6 +2,7 @@ import Goldbach.Definitions
 import Goldbach.Chapter17_Ramanujan
 import Goldbach.Chapter18_PoleCancellation
 import Goldbach.Chapter19_ZeroResidual
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 
 /-!
 # Chapter 20: Five-Piece Decomposition of the Sum of Double Zeros and Theorem 20.5
@@ -138,9 +139,199 @@ lemma beta_integral_cpow (M : ℝ) (hM : 0 < M) (a b : ℂ) :
       = ((M:ℂ)^(a+b-2) * (M:ℂ)) * ∫ x in (0:ℝ)..1, (x:ℂ)^(a-1) * (1 - (x:ℂ))^(b-1) := by ring
     _ = (M:ℂ)^(a+b-1) * ∫ x in (0:ℝ)..1, (x:ℂ)^(a-1) * (1 - (x:ℂ))^(b-1) := by rw [hpow]
 
-/-- Proposition 20.1 (Beta convolution identity): R2^{sum} = T0 + T1. -/
-theorem beta_convolution_identity (N : ℕ) : R2sum N = T0piece N + T1piece N := by
-  sorry
+/-- Integrand of the split Beta integral (auxiliary). -/
+private def betaF (M : ℝ) (a b : ℂ) (u : ℝ) : ℂ :=
+  (u : ℂ) ^ (a - 1) * (((M : ℂ) - (u : ℂ)) ^ (b - 1))
+
+/-- The integrand of `betaIntegral` in the `1 - t` form (auxiliary). -/
+private def betaG (a b : ℂ) (t : ℝ) : ℂ := (t : ℂ) ^ (a - 1) * ((1 : ℂ) - (t : ℂ)) ^ (b - 1)
+
+private lemma betaG_eq_betaIntegral_integrand (a b : ℂ) :
+    betaG a b = fun t : ℝ => (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - 1) := rfl
+
+open MeasureTheory Complex in
+/-- **Beta integral split at 1**:
+`∫₀¹ + ∫₁^M u^{a-1}(M-u)^{b-1} = M^{a+b-1}·B(a,b)` for `1 < M`, `Re a, Re b > 0`.
+This is the analytic core of Proposition 20.1. -/
+lemma beta_integral_split (M : ℝ) (hM1 : 1 < M) (a b : ℂ) (ha : 0 < a.re) (hb : 0 < b.re) :
+    (∫ u in (0 : ℝ)..1, betaF M a b u) + (∫ u in (1 : ℝ)..M, betaF M a b u)
+      = (M : ℂ) ^ (a + b - 1) * Complex.betaIntegral a b := by
+  have hM : 0 < M := lt_trans zero_lt_one hM1
+  have hMne : M ≠ 0 := ne_of_gt hM
+  have hMneC : (M : ℂ) ≠ 0 := by exact_mod_cast hMne
+  have hMinv_pos : 0 < M⁻¹ := inv_pos.mpr hM
+  have hMinv_lt : M⁻¹ < 1 := inv_lt_one_of_one_lt₀ hM1
+  have hMinv_le : M⁻¹ ≤ 1 := le_of_lt hMinv_lt
+  have hMM : M * M⁻¹ = 1 := mul_inv_cancel₀ hMne
+  have hpow : (M : ℂ) * (M : ℂ) ^ (a + b - 2) = (M : ℂ) ^ (a + b - 1) := by
+    nth_rewrite 1 [show (M : ℂ) = (M : ℂ) ^ (1 : ℂ) from (Complex.cpow_one _).symm]
+    rw [← Complex.cpow_add _ _ hMneC]
+    congr 1; ring
+  have hae : ∀ᵐ x : ℝ ∂(MeasureTheory.volume), x ≠ 0 := by
+    rw [MeasureTheory.ae_iff]; simp
+  have hae1 : ∀ᵐ x : ℝ ∂(MeasureTheory.volume), x ≠ 1 := by
+    rw [MeasureTheory.ae_iff]; simp
+  -- **(1) T0: substitute u = M t on (0,1)**
+  have hT0 : ∫ u in (0 : ℝ)..1, betaF M a b u
+      = (M : ℂ) ^ (a + b - 1) * ∫ t in (0 : ℝ)..M⁻¹, betaG a b t := by
+    have hsub := intervalIntegral.integral_comp_mul_left (a := (0 : ℝ)) (b := M⁻¹) (c := M)
+      (f := betaF M a b) hMne
+    simp only [mul_zero, hMM] at hsub
+    have hpt : ∫ x in (0 : ℝ)..M⁻¹, betaF M a b (M * x)
+        = (M : ℂ) ^ (a + b - 2) * ∫ x in (0 : ℝ)..M⁻¹, betaG a b x := by
+      have h1 : ∫ x in (0 : ℝ)..M⁻¹, betaF M a b (M * x)
+          = ∫ x in (0 : ℝ)..M⁻¹, ((M : ℂ) ^ (a + b - 2)) * betaG a b x := by
+        apply intervalIntegral.integral_congr_ae
+        filter_upwards [hae] with x hx0 hxmem
+        rw [Set.uIoc_of_le (le_of_lt hMinv_pos)] at hxmem
+        have hxpos : 0 < x := hxmem.1
+        have hxlt : x < 1 := lt_of_le_of_lt hxmem.2 hMinv_lt
+        exact beta_pointwise M hM a b hxpos hxlt
+      rw [h1, intervalIntegral.integral_const_mul]
+    have hB : ∫ u in (0 : ℝ)..1, betaF M a b u
+        = M • ∫ x in (0 : ℝ)..M⁻¹, betaF M a b (M * x) := by
+      calc ∫ u in (0 : ℝ)..1, betaF M a b u
+          = M • (M⁻¹ • ∫ u in (0 : ℝ)..1, betaF M a b u) := by
+              rw [smul_smul, hMM, one_smul]
+        _ = M • (∫ x in (0 : ℝ)..M⁻¹, betaF M a b (M * x)) := by
+              rw [show M⁻¹ • ∫ u in (0 : ℝ)..1, betaF M a b u
+                    = ∫ x in (0 : ℝ)..M⁻¹, betaF M a b (M * x) from hsub.symm]
+    rw [hB, hpt, Complex.real_smul, ← mul_assoc, hpow]
+  -- **(2) T1: substitute u = M t on (1,M)**
+  have hT1 : ∫ u in (1 : ℝ)..M, betaF M a b u
+      = (M : ℂ) ^ (a + b - 1) * ∫ t in M⁻¹..1, betaG a b t := by
+    have hsub := intervalIntegral.integral_comp_mul_left (a := M⁻¹) (b := (1 : ℝ)) (c := M)
+      (f := betaF M a b) hMne
+    simp only [hMM, mul_one] at hsub
+    have hpt : ∫ x in M⁻¹..1, betaF M a b (M * x)
+        = (M : ℂ) ^ (a + b - 2) * ∫ x in M⁻¹..1, betaG a b x := by
+      have h1 : ∫ x in M⁻¹..1, betaF M a b (M * x)
+          = ∫ x in M⁻¹..1, ((M : ℂ) ^ (a + b - 2)) * betaG a b x := by
+        apply intervalIntegral.integral_congr_ae
+        filter_upwards [hae1] with x hx1 hxmem
+        rw [Set.uIoc_of_le hMinv_le] at hxmem
+        have hxpos : 0 < x := lt_trans hMinv_pos hxmem.1
+        have hxlt : x < 1 := lt_of_le_of_ne hxmem.2 hx1
+        exact beta_pointwise M hM a b hxpos hxlt
+      rw [h1, intervalIntegral.integral_const_mul]
+    have hB : ∫ u in (1 : ℝ)..M, betaF M a b u
+        = M • ∫ x in M⁻¹..1, betaF M a b (M * x) := by
+      calc ∫ u in (1 : ℝ)..M, betaF M a b u
+          = M • (M⁻¹ • ∫ u in (1 : ℝ)..M, betaF M a b u) := by
+              rw [smul_smul, hMM, one_smul]
+        _ = M • (∫ x in M⁻¹..1, betaF M a b (M * x)) := by
+              rw [show M⁻¹ • ∫ u in (1 : ℝ)..M, betaF M a b u
+                    = ∫ x in M⁻¹..1, betaF M a b (M * x) from hsub.symm]
+    rw [hB, hpt, Complex.real_smul, ← mul_assoc, hpow]
+  -- **(3) additivity of the halves**
+  have hgint : IntervalIntegrable (betaG a b) MeasureTheory.volume (0 : ℝ) 1 := by
+    have := Complex.betaIntegral_convergent ha hb
+    simpa [betaG_eq_betaIntegral_integrand] using this
+  have hsub01 : Set.uIcc (0 : ℝ) M⁻¹ ⊆ Set.uIcc (0 : ℝ) 1 := by
+    rw [Set.uIcc_of_le (le_of_lt hMinv_pos), Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+    exact Set.Icc_subset_Icc le_rfl hMinv_le
+  have hsub11 : Set.uIcc M⁻¹ (1 : ℝ) ⊆ Set.uIcc (0 : ℝ) 1 := by
+    rw [Set.uIcc_of_le hMinv_le, Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+    exact Set.Icc_subset_Icc (le_of_lt hMinv_pos) le_rfl
+  have hsplit : ∫ t in (0 : ℝ)..1, betaG a b t
+      = (∫ t in (0 : ℝ)..M⁻¹, betaG a b t) + ∫ t in M⁻¹..1, betaG a b t := by
+    exact (intervalIntegral.integral_add_adjacent_intervals
+      (hgint.mono_set hsub01) (hgint.mono_set hsub11)).symm
+  have hbeta : ∫ t in (0 : ℝ)..1, betaG a b t = Complex.betaIntegral a b := rfl
+  rw [hT0, hT1, ← mul_add, ← hsplit, hbeta]
+
+/-- For `k` in the actual range, `N + k ≥ 2 > 1` (real). -/
+lemma one_lt_N_add_k {N : ℕ} {k : ℤ} (hk : k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ)) :
+    (1 : ℝ) < (N : ℝ) + (k : ℝ) := by
+  have hk1 : (2 - (N : ℤ) : ℤ) ≤ k := (Finset.mem_Icc.mp hk).1
+  have hk1' : (2 : ℝ) - (N : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
+  linarith
+
+open MeasureTheory Complex in
+/-- The `(ρ₁,ρ₂)`-term of `R2sum` equals the corresponding `T₀`-plus-`T₁` pair term,
+for `Re ρ₁, Re ρ₂ > 0`.  (Analytic core of Proposition 20.1.) -/
+lemma beta_pair_identity (N : ℕ) (ρ1 ρ2 : ℂ) (h1 : 0 < ρ1.re) (h2 : 0 < ρ2.re) :
+    ((zetaZeroMult ρ1 : ℂ) * (zetaZeroMult ρ2 : ℂ))
+        * (Complex.Gamma ρ1 * Complex.Gamma ρ2 / Complex.Gamma (ρ1 + ρ2))
+        * residuePhi N (ρ1 + ρ2)
+      = ((zetaZeroMult ρ1 : ℂ) * (zetaZeroMult ρ2 : ℂ))
+          * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) *
+              ∫ u in (0 : ℝ)..1, betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+        + ((zetaZeroMult ρ1 : ℂ) * (zetaZeroMult ρ2 : ℂ))
+          * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) *
+              ∫ u in (1 : ℝ)..((N : ℝ) + (k : ℝ)), betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u) := by
+  have hB : Complex.betaIntegral ρ1 ρ2
+      = Complex.Gamma ρ1 * Complex.Gamma ρ2 / Complex.Gamma (ρ1 + ρ2) :=
+    Complex.betaIntegral_eq_Gamma_mul_div ρ1 ρ2 h1 h2
+  have hk_id : ∀ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+      (∫ u in (0 : ℝ)..1, betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+        + (∫ u in (1 : ℝ)..((N : ℝ) + (k : ℝ)), betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+      = (((N : ℝ) + (k : ℝ) : ℝ) : ℂ) ^ (ρ1 + ρ2 - 1) * Complex.betaIntegral ρ1 ρ2 := by
+    intro k hk
+    have hM1 : (1 : ℝ) < (N : ℝ) + (k : ℝ) := one_lt_N_add_k hk
+    have := beta_integral_split ((N : ℝ) + (k : ℝ)) hM1 ρ1 ρ2 h1 h2
+    simpa using this
+  have hsum : (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) *
+              ∫ u in (0 : ℝ)..1, betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+      + (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) *
+              ∫ u in (1 : ℝ)..((N : ℝ) + (k : ℝ)), betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+      = (Complex.betaIntegral ρ1 ρ2) * residuePhi N (ρ1 + ρ2) := by
+    rw [← Finset.sum_add_distrib]
+    have hcongr : ∀ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+        (kappa N k : ℂ) * (∫ u in (0 : ℝ)..1, betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+          + (kappa N k : ℂ) * (∫ u in (1 : ℝ)..((N : ℝ) + (k : ℝ)),
+              betaF ((N : ℝ) + (k : ℝ)) ρ1 ρ2 u)
+        = (kappa N k : ℂ) * ((((N : ℝ) + (k : ℝ) : ℝ) : ℂ) ^ (ρ1 + ρ2 - 1)
+            * Complex.betaIntegral ρ1 ρ2) := by
+      intro k hk
+      rw [← mul_add, hk_id k hk]
+    rw [Finset.sum_congr rfl hcongr]
+    have hPhi : residuePhi N (ρ1 + ρ2)
+        = ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+            (kappa N k : ℂ) * ((((N : ℝ) + (k : ℝ) : ℝ) : ℂ) ^ (ρ1 + ρ2 - 1)) := by
+      rw [residuePhi]
+      apply Finset.sum_congr rfl
+      intro k _
+      congr 1
+      push_cast
+      ring
+    have hstep : (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+          (kappa N k : ℂ) * ((((N : ℝ) + (k : ℝ) : ℝ) : ℂ) ^ (ρ1 + ρ2 - 1)
+            * Complex.betaIntegral ρ1 ρ2))
+        = (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+            (kappa N k : ℂ) * ((((N : ℝ) + (k : ℝ) : ℝ) : ℂ) ^ (ρ1 + ρ2 - 1)))
+          * Complex.betaIntegral ρ1 ρ2 := by
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro k _
+      ring
+    rw [hstep, ← hPhi]
+    ring
+  rw [← hB]
+  have hfac : ((zetaZeroMult ρ1 : ℂ) * (zetaZeroMult ρ2 : ℂ))
+      * Complex.betaIntegral ρ1 ρ2 * residuePhi N (ρ1 + ρ2)
+      = ((zetaZeroMult ρ1 : ℂ) * (zetaZeroMult ρ2 : ℂ))
+        * (Complex.betaIntegral ρ1 ρ2 * residuePhi N (ρ1 + ρ2)) := by ring
+  rw [hfac, ← hsum]
+  ring
+
+/-- **Proposition 20.1 (Beta convolution identity)**: `R2^{sum} = T₀ + T₁`.
+
+The classical critical-strip input `∀ ρ ∈ zetaZeros, 0 < ρ.re` is carried explicitly because
+`zetaZeros` is (for now) opaque data; the paper uses that every nontrivial zero has `0 < Re ρ < 1`. -/
+theorem beta_convolution_identity (N : ℕ) (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+    R2sum N = T0piece N + T1piece N := by
+  unfold R2sum T0piece T1piece
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro ρ1 h1
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro ρ2 h2
+  have h1' : 0 < ρ1.re := hZ ρ1 h1
+  have h2' : 0 < ρ2.re := hZ ρ2 h2
+  have := beta_pair_identity N ρ1 ρ2 h1' h2'
+  simpa [betaF] using this
 
 /-- Proposition 20.2 (difference-quotient integral correspondence): (M^{rho1-1} - M^{rho2-1})/(rho1-rho2) = ∫_0^{M-1} M^{rho1-1}(M-v)^{rho2-rho1-1} dv. -/
 theorem difference_quotient_correspondence (M : ℝ) (ρ1 ρ2 : ℂ) (h : ρ1 ≠ ρ2) (hM : 1 < M) :
@@ -202,9 +393,10 @@ theorem difference_quotient_correspondence (M : ℝ) (ρ1 ρ2 : ℂ) (h : ρ1 �
   exact hmain.symm
 
 /-- Proposition 20.4 (edge identity): edge = (T0 + T1) - R2^{diff,off} - R2^{diff,diag} - R2^{diff,reg}. -/
-theorem edge_identity (N : ℕ) : edgePiece N = (T0piece N + T1piece N) - R2diff_off N - R2diff_diag N - R2diff_reg N := by
+theorem edge_identity (N : ℕ) (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+    edgePiece N = (T0piece N + T1piece N) - R2diff_off N - R2diff_diag N - R2diff_reg N := by
   unfold edgePiece R2diff
-  rw [beta_convolution_identity N]
+  rw [beta_convolution_identity N hZ]
   ring
 
 /-- B1: R2^{diff} = o(N) (Theorem 19.4b). -/
@@ -217,15 +409,8 @@ theorem T0_bound :
     Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
   sorry
 
-/-- The equivalence chain: T1 = o(N) ⟺ R2^{sum} = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N) ⟺ Theorem 21.3. -/
-theorem equivalence_chain :
-    ((Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
-     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
-    ((Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
-     (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
-    ((Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
-     (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0))) := by
-  sorry
+/- The equivalence chain `T1 = o(N) ⟺ R2^{sum} = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N)`
+is carried below, after the three component equivalences. -/
 
 end
 
@@ -297,8 +482,9 @@ open Complex Classical MeasureTheory
 
 noncomputable section
 
-lemma edgePiece_eq_R2sum_sub (N : ℕ) : edgePiece N = R2sum N - R2diff N := by
-  rw [edge_identity N, beta_convolution_identity N]
+lemma edgePiece_eq_R2sum_sub (N : ℕ) (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+    edgePiece N = R2sum N - R2diff N := by
+  rw [edge_identity N hZ, beta_convolution_identity N hZ]
   unfold R2diff
   ring
 
@@ -331,11 +517,11 @@ lemma tendsto_add_iff {f g : ℕ → ℂ}
             apply div_le_div_of_nonneg_right (norm_sub_le _ _) hNpos.le
       _ = ‖f N + g N‖ / (N:ℝ) + ‖g N‖ / (N:ℝ) := by ring
 
-lemma T1_iff_R2sum :
+lemma T1_iff_R2sum (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
     (Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
   have h1 : Filter.Tendsto (fun N : ℕ => ‖T0piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := T0_bound
-  have h2 : ∀ N, R2sum N = T0piece N + T1piece N := fun N => beta_convolution_identity N
+  have h2 : ∀ N, R2sum N = T0piece N + T1piece N := fun N => beta_convolution_identity N hZ
   constructor
   · intro h
     have := (tendsto_add_iff (f := T1piece) (g := T0piece) h1).mp h
@@ -349,13 +535,13 @@ lemma T1_iff_R2sum :
     filter_upwards with N
     rw [h2 N]; ring
 
-lemma R2sum_iff_edge :
+lemma R2sum_iff_edge (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
     (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
   have hR : Filter.Tendsto (fun N : ℕ => ‖-R2diff N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
     simpa using R2diff_bound
   have hfun : ∀ N : ℕ, edgePiece N = R2sum N + (-R2diff N) := fun N => by
-    rw [edgePiece_eq_R2sum_sub N]; ring
+    rw [edgePiece_eq_R2sum_sub N hZ]; ring
   constructor
   · intro h
     have := (tendsto_add_iff (f := R2sum) (g := fun N => -R2diff N) hR).mp h
@@ -369,12 +555,12 @@ lemma R2sum_iff_edge :
     filter_upwards with N
     rw [hfun N]
 
-lemma equivalence_chain_part12 :
+lemma equivalence_chain_part12 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
     ((Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
     ((Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
      (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0))) :=
-  ⟨T1_iff_R2sum, R2sum_iff_edge⟩
+  ⟨T1_iff_R2sum hZ, R2sum_iff_edge hZ⟩
 
 /-- Original Prop 20.4 / five-piece decomposition: `edge = o(N) ⟺ C^(3,3) = o(N)`. -/
 theorem edge_iff_C33 :
@@ -382,14 +568,24 @@ theorem edge_iff_C33 :
     (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0)) := by
   sorry
 
+/-- The equivalence chain: T1 = o(N) ⟺ R2^{sum} = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N) ⟺ Theorem 21.3. -/
+theorem equivalence_chain (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
+    ((Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+     (Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
+    ((Filter.Tendsto (fun N : ℕ => ‖R2sum N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+     (Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0))) ∧
+    ((Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0)) ↔
+     (Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 3 3‖ / (N : ℝ)) Filter.atTop (nhds 0))) :=
+  ⟨T1_iff_R2sum hZ, R2sum_iff_edge hZ, edge_iff_C33⟩
+
 /-- Theorem 20.5 (unconditional): T1 = o(N).
 
 Proof: combine the equivalence chain `T₁ = o(N) ⟺ R₂^sum = o(N) ⟺ edge = o(N)` (already proved) with
 `edge = o(N) ⟺ C^(3,3) = o(N)` (five-piece decomposition) and `C^(3,3) = o(N)` (Thm 19.7, Ch19). -/
-theorem theorem_20_5 :
+theorem theorem_20_5 (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re) :
     Filter.Tendsto (fun N : ℕ => ‖T1piece N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
   have hedge : Filter.Tendsto (fun N : ℕ => ‖edgePiece N‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
     edge_iff_C33.mpr C33_bound
-  exact equivalence_chain_part12.1.mpr (equivalence_chain_part12.2.mpr hedge)
+  exact (equivalence_chain_part12 hZ).1.mpr ((equivalence_chain_part12 hZ).2.mpr hedge)
 
 end

@@ -35,12 +35,54 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 23 处 `sorry`
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 21 处 `sorry`（Chapter 20 已完成 Prop 20.1 与等价链，`sorry` 由 5 处减至 3 处）
 占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
 `axiom` 形式引入（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
+
+## Chapter 20 progress (this round)
+
+Chapter 20 (`Goldbach/Chapter20_FivePiece.lean`, the five-piece decomposition) has been reduced
+from 5 `sorry`s to 3 by formally proving:
+
+* **Proposition 20.1 (Beta convolution identity)**: `R2sum = T0piece + T1piece`, via the Beta
+  integral split `∫₀¹ + ∫₁^M u^{a-1}(M-u)^{b-1} = M^{a+b-1}B(a,b)`.  The analytic core is the new
+  lemma `beta_integral_split`; the Gamma–Beta identity
+  `B(a,b) = Γ(a)Γ(b)/Γ(a+b)` is applied at the zeros, so the statement carries the classical
+  critical-strip input `∀ ρ ∈ zetaZeros, 0 < ρ.re` explicitly (`zetaZeros` is opaque data);
+* **the equivalence chain** `T₁ = o(N) ⟺ R₂^sum = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N)`,
+  assembled from `T1_iff_R2sum`, `R2sum_iff_edge` and the five-piece decomposition.
+
+The three remaining `sorry`s of Chapter 20 are the analytic inputs imported from Chapters 19 and
+the five-piece decomposition itself:
+
+* `R2diff_bound` (B1, Theorem 19.4b — zero-residue estimate of Chapter 19);
+* `T0_bound` (B2, `T₀ = o(N)`, `≪ N^{3/4}L^{O(1)}` — integration-by-parts estimate);
+* `edge_iff_C33` (the five-piece decomposition `C^{(3,3)} = R₂^sum + o(N)`).
+
+
+## Chapter 20 progress (this round)
+
+Chapter 20 (`Goldbach/Chapter20_FivePiece.lean`, the five-piece decomposition) has been reduced
+from 5 `sorry`s to 3 by formally proving:
+
+* **Proposition 20.1 (Beta convolution identity)**: `R2sum = T0piece + T1piece`, via the Beta
+  integral split `∫₀¹ + ∫₁^M u^{a-1}(M-u)^{b-1} = M^{a+b-1}B(a,b)`.  The analytic core is the new
+  lemma `beta_integral_split`; the Gamma–Beta identity
+  `B(a,b) = Γ(a)Γ(b)/Γ(a+b)` is applied at the zeros, so the statement carries the classical
+  critical-strip input `∀ ρ ∈ zetaZeros, 0 < ρ.re` explicitly (`zetaZeros` is opaque data);
+* **the equivalence chain** `T₁ = o(N) ⟺ R₂^sum = o(N) ⟺ edge = o(N) ⟺ C^{(3,3)} = o(N)`,
+  assembled from `T1_iff_R2sum`, `R2sum_iff_edge` and the five-piece decomposition.
+
+The three remaining `sorry`s of Chapter 20 are the analytic inputs imported from Chapters 19 and
+the five-piece decomposition itself:
+
+* `R2diff_bound` (B1, Theorem 19.4b — zero-residue estimate of Chapter 19);
+* `T0_bound` (B2, `T₀ = o(N)`, `≪ N^{3/4}L^{O(1)}` — integration-by-parts estimate);
+* `edge_iff_C33` (the five-piece decomposition `C^{(3,3)} = R₂^sum + o(N)`).
+
 
 ## What the current build establishes
 
@@ -48,7 +90,7 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 23 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+are 21 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 11 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
@@ -57,7 +99,7 @@ are 23 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
 | Lines of Lean | 53,565 |
-| `sorry` occurrences | 23, all in Chapters 19–22 (Chapters 5–18: **0**) |
+| `sorry` occurrences | 21, all in Chapters 19–22 (Chapters 5–18: **0**; Chapter 20: 3) |
 | Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
@@ -115,7 +157,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 23 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 21 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
