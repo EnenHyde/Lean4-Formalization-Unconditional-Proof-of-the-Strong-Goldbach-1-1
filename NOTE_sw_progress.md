@@ -389,6 +389,14 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
       `Sw_weighted_kappa_sum_axiom` in `Chapter20b_TypeITargets.lean` by the proved theorem,
       run the full `lake build`, docs (`README/FIDELITY/AUDIT/NOTE`), tag/release, desktop backup.
 
+37. **Integrated weighted class-sum identity** (round 45, proved)
+    `integral_minorArcs_class_weighted_cexp_eq`: for `q ≥ 1`, `a ∈ ℤ`,
+    `Σ_{|k|≤N, k≡a(q)} 2πi·k·∫_𝔪 e(kα) = (1/q)Σ_{b<q} e(−ab/q)·∫_𝔪 D_N'(α+b/q)dα`
+    (adaptation of `integral_minorArcs_class_cexp_eq`: `integral_finsetSum` + pointwise weighted
+    identity + `integral_const_mul`; `k = j−N`).
+    Next: the `κ`-bridge `kappaComplex N k = (kappa N k : ℂ)` and the `V_m ≪ mQ` bound
+    `|V_m| ≤ (1/(2πm))·Σ_b ‖∫_𝔪 D_N'(·+b/m)‖ ≤ 19mQ/(2π)` (item 42).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
