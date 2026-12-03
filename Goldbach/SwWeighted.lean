@@ -3595,4 +3595,121 @@ lemma norm_integral_oneArc_dirichletKernelDeriv_le (N m b : ℕ)
     _ ≤ (m : ℝ) + (m : ℝ) := by linarith
     _ = 2 * (m : ℝ) := by ring
 
+/-- Generic pole-term extraction: for any family `F q a`, the arc double sum equals the pole term
+plus the same sum with the pole arc replaced by `0`. -/
+lemma sum_majorArc_eq_pole_add_of (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N)
+    (F : ℕ → ℕ → ℂ) :
+    (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), F q a)
+      = F (poleDen m b) (poleNum m b)
+        + ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+              (fun q => 2 ≤ q),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ) else F q a) := by
+  have hq0 := two_le_poleDen m b hb hbm
+  have hp := poleNum_pos_lt m b hb hbm
+  have hcop := poleDen_coprime m b hb hbm
+  have hq0mem : poleDen m b ∈
+      ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q) := by
+    have hq0P : (poleDen m b : ℝ) ≤ paramP N :=
+      le_trans (by exact_mod_cast poleDen_le m b) hmP
+    simp only [Finset.mem_filter, Finset.mem_range]
+    exact ⟨⟨Nat.lt_succ_of_le (Nat.le_floor hq0P), by omega⟩, by omega⟩
+  have ha0mem : poleNum m b ∈
+      (Finset.range (poleDen m b)).filter (fun a => Nat.Coprime a (poleDen m b)) := by
+    simp only [Finset.mem_filter, Finset.mem_range]
+    exact ⟨hp.2, hcop⟩
+  have hinner : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), F q a)
+        = (if q = poleDen m b then F (poleDen m b) (poleNum m b) else 0)
+          + ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ) else F q a) := by
+    intro q hq
+    by_cases hqq : q = poleDen m b
+    · rw [hqq]
+      have h1 : (∑ a ∈ (Finset.range (poleDen m b)).filter
+            (fun a => Nat.Coprime a (poleDen m b)),
+            (if (a = poleNum m b) then (0 : ℂ) else F (poleDen m b) a))
+          = (∑ a ∈ (Finset.range (poleDen m b)).filter
+              (fun a => Nat.Coprime a (poleDen m b)), F (poleDen m b) a)
+            - F (poleDen m b) (poleNum m b) := by
+        have hsplit : (∑ a ∈ (Finset.range (poleDen m b)).filter
+              (fun a => Nat.Coprime a (poleDen m b)),
+              (if (a = poleNum m b) then (0 : ℂ) else F (poleDen m b) a))
+            = ∑ a ∈ (Finset.range (poleDen m b)).filter
+                (fun a => Nat.Coprime a (poleDen m b)),
+                (F (poleDen m b) a - (if (a = poleNum m b) then F (poleDen m b) a else 0)) := by
+          apply Finset.sum_congr rfl
+          intro a _
+          by_cases ha : a = poleNum m b
+          · simp [ha]
+          · simp [ha]
+        rw [hsplit, Finset.sum_sub_distrib, Finset.sum_ite_eq']
+        simp [ha0mem]
+      simp only [eq_self_iff_true, true_and, if_true]
+      rw [h1]
+      ring
+    · simp only [hqq, if_false, false_and]
+      ring
+  have houter : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), (if q = poleDen m b then F (poleDen m b) (poleNum m b) else 0))
+      = F (poleDen m b) (poleNum m b) := by
+    rw [Finset.sum_ite_eq']
+    simp [hq0mem]
+  calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), F q a)
+      = ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+          ((if q = poleDen m b then F (poleDen m b) (poleNum m b) else 0)
+            + ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+                (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ) else F q a)) :=
+        Finset.sum_congr rfl hinner
+    _ = F (poleDen m b) (poleNum m b)
+          + ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+              (fun q => 2 ≤ q),
+              ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+                (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ) else F q a) := by
+        rw [Finset.sum_add_distrib, houter]
+
+/-- `D_N'` is `1`-periodic. -/
+lemma dirichletKernelDeriv_add_one (J : ℕ) (x : ℝ) :
+    dirichletKernelDeriv J (x + 1) = dirichletKernelDeriv J x := by
+  unfold dirichletKernelDeriv
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [show ((((k : ℤ) - (J : ℤ) : ℝ))) * (x + 1)
+      = ((((k : ℤ) - (J : ℤ) : ℝ))) * x + ((((k : ℤ) - (J : ℤ) : ℝ))) * 1 from by ring,
+    ← e_add]
+  have hInt : e ((((k : ℤ) - (J : ℤ) : ℝ)) * 1) = 1 := by
+    rw [mul_one]
+    simpa using e_int ((k : ℤ) - (J : ℤ))
+  rw [hInt, mul_one]
+
+/-- **Per-arc `V`-term bound.**  Every arc with `q ≥ 2` contributes at most `2qm`, except the pole
+arc which contributes at most `q₀Q` (in fact `0`). -/
+lemma norm_integral_majorArc_dirichletKernelDeriv_le_pole (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N)
+    (hb : 1 ≤ b) (hbm : b < m) (ha1 : 1 ≤ a) (haq : a < q)
+    (hcop : Nat.Coprime a q) :
+    ‖∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ (if (q = poleDen m b ∧ a = poleNum m b) then (poleDen m b : ℝ) * paramQ N
+          else 2 * ((q : ℝ) * (m : ℝ))) := by
+  by_cases hp : q = poleDen m b ∧ a = poleNum m b
+  · rw [if_pos hp]
+    rw [hp.1, hp.2]
+    exact norm_integral_poleArc_dirichletKernelDeriv_le N m b hN hb hbm
+  · rw [if_neg hp]
+    have hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ) := by
+      intro n hn
+      exact hp ((majorArc_center_int_iff_pole m b hb hbm (q := q) (a := a) (by omega) haq
+        hcop).mp ⟨n, hn⟩)
+    exact norm_integral_majorArc_dirichletKernelDeriv_le N q a m b hN hq hm hmP ha1 haq hint
+
 end Goldbach

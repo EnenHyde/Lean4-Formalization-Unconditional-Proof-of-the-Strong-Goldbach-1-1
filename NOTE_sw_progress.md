@@ -319,6 +319,18 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     class-sum identity `Σ_{k≡a(m)}kκ(k) = (1/(2πi m))Σ_b e(−ab/m)∫_𝔪 D_N'(α+b/m)dα` and the
     `V_m ≪ mQ` assembly.
 
+32. **Generic pole extraction, `D_N'` periodicity, per-arc `V`-bound** (round 40, proved)
+    * `sum_majorArc_eq_pole_add_of`: for an *arbitrary* family `F : ℕ → ℕ → ℂ`, the arc double sum
+      equals the pole term `F q₀ a₀` plus the same sum with the pole arc replaced by `0`
+      (generic version of the round-35 extraction, reusable for the `V`-term integrand);
+    * `dirichletKernelDeriv_add_one`: `D_N'` is `1`-periodic (`e(A(x+1)) = e(Ax)e(A)`, `e(A)=1` for
+      integral `A`), so the FTC/decomposition machinery applies to the `D_N'` integrand;
+    * `norm_integral_majorArc_dirichletKernelDeriv_le_pole`: per-arc bound
+      `‖∫_{M(q,a)} D_N'‖ ≤ if (q,a) = (q₀,a₀) then q₀Q else 2qm`
+      (pole case: round-38 bound; else: round-37 bound via `majorArc_center_int_iff_pole`).
+    Remaining: assemble `∫_𝔪 D_N'` from the decomposition (item 23 + `∫_0^1 D_N' = 0`), sum the arc
+    bounds (`2m·Σ q² + q₀Q ≤ 18mQ`), then the weighted class-sum identity and `V_m ≪ mQ`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
