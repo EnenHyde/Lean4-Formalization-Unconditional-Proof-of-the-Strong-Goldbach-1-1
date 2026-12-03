@@ -572,6 +572,23 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
       `N|U_m| ≤ NC/(mP) + 18mQ ≤ C' mQ` for `1 ≤ m ≤ P`.  Together with `|V_m| ≤ 19mQ/(2π)`,
       this gives `|T_m| ≤ C'' mQ` — **Lemma 17.9a**.
 
+49. **Main term done; the `d > P` tail plan** (rounds 95–96)
+    Proved `one_le_phi2` (round 95) and **`sw_main_d_le`** (round 96):
+    `‖Σ_{d∈C, 2d≤P}(1/φ₂(d))T_{2d}(−N)‖ ≤ C·N·P`, hence after `(2C₂/L²)` the main part is
+    `(N/L)·O(P/L) = o(N/L)` since `P = exp((log N)^{1/4})`, `L = log N`, `P/L → 0`.
+    Remaining: the tail `2d > P`.  A **simpler route than the manuscript's Ramanujan sums**:
+    for `k ≠ 0`, `|κ(k)| ≤ (2P/N)τ(k)logP` (manuscript (17.11a)); the `k = 0` term contributes
+    `N·1_{2d|N}`.  Hence
+    `|T_{2d}| ≤ N·1_{2d|N} + 2P logP · Σ_{k≡−N(2d), k≠0}τ(k)`,
+    and the needed inputs are
+    (i) per-`k` `κ`-bound (17.11a) — check for an existing lemma in Ch17 (search `kappa_abs`/`kappa_le`);
+    (ii) class-restricted divisor sum `Σ_{k≤N, k≡a(m)}τ(k) ≪ (N/m+1)log²N`
+         (derivable from `sum_tau_le`, `Chapter12m_FejerGcd.lean:1090`, by writing `k = a+jm` and `τ(k) ≤ Σ_{e|k}1`);
+    (iii) `Σ_{d>P}μ²(d)/(dφ₂(d)) ≪ L^{O(1)}/P` and `Σ_{d|N}1/φ₂(d) ≪ L^{O(1)}`.
+    Then tail `≤ (2C₂/L²)[N L^{O(1)} + P logP·(N/P)log²N·L^{O(1)}] = (N/L)·L^{O(1)}/L = o(N/L)`.
+    Finally combine with `Sw_eq_double_sum` + `sum_filter_dvd_eq_Tterm` for `|Sw_N| = o(N/L)` (Prop 17.9),
+    translate to `Sw_weighted_kappa_sum_axiom`'s exact form, and replace the axiom in `Chapter20b`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
