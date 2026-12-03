@@ -4198,4 +4198,22 @@ lemma norm_classWeightedIntegral_le (N q : ℕ) (hq : 0 < q) (a : ℤ) {C : ℝ}
   rw [hcomm]
   exact hle
 
+
+/-- `distToInteger (1 - x) = distToInteger x` (symmetry input for minor arcs). -/
+lemma distToInteger_one_sub (x : ℝ) : distToInteger (1 - x) = distToInteger x := by
+  have h : distToInteger (1 - x) = distToInteger (-x) := by
+    rw [show (1 : ℝ) - x = (-x) + ((1 : ℤ) : ℝ) by push_cast; ring]
+    exact distToInteger_add_int (-x) 1
+  rw [h, distToInteger_neg]
+
+/-- `sin (2π k (1 - x)) = - sin (2π k x)` for integral `k`. -/
+lemma sin_two_pi_int_one_sub (k : ℤ) (x : ℝ) :
+    Real.sin (2 * Real.pi * ((k : ℝ) * (1 - x)))
+      = - Real.sin (2 * Real.pi * ((k : ℝ) * x)) := by
+  have h : 2 * Real.pi * ((k : ℝ) * (1 - x))
+      = -(2 * Real.pi * ((k : ℝ) * x)) + (k : ℤ) * (2 * Real.pi) := by
+    push_cast
+    ring
+  rw [h, Real.sin_add_int_mul_two_pi, Real.sin_neg]
+
 end Goldbach

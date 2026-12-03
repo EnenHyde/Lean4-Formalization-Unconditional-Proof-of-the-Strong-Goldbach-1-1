@@ -421,6 +421,14 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Then `classWeightedIntegral N m a` (item 38) coincides with `V_m` and item 38 gives
     `|V_m| ≤ 19mQ/(2π)`; with the U-term bound (`N‖U_m‖ ≤ 36mQ`) this yields `T_m ≪ mQ`.
 
+40. **Symmetry helpers for the `κ`-bridge** (round 49, proved)
+    * `distToInteger_one_sub`: `distToInteger (1 - x) = distToInteger x`
+      (`1 − x = (−x) + 1`, `distToInteger_add_int`, `distToInteger_neg`);
+    * `sin_two_pi_int_one_sub`: `sin(2πk(1−x)) = −sin(2πkx)` for `k ∈ ℤ`
+      (`2πk(1−x) = −(2πkx) + k·2π`, `Real.sin_add_int_mul_two_pi`, `Real.sin_neg`).
+    These are the two elementary inputs of the `minorArcs` invariance under `x ↦ 1 − x` used for
+    the local `κ`-bridge (item 39).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
