@@ -645,6 +645,26 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     times `\u03a3_{d>Q/2}1/\u03c6\u2082(d) \u226a L^{O(1)}/Q = o(N)`); in both cases the `(2C\u2082/L\u00b2)` factor gives `o(N/L)`.
     Next: implement these two ranges as two lemmas in `SwWeighted.lean`.
 
+53. **Correction to item 52: the `2d > Q` range is NOT crudely small** (round 103)
+    The item-52 split `2d \u2264 Q` / `2d > Q` is correct for the `2d \u2264 Q` range (whose bounds are
+    structurally the same as Lemma 17.9a with `m` up to `Q`; the needed generalisation is:
+    `abs_Tterm_le` with `m \u2264 Q` instead of `m \u2264 P`, using that for `m > P` there is **no pole arc**
+    among the arcs with `q \u2264 P`, so the pole-term estimates simplify).
+    **However** the `2d > Q` range cannot be closed by the crude `|T| \u2264 N(2N+1)`: there are `\u2248 N/2`
+    such `d` and `\u03a3_{d>Q/2} 1/\u03c6\u2082(d) \u2248 log(N/Q) = log P` (divergent-type mean), giving
+    `\u226b N/L`.  This range needs genuine cancellation as in the manuscript (Step 2), namely the
+    `kappa`-Ramanujan expansion + sawtooth sum over the class `k \u2261 \u2212N (2d)`, or the shifted-kernel
+    route (manuscript 2251) with the *`b`-sum* absorbing the endpoint terms via `\u03a3_{q\u2264P} c_q(N)/q`
+    and `\u03a3_{q\u2264P} q\,c_q(N)` (effective Mertens).  So the remaining work is one substantial lemma:
+    for `2d > Q`, `\u03a3_{k\u2261\u2212N(2d)} \u03ba(k)(N+k) \u226a N\u00b71_{2d|N} + N L^{O(1)}/(2d)`.
+    Plan: (a) prove `abs_Tterm_le` with `m \u2264 Q` (feasible: no pole arcs for `m > P`, reuse
+    `inv_mul_le_distToInteger_add_rat` with `q = 1`, hence `dist \u2265 1/m \u2265 1/Q`; all `b`-integrals
+    are then `\u2264 2Q/(2N+1)`, and `classWeightedIntegral` gets `C/(2\u03c0)` with `C = 36mQ/(2N+1)`);
+    (b) for `2d > Q`, use the same identities with the *large*-distance estimate: for `q \u2264 P` arcs the
+    shift `b/m` stays at distance `\u2265 1/(2qm)` from all arc centres (since `m > Q \u2265 q`), giving
+    `\u2016I_b\u2016 \u2264 2mQ/(2N+1)`-type bounds and the `(2d)Q`-scale, after which the weighted `d`-sum
+    uses `\u03a3_{d>Q} \u03bc\u00b2(d)/(d\u03c6\u2082(d)) \u226a L^{O(1)}/Q`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
