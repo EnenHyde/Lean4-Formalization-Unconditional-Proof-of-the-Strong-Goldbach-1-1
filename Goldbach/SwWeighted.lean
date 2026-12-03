@@ -5148,4 +5148,14 @@ theorem sw_eq_Tterm_sum (N : ℕ) :
   intro d _
   rw [sum_filter_dvd_eq_Tterm]
 
+/-- `paramP N < paramQ N` (used to locate the tail ranges in Prop 17.9). -/
+lemma paramP_lt_paramQ (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    paramP N < paramQ N := by
+  have h1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one h1
+  have h2 : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    nlinarith [hN]
+  nlinarith
+
 end Goldbach
