@@ -360,6 +360,35 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     `Σ k e(kα) = (1/2πi)D_N'`-step in class form; integrating over `𝔪` and using
     `‖∫_𝔪 D_N'‖ ≤ 19mQ` (item 34) yields the `V_m ≪ mQ` bound.
 
+36. **Handoff / remaining steps of the `Sw` proof** (round 44 status)
+    The WIP module now has every analytic input for Lemma 17.9a except the final integration of the
+    weighted class-sum identity.  Concrete remaining steps:
+    * `V`-term integration: integrate `class_sum_weighted_cexp_eq_shifted_kernel` over `𝔪`
+      (copy the structure of `integral_minorArcs_class_cexp_eq`, replacing `e(kα)` by
+      `2πi k e(kα)` and `D_N` by `D_N'`; each term is continuous, so
+      `MeasureTheory.integral_finsetSum` applies).  Bridge `∫_𝔪 e(kα) = ((kappa N k : ℝ) : ℂ)`
+      via `kappaComplex` (`Chapter14_Vaughan.lean:1551`, `kappaComplex_re` and
+      `kappaComplex_im_zero` in `Chapter20b_TypeITargets.lean:1076,1152`).
+    * `|V_m| ≪ mQ`: from the integrated identity,
+      `|V_m| ≤ (1/(2πm))·Σ_{b<m} ‖∫_𝔪 D_N'(·+b/m)‖ ≤ (1/(2πm))·m·19mQ = 19mQ/(2π)`
+      (item 42 bound `norm_integral_minorArcs_dirichletKernelDeriv_le`).
+    * `T_m = N·U_m + V_m ≪ mQ`: `U_m` from item 8/25/35 machinery
+      (`N‖U_m‖ ≤ 36mQ`, item 35's `norm_integral_minorArcs_dirichletKernel_shift_le`), so
+      `|T_m| ≤ N‖U_m‖ + |V_m| ≤ 36mQ + 4mQ ≤ 40mQ` for `1 ≤ m ≤ P`.
+    * Case `q₀ > P`: then `m > P` and every arc is pole-free; bound
+      `‖∫_𝔪 D_N(·+b/m)‖ ≤ 1 + C mP³/N ≤ (1+C) mQ/N` (items 15/18/24/25 machinery,
+      `dist(∂𝔪, -b/m) ≥ 1/(mP)` from item 17 with the relaxed `m ≤ 2P`; and `mQ/N = m/P > 1`).
+    * `d > P` tail of `Sw`: use `kappa_ramanujan_expansion`
+      (`Chapter17_Ramanujan.lean:1653`) and the effective Mertens input `pnt_effective`
+      (`Literature.lean:206`), following the manuscript's Step 2
+      (`|C_d| ≪ N·1_{d|N} + N L^{O(1)}/d`).
+    * Final assembly: `Sw = (2C₂/L²)Σ_{d odd squarefree}(1/φ₂(d))T_d`, with
+      `Σ_{d≤P} μ²(d)d/φ₂(d) ≪ P` and `Σ_{d>P}μ²(d)/(dφ₂(d)) ≪ ( )^{O(1)}/P`
+      (manuscript bounded-mean estimates), giving `Sw = o(N/L)`.
+    * Then: wire `SwWeighted` into `Goldbach.lean`, replace
+      `Sw_weighted_kappa_sum_axiom` in `Chapter20b_TypeITargets.lean` by the proved theorem,
+      run the full `lake build`, docs (`README/FIDELITY/AUDIT/NOTE`), tag/release, desktop backup.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
