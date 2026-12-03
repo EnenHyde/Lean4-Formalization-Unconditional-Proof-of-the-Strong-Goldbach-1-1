@@ -63,7 +63,12 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     denominator-1 arcs); minorArcs_add_rat_ne_int: for x ∈ 𝔪,  < m ≤ P the shifted point
     x + b/m is never an integer, i.e. α ↦ D_N(α+b/m) has no pole on 𝔪 (from the
     distance lemma inv_mul_paramQ_le_distToInteger_shift).
-11. **Interval IBP bounds for the (shifted) Dirichlet kernel**
+11. **D_N periodicity and the general major-arc decomposition**
+    dirichletKernel_add_one (D_N(x+1) = D_N(x)) and
+    integral_majorArcs_eq_sum_of_continuous: for any continuous  : ℝ → ℂ,
+    ∫_𝔐 f = Σ_{q≤P} Σ_{(a,q)=1} ∫_{M(q,a)} f (the cos-only version was already in
+    Chapter 17; the class-sum estimates need it for the shifted kernel D_N(α+b/m)).
+12. **Interval IBP bounds for the (shifted) Dirichlet kernel**
     `norm_intervalIntegral_dirichletKernel_le` and `..._shift_le`: on `[a,b]` with
     `[a+c, b+c] ⊆ [1/Q, 1−1/Q]`,
     `‖∫_a^b D_J(x+c)dx‖ ≤ 2Q/(2J+1)` (Chapter 18's `dirichlet_kernel_integral_subinterval_le`

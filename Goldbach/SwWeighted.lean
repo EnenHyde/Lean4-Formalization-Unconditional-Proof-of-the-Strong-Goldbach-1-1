@@ -1440,4 +1440,119 @@ lemma minorArcs_add_rat_ne_int (N : ℕ) (hN : 0 < N) {m : ℕ} (hm : 1 ≤ m)
   have hpos : 0 < 1 / ((m : ℝ) * paramQ N) := one_div_pos.mpr (by positivity)
   linarith
 
+/-! ## Step 4m: 1-periodicity of `D_N` and the major-arc decomposition for continuous functions -/
+
+/-- `D_N` is `1`-periodic. -/
+lemma dirichletKernel_add_one (J : ℕ) (x : ℝ) : dirichletKernel J (x + 1) = dirichletKernel J x := by
+  unfold dirichletKernel
+  apply Finset.sum_congr rfl
+  intro k _
+  have harg : (((k : ℤ) - (J : ℤ) : ℝ)) * (x + 1)
+      = (((k : ℤ) - (J : ℤ) : ℝ)) * x + (((k : ℤ) - (J : ℤ) : ℝ)) * 1 := by ring
+  rw [harg, ← e_add, mul_one, ← Int.cast_sub, e_int, mul_one]
+
+/-- Major-arc decomposition for a continuous function: `∫_𝔐 f = Σ_{q,a} ∫_{M(q,a)} f`. -/
+lemma integral_majorArcs_eq_sum_of_continuous (N : ℕ) {f : ℝ → ℂ} (hf : Continuous f)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ∫ α in majorArcs N, f α =
+      ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ∫ α in majorArc N q a, f α := by
+  let Qf := (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)
+  let Af := fun q => (Finset.range q).filter (fun a => Nat.Coprime a q)
+  let t : Finset (ℕ × ℕ) :=
+    Qf.biUnion (fun q => (Af q).map ⟨fun a => (q, a), by intro a b h; exact congrArg Prod.snd h⟩)
+  let s : ℕ × ℕ → Set ℝ := fun p => majorArc N p.1 p.2
+  have hs : ∀ p ∈ t, MeasurableSet (s p) := fun p _ => majorArc_measurable N p.1 p.2
+  have h's : Set.Pairwise (↑t) (fun p p' => Disjoint (s p) (s p')) := by
+    intro p hp p' hp' hne
+    unfold t at hp hp'
+    rcases Finset.mem_biUnion.mp hp with ⟨q, hq, hp⟩
+    rcases Finset.mem_map.mp hp with ⟨a, ha, hp_eq⟩
+    rcases Finset.mem_biUnion.mp hp' with ⟨q', hq', hp'⟩
+    rcases Finset.mem_map.mp hp' with ⟨a', ha', hp'_eq⟩
+    have hp_eq' : p = (q, a) := hp_eq.symm
+    have hp'_eq' : p' = (q', a') := hp'_eq.symm
+    subst p
+    subst p'
+    dsimp [Qf] at hq hq'
+    dsimp [Af] at ha ha'
+    have hP_nonneg : 0 ≤ paramP N := by unfold paramP arcCutoff; positivity
+    have hqP : (q : ℝ) ≤ paramP N := by
+      have hqle : q ≤ Nat.floor (paramP N) := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hq).1)
+      exact le_trans (by exact_mod_cast hqle) (Nat.floor_le hP_nonneg)
+    have hq'P : (q' : ℝ) ≤ paramP N := by
+      have hqle : q' ≤ Nat.floor (paramP N) := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hq').1)
+      exact le_trans (by exact_mod_cast hqle) (Nat.floor_le hP_nonneg)
+    exact major_arcs_mutually_disjoint N hN q q' a a' hqP hq'P
+      (Finset.mem_range.mp (Finset.mem_filter.mp ha).1)
+      (Finset.mem_range.mp (Finset.mem_filter.mp ha').1)
+      (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp ha').2 hne
+  have hfi : ∀ p ∈ t, MeasureTheory.IntegrableOn f (s p) := by
+    intro p _
+    have h1 : MeasureTheory.IntegrableOn f (Set.Icc (0 : ℝ) 1) := hf.integrableOn_Icc
+    refine h1.mono_set ?_
+    intro x hx
+    dsimp [s] at hx
+    exact ⟨hx.1, hx.2.1⟩
+  rw [show majorArcs N = ⋃ p ∈ t, s p from by
+    ext x
+    rw [mem_majorArcs_iff N x]
+    simp only [Set.mem_iUnion]
+    constructor
+    · rintro ⟨q, a, hq1, hqP, haq, hcop, hx⟩
+      refine ⟨(q, a), ?_, hx⟩
+      unfold t
+      rw [Finset.mem_biUnion]
+      refine ⟨q, ?_, ?_⟩
+      · unfold Qf
+        simp [Nat.lt_succ_iff]
+        have hP_nonneg : 0 ≤ paramP N := by unfold paramP arcCutoff; positivity
+        exact ⟨(Nat.le_floor_iff hP_nonneg).mpr hqP, Nat.lt_of_succ_le hq1⟩
+      · rw [Finset.mem_map]
+        refine ⟨a, ?_, rfl⟩
+        unfold Af
+        simp
+        exact ⟨haq, hcop⟩
+    · rintro ⟨p, hp, hx⟩
+      unfold t at hp
+      rcases Finset.mem_biUnion.mp hp with ⟨q, hq, hp⟩
+      rcases Finset.mem_map.mp hp with ⟨a, ha, hp_eq⟩
+      subst hp_eq
+      dsimp [Qf] at hq
+      dsimp [Af] at ha
+      refine ⟨q, a, ?_, ?_, ?_, ?_, hx⟩
+      · exact Nat.succ_le_of_lt (Finset.mem_filter.mp hq).2
+      · have hqle : q ≤ Nat.floor (paramP N) :=
+          Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hq).1)
+        have hP_nonneg : 0 ≤ paramP N := by unfold paramP arcCutoff; positivity
+        exact le_trans (by exact_mod_cast hqle) (Nat.floor_le hP_nonneg)
+      · exact Finset.mem_range.mp (Finset.mem_filter.mp ha).1
+      · exact (Finset.mem_filter.mp ha).2]
+  rw [MeasureTheory.integral_biUnion_finset t hs h's hfi]
+  dsimp [s]
+  unfold t
+  have hdisj : (Qf : Set ℕ).PairwiseDisjoint
+      (fun q => (Af q).map ⟨fun a => (q, a), by intro a b h; simpa using h⟩) := by
+    intro q hq q' hq' hne
+    change Disjoint ((Af q).map ⟨fun a => (q, a), by intro a b h; simpa using h⟩)
+      ((Af q').map ⟨fun a => (q', a), by intro a b h; simpa using h⟩)
+    rw [Finset.disjoint_left]
+    intro p hp hp'
+    rw [Finset.mem_map] at hp hp'
+    rcases hp with ⟨a, ha, hp_eq⟩
+    rcases hp' with ⟨a', ha', hp'_eq⟩
+    change (q, a) = p at hp_eq
+    change (q', a') = p at hp'_eq
+    exact hne (by
+      have hpair : (q, a) = (q', a') := hp_eq.trans hp'_eq.symm
+      exact congrArg (fun p : ℕ × ℕ => p.1) hpair)
+  rw [Finset.sum_biUnion hdisj]
+  apply Finset.sum_congr rfl
+  intro q hq
+  rw [Finset.sum_map]
+  apply Finset.sum_congr rfl
+  intro a ha
+  rfl
+
 end Goldbach
