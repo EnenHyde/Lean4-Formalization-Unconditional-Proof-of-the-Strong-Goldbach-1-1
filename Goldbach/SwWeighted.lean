@@ -831,4 +831,68 @@ theorem classSum_eq_fullCircle_sub_majorArc (N d : ℕ) :
   have hminor : minorArcs N = Set.Icc (0 : ℝ) 1 \ majorArcs N := rfl
   rw [hminor, hsplit, integral_Icc_classCos]
 
+/-! ## Step 4d: arc-by-arc evaluation of the major-arc integral of `classCos`
+
+This is the manuscript's `majorArc` integration step inside Lemma 17.9a:
+`∫_{M(q,a)} cos(2πkα) = cos(2πka/q)·sin(2πkΔ_q)/(πk)` (`majorArc_integral_cos`), summed over all
+major arcs (`majorArcs_integral_eq_sum`). -/
+
+/-- Arc-by-arc evaluation of `∫_{𝔐} classCos_d`. -/
+theorem integral_majorArcs_classCos_eq_sum (N d : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ∫ α in majorArcs N, classCos N d α
+      = ∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => d ∣ m),
+          if m = N then (m : ℝ) * (MeasureTheory.volume (majorArcs N)).toReal
+          else
+            (m : ℝ) * ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+              ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+                Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * (a : ℝ) / (q : ℝ)) *
+                  Real.sin (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * paramDelta N q) /
+                    (Real.pi * ((m : ℝ) - (N : ℝ))) := by
+  classical
+  have hNpos : 0 < N := hNpos_of_hN N hN
+  have hN3 : 3 ≤ N := hN3_of_hN N hN
+  have hmajsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := by
+    intro x hx
+    exact ⟨hx.1, hx.2.1⟩
+  -- interchange the finite sum with the major-arc integral
+  unfold classCos
+  rw [MeasureTheory.integral_finsetSum]
+  · apply Finset.sum_congr rfl
+    intro m hm
+    by_cases hmN : m = N
+    · subst hmN
+      rw [show (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (m : ℝ)) * α))
+            = fun _ => (m : ℝ) by
+        funext α; simp]
+      simp [MeasureTheory.integral_const, MeasureTheory.measureReal_def]
+      ring
+    · rw [if_neg hmN, MeasureTheory.integral_const_mul]
+      congr 1
+      have hk : ((m : ℤ) - (N : ℤ)) ≠ 0 := by
+        intro h0
+        apply hmN
+        have : (m : ℤ) = (N : ℤ) := by omega
+        exact_mod_cast this
+      have harg : ((m : ℝ) - (N : ℝ)) = ((((m : ℤ) - (N : ℤ)) : ℤ) : ℝ) := by push_cast; ring
+      have hfun : (fun α : ℝ => Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α))
+          = fun α : ℝ => Real.cos (2 * Real.pi * ((((m : ℤ) - (N : ℤ)) : ℤ) : ℝ) * α) := by
+        funext α; rw [harg]
+      rw [hfun]
+      rw [majorArcs_integral_eq_sum N ((m : ℤ) - (N : ℤ)) hN]
+      apply Finset.sum_congr rfl
+      intro q hq
+      apply Finset.sum_congr rfl
+      intro a ha
+      have hqpos : 0 < q := (Finset.mem_filter.mp hq).2
+      have hlt : a < q := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
+      have harc := majorArc_integral_cos N q a ((m : ℤ) - (N : ℤ)) hk hNpos hqpos hlt hN3 hN
+      rw [harc]
+      push_cast
+      ring
+  · intro m hm
+    have hcont : Continuous (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α)) := by
+      fun_prop
+    exact (hcont.integrableOn_Icc).mono_set hmajsub
+
 end Goldbach
