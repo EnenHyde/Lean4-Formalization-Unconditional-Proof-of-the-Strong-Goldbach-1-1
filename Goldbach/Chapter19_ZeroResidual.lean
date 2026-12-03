@@ -399,8 +399,12 @@ whose formalizations are not yet available in this archive, following the same c
 `perron_representation_axiom`.  They are *not* proved here; listing them explicitly keeps the
 final theorem's dependence inspectable via `#print axioms`.  See `NOTE_zero_sorry_interface.md`. -/
 
-/-- Classical critical-strip input: every nontrivial `ζ`-zero lies in the open critical strip. -/
-axiom zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1
+/-- Classical critical-strip fact for the (concrete finite model of the) nontrivial `ζ`-zeros.
+**Proved** (formerly an axiom): every zero of `ζ` in the truncation box lies in the open critical
+strip, by the zero classification of `Goldbach.ZetaZeros`. -/
+theorem zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1 := by
+  intro ρ hρ
+  exact Goldbach.zetaZerosUpTo_subset_strip zetaTruncRadius ρ hρ
 
 /-- Paper input (§18.2–§19.2): truncated Perron formula plus the residue theorem give
 `V^(3,1) = R₁ + o(N/L)`. -/

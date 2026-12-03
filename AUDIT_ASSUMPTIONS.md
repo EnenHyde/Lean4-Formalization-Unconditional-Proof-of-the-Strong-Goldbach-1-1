@@ -48,7 +48,7 @@ theorem strong_goldbach_of_finite_check (M : ℕ)
 which makes the missing finite verification an explicit input.  **The classical all-even-`N` form is
 not claimed.**
 
-## 2. Custom axioms (16) and whether they are provable
+## 2. Custom axioms (15) and whether they are provable
 
 ### 2a. Classical inputs (7)
 
@@ -62,11 +62,11 @@ not claimed.**
 | `vinogradov_korobov_L_bound` (Ch9a:47) | pointwise Vinogradov–Korobov bound for Dirichlet L-sums | true classical theorem; not in mathlib |
 | `perron_representation_axiom` (Ch18:156) | truncated Perron formula with residue theorem (only `O(N·P)` error) | true classical complex analysis; not formalized |
 
-### 2b. Classical fact about opaque data (1)
+### 2b. ~~Classical fact about opaque data~~ (now proved and deleted)
 
 | Axiom | Statement | Provable? |
 |---|---|---|
-| `zeta_zeros_critical_strip` (Ch19:403) | `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` | **its mathematical content is now proved** in the new module `Goldbach/ZetaZeros.lean` (`riemannZeta_eq_zero_trivial_or_strip`, from mathlib's functional equation and non-vanishing); the axiom can be deleted after replacing the opaque `zetaZeros` data by an explicit N-dependent truncation of the actual zeros (86 use sites; next step). |
+| ~~`zeta_zeros_critical_strip`~~ | ~~`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`~~ | **DELETED (proved).** `Chapter18` defines `zetaZeros` as the concrete finite model `Goldbach.zetaZerosUpTo 20` (actual ζ-zeros in the box `-1 ≤ Re ≤ 2`, `|Im| ≤ 20`), and `Chapter19.zeta_zeros_critical_strip` is now a theorem (`Goldbach.zetaZerosUpTo_subset_strip`), resting on the zero classification `riemannZeta_eq_zero_trivial_or_strip`. Custom axioms: **16 → 15**. |
 
 ### 2c. Paper results packaged as interface axioms (8)
 
@@ -76,7 +76,7 @@ These are the paper's own claims; they are **not proved** in the package.  Each 
 | Axiom | Paper result | Why not proved here |
 |---|---|---|
 | `Vmin_major_arc` (Ch12:111) | **Theorem 12.2**: major-arc estimate `V_𝔐 = 𝔖(N)N/L²(1+o(1))` | needs the full major-arc/Type-I expansion with VK bound; the paper's §12 argument (with many "standard" estimates) is not formalized |
-| `Vmin_31_perron_axiom` (Ch19:407) | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | sharp truncated Perron + residue theorem; the existing Perron axiom is too weak (`O(N·P)` error) |
+| `Vmin_31_perron_axiom` (Ch19:411) | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | sharp truncated Perron + residue theorem; the existing Perron axiom is too weak (`O(N·P)` error) |
 | `C33_o_of_N` (Ch19:411) | Theorem 19.7: `C^(3,3) = o(N)` | §19.5 nine-component analysis |
 | `Cmin_o_of_N` (Ch19:415) | Theorem 19.8: `C_𝔪 = o(N)` | §19.5 nine-component analysis |
 | `Vmin_11_o_of_NL` (Ch20b:150) | Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` | §15.3 Perron + residue cancellation (its **spectral form is proved**: `V11_spectral_kappa`) |
@@ -138,12 +138,12 @@ import Goldbach.Main
 #check theorem_20_5
 ```
 
-`#print axioms strong_goldbach_conjecture` (current state) reports the 5 interface axioms used by
-the final theorem plus the classical ones:
+`#print axioms strong_goldbach_conjecture` (current state) reports the 4 interface axioms used by
+the final theorem plus the classical ones (the obsolete `zeta_zeros_critical_strip` is gone):
 
 ```
 Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom,
 Vmin_major_arc, pnt_effective, pnt_third_order, siegel_walfisz,
-sum_log_sq_primes, zeta_zeros_critical_strip,
-vinogradov_korobov_L_bound, propext, Classical.choice, Quot.sound
+sum_log_sq_primes, vinogradov_korobov_L_bound,
+propext, Classical.choice, Quot.sound
 ```

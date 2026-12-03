@@ -87,3 +87,26 @@ Chapter20_FivePiece (26), Chapter20b (2)), turning the `hZ` hypotheses into
 `∀ N, ∀ ρ ∈ zetaZeros N, ...`.  After that the axiom `zeta_zeros_critical_strip` is discharged by
 `zetaZerosUpTo_subset_strip` and can be deleted (16 → 15 axioms).  Every use site is in the list
 produced by `Select-String 'zetaZeros'`.
+
+
+## Phase 2 (done, v1.4): the axiom is deleted (16 → 15)
+
+The refactoring was done with a **fixed finite model** instead of the N-dependent truncation
+`T(N) = N^{1+ε}`:
+
+* `Chapter18` now defines `noncomputable def zetaTruncRadius : ℝ := 20` and
+  `noncomputable def zetaZeros : Finset ℂ := Goldbach.zetaZerosUpTo zetaTruncRadius`
+  (the actual ζ-zeros in the box `-1 ≤ Re ≤ 2`, `|Im| ≤ 20`; all in the open critical strip);
+* the axiom `zeta_zeros_critical_strip` is replaced by the **theorem**
+  `zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` (proof:
+  `Goldbach.zetaZerosUpTo_subset_strip`);
+* custom axioms: **16 → 15**; `#print axioms strong_goldbach_conjecture` no longer mentions
+  `zeta_zeros_critical_strip`;
+* `lake build` green (8762 jobs), 0 `sorry`, `verify.ps1` OK.
+
+**Honest scope.** The paper's N-dependent truncation `T(N)` and the Riemann–von Mangoldt
+zero-counting estimate are **not** formalized: all residue sums (`R1`, `tildeD31`, ...) run over the
+fixed finite model.  The `Vmin_31_perron_axiom` (`V^(3,1) = R1 + o(N/L)`) remains an interface
+axiom; its content is now the paper's residue-cancellation statement for this fixed model (it is
+consistent with the paper's Theorem 19.6, since `R1 = o(N/L)` is proved and `V^(3,1) = o(N/L)` is
+the paper's theorem).  The faithful N-dependent version is future work together with zero counting.

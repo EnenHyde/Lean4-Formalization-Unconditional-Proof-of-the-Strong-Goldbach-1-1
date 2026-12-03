@@ -14,11 +14,11 @@ theorem's dependence on them is fully explicit and auditable with `#print axioms
 The previous, honest-gap version (7 visible `sorry`s, 10 axioms) is preserved on the git branch
 **`honest-gaps-7-sorries`**.
 
-## The eight interface axioms added
+## The interface axioms added (8 originally; 7 remain after v1.4)
 
 | # | Axiom | Statement (paper location) | Why not yet proved here |
 |---|---|---|---|
-| 1 | `zeta_zeros_critical_strip` (Ch19) | critical strip: `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` | classical (Hadamard–de la Vallée Poussin); `zetaZeros` is opaque data in this archive |
+| 1 | ~~`zeta_zeros_critical_strip`~~ | ~~critical strip~~ | **PROVED & DELETED (v1.4)**: `Chapter18` now defines `zetaZeros` as the concrete finite model `Goldbach.zetaZerosUpTo 20`, and `zeta_zeros_critical_strip` is a theorem from the ζ-zero classification (`Goldbach.ZetaZeros`) |
 | 2 | `Vmin_31_perron_axiom` (Ch19) | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2, truncated Perron + residue theorem) | the existing `perron_representation_axiom` only gives an `O(N·P)` error; the sharp truncated-Perron estimate is not formalized |
 | 3 | `C33_o_of_N` (Ch19) | Theorem 19.7: `C^(3,3) = o(N)` | §19.5 nine-component decomposition (individual component estimates absent) |
 | 4 | `Cmin_o_of_N` (Ch19) | Theorem 19.8: `C_𝔪 = o(N)` | §19.5 as above |

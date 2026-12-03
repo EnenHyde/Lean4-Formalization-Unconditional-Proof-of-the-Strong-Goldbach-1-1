@@ -231,9 +231,9 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 | | |
 |---|---|
 | Modules | 56 (55 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 56,208 |
+| Lines of Lean | 56,226 |
 | `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
-| Custom `axiom`s | 16, of which 8 are documented interface axioms (below) |
+| Custom `axiom`s | 15, of which 7 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -332,10 +332,10 @@ OK: 74/74 files match SHA256_MANIFEST.txt
 
 ## Custom axioms and the classical results they stand for
 
-All sixteen axioms are **actually used** by proofs in this archive (none is dead
+All fifteen axioms are **actually used** by proofs in this archive (none is dead
 code). Seven of them quote standard theorems of analytic number theory; `Vmin_major_arc` packages the
 paper's own Theorem 12.2 (major-arc estimate); `perron_representation_axiom` packages the classical
-truncated Perron formula together with the residue theorem; and the remaining **eight** are the
+truncated Perron formula together with the residue theorem; and the remaining **seven** are the
 *documented interface axioms* for the unfinished synthesis analysis (see
 `NOTE_zero_sorry_interface.md`). (The twin-prime-constant positivity, **Mertens' third theorem** and
 the former **Dirichlet–Dini axiom** are now all **proved** — in Chapter 10, in
@@ -360,13 +360,16 @@ functional equation and non-vanishing of `ζ` for `Re ≥ 1`,
 
 * `riemannZeta_eq_zero_trivial_or_strip`: every zero of `ζ` is either a trivial zero
   `-2, -4, ...` or lies in the open critical strip `0 < Re s < 1`;
-* the Finset version `finset_riemannZeta_zeros_in_strip`.
+* the Finset version `finset_riemannZeta_zeros_in_strip`, and the concrete truncation
+  `zetaZerosUpTo T` (actual zeros in a finite box) with `zetaZerosUpTo_subset_strip`.
 
-This is exactly the mathematical content of the axiom `zeta_zeros_critical_strip`; the axiom itself
-can be deleted once the opaque `zetaZeros` data is replaced by an explicit N-dependent finite
-truncation of the actual zeros (86 use sites; next step).  See `NOTE_zeta_zeros_progress.md`.
-Still open (in decreasing order of readiness): `Vmin_31_perron_axiom`, `Vmin_11_o_of_NL`,
-`Vmin_21_o_of_NL`, `Sw_weighted_kappa_sum_axiom`, `C33_o_of_N`, `Cmin_o_of_N`, `C13_o_of_N`.
+**As a result the axiom `zeta_zeros_critical_strip` has been deleted (custom axioms 16 → 15):**
+`Chapter18` now defines `zetaZeros` as the concrete finite model `zetaZerosUpTo 20` (actual ζ-zeros
+in `-1 ≤ Re ≤ 2`, `|Im| ≤ 20`), and `Chapter19` proves the strip fact as a theorem.  The paper's
+N-dependent truncation `T(N)` together with Riemann–von Mangoldt zero counting is future work; see
+`NOTE_zeta_zeros_progress.md`.
+Still open: `Vmin_31_perron_axiom`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`,
+`Sw_weighted_kappa_sum_axiom`, `C33_o_of_N`, `Cmin_o_of_N`, `C13_o_of_N`.
 
 ## Interface axioms (documented, not proved)
 
@@ -376,14 +379,13 @@ follow the same honesty convention as `perron_representation_axiom`. See
 
 | # | Axiom | Paper result | Declared in |
 |---:|---|---|---|
-| 9 | `zeta_zeros_critical_strip` | classical: every nontrivial ζ-zero has `0 < Re ρ < 1` | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 10 | `Vmin_31_perron_axiom` | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 11 | `C33_o_of_N` | Theorem 19.7: `C^(3,3) = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 12 | `Cmin_o_of_N` | Theorem 19.8: `C_𝔪 = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 13 | `Vmin_11_o_of_NL` | Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
-| 14 | `Vmin_21_o_of_NL` | Theorem 15.9: `V_𝔪^(2,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
-| 15 | `Sw_weighted_kappa_sum_axiom` | Proposition 17.9: `Σ_k κ(k)R̃^sm(k) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
-| 16 | `C13_o_of_N` | Proposition 21.6: `C_𝔪^(1,3) = o(N)` | `Goldbach/Chapter21_Synthesis.lean` |
+| 9 | `Vmin_31_perron_axiom` | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 10 | `C33_o_of_N` | Theorem 19.7: `C^(3,3) = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 11 | `Cmin_o_of_N` | Theorem 19.8: `C_𝔪 = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 12 | `Vmin_11_o_of_NL` | Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 13 | `Vmin_21_o_of_NL` | Theorem 15.9: `V_𝔪^(2,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 14 | `Sw_weighted_kappa_sum_axiom` | Proposition 17.9: `Σ_k κ(k)R̃^sm(k) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 15 | `C13_o_of_N` | Proposition 21.6: `C_𝔪^(1,3) = o(N)` | `Goldbach/Chapter21_Synthesis.lean` |
 
 
 `#print axioms` on any theorem reports the relevant subset of the above plus

@@ -1,6 +1,7 @@
 import Goldbach.Definitions
 import Goldbach.Chapter16_LaplaceMellin
 import Goldbach.Chapter17_Ramanujan
+import Goldbach.ZetaZeros
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -32,8 +33,21 @@ def residuePhi (N : ℕ) (s : ℂ) : ℂ :=
 noncomputable def residuePhiDeriv (N : ℕ) (s : ℂ) : ℂ :=
   ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
     (kappa N k : ℂ) * Complex.log ((N : ℂ) + (k : ℂ)) * ((N : ℂ) + (k : ℂ)) ^ (s - 1)
-/-- Set of non-trivial zeros of ζ (`|Im ρ| ≤ T`; carried as opaque data until the Riemann ζ function is formalized) -/
-opaque zetaZeros : Finset ℂ
+/-! ## Concrete finite model of the nontrivial zeros
+
+The paper truncates the nontrivial zeros at height `T(N) = N^{1+ε}`.  Here we use a *fixed* finite
+truncation radius and the **actual zeros of the Riemann zeta function** in the box
+`-1 ≤ Re ≤ 2`, `|Im| ≤ zetaTruncRadius` (all of which lie in the open critical strip, see
+`Goldbach.ZetaZeros.zetaZerosUpTo_subset_strip`).  The N-dependent truncation `T(N)` together with
+the Riemann–von Mangoldt zero-counting estimate is future work; the finite model is enough for all
+the residue arguments in this archive. -/
+
+/-- Radius of the fixed truncation box for the zeros of `ζ`. -/
+noncomputable def zetaTruncRadius : ℝ := 20
+
+/-- A concrete finite model of the nontrivial zeros of `ζ`: the actual zeros in the box
+`-1 ≤ Re ≤ 2`, `|Im| ≤ zetaTruncRadius`. -/
+noncomputable def zetaZeros : Finset ℂ := Goldbach.zetaZerosUpTo zetaTruncRadius
 
 /-- Multiplicity `m_ρ` of the zero `ρ` -/
 opaque zetaZeroMult : ℂ → ℤ

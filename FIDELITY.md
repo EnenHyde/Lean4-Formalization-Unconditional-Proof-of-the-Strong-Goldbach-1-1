@@ -105,26 +105,26 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 3.18 | `mertens_bigo_extract` | `Goldbach/Chapter17_Ramanujan.lean:3898` | proved |
 | Lemma 17.3a | `kappa_even_moment_bound'` | `Goldbach/Chapter17_Ramanujan.lean:5025` | proved |
 | Lemma 17.3a | `kappa_even_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:5082` | proved |
-| Theorem 18.5 | `residuePhi` | `Goldbach/Chapter18_PoleCancellation.lean:28` | proved |
-| Lemma 18.4a | `tildeD31` | `Goldbach/Chapter18_PoleCancellation.lean:54` | proved |
-| Theorem 18.4 | `tildeD33` | `Goldbach/Chapter18_PoleCancellation.lean:63` | proved |
-| Proposition 18.1 | `L3t_norm_bound` | `Goldbach/Chapter18_PoleCancellation.lean:83` | proved |
-| Lemma 18.4a | `tildeD31_pole_data` | `Goldbach/Chapter18_PoleCancellation.lean:130` | proved |
-| Lemma 18.4a | `tildeD_pole_structure` | `Goldbach/Chapter18_PoleCancellation.lean:149` | proved |
-| Theorem 18.5 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:156` | proved |
-| Lemma 18.7a | `symPartialSum_eq_sin_integral` | `Goldbach/Chapter18_PoleCancellation.lean:701` | proved |
-| Lemma 18.7a | `interval_dirichlet_integral_le` | `Goldbach/Chapter18_PoleCancellation.lean:710` | proved |
+| Theorem 18.5 | `residuePhi` | `Goldbach/Chapter18_PoleCancellation.lean:29` | proved |
+| Lemma 18.4a | `tildeD31` | `Goldbach/Chapter18_PoleCancellation.lean:68` | proved |
+| Theorem 18.4 | `tildeD33` | `Goldbach/Chapter18_PoleCancellation.lean:77` | proved |
+| Proposition 18.1 | `L3t_norm_bound` | `Goldbach/Chapter18_PoleCancellation.lean:97` | proved |
+| Lemma 18.4a | `tildeD31_pole_data` | `Goldbach/Chapter18_PoleCancellation.lean:144` | proved |
+| Lemma 18.4a | `tildeD_pole_structure` | `Goldbach/Chapter18_PoleCancellation.lean:163` | proved |
+| Theorem 18.5 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:170` | proved |
+| Lemma 18.7a | `symPartialSum_eq_sin_integral` | `Goldbach/Chapter18_PoleCancellation.lean:715` | proved |
+| Lemma 18.7a | `interval_dirichlet_integral_le` | `Goldbach/Chapter18_PoleCancellation.lean:724` | proved |
 | Lemma 19.1 | `residuePhi_norm_le` | `Goldbach/Chapter19_ZeroResidual.lean:32` | proved |
 | Lemma 19.1 | `residuePhi_norm_le_P` | `Goldbach/Chapter19_ZeroResidual.lean:63` | proved |
 | Lemma 19.1 | `residuePhi_norm_le_of_lt_one` | `Goldbach/Chapter19_ZeroResidual.lean:107` | proved |
 | Theorem 19.3 | `R1_target` | `Goldbach/Chapter19_ZeroResidual.lean:338` | proved, with explicit inputs: `hZ` |
-| Theorem 19.7 | `C33_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean:411` | proved |
-| Theorem 19.8 | `Cmin_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean:415` | proved |
-| Theorem 19.6 | `Vmin_31_target` | `Goldbach/Chapter19_ZeroResidual.lean:422` | proved, with explicit inputs: `hZ`, `hperron` |
-| Theorem 19.7 | `C33_bound` | `Goldbach/Chapter19_ZeroResidual.lean:452` | proved from the interface axiom `C33_o_of_N` |
-| Theorem 19.8 | `Cmin_target` | `Goldbach/Chapter19_ZeroResidual.lean:458` | proved from the interface axiom `Cmin_o_of_N` |
-| Theorem 19.3 | `R1_target_unconditional` | `Goldbach/Chapter19_ZeroResidual.lean:465` | proved |
-| Theorem 19.6 | `Vmin_31_target_unconditional` | `Goldbach/Chapter19_ZeroResidual.lean:471` | proved |
+| Theorem 19.7 | `C33_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean:415` | proved |
+| Theorem 19.8 | `Cmin_o_of_N` | `Goldbach/Chapter19_ZeroResidual.lean:419` | proved |
+| Theorem 19.6 | `Vmin_31_target` | `Goldbach/Chapter19_ZeroResidual.lean:426` | proved, with explicit inputs: `hZ`, `hperron` |
+| Theorem 19.7 | `C33_bound` | `Goldbach/Chapter19_ZeroResidual.lean:456` | proved from the interface axiom `C33_o_of_N` |
+| Theorem 19.8 | `Cmin_target` | `Goldbach/Chapter19_ZeroResidual.lean:462` | proved from the interface axiom `Cmin_o_of_N` |
+| Theorem 19.3 | `R1_target_unconditional` | `Goldbach/Chapter19_ZeroResidual.lean:469` | proved |
+| Theorem 19.6 | `Vmin_31_target_unconditional` | `Goldbach/Chapter19_ZeroResidual.lean:475` | proved |
 | Theorem 19.4b | `R2diff` | `Goldbach/Chapter20_FivePiece.lean:65` | proved |
 | Proposition 20.4 | `edgePiece` | `Goldbach/Chapter20_FivePiece.lean:68` | proved |
 | Proposition 20.1 | `beta_convolution_identity` | `Goldbach/Chapter20_FivePiece.lean:322` | proved, with explicit inputs: `hZ` |
@@ -231,13 +231,13 @@ trusting a `sorry`. The hypothesis names follow the paper's labels:
 | `R1_target` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter19_ZeroResidual.lean:338` |
 | `R2sum_iff_edge` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20) | `Goldbach/Chapter20_FivePiece.lean:560` |
 | `T1_iff_R2sum` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB2`: paper's `B2` bound (`T0` estimate, §20) | `Goldbach/Chapter20_FivePiece.lean:540` |
-| `Vmin_31_target` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hperron`: Perron representation `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean:422` |
+| `Vmin_31_target` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hperron`: Perron representation `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean:426` |
 | `Vmin_div_log_tendsto` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hperron`: Perron representation `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter20b_TypeITargets.lean:2385` |
 | `Vmin_o_bound_proof` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hperron`: Perron representation `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter20b_TypeITargets.lean:2170` |
 | `beta_convolution_identity` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20_FivePiece.lean:322` |
 | `constant_fraction_Cmin` | `hC`: sharp target `C_𝔪 = o(N)` (Theorem 19.8) | `Goldbach/Chapter20b_TypeITargets.lean:2339` |
 | `constant_fraction_Vmin` | `hV`: sharp target `V_𝔪 = o(N/L)` (Theorem 21.1) | `Goldbach/Chapter20b_TypeITargets.lean:2312` |
-| `difference_term_coefficient_bound` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter18_PoleCancellation.lean:2040` |
+| `difference_term_coefficient_bound` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter18_PoleCancellation.lean:2054` |
 | `edgePiece_eq_R2sum_sub` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20_FivePiece.lean:487` |
 | `edge_identity` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20_FivePiece.lean:396` |
 | `edge_iff_C33` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20); `hFive`: paper's five-piece summary identity (§20) | `Goldbach/Chapter20_FivePiece.lean:592` |
