@@ -86,6 +86,17 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     and its shifted complex corollary `norm_intervalIntegral_dirichletKernel_shift_dist_le`:
     `‖∫_a^b D_N(x+c)‖ ≤ 2Q/(2N+1)` whenever `[a+c,b+c]` stays at distance `≥ 1/Q` from `ℤ`.
     (The quotient's `1`-periodicity supplies the integer shift into Chapter 18's window.)
+16. **Major arcs of denominator `q ≥ 2` lie inside the window** (round 24)
+    `majorArc_subset_Icc_inv_paramQ`: if `2 ≤ q`, `1 ≤ a < q`, `(q:ℝ) ≤ paramP N` and
+    `2·P² ≤ N`, then `majorArc N q a ⊆ [1/Q, 1−1/Q]` (the strips near `0` and `1` are
+    covered only by the denominator-`1` arc).  Key quantitative input: `Q ≥ q + 1`, which follows
+    from `Q = N/P ≥ 2P`, `q ≤ P`, `P ≥ 1`.  Proof: from
+    `distToInteger (x − a/q) ≤ Δ_q` get `|x − a/q − n| ≤ Δ_q`; the sign/location bounds
+    `−1+1/q ≤ x − a/q ≤ 1−1/q` force `n = 0` (else `|y−n| ≥ 1/q > Δ_q`), so
+    `|x − a/q| ≤ Δ_q`, and then `x ≥ 1/q − 1/(qQ) ≥ 1/Q`, `x ≤ (q−1)/q + 1/(qQ) ≤ 1−1/Q`.
+    This is the geometric input for the arc-by-arc `U`-term decomposition of Lemma 17.9a (all
+    non-pole arcs are *single* intervals `[a/q−Δ_q, a/q+Δ_q]` inside `I = [1/Q,1−1/Q]`, so
+    `majorArc_eq_Icc` / `majorArc_integral_eq_interval` apply directly without clamping).
 
 
 ## Next steps (paper §17.4 route, in progress)

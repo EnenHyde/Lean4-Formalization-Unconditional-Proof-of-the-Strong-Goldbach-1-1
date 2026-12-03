@@ -1746,4 +1746,120 @@ lemma norm_intervalIntegral_dirichletKernel_shift_dist_le (N : ℕ) (Q : ℝ) (h
   simpa only [mul_assoc, Real.norm_eq_abs] using
     intervalIntegral_dirichletKernel_sin_dist_le N Q hQ2 habc hdist
 
+/-! ## Step 4o: geometry of individual major arcs inside the window `[1/Q, 1−1/Q]` -/
+
+/-- For `q ≥ 2` and `1 ≤ a < q`, a major arc of denominator `q` lies entirely inside
+`[1/Q, 1−1/Q]`: the strips near `0` and `1` are covered only by the denominator-`1` arc.
+Uses `Q ≥ q + 1`, which follows from `2P² ≤ N` and `q ≤ P`. -/
+lemma majorArc_subset_Icc_inv_paramQ (N q a : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 2 ≤ q) (hqP : (q : ℝ) ≤ paramP N) (ha1 : 1 ≤ a) (haq : a < q) :
+    majorArc N q a ⊆ Set.Icc (1 / paramQ N) (1 - 1 / paramQ N) := by
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := by linarith
+  have hPgt : 1 < paramP N := by
+    have h2 : (2 : ℝ) ≤ (N : ℝ) := le_trans (by nlinarith) hN
+    exact paramP_gt_one N (by exact_mod_cast h2)
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith
+    exact_mod_cast h2
+  have hQpos : 0 < paramQ N := arcScale_pos N hNpos
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQgt2 : 2 < paramQ N := by linarith
+  have hQ_ge : (q : ℝ) + 1 ≤ paramQ N := by linarith
+  have hqpos : 0 < q := by omega
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hqR1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (by omega : 1 ≤ q)
+  have hQpos1 : (0 : ℝ) < 1 / paramQ N := one_div_pos.mpr hQpos
+  have hΔpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hΔ_lt : paramDelta N q < 1 / (q : ℝ) := by
+    rw [paramDelta, div_lt_div_iff₀ (by positivity : (0 : ℝ) < (q : ℝ) * paramQ N) hqR]
+    have hQ1 : (1 : ℝ) < paramQ N := by linarith
+    nlinarith
+  intro x hx
+  obtain ⟨hx0, hx1, hdist⟩ := hx
+  obtain ⟨n, hn⟩ :=
+    (distToInteger_le_iff_exists (x - (a : ℝ) / (q : ℝ)) (paramDelta N q)).mp hdist
+  have hq_ne : (q : ℝ) ≠ 0 := ne_of_gt hqR
+  have haR : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha1
+  have haqR : (a : ℝ) < (q : ℝ) := by exact_mod_cast haq
+  have haq_low : 1 / (q : ℝ) ≤ (a : ℝ) / (q : ℝ) := by
+    rw [div_le_div_iff₀ hqR hqR]
+    simpa using mul_le_mul_of_nonneg_right haR hqR.le
+  have haq_up : (a : ℝ) / (q : ℝ) ≤ 1 - 1 / (q : ℝ) := by
+    rw [div_le_iff₀ hqR]
+    have haq1 : (a : ℝ) ≤ (q : ℝ) - 1 := by
+      have : (a : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast (by omega : a + 1 ≤ q)
+      linarith
+    have hmul : (1 - 1 / (q : ℝ)) * (q : ℝ) = (q : ℝ) - 1 := by
+      field_simp
+    rw [hmul]
+    linarith
+  set y : ℝ := x - (a : ℝ) / (q : ℝ) with hydef
+  have hy_low : -(1 - 1 / (q : ℝ)) ≤ y := by
+    rw [hydef]; linarith
+  have hy_up : y ≤ 1 - 1 / (q : ℝ) := by
+    rw [hydef]; linarith
+  have hn_zero : n = 0 := by
+    rcases lt_trichotomy n 0 with hneg | hzero | hpos
+    · -- `n ≤ -1` would force `|y - n| ≥ 1/q > Δ`
+      have hnle : n ≤ -1 := by omega
+      have hnR : (n : ℝ) ≤ -1 := by exact_mod_cast hnle
+      have hbig : 1 / (q : ℝ) ≤ |y - n| := by
+        rw [abs_of_nonneg (by linarith : 0 ≤ y - (n : ℝ))]
+        linarith
+      have hsmall : |y - n| < 1 / (q : ℝ) := lt_of_le_of_lt hn hΔ_lt
+      linarith
+    · exact hzero
+    · -- `n ≥ 1` would force `|y - n| ≥ 1/q > Δ`
+      have hnge : 1 ≤ n := by omega
+      have hnR : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hnge
+      have hbig : 1 / (q : ℝ) ≤ |y - n| := by
+        rw [abs_of_nonpos (by linarith : y - (n : ℝ) ≤ 0)]
+        linarith
+      have hsmall : |y - n| < 1 / (q : ℝ) := lt_of_le_of_lt hn hΔ_lt
+      linarith
+  have hy_abs : |y| ≤ paramDelta N q := by
+    have := hn
+    rw [hn_zero, Int.cast_zero, sub_zero] at this
+    exact this
+  constructor
+  · -- lower bound `x ≥ 1/Q`
+    have hx_ge : (1 : ℝ) / (q : ℝ) - paramDelta N q ≤ x := by
+      rw [hydef] at hy_abs
+      linarith [abs_le.mp hy_abs]
+    have hstep : (1 : ℝ) / paramQ N ≤ 1 / (q : ℝ) - paramDelta N q := by
+      rw [paramDelta]
+      have h1 : 1 / paramQ N = (q : ℝ) / ((q : ℝ) * paramQ N) := by
+        field_simp
+      have h2 : 1 / (q : ℝ) - 1 / ((q : ℝ) * paramQ N)
+          = (paramQ N - 1) / ((q : ℝ) * paramQ N) := by
+        field_simp
+      rw [h1, h2]
+      exact div_le_div_of_nonneg_right (by linarith : (q : ℝ) ≤ paramQ N - 1)
+        (by positivity : (0 : ℝ) ≤ (q : ℝ) * paramQ N)
+    linarith
+  · -- upper bound `x ≤ 1 − 1/Q`
+    have hx_le : x ≤ ((a : ℝ) / (q : ℝ)) + paramDelta N q := by
+      rw [hydef] at hy_abs
+      linarith [abs_le.mp hy_abs]
+    have hstep : ((a : ℝ) / (q : ℝ)) + paramDelta N q ≤ 1 - 1 / paramQ N := by
+      have h1 : ((a : ℝ) / (q : ℝ)) + paramDelta N q ≤ (1 - 1 / (q : ℝ)) + 1 / ((q : ℝ) * paramQ N) := by
+        have hΔ : paramDelta N q = 1 / ((q : ℝ) * paramQ N) := rfl
+        rw [hΔ]; linarith
+      have h2 : (1 - 1 / (q : ℝ)) + 1 / ((q : ℝ) * paramQ N) ≤ 1 - 1 / paramQ N := by
+        have hkey : 1 / paramQ N ≤ 1 / (q : ℝ) - 1 / ((q : ℝ) * paramQ N) := by
+          have h1 : 1 / paramQ N = (q : ℝ) / ((q : ℝ) * paramQ N) := by
+            field_simp
+          have h2 : 1 / (q : ℝ) - 1 / ((q : ℝ) * paramQ N)
+              = (paramQ N - 1) / ((q : ℝ) * paramQ N) := by
+            field_simp
+          rw [h1, h2]
+          exact div_le_div_of_nonneg_right (by linarith : (q : ℝ) ≤ paramQ N - 1)
+            (by positivity : (0 : ℝ) ≤ (q : ℝ) * paramQ N)
+        linarith
+      linarith
+    linarith
+
 end Goldbach
