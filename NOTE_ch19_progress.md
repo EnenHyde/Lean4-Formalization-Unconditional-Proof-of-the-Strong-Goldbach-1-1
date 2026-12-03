@@ -63,3 +63,12 @@ and classical (every nontrivial zero lies in the open critical strip).
   conclusion `R₁ = o(N/L)`, with the zero-free-region input replaced by the (classical)
   critical-strip hypothesis because the package does not formalize ζ's zero distribution.
 * The paper's `≪` constants are replaced by explicit constants throughout.
+
+
+## Deduplication (Theorem 21.2)
+
+The statement `C_m = o(N)` was declared twice: as `Cmin_target` (Theorem 19.8) in Chapter 19 and as
+`Cmin_o_bound` (Theorem 21.2) in Chapter 20b.  The Chapter 20b copy has been removed; its users
+(`Cmin_div_logsq_tendsto`, `constant_fraction_Cmin`, and the Chapter 22 assembly) now cite
+`Cmin_target` directly.  The claim itself is unchanged and still visible as a `sorry` in its
+canonical location (Chapter 19).

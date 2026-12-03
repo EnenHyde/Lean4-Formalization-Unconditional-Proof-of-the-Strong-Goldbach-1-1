@@ -828,11 +828,9 @@ lemma vaughanLambda1_eq_prefix_diff (N u : ℕ) :
 
 end
 
-/-- **Theorem 21.2** (C_m reaches the target upper bound, unconditionally): C_m = o(N).
-(References Theorem 19.8 `Cmin_target` in Ch19, removing the duplicated statement.) -/
-theorem Cmin_o_bound :
-    Filter.Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+/- The duplicated statement of Theorem 21.2 (`C_m = o(N)`) has been removed: it is
+Theorem 19.8 (`Cmin_target`) of Chapter 19. -/
+
  /-! ## Component decomposition of Vmin (the key step of Vmin_o_bound) -/
 
 open scoped BigOperators
@@ -1766,7 +1764,7 @@ noncomputable section
 lemma Cmin_div_logsq_tendsto :
     Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N / ((logN N : ℂ)^2)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) := by
-  refine Cmin_o_bound.congr' ?_
+  refine Cmin_target.congr' ?_
   filter_upwards [eventually_gt_atTop 2] with N hN
   have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
   have hLpos : 0 < logN N := logN_pos N (by omega)

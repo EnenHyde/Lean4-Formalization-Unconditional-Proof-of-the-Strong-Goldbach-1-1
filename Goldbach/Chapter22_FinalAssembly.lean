@@ -55,7 +55,7 @@ theorem strong_goldbach_main_assembly :
   -- (3) Cmin (Thm 21.2, unproved target)
   have hcmin : ∀ᶠ N : ℕ in Filter.atTop,
       ‖Cmin (majorArcs N) N‖ ≤ (c/16) * (N:ℝ) := by
-    have h := Cmin_o_bound.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
+    have h := Cmin_target.eventually (eventually_le_nhds (show (0:ℝ) < c/16 by positivity))
     filter_upwards [h, eventually_gt_atTop 2] with N hN hN2
     have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
     rw [div_le_iff₀ hNpos] at hN
