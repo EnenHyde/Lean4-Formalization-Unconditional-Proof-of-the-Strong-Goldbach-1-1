@@ -627,6 +627,24 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     so `Sw_weighted_kappa_sum_axiom` is genuinely off-chain (consistent with the earlier audit), and
     the wiring `Ch21 → SwWeighted → Ch20b` is needed only to discharge this one axiom.
 
+52. **Tail via the (already proved) shifted-kernel identities** (round 102)
+    Key point: `Uterm_eq_re_classIntegral` and `Vterm_eq_re_classWeightedIntegral` hold for **any**
+    modulus `q` (no `q \u2264 P` hypothesis), and `Tterm_zero_split` separates `k = 0`.  Hence for the tail
+    `m = 2d > P` one can reuse the paper's (2251) route:
+    `T_m(-N) = N\u00b7Re((1/m)\u03a3_b e(Nb/m)I_b) + Re(classWeightedIntegral N m (-N))`, `I_b = \u222b_\U0001d52a D_N(\u00b7+b/m)`,
+    and what is needed are bounds for `\u222b_\U0001d52a D_N(\u00b7+b/m)`, `\u222b_\U0001d52a D_N'(\u00b7+b/m)` for `m > P`.
+    Available distance inputs:
+    * `inv_mul_le_distToInteger_add_rat` (round 17, `q = 1`): for `0 < b < m`, `b/m \u2209 \u2124` gives
+      `1/m \u2264 distToInteger (b/m)`;
+    * the earlier IBP bound `norm_intervalIntegral_dirichletKernel_shift_dist_le` applies whenever
+      `dist \u2265 1/Q`; since `1/m \u2265 1/Q \u21d4 m \u2264 Q = N/P`, all `d \u2264 Q/2` in the tail still get
+      `\u2016I_b\u2016 \u2264 2Q/(2N+1)`, and the remaining range `Q < 2d \u2264 N` has `1/\u03c6\u2082(d)`-weighted mass
+      `\u226a L^{O(1)}/P` (needs the `singularSeries_tail_le`-style estimate).
+    Consequence: `\u03a3_{2d>P}(1/\u03c6\u2082(d))|T_{2d}(-N)|` splits into `2d \u2264 Q` (handled exactly as in
+    Lemma 17.9a's proof, with `m` in place of `P`) and `2d > Q` (few terms, crude `|T| \u2264 N(2N+1)`
+    times `\u03a3_{d>Q/2}1/\u03c6\u2082(d) \u226a L^{O(1)}/Q = o(N)`); in both cases the `(2C\u2082/L\u00b2)` factor gives `o(N/L)`.
+    Next: implement these two ranges as two lemmas in `SwWeighted.lean`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
