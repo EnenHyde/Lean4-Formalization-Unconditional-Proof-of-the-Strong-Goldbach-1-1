@@ -1,0 +1,692 @@
+/-
+Copyright (c) 2026. All rights reserved.
+Released under Apache 2.0 license.
+
+# Prop 17.9 (S-weighted κ sum): proof development
+
+The paper's Proposition 17.9 (17.12) bounds
+`Σ_k κ(k) 𝔖(N+k)(N+k)/L² = o(N/L)`.
+
+Proof outline (paper §17.4):
+1. Ramanujan/Euler expansion of the singular series as a sum over squarefree odd divisors:
+   `𝔖(M) = 2C₂·1_{2|M}·Σ_{d odd squarefree} 1_{d|M}/φ₂(d)`,
+   where `φ₂(d) = ∏_{p|d}(p−2)`.
+2. Interchange with the `k`-sum; bound the `d > P` tail.
+3. Bound the `d ≤ P` main part using the weighted class-sum bound (Lemma 17.9a).
+
+This file develops the necessary ingredients. The singular series expansion (Step 1, powerset form)
+is proved here.
+-/
+
+import Goldbach.Chapter17_Ramanujan
+
+open scoped BigOperators
+open Complex Classical
+
+namespace Goldbach
+
+/-- `φ₂(d) = ∏_{p ∣ d} (p − 2)`, the multiplicative function with `φ₂(p) = p − 2`. -/
+noncomputable def phi2 (d : ℕ) : ℝ := ∏ p ∈ d.primeFactors, ((p : ℝ) - 2)
+
+/-- The primes `p` with `2 < p` and `p ∣ M`, as a finset. -/
+def singularPrimes (M : ℕ) : Finset ℕ :=
+  (Finset.range (M + 1)).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ M)
+
+lemma singularPrimes_eq (M : ℕ) :
+    singularPrimes M = (Finset.range (M + 1)).filter (fun p => p.Prime ∧ 2 < p ∧ p ∣ M) := rfl
+
+lemma phi2_one : phi2 1 = 1 := by
+  simp [phi2]
+
+/-- The singular series, written as a sum over subsets of the primes `> 2` dividing `M`
+(Euler-product expansion, `∏ (1 + 1/(p−2))`). -/
+theorem singularSeries_eq_powerset_sum (M : ℕ) :
+    singularSeries M =
+      2 * twinPrimeConst * (if 2 ∣ M then (1 : ℝ) else 0) *
+        ∑ t ∈ (singularPrimes M).powerset, (∏ p ∈ t, (1 / ((p : ℝ) - 2))) := by
+  rw [singular_series_euler_product]
+  change 2 * twinPrimeConst * (∏ p ∈ singularPrimes M, ((p : ℝ) - 1) / ((p : ℝ) - 2)) *
+      (if 2 ∣ M then (1 : ℝ) else 0) =
+    2 * twinPrimeConst * (if 2 ∣ M then (1 : ℝ) else 0) *
+      ∑ t ∈ (singularPrimes M).powerset, (∏ p ∈ t, (1 / ((p : ℝ) - 2)))
+  have hfactor : ∀ p ∈ singularPrimes M, ((p : ℝ) - 1) / ((p : ℝ) - 2) = 1 + 1 / ((p : ℝ) - 2) := by
+    intro p hp
+    rw [singularPrimes] at hp
+    have hp2 : 2 < p := (Finset.mem_filter.mp hp).2.2.1
+    have hne : ((p : ℝ) - 2) ≠ 0 := by
+      have : (2 : ℝ) < (p : ℝ) := by exact_mod_cast hp2
+      linarith
+    field_simp
+    ring
+  have hprod : (∏ p ∈ singularPrimes M, ((p : ℝ) - 1) / ((p : ℝ) - 2)) =
+      ∑ t ∈ (singularPrimes M).powerset, (∏ p ∈ t, (1 / ((p : ℝ) - 2))) := by
+    rw [Finset.prod_congr rfl hfactor]
+    exact Finset.prod_one_add (s := singularPrimes M) (f := fun p : ℕ => 1 / ((p : ℝ) - 2))
+  rw [hprod]
+  ring
+
+/-- `φ₂` is positive on odd numbers. -/
+lemma phi2_pos {d : ℕ} (hd : Odd d) : 0 < phi2 d := by
+  unfold phi2
+  refine Finset.prod_pos ?_
+  intro p hp
+  have hp2 : 2 < p := by
+    have hprime : p.Prime := Nat.prime_of_mem_primeFactors hp
+    by_contra h
+    have hp2' : p = 2 := by
+      have := hprime.two_le
+      omega
+    have h2dvd : 2 ∣ d := hp2' ▸ Nat.dvd_of_mem_primeFactors hp
+    exact hd.not_two_dvd_nat h2dvd
+  have : (2 : ℝ) < (p : ℝ) := by exact_mod_cast hp2
+  linarith
+
+/-- If a prime divides a product of primes, it equals one of the factors. -/
+lemma prime_dvd_prod_primes {q : ℕ} (hq : q.Prime) {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime)
+    (hd : q ∣ ∏ p ∈ s, p) : ∃ p ∈ s, q = p := by
+  induction s using Finset.induction with
+  | empty => simp at hd; exact absurd hd hq.ne_one
+  | insert a s ha ih =>
+      rw [Finset.prod_insert ha] at hd
+      rcases (hq.dvd_mul.mp hd) with h | h
+      · refine ⟨a, Finset.mem_insert_self a s, ?_⟩
+        exact (Nat.prime_dvd_prime_iff_eq hq (hs a (Finset.mem_insert_self a s))).mp h
+      · obtain ⟨p, hp, hqp⟩ := ih (fun p hp => hs p (Finset.mem_insert_of_mem hp)) h
+        exact ⟨p, Finset.mem_insert_of_mem hp, hqp⟩
+
+/-- A product of distinct primes is squarefree. -/
+lemma squarefree_prod_primes {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) :
+    Squarefree (∏ p ∈ s, p) := by
+  rw [Nat.squarefree_iff_prime_squarefree]
+  intro q hq hdvd
+  have hq_dvd : q ∣ ∏ p ∈ s, p := dvd_trans (dvd_mul_right q q) hdvd
+  obtain ⟨p, hp, hqp⟩ := prime_dvd_prod_primes hq hs hq_dvd
+  subst p
+  have hprod : (∏ x ∈ s, x) = q * ∏ x ∈ s.erase q, x :=
+    (Finset.mul_prod_erase s (fun x => x) hp).symm
+  rw [hprod] at hdvd
+  have hqR : q ∣ ∏ x ∈ s.erase q, x := (mul_dvd_mul_iff_left (hs q hp).ne_zero).mp hdvd
+  obtain ⟨x, hx, hqx⟩ :=
+    prime_dvd_prod_primes hq (fun x hx => hs x (Finset.mem_of_mem_erase hx)) hqR
+  have hxmem := Finset.mem_erase.mp hx
+  subst x
+  exact hxmem.1 rfl
+
+/-- A product of primes all exceeding 2 is odd. -/
+lemma odd_prod_primes {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) (h2 : ∀ p ∈ s, 2 < p) :
+    Odd (∏ p ∈ s, p) := by
+  induction s using Finset.induction with
+  | empty => simp
+  | insert a s ha ih =>
+      rw [Finset.prod_insert ha]
+      have haOdd : Odd a := (hs a (Finset.mem_insert_self a s)).odd_iff.mpr (by
+        have := h2 a (Finset.mem_insert_self a s)
+        omega)
+      have ih' := ih (fun p hp => hs p (Finset.mem_insert_of_mem hp))
+        (fun p hp => h2 p (Finset.mem_insert_of_mem hp))
+      exact haOdd.mul ih'
+
+/-- Reindexing: the powerset sum over the primes `> 2` dividing `M` equals the sum over the
+odd squarefree divisors of `M`, with `φ₂` in the denominator. -/
+lemma powerset_sum_eq_divisor_sum (M : ℕ) (hM : 1 ≤ M) :
+    (∑ t ∈ (singularPrimes M).powerset, (∏ p ∈ t, (1 / ((p : ℝ) - 2))))
+      = ∑ d ∈ M.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d) := by
+  classical
+  have hMpos : 0 < M := by omega
+  -- membership of a prime `p ∈ singularPrimes M` in `M.primeFactors`
+  have hmem : ∀ p ∈ singularPrimes M, p ∈ M.primeFactors := by
+    intro p hp
+    rw [singularPrimes] at hp
+    obtain ⟨-, hprime, h2, hdvd⟩ := Finset.mem_filter.mp hp
+    exact Nat.mem_primeFactors.mpr ⟨hprime, hdvd, hMpos.ne'⟩
+  refine Finset.sum_bij (fun t _ => ∏ p ∈ t, p) ?_ ?_ ?_ ?_
+  · -- image: an odd squarefree divisor of `M`
+    intro t ht
+    have htS : t ⊆ singularPrimes M := Finset.mem_powerset.mp ht
+    have hprime : ∀ p ∈ t, p.Prime := by
+      intro p hp
+      rw [singularPrimes] at htS
+      exact (Finset.mem_filter.mp (htS hp)).2.1
+    have hodd : Odd (∏ p ∈ t, p) := by
+      refine odd_prod_primes hprime ?_
+      intro p hp
+      rw [singularPrimes] at htS
+      exact (Finset.mem_filter.mp (htS hp)).2.2.1
+    have hdvd : (∏ p ∈ t, p) ∣ M := by
+      have hsub : t ⊆ M.primeFactors := fun p hp => hmem p (htS hp)
+      have h1 : (∏ p ∈ t, p) ∣ ∏ p ∈ M.primeFactors, p :=
+        Finset.prod_dvd_prod_of_subset t M.primeFactors _ hsub
+      exact h1.trans (Nat.prod_primeFactors_dvd M)
+    have hsq : Squarefree (∏ p ∈ t, p) := squarefree_prod_primes hprime
+    rw [Finset.mem_filter, Nat.mem_divisors]
+    exact ⟨⟨hdvd, hMpos.ne'⟩, hsq, hodd⟩
+  · -- injectivity
+    intro t₁ ht₁ t₂ ht₂ heq
+    have hprime₁ : ∀ p ∈ t₁, p.Prime := by
+      intro p hp
+      rw [singularPrimes] at ht₁
+      exact (Finset.mem_filter.mp (Finset.mem_powerset.mp ht₁ hp)).2.1
+    have hprime₂ : ∀ p ∈ t₂, p.Prime := by
+      intro p hp
+      rw [singularPrimes] at ht₂
+      exact (Finset.mem_filter.mp (Finset.mem_powerset.mp ht₂ hp)).2.1
+    have h1 := Nat.primeFactors_prod (s := t₁) hprime₁
+    have h2 := Nat.primeFactors_prod (s := t₂) hprime₂
+    rw [heq] at h1
+    rw [← h1, h2]
+  · -- surjectivity
+    intro d hd
+    rw [Finset.mem_filter, Nat.mem_divisors] at hd
+    obtain ⟨⟨hdvd, hMne⟩, hsq, hodd⟩ := hd
+    refine ⟨d.primeFactors, ?_, ?_⟩
+    · rw [Finset.mem_powerset, singularPrimes]
+      intro p hp
+      have hpprime : p.Prime := Nat.prime_of_mem_primeFactors hp
+      have hpdvd : p ∣ d := Nat.dvd_of_mem_primeFactors hp
+      have hpdvdM : p ∣ M := hpdvd.trans hdvd
+      have hp2 : 2 < p := by
+        by_contra h
+        have : p = 2 := by
+          have := hpprime.two_le
+          omega
+        subst this
+        exact hodd.not_two_dvd_nat hpdvd
+      have hpM : p ≤ M := Nat.le_of_dvd hMpos hpdvdM
+      rw [Finset.mem_filter, Finset.mem_range]
+      exact ⟨by omega, hpprime, hp2, hpdvdM⟩
+    · exact Nat.prod_primeFactors_of_squarefree hsq
+  · -- value compatibility
+    intro t ht
+    have hprime : ∀ p ∈ t, p.Prime := by
+      intro p hp
+      rw [singularPrimes] at ht
+      exact (Finset.mem_filter.mp (Finset.mem_powerset.mp ht hp)).2.1
+    rw [phi2, Nat.primeFactors_prod (s := t) hprime]
+    rw [one_div, ← Finset.prod_inv_distrib]
+    apply Finset.prod_congr rfl
+    intro p _
+    rw [one_div]
+
+/-- **Step 1 of Prop 17.9** (Euler-product expansion of the singular series as a divisor sum):
+for `M ≥ 1`,
+`𝔖(M) = 2C₂·1_{2|M}·Σ_{d odd squarefree, d|M} 1/φ₂(d)`. -/
+theorem singularSeries_eq_divisor_sum (M : ℕ) (hM : 1 ≤ M) :
+    singularSeries M =
+      2 * twinPrimeConst * (if 2 ∣ M then (1 : ℝ) else 0) *
+        ∑ d ∈ M.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d) := by
+  rw [singularSeries_eq_powerset_sum, powerset_sum_eq_divisor_sum M hM]
+
+/-! ## Step 2: rewriting the S-weighted κ sum as a double sum
+
+`Sw_N = Σ_{|k|≤N} κ(k)·𝔖(N+k)(N+k)/L²`.  Reindexing `m = N+k` and inserting the divisor
+expansion of `𝔖(m)` turns it into a sum over odd squarefree `d` of the weighted class sums
+`Σ_{m ≡ 0 (2d)} κ(m−N)·m`. -/
+
+/-- The summand of the S-weighted κ sum (the `RtildeSm` formula, spelled out). -/
+noncomputable def SwTerm (N : ℕ) (k : ℤ) : ℝ :=
+  kappa N k *
+    (singularSeries ((N : ℤ) + k).toNat * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2)
+
+/-- Reindexed summand: `m = N + k`. -/
+lemma SwTerm_sub (N m : ℕ) :
+    SwTerm N ((m : ℤ) - (N : ℤ)) =
+      kappa N ((m : ℤ) - (N : ℤ)) * (singularSeries m * (m : ℝ) / (logN N) ^ 2) := by
+  unfold SwTerm
+  have h : ((N : ℤ) + ((m : ℤ) - (N : ℤ))) = (m : ℤ) := by ring
+  rw [h]
+  have htoNat : ((m : ℤ)).toNat = m := by simp
+  rw [htoNat]
+
+/-- The S-weighted κ sum, reindexed as `Σ_{m=0}^{2N} κ(m−N)·𝔖(m)·m/L²`. -/
+lemma symPartialSum_sw_eq_range (N : ℕ) :
+    symPartialSum N (fun k => SwTerm N k)
+      = (1 / (logN N) ^ 2) *
+          ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) * ((singularSeries m : ℝ) * (m : ℝ)) := by
+  rw [← sum_range_sym N (fun k => SwTerm N k)]
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro m hm
+  rw [SwTerm_sub]
+  field_simp
+
+/-- `𝔖(m)·m` with the divisor expansion inserted (valid also at `m = 0`, where both sides vanish). -/
+lemma singularSeries_mul_eq (m : ℕ) :
+    singularSeries m * (m : ℝ) =
+      2 * twinPrimeConst * (if 2 ∣ m then (1 : ℝ) else 0) *
+        (∑ d ∈ m.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d)) * (m : ℝ) := by
+  rcases Nat.eq_zero_or_pos m with hm | hm
+  · subst hm
+    rw [Nat.divisors_zero, Finset.filter_empty, Finset.sum_empty]
+    simp
+  · rw [singularSeries_eq_divisor_sum m (by omega)]
+
+/-- For `m ≥ 1` divisible by `2`, the odd squarefree divisors of `m` are exactly the odd
+squarefree `d ≤ N` with `2d ∣ m` (for `m ≤ 2N`). -/
+lemma divisors_filter_eq {N m : ℕ} (hm : 1 ≤ m) (h2 : 2 ∣ m) (hmN : m ≤ 2 * N) :
+    m.divisors.filter (fun d => Squarefree d ∧ Odd d) =
+      ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+        (fun d => (2 * d) ∣ m) := by
+  ext d
+  simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_range]
+  constructor
+  · rintro ⟨⟨hdvd, -⟩, hsq, hodd⟩
+    obtain ⟨t, ht⟩ := h2
+    have hcop : d.Coprime 2 := Nat.coprime_two_right.mpr hodd
+    have hdt : d ∣ t := by
+      have hmem : d ∣ t * 2 := by rw [mul_comm]; rw [← ht]; exact hdvd
+      exact hcop.dvd_mul_right.mp hmem
+    have h2d : 2 * d ∣ m := by
+      rw [ht]
+      exact mul_dvd_mul_left 2 hdt
+    have hdN : d ≤ N := by
+      have hle : 2 * d ≤ m := Nat.le_of_dvd (by omega) h2d
+      omega
+    exact ⟨⟨by omega, hodd, hsq⟩, h2d⟩
+  · rintro ⟨⟨hdN, hodd, hsq⟩, h2d⟩
+    have hdvd : d ∣ m := (show d ∣ 2 * d from dvd_mul_left d 2).trans h2d
+    exact ⟨⟨hdvd, by omega⟩, hsq, hodd⟩
+
+/-- The divisor sum of `m` rewritten over the constant index set `d ≤ N`, for `m ≥ 1`, `2 ∣ m`. -/
+lemma divisor_sum_eq_constant (N m : ℕ) (hm : 1 ≤ m) (h2 : 2 ∣ m) (hmN : m ≤ 2 * N) :
+    (∑ d ∈ m.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d))
+      = ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+          (if (2 * d) ∣ m then (1 / phi2 d) else 0) := by
+  rw [← Finset.sum_filter, ← divisors_filter_eq hm h2 hmN]
+
+/-- **Step 3 (double-sum form of Prop 17.9)**: the S-weighted κ sum equals
+`(2C₂/L²)·Σ_{d odd squarefree, d≤N} (1/φ₂(d))·Σ_{m≡0 (2d), m≤2N} κ(m−N)·m`. -/
+theorem Sw_eq_double_sum (N : ℕ) :
+    symPartialSum N (fun k => SwTerm N k) =
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+          (1 / phi2 d) *
+            (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+              kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)) := by
+  classical
+  set C : Finset ℕ := (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d) with hC
+  -- Step A: insert the divisor expansion of `𝔖(m)`
+  have hstepA :
+      (∑ m ∈ Finset.range (2 * N + 1),
+          kappa N ((m : ℤ) - (N : ℤ)) * ((singularSeries m : ℝ) * (m : ℝ)))
+        = 2 * twinPrimeConst *
+            ∑ m ∈ Finset.range (2 * N + 1),
+              kappa N ((m : ℤ) - (N : ℤ)) *
+                ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                  (∑ d ∈ m.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d))) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro m hm
+    rw [singularSeries_mul_eq]
+    ring
+  -- Step B: replace the `m`-dependent divisor sets by the constant index set `C`
+  have hstepB :
+      (∑ m ∈ Finset.range (2 * N + 1),
+          kappa N ((m : ℤ) - (N : ℤ)) *
+            ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+              (∑ d ∈ m.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d))))
+        = ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                (∑ d ∈ C, (if (2 * d) ∣ m then (1 / phi2 d) else 0))) := by
+    apply Finset.sum_congr rfl
+    intro m hm
+    rw [Finset.mem_range] at hm
+    by_cases hm0 : 0 < m
+    · have hm1 : 1 ≤ m := hm0
+      have hmN : m ≤ 2 * N := by omega
+      by_cases h2 : 2 ∣ m
+      · rw [divisor_sum_eq_constant N m hm1 h2 hmN]
+      · simp [if_neg h2]
+    · have hmzero : m = 0 := by omega
+      subst hmzero
+      simp
+  -- Step C: rewrite as a double sum and exchange the order
+  have hstepC :
+      (∑ m ∈ Finset.range (2 * N + 1),
+          kappa N ((m : ℤ) - (N : ℤ)) *
+            ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+              (∑ d ∈ C, (if (2 * d) ∣ m then (1 / phi2 d) else 0))))
+        = ∑ d ∈ C, ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                (if (2 * d) ∣ m then (1 / phi2 d) else 0)) := by
+    rw [show (∑ m ∈ Finset.range (2 * N + 1),
+          kappa N ((m : ℤ) - (N : ℤ)) *
+            ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+              (∑ d ∈ C, (if (2 * d) ∣ m then (1 / phi2 d) else 0))))
+        = ∑ m ∈ Finset.range (2 * N + 1), ∑ d ∈ C,
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                (if (2 * d) ∣ m then (1 / phi2 d) else 0)) from ?_]
+    · exact Finset.sum_comm
+    · apply Finset.sum_congr rfl
+      intro m hm
+      have hmul : kappa N ((m : ℤ) - (N : ℤ)) *
+            ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+              (∑ d ∈ C, (if (2 * d) ∣ m then (1 / phi2 d) else 0)))
+          = (kappa N ((m : ℤ) - (N : ℤ)) * ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ))) *
+              (∑ d ∈ C, (if (2 * d) ∣ m then (1 / phi2 d) else 0)) := by ring
+      rw [hmul, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+  -- Step D: for each `d`, the `m`-sum collapses onto `2d ∣ m`
+  have hstepD : ∀ d ∈ C,
+      (∑ m ∈ Finset.range (2 * N + 1),
+          kappa N ((m : ℤ) - (N : ℤ)) *
+            ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+              (if (2 * d) ∣ m then (1 / phi2 d) else 0)))
+        = (1 / phi2 d) *
+            (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+              kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)) := by
+    intro d hd
+    have hpt : ∀ m : ℕ,
+        kappa N ((m : ℤ) - (N : ℤ)) *
+            ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+              (if (2 * d) ∣ m then (1 / phi2 d) else 0))
+          = if (2 * d) ∣ m then
+              kappa N ((m : ℤ) - (N : ℤ)) *
+                ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) * (1 / phi2 d)) else 0 := by
+      intro m
+      by_cases h : (2 * d) ∣ m <;> simp [h]
+    rw [Finset.sum_congr rfl (fun m _ => hpt m), ← Finset.sum_filter]
+    have hind : ∀ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+        (if 2 ∣ m then (1 : ℝ) else 0) = 1 := by
+      intro m hm
+      have h2 : 2 ∣ m := dvd_trans (dvd_mul_right 2 d) (Finset.mem_filter.mp hm).2
+      simp [h2]
+    rw [show (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) * (1 / phi2 d)))
+          = (1 / phi2 d) *
+              (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+                kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)) from by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro m hm
+        rw [hind m hm]
+        ring]
+  -- assemble
+  calc symPartialSum N (fun k => SwTerm N k)
+      = (1 / (logN N) ^ 2) *
+          ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) * ((singularSeries m : ℝ) * (m : ℝ)) :=
+        symPartialSum_sw_eq_range N
+    _ = (1 / (logN N) ^ 2) * (2 * twinPrimeConst *
+          ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                (∑ d ∈ m.divisors.filter (fun d => Squarefree d ∧ Odd d), (1 / phi2 d)))) := by
+        rw [hstepA]
+    _ = (1 / (logN N) ^ 2) * (2 * twinPrimeConst *
+          ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                (∑ d ∈ C, (if (2 * d) ∣ m then (1 / phi2 d) else 0)))) := by
+        rw [hstepB]
+    _ = (1 / (logN N) ^ 2) * (2 * twinPrimeConst *
+          ∑ d ∈ C, ∑ m ∈ Finset.range (2 * N + 1),
+            kappa N ((m : ℤ) - (N : ℤ)) *
+              ((if 2 ∣ m then (1 : ℝ) else 0) * (m : ℝ) *
+                (if (2 * d) ∣ m then (1 / phi2 d) else 0))) := by
+        rw [hstepC]
+    _ = (1 / (logN N) ^ 2) * (2 * twinPrimeConst *
+          ∑ d ∈ C, (1 / phi2 d) *
+            (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+              kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ))) := by
+        rw [Finset.sum_congr rfl hstepD]
+    _ = (2 * twinPrimeConst / (logN N) ^ 2) *
+        ∑ d ∈ C, (1 / phi2 d) *
+          (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+            kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)) := by
+        by_cases hL : logN N = 0
+        · simp [hL]
+        · field_simp [hL]
+          try ring
+
+/-! ## Step 4: distance of minor arcs from rationals (`q ≤ P`)
+
+The class-sum bound (Lemma 17.9a) rests on the fact that on the minor arcs every reduced rational
+`a/q` with `q ≤ P` stays at distance at least `Δ_q = arcHalfWidth N q` from the arcs. -/
+
+/-- On the minor arcs, a reduced rational `a/q` with `q ≤ P` has distance at least `Δ_q`. -/
+lemma arcHalfWidth_le_distToInteger_of_mem_minorArcs (N q a : ℕ) {x : ℝ}
+    (hx : x ∈ minorArcs N) (hq : 1 ≤ q) (hqP : (q : ℝ) ≤ arcCutoff N) (ha : a < q)
+    (hcop : Nat.Coprime a q) :
+    arcHalfWidth N q ≤ distToInteger (x - (a : ℝ) / (q : ℝ)) := by
+  by_contra h
+  push_neg at h
+  have hxI : x ∈ Set.Icc (0 : ℝ) 1 := hx.1
+  have hxnot : x ∉ majorArcs N := hx.2
+  apply hxnot
+  rw [mem_majorArcs_iff]
+  refine ⟨q, a, hq, hqP, ha, hcop, ?_⟩
+  unfold majorArc
+  refine ⟨hxI.1, hxI.2, ?_⟩
+  have hdelta : paramDelta N q = arcHalfWidth N q := by
+    unfold paramDelta paramQ arcHalfWidth
+    rfl
+  rw [hdelta]
+  exact le_of_lt h
+
+/-- A rational `r ∈ [0,1)` with reduced denominator `q` keeps the distance of a minor-arc point
+from `x + r` above `1/(q Q)`. -/
+lemma inv_mul_paramQ_le_distToInteger_add_rat (N : ℕ) {x : ℝ} (hx : x ∈ minorArcs N)
+    (hP1 : 1 ≤ arcCutoff N) {r : ℚ} (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (hqP : (r.den : ℝ) ≤ arcCutoff N) :
+    (1 / ((r.den : ℝ) * paramQ N)) ≤ distToInteger (x + (r : ℝ)) := by
+  have hqpos : 0 < r.den := r.den_pos
+  have hq1 : 1 ≤ r.den := r.den_pos
+  have hnum_nonneg : 0 ≤ r.num := Rat.num_nonneg.mpr hr0
+  have hnum_lt : r.num < (r.den : ℤ) := Rat.num_lt_denom_iff.mpr hr1
+  rcases eq_or_ne r.num 0 with hnum0 | hnumpos
+  · -- r = 0 and the reduced denominator is 1
+    have hr_eq : r = 0 := by
+      rw [← Rat.num_div_den r, hnum0]
+      simp
+    have hden1 : r.den = 1 := by
+      have hcop : Nat.Coprime r.num.natAbs r.den := r.reduced
+      rw [hnum0] at hcop
+      simpa [Nat.Coprime, Nat.gcd_zero_left] using hcop
+    have hx' : x + (r : ℝ) = x - (0 : ℝ) / ((1 : ℕ) : ℝ) := by
+      rw [hr_eq]; norm_num
+    rw [hx']
+    have harc := arcHalfWidth_le_distToInteger_of_mem_minorArcs N 1 0 hx
+      (by norm_num) (by exact_mod_cast hP1) (by norm_num) (by simp : Nat.Coprime 0 1)
+    calc 1 / ((r.den : ℝ) * paramQ N) = arcHalfWidth N 1 := by
+          norm_num [arcHalfWidth, paramQ, hden1]
+      _ ≤ _ := by simpa using harc
+  · -- r > 0: write `r = a/q` with `0 < a < q` and use `a' = q - a`
+    have hnum_nn : (0 : ℤ) ≤ r.num := le_of_lt (lt_of_le_of_ne hnum_nonneg (Ne.symm hnumpos))
+    set a : ℕ := r.num.toNat with ha_def
+    have hnum_a : (r.num : ℝ) = (a : ℝ) := by
+      have h : ((a : ℤ) : ℝ) = (r.num : ℝ) := by
+        rw [ha_def]
+        exact_mod_cast Int.toNat_of_nonneg hnum_nn
+      exact h.symm
+    have ha_lt : a < r.den := by
+      have h : (a : ℤ) < (r.den : ℤ) := by
+        rw [ha_def]; rw [Int.toNat_of_nonneg hnum_nn]; exact hnum_lt
+      exact_mod_cast h
+    have ha_pos : 0 < a := by
+      rw [ha_def]
+      have hcast : ((r.num.toNat : ℤ)) = r.num := Int.toNat_of_nonneg hnum_nn
+      omega
+    have hgcd : Nat.Coprime (r.den - a) r.den := by
+      rw [Nat.coprime_self_sub_left (le_of_lt ha_lt)]
+      have hred : Nat.Coprime r.num.natAbs r.den := r.reduced
+      have hnatAbs : r.num.natAbs = a := by
+        rw [ha_def]
+        have h1 : ((r.num.natAbs : ℤ)) = r.num := Int.natAbs_of_nonneg hnum_nn
+        have h2 : ((r.num.toNat : ℤ)) = r.num := Int.toNat_of_nonneg hnum_nn
+        have : ((r.num.natAbs : ℤ)) = ((r.num.toNat : ℤ)) := by rw [h1, h2]
+        exact_mod_cast this
+      rwa [hnatAbs] at hred
+    have hr_cast : (r : ℝ) = (a : ℝ) / (r.den : ℝ) := by
+      have h := congrArg (fun t : ℚ => (t : ℝ)) (Rat.num_div_den r)
+      push_cast at h
+      rw [← h, hnum_a]
+    have hsplit : x + (r : ℝ) = (x - ((r.den - a : ℕ) : ℝ) / (r.den : ℝ)) + 1 := by
+      rw [hr_cast]
+      have hcast : ((r.den - a : ℕ) : ℝ) = (r.den : ℝ) - (a : ℝ) := by
+        rw [Nat.cast_sub (le_of_lt ha_lt)]
+      rw [hcast]
+      have hqne : ((r.den : ℝ)) ≠ 0 := by
+        have : (0 : ℝ) < (r.den : ℝ) := by exact_mod_cast hqpos
+        linarith
+      field_simp
+      ring
+    rw [hsplit, distToInteger_add_one]
+    have harc := arcHalfWidth_le_distToInteger_of_mem_minorArcs N r.den (r.den - a) hx
+      hq1 hqP (by omega) hgcd
+    calc 1 / ((r.den : ℝ) * paramQ N) = arcHalfWidth N r.den := by
+          unfold arcHalfWidth paramQ
+          rfl
+      _ ≤ distToInteger (x - ((r.den - a : ℕ) : ℝ) / (r.den : ℝ)) := harc
+
+/-- Minor-arc points stay away from any rational `b/m` with `m ≤ P`: the shift `b/m` moves the
+nearest singularities of the mirrored "singular series" main term out of the minor arcs. -/
+lemma inv_mul_paramQ_le_distToInteger_shift (N : ℕ) (hN : 0 < N) {m : ℕ} (hm : 1 ≤ m)
+    (hmP : (m : ℝ) ≤ arcCutoff N) (hP1 : 1 ≤ arcCutoff N) {x : ℝ} (hx : x ∈ minorArcs N)
+    {b : ℕ} (hb : b < m) :
+    (1 / ((m : ℝ) * paramQ N)) ≤ distToInteger (x + (b : ℝ) / (m : ℝ)) := by
+  set r : ℚ := Rat.divInt (b : ℤ) (m : ℤ) with hr
+  have hm0 : (0 : ℤ) < (m : ℤ) := by exact_mod_cast (show 0 < m by omega)
+  have hr0 : 0 ≤ r := by
+    rw [hr]
+    have hcast : ((Rat.divInt (b : ℤ) (m : ℤ) : ℚ) : ℝ) = (b : ℝ) / (m : ℝ) := Rat.cast_divInt _ _
+    -- nonnegativity from the ℝ cast
+    have hb0 : (0 : ℝ) ≤ (b : ℝ) := Nat.cast_nonneg b
+    have hmr : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+    have : (0 : ℝ) ≤ ((Rat.divInt (b : ℤ) (m : ℤ) : ℚ) : ℝ) := by
+      rw [hcast]; positivity
+    exact_mod_cast this
+  have hr1 : r < 1 := by
+    rw [hr]
+    have hcast : ((Rat.divInt (b : ℤ) (m : ℤ) : ℚ) : ℝ) = (b : ℝ) / (m : ℝ) := Rat.cast_divInt _ _
+    have hmr : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+    have hbr : (b : ℝ) < (m : ℝ) := by exact_mod_cast hb
+    have : ((Rat.divInt (b : ℤ) (m : ℤ) : ℚ) : ℝ) < 1 := by
+      rw [hcast, div_lt_one hmr]; exact hbr
+    exact_mod_cast this
+  have hden_dvd : ((r.den : ℤ) ∣ (m : ℤ)) := by
+    rw [hr]
+    simpa using Rat.den_dvd (b : ℤ) (m : ℤ)
+  have hden_le : r.den ≤ m := Nat.le_of_dvd (show 0 < m by omega) (by exact_mod_cast hden_dvd)
+  have hqP : (r.den : ℝ) ≤ arcCutoff N := le_trans (by exact_mod_cast hden_le) hmP
+  have hmain := inv_mul_paramQ_le_distToInteger_add_rat N hx hP1 hr0 hr1 hqP
+  have hrc : (r : ℝ) = (b : ℝ) / (m : ℝ) := by
+    rw [hr]; exact Rat.cast_divInt _ _
+  rw [hrc] at hmain
+  have hden_leR : (r.den : ℝ) ≤ (m : ℝ) := by exact_mod_cast hden_le
+  have hQpos : 0 < paramQ N := by
+    unfold paramQ arcScale
+    positivity
+  have hdenposR : (0 : ℝ) < (r.den : ℝ) := by exact_mod_cast r.den_pos
+  have hstep : 1 / ((m : ℝ) * paramQ N) ≤ 1 / ((r.den : ℝ) * paramQ N) := by
+    apply one_div_le_one_div_of_le (by positivity)
+    exact mul_le_mul_of_nonneg_right hden_leR hQpos.le
+  exact le_trans hstep hmain
+
+/-- Triangle-inequality form of `Sw_eq_double_sum`: the proof of Prop 17.9 reduces to bounding the
+weighted class sums `T_d = Σ_{m ≡ 0 (2d), m ≤ 2N} κ(m−N)·m`. -/
+lemma Sw_abs_le_double_sum (N : ℕ) :
+    |symPartialSum N (fun k => SwTerm N k)|
+      ≤ 2 * |twinPrimeConst| / (logN N) ^ 2 *
+          ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            (1 / phi2 d) *
+              |∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+                kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)| := by
+  rw [Sw_eq_double_sum, abs_mul]
+  have hL2 : 0 ≤ (logN N) ^ 2 := sq_nonneg _
+  have hC : |2 * twinPrimeConst / (logN N) ^ 2| = 2 * |twinPrimeConst| / (logN N) ^ 2 := by
+    rw [abs_div, abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2), abs_of_nonneg hL2]
+  rw [hC]
+  have hnonneg : 0 ≤ 2 * |twinPrimeConst| / (logN N) ^ 2 := by positivity
+  refine mul_le_mul_of_nonneg_left ?_ hnonneg
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
+  apply Finset.sum_congr rfl
+  intro d hd
+  have hphi : 0 ≤ 1 / phi2 d := by
+    apply div_nonneg (by norm_num)
+    rw [Finset.mem_filter] at hd
+    exact le_of_lt (phi2_pos hd.2.1)
+  rw [abs_mul, abs_of_nonneg hphi]
+
+/-! ## Step 4a: Abel summation bound for weighted geometric sums
+
+On the minor arcs the ratio `x = e(2dα)` keeps `‖1 − x‖ = 2|sin(2πdα)| ≥ 4/Q`; the weighted
+sum `Σ_j j x^j` is then bounded with one factor `1/‖1−x‖` (not squared) by summation by parts. -/
+
+/-- Abel/summation-by-parts bound: for `‖x‖ = 1`, `x ≠ 1`,
+`‖Σ_{j<J} (j+1)·x^{j+1}‖ ≤ 4J/‖1−x‖`. -/
+lemma abs_sum_range_succ_mul_cexp_le (J : ℕ) {x : ℂ} (hx1 : x ≠ 1) (hnorm : ‖x‖ = 1) :
+    ‖∑ j ∈ Finset.range J, ((j + 1 : ℕ) : ℂ) * x ^ (j + 1)‖
+      ≤ 4 * (J : ℝ) / ‖1 - x‖ := by
+  have hxne : ‖1 - x‖ ≠ 0 := by
+    intro h
+    rw [norm_eq_zero] at h
+    exact hx1 (by linear_combination -h)
+  have hxne' : ‖x - 1‖ ≠ 0 := by
+    simpa [norm_sub_rev] using hxne
+  -- partial sums `P j = x + ⋯ + x^j`
+  let P : ℕ → ℂ := fun j => ∑ i ∈ Finset.range j, x ^ (i + 1)
+  have hPbound : ∀ j : ℕ, ‖P j‖ ≤ 2 / ‖1 - x‖ := by
+    intro j
+    have h1 : P j = x * ∑ i ∈ Finset.range j, x ^ i := by
+      simp only [P]
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      ring
+    rw [h1, geom_sum_eq hx1 j]
+    have hnormj : ‖x ^ j‖ = 1 := by
+      rw [norm_pow, hnorm]; simp
+    calc ‖x * ((x ^ j - 1) / (x - 1))‖
+        = ‖x‖ * (‖x ^ j - 1‖ / ‖x - 1‖) := by
+          rw [norm_mul, norm_div]
+      _ ≤ 1 * ((‖x ^ j‖ + 1) / ‖x - 1‖) := by
+          have hnum : ‖x ^ j - 1‖ ≤ ‖x ^ j‖ + 1 := by
+            simpa using norm_sub_le (x ^ j) 1
+          have hden : 0 < ‖x - 1‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hxne')
+          rw [hnorm]
+          simpa [one_mul] using div_le_div_of_nonneg_right hnum hden.le
+      _ = 2 / ‖1 - x‖ := by
+          rw [hnormj, norm_sub_rev]
+          ring
+  -- summation by parts identity
+  have hT : (∑ j ∈ Finset.range J, ((j + 1 : ℕ) : ℂ) * x ^ (j + 1))
+      = (J : ℂ) * P J - ∑ j ∈ Finset.range J, P j := by
+    induction J with
+    | zero => simp [P]
+    | succ n ih =>
+        have hPsucc : P (n + 1) = P n + x ^ (n + 1) := by
+          simp only [P, Finset.sum_range_succ]
+        rw [Finset.sum_range_succ, Finset.sum_range_succ, ih, hPsucc]
+        push_cast
+        ring
+  rw [hT]
+  have hJ : (0 : ℝ) ≤ (J : ℝ) := Nat.cast_nonneg J
+  have hbound : ‖∑ j ∈ Finset.range J, P j‖ ≤ (J : ℝ) * (2 / ‖1 - x‖) := by
+    calc ‖∑ j ∈ Finset.range J, P j‖ ≤ ∑ j ∈ Finset.range J, ‖P j‖ := norm_sum_le _ _
+      _ ≤ ∑ _j ∈ Finset.range J, (2 / ‖1 - x‖) := by
+          apply Finset.sum_le_sum
+          intro j _
+          exact hPbound j
+      _ = (J : ℝ) * (2 / ‖1 - x‖) := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  calc ‖(J : ℂ) * P J - ∑ j ∈ Finset.range J, P j‖
+      ≤ ‖(J : ℂ) * P J‖ + ‖∑ j ∈ Finset.range J, P j‖ := norm_sub_le _ _
+    _ ≤ (J : ℝ) * (2 / ‖1 - x‖) + (J : ℝ) * (2 / ‖1 - x‖) := by
+        apply add_le_add
+        · rw [norm_mul]
+          have hJnorm : ‖(J : ℂ)‖ = (J : ℝ) := by
+            rw [show (J : ℂ) = ((J : ℝ) : ℂ) by push_cast; ring]
+            rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hJ]
+          rw [hJnorm]
+          exact mul_le_mul_of_nonneg_left (hPbound J) hJ
+        · exact hbound
+    _ = 4 * (J : ℝ) / ‖1 - x‖ := by ring_nf
+
+end Goldbach

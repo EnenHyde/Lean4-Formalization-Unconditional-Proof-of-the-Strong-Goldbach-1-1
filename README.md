@@ -217,7 +217,7 @@ the five-piece decomposition itself:
 
 ## What the current build establishes
 
-All 56 Lean modules in this snapshot type-check, and the whole chain from the
+All 57 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **The package
 contains no `sorry`.** The analytic steps that are not yet formalized are
@@ -230,8 +230,8 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 
 | | |
 |---|---|
-| Modules | 56 (55 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 56,226 |
+| Modules | 57 (56 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
+| Lines of Lean | 56,918 |
 | `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
 | Custom `axiom`s | 15, of which 7 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
@@ -327,7 +327,7 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 74/74 files match SHA256_MANIFEST.txt
+OK: 76/76 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
@@ -426,7 +426,7 @@ lean-toolchain             leanprover/lean4:v4.33.1
 lake-manifest.json         resolved dependency lockfile
 Goldbach.lean              root aggregate module (imports all chapters)
 Goldbach/                  54 modules (Chapters 5–22, Definitions, Literature, Mertens, Main)
-.lake/build/               prebuilt Lean artifacts for all 55 modules
+.lake/build/               prebuilt Lean artifacts for all modules
 .lake/packages/mathlib/    mathlib source checkout (v4.33.1)
 .lake/packages/{aesop,…}   mathlib's eight dependencies
 ```

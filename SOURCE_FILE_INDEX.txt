@@ -1,4 +1,4 @@
-Source file index — English edition, Chapters 1–22
+Source file index - English edition, Chapters 1-22
 
     lines  file
   -------  ----
@@ -30,8 +30,8 @@ Source file index — English edition, Chapters 1–22
    2638  Goldbach/Chapter16_LaplaceMellin.lean
    1388  Goldbach/Chapter16b_MajorArcDecomp.lean
    5086  Goldbach/Chapter17_Ramanujan.lean
-   2386  Goldbach/Chapter18_PoleCancellation.lean
-    475  Goldbach/Chapter19_ZeroResidual.lean
+   2400  Goldbach/Chapter18_PoleCancellation.lean
+    479  Goldbach/Chapter19_ZeroResidual.lean
     637  Goldbach/Chapter20_FivePiece.lean
    2471  Goldbach/Chapter20b_TypeITargets.lean
     261  Goldbach/Chapter20c_OscillatoryIntegral.lean
@@ -56,7 +56,9 @@ Source file index — English edition, Chapters 1–22
     559  Goldbach/Literature.lean
      43  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
-    246  Goldbach/ZetaZeros.lean
+    692  Goldbach/SwWeighted.lean
+    295  Goldbach/ZetaZeros.lean
      55  Goldbach.lean
   -------  ----
-  56159  total (56 Lean files)
+  56918  total (57 Lean files)
+
