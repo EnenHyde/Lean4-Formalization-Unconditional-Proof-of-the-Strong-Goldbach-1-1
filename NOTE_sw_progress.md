@@ -716,6 +716,32 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
       chain's hypothesis: replace `hmP : m \u2264 P` by `hm2P : m \u2264 2P` and handle absent pole arc),
       then prove the single tail lemma for `d > P` by the manuscript's Step 2.
 
+56. **Status after rounds 95–116: main term fully closed; only the `d > P` tail remains** (round 117)
+    New lemmas proved since item 54 (all 0-sorry/0-axiom, in `Goldbach/SwWeighted.lean`):
+    * `one_le_phi2` (round 95): `Odd d ⇒ 1 ≤ φ₂(d)`;
+    * `Tterm_zero_split` (round 101): splits the `k = 0` term out of `T_m`;
+    * `paramP_lt_paramQ` (round 106);
+    * `card_multiples_two_mul_le` (round 109): `#\{j ≤ 2N : 2d ∣ j\} ≤ N/d + 1`;
+    * `Tterm_two_mul_crude_le` (round 111): `|T_{2d}(-N)| ≤ N + 4(P+1)P(N/d+1)` (from
+      `|\u03ba(k)| ≤ 2(P+1)/Q` for `k ≠ 0` and `|\u03ba(0)| ≤ 1`);
+    * `sw_mid_d_le` (round 114): `P/2 < d ≤ P` contributes `≤ 100·N·P²`;
+    * **`sw_main_complete_le` (round 116)**: the whole main term `d ≤ P` satisfies
+      `‖Σ_{2d≤2P}(1/φ₂)T_{2d}(-N)‖ ≤ C·N·P²`.
+    Together with `sw_eq_Tterm_sum`:
+    `|Sw_N| ≤ (2C₂/L²)·[C·N·P² + Tail_{d>P}]`, and the main part is `(N/L)·O(P²/L) = o(N/L)`.
+    **The ONLY remaining mathematical input** is the `d > P` tail bound (manuscript Step 2,
+    lines 2237–2261):
+    `Σ_{k≡−N(2d), k≠0} κ(k)(N+k) ≪ N·1_{2d|N} + N L^{O(1)}/(2d)`, for `2d > 2P`,
+    proved via `kappa_ramanujan_expansion` (Ch17:1653), the sawtooth identity and the sine-sum bounds
+    `abs_sum_sin_le` (Ch14:1496) / `abs_sum_sin_div_le` (Ch15:811), with `pnt_effective` for
+    `Σ_{q≤P}q|c_q(N)|` and `sawtooth` endpoint sums.
+    After that: `|Sw_N| = o(N/L)` → `import Goldbach.SwWeighted` in `Chapter20b_TypeITargets.lean`
+    (acyclic: `Ch21 → SwWeighted → Ch20b`) → replace `axiom Sw_weighted_kappa_sum_axiom` by the proved
+    theorem (bridging `RtildeSm` with `SwTerm` by `simp [RtildeSm, SwTerm]`) → full build + docs
+    (README/FIDELITY/AUDIT/NOTE) + tag/release + desktop backup.
+    Session audit: `#print axioms strong_goldbach_conjecture` is unchanged (no new axioms introduced by
+    the WIP module); the package builds fully (8762 jobs) and `Goldbach.SwWeighted` builds (8752 jobs).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
