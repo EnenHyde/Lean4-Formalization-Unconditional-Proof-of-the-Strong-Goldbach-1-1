@@ -218,7 +218,7 @@ documented interface axioms (see `NOTE_zero_sorry_interface.md` for justificatio
 
 `Vmin_target` (Theorem 21.1) is **proved** from `Vmin_o_bound_proof` by supplying these axioms;
 `#print axioms strong_goldbach_conjecture` lists the exact dependence.  The previous honest-gap
-version (7 `sorry`s) is preserved on git branch `honest-gaps-7-sorries`.
+version (7 `sorry`s) is preserved in the git history at commit `636ac8d`.
 
 ## Explicit-input (conditional) declarations
 

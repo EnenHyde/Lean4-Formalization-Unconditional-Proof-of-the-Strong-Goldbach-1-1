@@ -11,8 +11,9 @@ community PRs (#3, #4, #5, #8, #9, #10, author `imzhou`).
 a paper result (or a classical input) whose formalization is not yet in the archive; the final
 theorem's dependence on them is fully explicit and auditable with `#print axioms`.
 
-The previous, honest-gap version (7 visible `sorry`s, 10 axioms) is preserved on the git branch
-**`honest-gaps-7-sorries`**.
+The previous, honest-gap version (7 visible `sorry`s, 10 axioms) is preserved in the git history at
+**commit `636ac8d`** (former local branch `honest-gaps-7-sorries`, now removed as a redundant label:
+the commit is an ancestor of `main`).
 
 ## The interface axioms added (8 originally; 7 remain after v1.4)
 

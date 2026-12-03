@@ -31,14 +31,20 @@ shared definitions and the cited theorems that the numbered chapters build on.
 ## 当前进度 / Current state
 
 **目前总体全量编译通过。** `lake build` → `Build completed successfully
-(8759 jobs)`，0 error（另有从零全量编译 797.5 秒的验证记录）。53 个 Lean
-模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
+(8762 jobs)`，0 error。56 个 Lean 模块（`Goldbach/` 55 个 + `Goldbach.lean`）、58,842 行全部
+通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
-**还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 7 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
-占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
-`axiom` 形式引入（列表见下）。最终定理
+**整包含 0 处 `sorry`。** 尚未形式化的解析数论步骤以 **8 条有文档说明的 interface axiom**
+引入（paper Thm 12.2 / Thm 15.7 / Thm 15.9 / Prop 17.9 / Thm 19.7 / Thm 19.8 / Prop 21.6 /
+V^(3,1) Perron 桥），另以 7 条经典外部公理（PNT、PNT3、sum_log_sq、totient、Siegel–Walfisz、
+VK、Perron）为输入。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
+
+**承重审计（`#print axioms strong_goldbach_conjecture`）**：最终定理实际依赖 5 条 interface
+axiom（`Vmin_major_arc`、`Vmin_31_perron_axiom`、`Cmin_o_of_N`、`Vmin_11_o_of_NL`、
+`Vmin_21_o_of_NL`）与 5 条经典公理；`Sw_weighted_kappa_sum_axiom`、`C33_o_of_N`、`C13_o_of_N`
+目前不在主链上（详见 `NOTE_sw_progress.md` 的审计小节与 `AUDIT_ASSUMPTIONS.md`）。
+
 
 **自然语言版本的完整论文已经提交至 Zenodo。**
 
@@ -162,10 +168,12 @@ The PRs' `sorry` → documented-`axiom` packaging was **adopted on request** in 
 seven remaining gaps are now eight documented interface axioms with *current*, corrected statements
 (PR #9/#10 as-is could not be used: they still reference the old, since-corrected statements of
 Prop 17.9 / Lemma 17.10a). See `NOTE_contrib_imzhou.md` and the 0-sorry note
-`NOTE_zero_sorry_interface.md`; the honest-gap version is on branch `honest-gaps-7-sorries`.
+`NOTE_zero_sorry_interface.md`; the honest-gap version is preserved in the git history at commit `636ac8d`.
 
-Remaining `sorry`s in Chapter 19: `Vmin_31_perron_representation` (Perron formula bridge),
-`C33_bound` and `Cmin_target` (§19.5).
+The former Chapter-19 gaps (`Vmin_31_perron_representation`, `C33_bound`, `Cmin_target`) are no
+longer `sorry`s: `Vmin_31_target` is proved from the explicit Perron hypothesis (discharged by
+`Vmin_31_perron_axiom`), and `C33_bound`/`Cmin_target` are now proved from their interface axioms
+`C33_o_of_N`/`Cmin_o_of_N`.
 
 Also, the duplicated statement of Theorem 21.2 (`C_m = o(N)`) in Chapter 20b was removed: it is
 Theorem 19.8 (`Cmin_target`) of Chapter 19, and all its users now cite that theorem directly.
@@ -224,7 +232,7 @@ contains no `sorry`.** The analytic steps that are not yet formalized are
 packaged as **documented interface axioms** (8 of them, listed below and
 justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 (PNT, Siegel–Walfisz, Perron, …). The earlier *honest-gap* snapshot (7 visible
-`sorry`s) is preserved on the git branch `honest-gaps-7-sorries`.
+`sorry`s) is preserved in the git history at commit `636ac8d`.
 
 ## Status
 
@@ -404,8 +412,8 @@ import Goldbach.Main
 #print axioms strong_goldbach_conjecture
 ```
 
-to see the exact list. The earlier honest-gap snapshot (7 `sorry`s) is on the branch
-`honest-gaps-7-sorries`.
+to see the exact list. The earlier honest-gap snapshot (7 `sorry`s) is preserved in the git
+history at commit `636ac8d`.
 
 ## Repository layout
 
