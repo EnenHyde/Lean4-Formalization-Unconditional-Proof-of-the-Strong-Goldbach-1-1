@@ -1603,7 +1603,7 @@ open Complex Classical MeasureTheory Filter Asymptotics
 
 noncomputable section
 
-theorem Vmin_o_bound_proof :
+theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
   have hsum : Tendsto (fun N : ℕ =>
       (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N:ℝ)/logN N)
@@ -1619,7 +1619,7 @@ theorem Vmin_o_bound_proof :
     have h1 := Vmin_11_target.add (Vmin_i2_target 1)
     have h2 := h1.add Vmin_21_target
     have h3 := h2.add (Vmin_i2_target 2)
-    have h4 := h3.add Vmin_31_target
+    have h4 := h3.add (Vmin_31_target hZ)
     have h5 := h4.add (Vmin_i2_target 3)
     have h6 := h5.add small_term_tendsto
     simpa using h6
@@ -1777,10 +1777,10 @@ lemma Cmin_div_logsq_tendsto :
   field_simp
 
 /-- Step 2: `2V_𝔪/L = o(N/L²)` (from `Vmin_o_bound_proof`). -/
-lemma Vmin_div_log_tendsto :
+lemma Vmin_div_log_tendsto (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
       / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) := by
-  have h := Vmin_o_bound_proof
+  have h := Vmin_o_bound_proof hZ
   have h2 : Tendsto (fun N : ℕ => 2 * (‖Vmin (majorArcs N) N‖ / ((N:ℝ)/logN N))) atTop (nhds 0) := by
     simpa using h.const_mul 2
   refine h2.congr' ?_

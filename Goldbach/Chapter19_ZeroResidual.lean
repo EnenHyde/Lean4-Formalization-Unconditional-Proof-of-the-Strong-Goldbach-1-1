@@ -1,6 +1,7 @@
 import Goldbach.Definitions
 import Goldbach.Chapter17_Ramanujan
 import Goldbach.Chapter18_PoleCancellation
+import Goldbach.Chapter12i_CrossTerm
 
 /-!
 # Chapter 19: Joint Estimation of the Zero Residues (§19.1–19.5)
@@ -132,6 +133,193 @@ theorem residuePhi_norm_le_of_lt_one (N : ℕ) (s : ℂ) (hs1 : s.re < 1) (hN : 
   refine (Finset.sum_le_sum hterm).trans (le_of_eq ?_)
   rw [Finset.mul_sum]
 
+/-- `paramP N * (1 + log(N+1))^2 * N^(-δ) → 0` for any fixed `δ > 0`. -/
+lemma tendsto_paramP_mul_log_sq_mul_rpow_neg (δ : ℝ) (hδ : 0 < δ) :
+    Tendsto (fun N : ℕ => paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        * (N : ℝ) ^ (-δ)) atTop (nhds 0) := by
+  have hbase0 : Tendsto (fun N : ℕ => paramP N ^ (1 : ℝ) * (Real.log (N : ℝ)) ^ (2 : ℝ)
+      * Real.exp (-δ * Real.sqrt (Real.log (N : ℝ)))) atTop (nhds 0) :=
+    Goldbach.CrossTerm.tendsto_P_pow_mul_poly_exp_neg_sqrt 1 2 δ hδ (by norm_num) (by norm_num)
+  have hbase : Tendsto (fun N : ℕ => paramP N * (Real.log (N : ℝ)) ^ 2
+      * Real.exp (-δ * Real.sqrt (Real.log (N : ℝ)))) atTop (nhds 0) := by
+    simpa [Real.rpow_one, Real.rpow_two] using hbase0
+  have hg : Tendsto (fun N : ℕ => 9 * (paramP N * (Real.log (N : ℝ)) ^ 2
+      * Real.exp (-δ * Real.sqrt (Real.log (N : ℝ))))) atTop (nhds 0) := by
+    simpa using hbase.const_mul 9
+  refine squeeze_zero_norm' ?_ hg
+  filter_upwards [eventually_gt_atTop (2 : ℕ)] with N hN
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : (0 : ℝ) < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hL1 : (1 : ℝ) ≤ Real.log (N : ℝ) := by
+    have h2 : Real.log (3 : ℝ) ≤ Real.log (N : ℝ) :=
+      Real.log_le_log (by norm_num : (0:ℝ) < 3) (by exact_mod_cast (by omega : 3 ≤ N))
+    linarith [Real.log_three_gt_d9]
+  have hlogN1 : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * Real.log (N : ℝ) := by
+    have h1 : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+      rw [Nat.cast_add, Nat.cast_one]
+      have : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+      linarith
+    have hpos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+    have h2 : Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.log (2 * (N : ℝ)) :=
+      Real.log_le_log hpos h1
+    have h3 : Real.log (2 * (N : ℝ)) = Real.log 2 + Real.log (N : ℝ) :=
+      Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (ne_of_gt hNpos)
+    have h4 : Real.log 2 ≤ Real.log (N : ℝ) :=
+      Real.log_le_log (by norm_num : (0:ℝ) < 2) (by exact_mod_cast (by omega : 2 ≤ N))
+    linarith
+  have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ 9 * (Real.log (N : ℝ)) ^ 2 := by
+    have h1 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    have h2 : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have : (0:ℝ) ≤ Real.log ((N+1 : ℕ) : ℝ) :=
+        Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+      linarith
+    have h3 : (0 : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    calc (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (3 * Real.log (N : ℝ)) ^ 2 := by
+          apply sq_le_sq.mpr
+          rw [abs_of_nonneg h2, abs_of_nonneg h3]
+          exact h1
+      _ = 9 * (Real.log (N : ℝ)) ^ 2 := by ring
+  have hrpow : (N : ℝ) ^ (-δ) = Real.exp (-δ * Real.log (N : ℝ)) := by
+    rw [Real.rpow_def_of_pos hNpos]
+    congr 1
+    ring
+  have hsqrt_le : Real.sqrt (Real.log (N : ℝ)) ≤ Real.log (N : ℝ) := by
+    have h1 : Real.log (N : ℝ) ≤ (Real.log (N : ℝ)) ^ 2 := by nlinarith [hL1, hLpos]
+    have h2 : Real.sqrt (Real.log (N : ℝ)) ≤ Real.sqrt ((Real.log (N : ℝ)) ^ 2) :=
+      Real.sqrt_le_sqrt h1
+    rwa [Real.sqrt_sq hLpos.le] at h2
+  have hexp_le : Real.exp (-δ * Real.log (N : ℝ))
+      ≤ Real.exp (-δ * Real.sqrt (Real.log (N : ℝ))) := by
+    apply Real.exp_le_exp.mpr
+    have h : δ * Real.sqrt (Real.log (N : ℝ)) ≤ δ * Real.log (N : ℝ) :=
+      mul_le_mul_of_nonneg_left hsqrt_le hδ.le
+    linarith
+  have hnonneg : (0 : ℝ) ≤ paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * (N : ℝ) ^ (-δ) :=
+    mul_nonneg (mul_nonneg (paramP_pos N).le (sq_nonneg _))
+      (Real.rpow_pos_of_pos hNpos _).le
+  rw [Real.norm_eq_abs, abs_of_nonneg hnonneg]
+  calc paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * (N : ℝ) ^ (-δ)
+      ≤ paramP N * (9 * Real.log (N : ℝ) ^ 2) * Real.exp (-δ * Real.log (N : ℝ)) := by
+        rw [hrpow]
+        apply mul_le_mul_of_nonneg_right _ (Real.exp_pos _).le
+        exact mul_le_mul_of_nonneg_left hsq (paramP_pos N).le
+    _ = 9 * (paramP N * (Real.log (N : ℝ)) ^ 2 * Real.exp (-δ * Real.log (N : ℝ))) := by ring
+    _ ≤ 9 * (paramP N * (Real.log (N : ℝ)) ^ 2 * Real.exp (-δ * Real.sqrt (Real.log (N : ℝ)))) := by
+        apply mul_le_mul_of_nonneg_left _ (by norm_num)
+        exact mul_le_mul_of_nonneg_left hexp_le (mul_nonneg (paramP_pos N).le (sq_nonneg _))
+
+/-- `(1 + P(2/π)(1+log(N+1))²) ≤ 2·P·(1+log(N+1))²`. -/
+lemma one_add_PhiConst_le (N : ℕ) (hN : 2 ≤ N) :
+    1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ 2 * paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+  have hPge1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : (0 : ℝ) < paramP N := paramP_pos N
+  have hlog0 : (0 : ℝ) ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+  have hsq1 : (1 : ℝ) ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by nlinarith
+  have hpi : (2 : ℝ) / Real.pi ≤ 1 := by
+    rw [div_le_one (by positivity)]
+    linarith [Real.pi_gt_three]
+  have h1 : 1 ≤ paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    calc (1 : ℝ) = 1 * 1 := by ring
+      _ ≤ paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+          mul_le_mul hPge1 hsq1 (by norm_num) hPpos.le
+  have h2 : paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+      ≤ paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    have hsq0 : (0 : ℝ) ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := sq_nonneg _
+    have : (2 : ℝ) / Real.pi * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        ≤ 1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+      apply mul_le_mul_of_nonneg_right hpi hsq0
+    calc paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+        = paramP N * ((2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by ring
+      _ ≤ paramP N * (1 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) :=
+          mul_le_mul_of_nonneg_left this hPpos.le
+      _ = paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by ring
+  linarith
+
+/-- Per-zero term bound for `R1`: the `ρ`-term of `R1`, after division by `N/L`. -/
+lemma R1_term_le (N : ℕ) (hN : 2 < N) (hP : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (ρ : ℂ) (_hρ : ρ ∈ zetaZeros) (hρre : 0 < ρ.re) (hρlt : ρ.re < 1) :
+    ‖(zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) * residuePhi N (1 + ρ)‖ * (logN N) / (N : ℝ)
+      ≤ (4 * ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+          * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * (N : ℝ) ^ (-(1 - ρ.re))) := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hρne : ρ ≠ 0 := by
+    intro h
+    rw [h] at hρre
+    simp at hρre
+  have hnormρ : 0 < ‖ρ‖ := norm_pos_iff.mpr hρne
+  have hLne : (logN N : ℂ) ≠ 0 := by exact_mod_cast hLpos.ne'
+  have hs : (1 : ℝ) ≤ (1 + ρ).re := by
+    simp only [Complex.add_re, Complex.one_re]
+    linarith
+  have hΦ := residuePhi_norm_le_P N (1 + ρ) hs hP
+  have hre : (1 + ρ).re - 1 = ρ.re := by
+    simp only [Complex.add_re, Complex.one_re]
+    ring
+  rw [hre] at hΦ
+  have hK2 := one_add_PhiConst_le N (by omega : 2 ≤ N)
+  have hnorm_ratio : ‖(zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)‖
+      = ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) := by
+    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hLpos]
+  rw [norm_mul, hnorm_ratio]
+  have hcoef : (0 : ℝ) ≤ ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) :=
+    div_nonneg (norm_nonneg _) (mul_pos hLpos hnormρ).le
+  have hstep : ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖) * ‖residuePhi N (1 + ρ)‖ * logN N / (N : ℝ)
+      ≤ ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖)
+          * ((2 * (N : ℝ)) ^ (ρ.re)
+              * (2 * paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) * logN N / (N : ℝ) := by
+    apply div_le_div_of_nonneg_right _ hNpos.le
+    apply mul_le_mul_of_nonneg_right _ hLpos.le
+    exact mul_le_mul_of_nonneg_left (hΦ.trans (mul_le_mul_of_nonneg_left hK2
+      (Real.rpow_nonneg (by positivity) _))) hcoef
+  refine hstep.trans ?_
+  have h2pow : (2 * (N : ℝ)) ^ (ρ.re) = 2 ^ (ρ.re) * (N : ℝ) ^ (ρ.re) :=
+    Real.mul_rpow (by norm_num) hNpos.le
+  have h2le : (2 : ℝ) ^ (ρ.re) ≤ 2 := by
+    have h := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) (le_of_lt hρlt)
+    simpa using h
+  have hNpow_ge1 : (1 : ℝ) ≤ (N : ℝ) ^ (ρ.re) :=
+    Real.one_le_rpow (by exact_mod_cast (by omega : 1 ≤ N)) hρre.le
+  have hneg : (N : ℝ) ^ (-(1 - ρ.re)) = (N : ℝ) ^ (ρ.re - 1) := by
+    congr 1
+    ring
+  rw [hneg]
+  have hNrpow2 : (N : ℝ) ^ (ρ.re - 1) = (N : ℝ) ^ (ρ.re) / (N : ℝ) := by
+    rw [Real.rpow_sub hNpos, Real.rpow_one]
+  rw [hNrpow2, h2pow]
+  have hLHS_eq : ‖(zetaZeroMult ρ : ℂ)‖ / (logN N * ‖ρ‖)
+      * (2 ^ (ρ.re) * (N : ℝ) ^ (ρ.re)
+          * (2 * paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)) * logN N / (N : ℝ)
+      = (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+        * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * ((2:ℝ) * (2:ℝ) ^ (ρ.re)) * ((N : ℝ) ^ (ρ.re) / (N : ℝ)) := by
+    field_simp [hLpos.ne', hNpos.ne']
+    try ring
+  rw [hLHS_eq]
+  rw [show (4 * ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+      = 4 * (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) from by rw [mul_div_assoc]]
+  have hA0 : (0 : ℝ) ≤ ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖ := div_nonneg (norm_nonneg _) hnormρ.le
+  have hP0 : (0 : ℝ) ≤ paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 :=
+    mul_nonneg (paramP_pos N).le (sq_nonneg _)
+  have hXN0 : (0 : ℝ) ≤ (N : ℝ) ^ (ρ.re) / (N : ℝ) :=
+    div_nonneg (le_trans (by norm_num : (0:ℝ) ≤ 1) hNpow_ge1) hNpos.le
+  have hcoord : (2:ℝ) * (2:ℝ) ^ (ρ.re) ≤ 4 := by nlinarith [h2le]
+  calc (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+        * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * ((2:ℝ) * (2:ℝ) ^ (ρ.re)) * ((N : ℝ) ^ (ρ.re) / (N : ℝ))
+      ≤ (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+        * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2)
+        * 4 * ((N : ℝ) ^ (ρ.re) / (N : ℝ)) := by
+        apply mul_le_mul_of_nonneg_right _ hXN0
+        exact mul_le_mul_of_nonneg_left hcoord (mul_nonneg hA0 hP0)
+      _ = 4 * (‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+        * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * ((N : ℝ) ^ (ρ.re) / (N : ℝ))) := by
+        ring
+
 /-- Perron representation of original Theorem 19.5 / (19.6) (Lean bridge):
 `V^(3,1) = R₁ + o(N/L)`, i.e. `‖V^(3,1) − R₁‖ / (N/L) → 0`.
 (Links Ch14's integral `VminComp` with Ch18's `tildeD31`/`residuePhi`.) -/
@@ -139,18 +327,77 @@ theorem Vmin_31_perron_representation :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
   sorry
 
-/-- Original Theorem 19.3: `R₁ = o(N/L)` (Vinogradov–Korobov zero-free region + bounded zero sum). -/
-theorem R1_target :
-    Tendsto (fun N : ℕ => ‖R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
-  sorry
+/-- Original Theorem 19.3: `R₁ = o(N/L)`.
+
+In this package `zetaZeros` is a fixed finite opaque set (rather than the paper's truncation
+`|γ| ≤ T(N)`), so the classical critical-strip input `0 < Re ρ < 1` for the nontrivial zeros
+suffices: the finitely many terms decay like `N^{-(1-Re ρ)}`, while the `P L²` factor from
+Lemma 19.1 is subexponential.  (The paper's proof uses the Vinogradov–Korobov zero-free region
+plus zero counting; both are replaced here by the critical-strip input and finiteness.) -/
+theorem R1_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
+    Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  by_cases hne : zetaZeros.Nonempty
+  · have hdec : ∀ ρ ∈ zetaZeros, Tendsto (fun N : ℕ =>
+        (4 * ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * (paramP N *
+          (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * (N : ℝ) ^ (-(1 - ρ.re)))) atTop (nhds 0) := by
+      intro ρ hρ
+      have hδ : 0 < 1 - ρ.re := by linarith [(hZ ρ hρ).2]
+      simpa using (tendsto_paramP_mul_log_sq_mul_rpow_neg (1 - ρ.re) hδ).const_mul
+        (4 * ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖)
+    have hsum : Tendsto (fun N : ℕ => ∑ ρ ∈ zetaZeros,
+        (4 * ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * (paramP N *
+          (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * (N : ℝ) ^ (-(1 - ρ.re)))) atTop (nhds 0) := by
+      simpa using tendsto_finsetSum zetaZeros hdec
+    refine squeeze_zero_norm' ?_ hsum
+    filter_upwards [eventually_gt_atTop (2 : ℕ), paramP_sq_le_eventually] with N hN hP
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := by
+      unfold logN
+      exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+    have hR1le : ‖R1 N‖ ≤ ∑ ρ ∈ zetaZeros,
+        ‖(zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) * residuePhi N (1 + ρ)‖ := by
+      unfold R1
+      exact norm_sum_le _ _
+    have hmp : ‖R1 N‖ / ((N : ℝ) / logN N) = ‖R1 N‖ * logN N / (N : ℝ) := by
+      field_simp
+    have hnonneg : (0 : ℝ) ≤ ‖R1 N‖ / ((N : ℝ) / logN N) :=
+      div_nonneg (norm_nonneg _) (div_nonneg hNpos.le hLpos.le)
+    rw [Real.norm_eq_abs, abs_of_nonneg hnonneg, hmp]
+    calc ‖R1 N‖ * logN N / (N : ℝ)
+        ≤ (∑ ρ ∈ zetaZeros,
+            ‖(zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) * residuePhi N (1 + ρ)‖)
+            * logN N / (N : ℝ) := by
+          apply div_le_div_of_nonneg_right _ hNpos.le
+          exact mul_le_mul_of_nonneg_right hR1le hLpos.le
+      _ = ∑ ρ ∈ zetaZeros,
+            ‖(zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ) * residuePhi N (1 + ρ)‖
+              * logN N / (N : ℝ) := by
+          rw [Finset.sum_mul, Finset.sum_div]
+      _ ≤ ∑ ρ ∈ zetaZeros,
+            (4 * ‖(zetaZeroMult ρ : ℂ)‖ / ‖ρ‖) * (paramP N *
+              (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * (N : ℝ) ^ (-(1 - ρ.re))) := by
+          apply Finset.sum_le_sum
+          intro ρ hρ
+          exact R1_term_le N hN hP ρ hρ (hZ ρ hρ).1 (hZ ρ hρ).2
+  · have hempty : zetaZeros = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
+    have hzero : ∀ N : ℕ, R1 N = 0 := by
+      intro N
+      unfold R1
+      rw [hempty]
+      simp
+    have : (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) = fun _ => 0 := by
+      funext N
+      rw [hzero N, norm_zero, zero_div]
+    rw [this]
+    exact tendsto_const_nhds
 
 /-- Theorem 19.6 (Type II attains the target upper bound): V_m^{(3,1)} = o(N/L).
 
 Combining `V^(3,1) = R₁ + o(N/L)` (Perron representation) with `R₁ = o(N/L)` (Thm 19.3). -/
-theorem Vmin_31_target :
+theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
   have hperron := Vmin_31_perron_representation
-  have hR1 := R1_target
+  have hR1 := R1_target hZ
   have hNpos : ∀ᶠ N : ℕ in atTop, (0:ℝ) < (N:ℝ)/logN N := by
     filter_upwards [Filter.eventually_gt_atTop 2] with N hN
     have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
