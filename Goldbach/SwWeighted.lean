@@ -4338,4 +4338,17 @@ lemma majorArcs_reflect (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
       rw [harg, distToInteger_neg]
       exact hdist
 
+/-- `minorArcs N` is invariant under `x ↦ 1 - x`. -/
+lemma minorArcs_reflect (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ∀ x : ℝ, x ∈ minorArcs N ↔ 1 - x ∈ minorArcs N := by
+  intro x
+  have hiff := majorArcs_reflect N hN x
+  unfold minorArcs
+  simp only [Set.mem_sdiff, Set.mem_setOf_eq]
+  constructor
+  · rintro ⟨⟨h0, h1⟩, hnm⟩
+    exact ⟨⟨by linarith, by linarith⟩, fun hmem => hnm (hiff.mpr hmem)⟩
+  · rintro ⟨⟨h0, h1⟩, hnm⟩
+    exact ⟨⟨by linarith, by linarith⟩, fun hmem => hnm (hiff.mp hmem)⟩
+
 end Goldbach
