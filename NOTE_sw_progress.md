@@ -665,6 +665,39 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     `\u2016I_b\u2016 \u2264 2mQ/(2N+1)`-type bounds and the `(2d)Q`-scale, after which the weighted `d`-sum
     uses `\u03a3_{d>Q} \u03bc\u00b2(d)/(d\u03c6\u2082(d)) \u226a L^{O(1)}/Q`.
 
+54. **HANDOFF: exact remaining work for the `Sw` target** (round 105)
+    All of `SwWeighted.lean` is 0-sorry / 0-axiom and builds (`lake build Goldbach.SwWeighted`,
+    8752 jobs) with `sw_eq_Tterm_sum` as the final reduction:
+    `Sw_N = (2C\u2082/L\u00b2)\u03a3_{d odd sqfree\u2264N} (1/\u03c6\u2082 d) T_{2d}(-N)`,
+    `T_m(a) = \u03a3_{k\u2261a(m), |k|\u2264N}(N+k)\u03ba(k)`.
+    Already proved: `|T_m| \u2264 C m Q` for `m \u2264 P` (Lemma 17.9a, `abs_Tterm_le`), main-term
+    `2d \u2264 P` bound (C N P, `sw_main_d_le`), `k = 0` split, inner-sum identity, phi2 \u2265 1.
+    **Remaining (in order)**:
+    1. `abs_Tterm_le_Q : \u2203C, \u2200 N m a, hN hP2 hP4 \u2192 1\u2264m \u2192 m \u2264 paramQ N \u2192 |T_m| \u2264 C m Q`.
+       Method: `T = N\u00b7U + V` with `Tterm_eq`; generalize the shifted-kernel chain
+       `integral_Icc_inv_paramQ_split_at_pole`, `sum_majorArc_eq_pole_add`,
+       `norm_intervalIntegral_dirichletKernel_pole_left_le/_right_le`,
+       `sum_norm_intervalIntegral_majorArc_shift_le`, `norm_integral_minorArcs_dirichletKernel_shift_le`
+       (SwWeighted:3015–3272) from hypothesis `(m:\u211d) \u2264 P` to `(m:\u211d) \u2264 Q`:
+       key facts: for `m > P` the pole arc `q\u2080 = m/gcd(b,m)` may exceed `P` and hence be absent
+       from the arc family (only arcs `q \u2264 P` are summed); the window split at the pole must be
+       replaced by the plain window `[1/Q, 1-1/Q]` (already zero by `integral_Icc_..._zero`); and the
+       distance lower bound `1/(mQ)` (case `q\u2080 \u2264 P`: `\u0394_{q\u2080} = 1/(q\u2080 Q) \u2265 1/(mQ)`;
+       case `q\u2080 > P`: `-b/m` is not an arc centre, min distance between reduced fractions with
+       denominators `\u2264 m` is `\u2265 1/m \u2265 1/(mQ)`).
+    2. Tail bounds: split the `d`-sum at `2d \u2264 Q` (use 1) and `2d > Q` (needs, for `m = 2d > Q`, the
+       large-distance shifted-kernel bounds with `dist \u2265 1/(2qm)` for `q \u2264 P`); target
+       `\u03a3_{2d>P/2}(1/\u03c6\u2082 d)|T_{2d}(-N)| \u2264 C N L^{O(1)}`, then
+       `|Sw_N| \u2264 (2C\u2082/L\u00b2)(C N P + C' N L^{O(1)}) = o(N/L)`.
+    3. Tendsto assembly: `Sw_weighted_kappa_sum_axiom`'s statement uses `RtildeSm` (Chapter20b); the
+       bridge `symPartialSum N (fun k => kappa N k * RtildeSm N k) = symPartialSum N (fun k => SwTerm N k)`
+       is by `rfl`/`simp [RtildeSm, SwTerm]` and must be stated **inside Chapter20b** (SwWeighted cannot
+       import Ch20b).  Dependency check done: `Chapter20b` already imports `Chapter21_Synthesis`; adding
+       `import Goldbach.SwWeighted` is acyclic (Ch21 does not import Ch20b).
+    4. Wiring: in `Chapter20b_TypeITargets.lean`, replace `axiom Sw_weighted_kappa_sum_axiom` +
+       `theorem Sw_weighted_kappa_sum := axiom` by a theorem proved from `SwWeighted`'s `o(N/L)`
+       statement; then full `lake build`, docs (README/FIDELITY/AUDIT/NOTE), tag/release, desktop backup.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
