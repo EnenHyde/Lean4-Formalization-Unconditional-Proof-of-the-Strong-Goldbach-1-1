@@ -4464,4 +4464,110 @@ lemma integral_Icc_inv_paramQ_dirichletKernelDeriv_zero (N : ℕ)
   rw [show (1 : ℝ) / paramQ N = paramDelta N 1 from hΔeq.symm]
   exact hmid
 
+/-- Sum of the `D_N'` minor-arc integrals over all `q ≥ 2` arcs (the `b = 0` case, where every
+`q ≥ 2` arc is pole-free): `≤ 16mP³`. -/
+lemma sum_norm_intervalIntegral_majorArc_deriv_le_zero (N m : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) :
+    (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+      ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hterm : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ ≤ 2 * ((q : ℝ) * (m : ℝ)) := by
+    intro q hq a ha
+    have hq2 : 2 ≤ q := (Finset.mem_filter.mp hq).2
+    have haq : a < q := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
+    have hcop : Nat.Coprime a q := (Finset.mem_filter.mp ha).2
+    have ha1 : 1 ≤ a := by
+      rcases Nat.eq_zero_or_pos a with h | h
+      · subst h
+        have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+        rw [Nat.gcd_zero_left] at hg
+        omega
+      · exact h
+    have hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (↑(0 : ℕ) : ℝ) / (m : ℝ) ≠ (n : ℝ) := by
+      intro n hn
+      have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+      have hn' : (a : ℝ) / (q : ℝ) = (n : ℝ) := by
+        simpa using hn
+      have hmul : (a : ℝ) = (n : ℝ) * (q : ℝ) := by
+        rw [div_eq_iff (ne_of_gt hqR)] at hn'
+        linarith [hn']
+      have hmulZ : (a : ℤ) = n * (q : ℤ) := by
+        have hcast := hmul
+        push_cast at hcast
+        exact_mod_cast hcast
+      have hdvd : (q : ℤ) ∣ (a : ℤ) := ⟨n, by rw [hmulZ]; ring⟩
+      have hdvdN : q ∣ a := by exact_mod_cast hdvd
+      have hgcd1 : Nat.gcd a q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+      have hgcd2 : Nat.gcd a q = q := Nat.gcd_eq_right hdvdN
+      omega
+    have hle := norm_integral_majorArc_dirichletKernelDeriv_le N q a m 0 hN hq2 hm hmP ha1 haq hint
+    simpa using hle
+  have hinner : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+        ≤ 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by
+    intro q hq
+    have hqR : (0 : ℝ) ≤ (q : ℝ) := by positivity
+    have hfac : (0 : ℝ) ≤ 2 * ((q : ℝ) * (m : ℝ)) := by positivity
+    calc (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+        ≤ ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), 2 * ((q : ℝ) * (m : ℝ)) :=
+          Finset.sum_le_sum (fun a ha => hterm q hq a ha)
+      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+            * (2 * ((q : ℝ) * (m : ℝ))) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (q : ℝ) * (2 * ((q : ℝ) * (m : ℝ))) := by
+          apply mul_le_mul_of_nonneg_right _ hfac
+          have hcard : (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ) ≤ (q : ℝ) := by
+            have h1 : ((Finset.range q).filter (fun a => Nat.Coprime a q)).card ≤ (Finset.range q).card :=
+              Finset.card_le_card (Finset.filter_subset _ _)
+            have h2 : (Finset.range q).card = q := Finset.card_range q
+            calc (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+                ≤ ((Finset.range q).card : ℝ) := by exact_mod_cast h1
+              _ = (q : ℝ) := by rw [h2]
+          exact hcard
+      _ = 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by ring
+  have hsub : ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q) ⊆ Finset.range (Nat.floor (paramP N) + 1) :=
+    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  have hsum2 : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+      ≤ 8 * (paramP N) ^ 3 := by
+    have hcard_le : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ 2 * paramP N := by
+      have hPpos : (0 : ℝ) < paramP N := by
+        have hh := paramP_ge_one N
+        linarith
+      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
+      push_cast
+      linarith [paramP_ge_one N]
+    calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+        ≤ ∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), (q : ℝ) * (q : ℝ) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+      _ ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ^ 3 := sum_range_mul_self_le_cube _
+      _ ≤ (2 * paramP N) ^ 3 := by
+          apply pow_le_pow_left₀ (by positivity) hcard_le
+      _ = 8 * (paramP N) ^ 3 := by ring
+  calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) :=
+        Finset.sum_le_sum hinner
+    _ = 2 * (m : ℝ) * (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ)) := by
+        rw [Finset.mul_sum]
+    _ ≤ 2 * (m : ℝ) * (8 * (paramP N) ^ 3) := by
+        apply mul_le_mul_of_nonneg_left hsum2
+        positivity
+    _ = 16 * (m : ℝ) * (paramP N) ^ 3 := by ring
+
 end Goldbach
