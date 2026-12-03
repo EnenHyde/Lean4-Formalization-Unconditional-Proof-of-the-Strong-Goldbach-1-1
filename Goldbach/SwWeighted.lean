@@ -5545,4 +5545,116 @@ lemma sw_main_complete_le : ∃ C : ℝ, ∀ N : ℕ,
           mul_le_mul_of_nonneg_left hPN2 hnonneg
         nlinarith [h1, hNpos, hPpos, hC1nonneg]
 
+/-- Ramanujan expansion of the tail class sum: `T_{2d}(-N)` split into the `k = 0` term plus a
+`q`-sum of sine sums over the class `k ≡ -N (2d)` (the first step of the manuscript's Step 2). -/
+lemma Tterm_ramanujan_expand (N d : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    Tterm N (2 * d) (-(N : ℤ))
+      = (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)
+        - ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+            ∑ j ∈ ((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j),
+              (((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ)))
+                  / (Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)))) *
+                ramanujanSum q (Int.natAbs ((j : ℤ) - (N : ℤ))) *
+                  Real.sin (2 * Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)) * paramP N
+                    / ((q : ℝ) * (N : ℝ))) := by
+  -- Step A: rewrite the class condition to `ℕ` divisibility
+  have hA : Tterm N (2 * d) (-(N : ℤ))
+      = ∑ j ∈ Finset.range (2 * N + 1),
+          (if (2 * d) ∣ j
+            then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+              kappa N ((j : ℤ) - (N : ℤ)) else 0) := by
+    unfold Tterm
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : (2 * d) ∣ j
+    · have hc : ((2 * d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) := by
+        have hz : ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) = (j : ℤ) := by ring
+        rw [hz]
+        exact_mod_cast h
+      rw [if_pos hc, if_pos h]
+    · have hc : ¬ (((2 * d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ)))) := by
+        intro hh
+        apply h
+        have hz : ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) = (j : ℤ) := by ring
+        rw [hz] at hh
+        exact_mod_cast hh
+      rw [if_neg hc, if_neg h]
+  rw [hA]
+  -- Step B: separate the `k = 0` term (i.e. `j = N`)
+  rw [← Finset.add_sum_erase (Finset.range (2 * N + 1))
+    (fun j => (if (2 * d) ∣ j
+      then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+        kappa N ((j : ℤ) - (N : ℤ)) else 0))
+    (Finset.mem_range.mpr (by omega : N < 2 * N + 1))]
+  have h0 : (if (2 * d) ∣ N
+      then ((N : ℝ) + (((N : ℤ) - (N : ℤ) : ℝ))) *
+        kappa N ((N : ℤ) - (N : ℤ)) else 0)
+      = (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0) := by
+    by_cases hc : (2 * d) ∣ N
+    · rw [if_pos hc, if_pos hc]
+      push_cast
+      ring_nf
+    · rw [if_neg hc, if_neg hc]
+  rw [h0]
+  -- Step C: turn the erased `if`-sum into a sum over the filter
+  have hfilter : (∑ j ∈ (Finset.range (2 * N + 1)).erase N,
+        (if (2 * d) ∣ j
+          then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+            kappa N ((j : ℤ) - (N : ℤ)) else 0))
+      = ∑ j ∈ ((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j),
+          ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+            kappa N ((j : ℤ) - (N : ℤ)) :=
+    (Finset.sum_filter (fun j : ℕ => (2 * d) ∣ j)
+      (fun j => ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+        kappa N ((j : ℤ) - (N : ℤ)))).symm
+  rw [hfilter]
+  suffices h : (∑ j ∈ ((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j),
+        ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) * kappa N ((j : ℤ) - (N : ℤ)))
+      = -∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+          ∑ j ∈ ((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j),
+            (((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ)))
+                / (Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)))) *
+              ramanujanSum q (Int.natAbs ((j : ℤ) - (N : ℤ))) *
+                Real.sin (2 * Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)) * paramP N
+                  / ((q : ℝ) * (N : ℝ))) by
+    rw [h]
+    ring
+  have hterm : ∀ j ∈ ((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j),
+      ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+        kappa N ((j : ℤ) - (N : ℤ))
+        = -∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+            (((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ)))
+                / (Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)))) *
+              ramanujanSum q (Int.natAbs ((j : ℤ) - (N : ℤ))) *
+                Real.sin (2 * Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)) * paramP N
+                  / ((q : ℝ) * (N : ℝ))) := by
+    intro j hj
+    have hj1 := Finset.mem_filter.mp hj
+    have hkerase := Finset.mem_erase.mp hj1.1
+    have hk : ((j : ℤ) - (N : ℤ)) ≠ 0 := by
+      intro h
+      apply hkerase.1
+      have : (j : ℤ) = (N : ℤ) := by linarith [h]
+      exact_mod_cast this
+    have hexp := kappa_ramanujan_expansion N ((j : ℤ) - (N : ℤ)) hk hN
+    have hkR : (((j : ℤ) - (N : ℤ) : ℝ)) ≠ 0 := by
+      exact_mod_cast hk
+    rw [hexp]
+    rw [Finset.mul_sum]
+    rw [Finset.mul_sum]
+    rw [← Finset.sum_neg_distrib]
+    apply Finset.sum_congr rfl
+    intro q _
+    have hne : Real.pi * (((j : ℤ) - (N : ℤ) : ℝ)) ≠ 0 := by
+      have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+      exact mul_ne_zero hpi hkR
+    field_simp [hne]
+    push_cast
+    ring
+  rw [Finset.sum_congr rfl hterm]
+  rw [Finset.sum_neg_distrib]
+  congr 1
+  rw [Finset.sum_comm]
+
 end Goldbach
