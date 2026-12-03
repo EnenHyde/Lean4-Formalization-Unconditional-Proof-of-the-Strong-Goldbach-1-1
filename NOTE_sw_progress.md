@@ -306,6 +306,19 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Remaining for `V_m`: the `q = 1` arc (`M(1,0) = [0,Δ₁]∪[1−Δ₁,1]`, bounded by `2m`),
     the weighted class-sum identity and the arc summation (`≪ mP³ + mQ ≪ mQ`).
 
+31. **`V`-term: the `q = 1` arc** (round 39, proved)
+    * `one_div_le_distToInteger_div`: `distToInteger (b/m) ≥ 1/m` for `1 ≤ b < m`;
+    * **`norm_integral_oneArc_dirichletKernelDeriv_le`**: the denominator-`1` arc
+      `M(1,0) = [0,Δ₁]∪[1−Δ₁,1]` satisfies
+      `‖∫_{M(1,0)} D_N'(α+b/m) dα‖ ≤ 2m`.  By periodicity the two pieces give
+      `D_N(Δ₁+c) − D_N(1−Δ₁+c) = D_N(Δ₁+c) − D_N(c−Δ₁)`; both boundary points are at
+      distance `≥ 1/(2m)` (from `distToInteger (b/m) ≥ 1/m` and `Δ₁ ≤ 1/(2m)`), so
+      `‖D_N‖ ≤ m` at each.  Uses `Δ₁ < 1/2` (strict, from `Q > 2`) for disjointness.
+    With item 30 (pole arc `= 0`) and item 29 (non-pole arcs `≤ 2qm`), the total arc sum is
+    `≤ 2m·Σ_{q≤P} q² + 2m ≤ 18mP³`, giving `‖∫_𝔪 D_N'(·+b/m)‖ ≪ mQ`.  Remaining: the weighted
+    class-sum identity `Σ_{k≡a(m)}kκ(k) = (1/(2πi m))Σ_b e(−ab/m)∫_𝔪 D_N'(α+b/m)dα` and the
+    `V_m ≪ mQ` assembly.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
