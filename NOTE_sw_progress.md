@@ -397,6 +397,15 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Next: the `κ`-bridge `kappaComplex N k = (kappa N k : ℂ)` and the `V_m ≪ mQ` bound
     `|V_m| ≤ (1/(2πm))·Σ_b ‖∫_𝔪 D_N'(·+b/m)‖ ≤ 19mQ/(2π)` (item 42).
 
+38. **Weighted class integral and its norm bound** (round 46, proved)
+    `classWeightedIntegral N q a = Σ_j [q ∣ (j−N−a)] k·∫_𝔪 e(kα)`
+    (`k = j−N`) and **`norm_classWeightedIntegral_le`**: if every shifted `D_N'` minor-arc integral
+    is `≤ C` (`C ≥ 0`), then `‖classWeightedIntegral‖ ≤ C/(2π)`.  Proof: the integrated identity
+    (item 37) writes `(2πi)·classWeightedIntegral` as `(1/q)Σ_b e(−ab/q)I'_b`; bound the latter by
+    `(1/q)·q·C = C` (norm of `e` is `1`, `‖q‖ = q`), and divide by `‖(2πi)‖ = 2π`.
+    With item 42 (`C = 19mQ` for `q = m`) this gives the `V`-term bound in the form
+    `‖classWeightedIntegral N m a‖ ≤ 19mQ/(2π)`, i.e. `V_m ≪ mQ` after the `κ`-bridge.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:

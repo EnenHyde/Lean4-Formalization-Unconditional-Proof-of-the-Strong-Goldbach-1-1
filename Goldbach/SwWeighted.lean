@@ -3128,9 +3128,9 @@ lemma norm_integral_minorArcs_dirichletKernel_shift_le (N m b : ℕ)
         linarith [hI1b, hI2b, hSb]
     _ ≤ 36 * (m : ℝ) * paramQ N / ((2 * N + 1 : ℕ) : ℝ) := htot
 
-/-! ## Step 5: the `V`-term \u2014 derivative of the Dirichlet kernel
+/-! ## Step 5: the `V`-term — derivative of the Dirichlet kernel
 
-The `V`-term of Lemma 17.9a is `V_m = ∑_{k≡a(m)} k\u03ba(k)`.  In the paper it is a *boundary* term:
+The `V`-term of Lemma 17.9a is `V_m = ∑_{k≡a(m)} kκ(k)`.  In the paper it is a *boundary* term:
 `∑_{|k|≤N} k e(kα) = (1/2πi) D_N'(α)`, so the integral over the minor arcs reduces to the boundary
 values of `D_N`.  Here we set up the derivative and the fundamental theorem of calculus; the arc sums
 and the `≪ mQ` bound follow in the next step. -/
@@ -3204,7 +3204,7 @@ lemma deriv_dirichletKernel_shift (N : ℕ) (c : ℝ) :
   exact ((hasDerivAt_dirichletKernel N (α + c)).comp_add_const α c).deriv
 
 /-- **Fundamental theorem of calculus for the shifted kernel derivative.**
-`∫_a^b D_N'(α+c) dα = D_N(b+c) \u2212 D_N(a+c)`. -/
+`∫_a^b D_N'(α+c) dα = D_N(b+c) − D_N(a+c)`. -/
 lemma intervalIntegral_dirichletKernelDeriv_shift (N : ℕ) (c : ℝ) {a b : ℝ} (hab : a ≤ b) :
     (∫ α in a..b, dirichletKernelDeriv N (α + c))
       = dirichletKernel N (b + c) - dirichletKernel N (a + c) := by
@@ -3467,7 +3467,7 @@ lemma one_div_le_distToInteger_div (m b : ℕ) (hb : 1 ≤ b) (hbm : b < m) :
     linarith [heq, hle]
 
 /-- **`V`-term: the `q = 1` arc contribution.**  `M(1,0)` splits into two pieces; by periodicity
-the integral equals `D_N(Δ₁+c) \u2212 D_N(1\u2212Δ₁+c)`, and both boundary values are `≤ m`. -/
+the integral equals `D_N(Δ₁+c) − D_N(1−Δ₁+c)`, and both boundary values are `≤ m`. -/
 lemma norm_integral_oneArc_dirichletKernelDeriv_le (N m b : ℕ)
     (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
     (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N) :
@@ -3577,7 +3577,7 @@ lemma norm_integral_oneArc_dirichletKernelDeriv_le (N m b : ℕ)
     have hp1 : dirichletKernel N (1 + c) = dirichletKernel N c := by
       rw [show (1 : ℝ) + c = c + 1 from by ring, dirichletKernel_add_one]
     rw [hp1]
-  -- the total is `D(Δ₁+c) \u2212 D(1\u2212Δ₁+c)`, and `1\u2212Δ₁+c = c\u2212Δ₁` up to an integer
+  -- the total is `D(Δ₁+c) − D(1−Δ₁+c)`, and `1−Δ₁+c = c−Δ₁` up to an integer
   have hper : dirichletKernel N (1 - Δ₁ + c) = dirichletKernel N (c - Δ₁) := by
     rw [show (1 : ℝ) - Δ₁ + c = (c - Δ₁) + 1 from by ring, dirichletKernel_add_one]
   rw [hsplit, hI1, hI2, hper]
@@ -3713,7 +3713,7 @@ lemma norm_integral_majorArc_dirichletKernelDeriv_le_pole (N q a m b : ℕ)
     exact norm_integral_majorArc_dirichletKernelDeriv_le N q a m b hN hq hm hmP ha1 haq hint
 
 /-- **Window integral of `D_N'` is the negative of the denominator-`1` arc integral.**
-`∫_{1/Q}^{1\u22121/Q} D_N'(·+c) = \u2212∫_{M(1,0)} D_N'(·+c)`, because the full-circle integral vanishes
+`∫_{1/Q}^{1−1/Q} D_N'(·+c) = −∫_{M(1,0)} D_N'(·+c)`, because the full-circle integral vanishes
 and `M(1,0)` covers the two boundary strips. -/
 lemma integral_Icc_inv_paramQ_dirichletKernelDeriv_eq_neg_oneArc (N m b : ℕ)
     (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
@@ -3829,7 +3829,7 @@ lemma integral_minorArcs_dirichletKernelDeriv_eq (N m b : ℕ)
   rw [hdec, hwin, hsplit]
   ring
 
-/-- **Summed `V`-term arc bound**: the non-pole `q ≥ 2` arcs contribute at most `16mP\u00b3` in total. -/
+/-- **Summed `V`-term arc bound**: the non-pole `q ≥ 2` arcs contribute at most `16mP³` in total. -/
 lemma sum_norm_intervalIntegral_majorArc_deriv_le (N m b : ℕ)
     (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
     (hb : 1 ≤ b) (hbm : b < m) (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) :
@@ -3922,7 +3922,7 @@ lemma sum_norm_intervalIntegral_majorArc_deriv_le (N m b : ℕ)
     _ = 16 * (m : ℝ) * (paramP N) ^ 3 := by ring
 
 /-- **`V`-term: the minor-arc integral of `D_N'` is `≪ mQ`.**  Concretely
-`‖∫_𝔪 D_N'(α+b/m) dα‖ ≤ 19 mQ` (for `2P\u00b2 ≤ N`, `P\u2074 ≤ N`, `1 ≤ b < m ≤ P`). -/
+`‖∫_𝔪 D_N'(α+b/m) dα‖ ≤ 19 mQ` (for `2P² ≤ N`, `P⁴ ≤ N`, `1 ≤ b < m ≤ P`). -/
 lemma norm_integral_minorArcs_dirichletKernelDeriv_le (N m b : ℕ)
     (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
     (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hb : 1 ≤ b) (hbm : b < m)
@@ -4002,7 +4002,7 @@ lemma norm_integral_minorArcs_dirichletKernelDeriv_le (N m b : ℕ)
     _ ≤ 19 * (m : ℝ) * paramQ N := hstep
 
 /-- **Weighted class-sum identity** (derivative of the pointwise class-sum identity):
-`\u03a3_{|k|≤N, k≡a(q)} 2\u03c0i·k·e(kα) = (1/q)\u03a3_{b<q} e(−ab/q)·D_N'(α+b/q)`. -/
+`Σ_{|k|≤N, k≡a(q)} 2πi·k·e(kα) = (1/q)Σ_{b<q} e(−ab/q)·D_N'(α+b/q)`. -/
 lemma class_sum_weighted_cexp_eq_shifted_kernel (N q : ℕ) (hq : 0 < q) (a : ℤ) (α : ℝ) :
     (∑ j ∈ Finset.range (2 * N + 1),
         if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
@@ -4047,7 +4047,7 @@ lemma class_sum_weighted_cexp_eq_shifted_kernel (N q : ℕ) (hq : 0 < q) (a : �
   exact hL.unique hR
 
 /-- **Integrated weighted class-sum identity** (the `V`-term of Lemma 17.9a):
-`\u03a3_j [q ∣ (j−N−a)] 2πi·k·∫_𝔪 e(kα) = (1/q)\u03a3_{b<q} e(−ab/q)·∫_𝔪 D_N'(α+b/q)`, `k = j−N`. -/
+`Σ_j [q ∣ (j−N−a)] 2πi·k·∫_𝔪 e(kα) = (1/q)Σ_{b<q} e(−ab/q)·∫_𝔪 D_N'(α+b/q)`, `k = j−N`. -/
 lemma integral_minorArcs_class_weighted_cexp_eq (N q : ℕ) (hq : 0 < q) (a : ℤ) :
     (∑ j ∈ Finset.range (2 * N + 1),
         if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
@@ -4119,5 +4119,83 @@ lemma integral_minorArcs_class_weighted_cexp_eq (N q : ℕ) (hq : 0 < q) (a : �
         apply Finset.sum_congr rfl
         intro b _
         rw [MeasureTheory.integral_const_mul]
+
+/-- Weighted class sum against the complex minor-arc integrals of `e(kα)`. -/
+noncomputable def classWeightedIntegral (N q : ℕ) (a : ℤ) : ℂ :=
+  ∑ j ∈ Finset.range (2 * N + 1),
+    if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+      then ((((j : ℤ) - (N : ℤ) : ℝ)) : ℂ) *
+        (∫ α in minorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α)) else 0
+
+/-- **Norm bound for the weighted class integral**: if every shifted `D_N'` minor-arc integral is
+`≤ C`, then `‖classWeightedIntegral‖ ≤ C/(2π)`. -/
+lemma norm_classWeightedIntegral_le (N q : ℕ) (hq : 0 < q) (a : ℤ) {C : ℝ} (hC : 0 ≤ C)
+    (hbound : ∀ b ∈ Finset.range q,
+      ‖∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))‖ ≤ C) :
+    ‖classWeightedIntegral N q a‖ ≤ C / (2 * Real.pi) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hId := integral_minorArcs_class_weighted_cexp_eq N q hq a
+  have hL : (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then (2 * Real.pi * Complex.I * (((j : ℤ) - (N : ℤ) : ℝ))) *
+            ∫ α in minorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0)
+      = (2 * Real.pi * Complex.I) * classWeightedIntegral N q a := by
+    rw [classWeightedIntegral, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · simp only [h, if_true]
+      ring
+    · simp only [h, if_false]
+      ring
+  rw [hL] at hId
+  -- bound the right-hand side
+  have hRpos : (0 : ℝ) < (q : ℝ) := hqR
+  have hRbound : ‖(1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))‖ ≤ C := by
+    rw [norm_mul, norm_div]
+    have hqnorm : ‖(q : ℂ)‖ = (q : ℝ) := by
+      rw [Complex.norm_natCast]
+    rw [hqnorm]
+    have hsum : ‖∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))‖
+        ≤ (q : ℝ) * C := by
+      calc ‖∑ b ∈ Finset.range q,
+            e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+              ∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))‖
+          ≤ ∑ b ∈ Finset.range q,
+              ‖e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+                ∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))‖ :=
+            norm_sum_le _ _
+        _ = ∑ b ∈ Finset.range q,
+              ‖∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))‖ := by
+            apply Finset.sum_congr rfl
+            intro b _
+            rw [norm_mul, norm_e_eq_one, one_mul]
+        _ ≤ ∑ _b ∈ Finset.range q, C := Finset.sum_le_sum hbound
+        _ = (q : ℝ) * C := by
+            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    rw [norm_one]
+    have hmul := mul_le_mul_of_nonneg_left hsum (by positivity : (0 : ℝ) ≤ 1 / (q : ℝ))
+    have heq : 1 / (q : ℝ) * ((q : ℝ) * C) = C := by field_simp
+    linarith
+  -- `‖(2πi) * W‖ = 2π * ‖W‖`
+  have hnorm2 : ‖(2 * Real.pi * Complex.I) * classWeightedIntegral N q a‖
+      = 2 * Real.pi * ‖classWeightedIntegral N q a‖ := by
+    rw [norm_mul]
+    congr 1
+    rw [show (2 * Real.pi * Complex.I : ℂ) = ((2 * Real.pi : ℝ) : ℂ) * Complex.I from by
+      push_cast; ring, norm_mul, Complex.norm_real, Complex.norm_I, mul_one,
+      Real.norm_eq_abs, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
+  have hle : 2 * Real.pi * ‖classWeightedIntegral N q a‖ ≤ C := by
+    rw [← hnorm2, hId]
+    exact hRbound
+  rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * Real.pi)]
+  have hcomm : ‖classWeightedIntegral N q a‖ * (2 * Real.pi)
+      = 2 * Real.pi * ‖classWeightedIntegral N q a‖ := by ring
+  rw [hcomm]
+  exact hle
 
 end Goldbach
