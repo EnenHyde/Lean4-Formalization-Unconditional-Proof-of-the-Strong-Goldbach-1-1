@@ -19,6 +19,7 @@ is proved here.
 -/
 
 import Goldbach.Chapter17_Ramanujan
+import Goldbach.Chapter18_PoleCancellation
 
 open scoped BigOperators
 open Complex Classical
@@ -894,5 +895,56 @@ theorem integral_majorArcs_classCos_eq_sum (N d : ℕ)
     have hcont : Continuous (fun α : ℝ => (m : ℝ) * Real.cos (2 * Real.pi * ((m : ℝ) - (N : ℝ)) * α)) := by
       fun_prop
     exact (hcont.integrableOn_Icc).mono_set hmajsub
+
+/-! ## Step 4e: the Dirichlet-kernel IBP bound on arbitrary intervals at distance `1/Q` from the
+integers (the paper's "distance computation" input to Lemma 17.9a).
+
+The Chapter 18 bound `dirichlet_kernel_integral_subinterval_le Q M` is stated on subintervals of
+`[1/Q, 1-1/Q]`.  For class sums one needs it on *shifted* intervals `[a,b]` whose singularities are
+at integers; the shift by an integer changes the Dirichlet kernel by the sign `(-1)^(Mn-n)` only,
+so the same bound applies. -/
+
+/-- Dirichlet-kernel IBP bound on a shifted interval at distance `1/Q` from the integers:
+if `[a - n, b - n] ⊆ [1/Q, 1 - 1/Q]` for some integer `n`, then
+`|∫_a^b sin(πMx)/sin(πx)| ≤ 2Q/M`. -/
+lemma abs_integral_sin_pi_mul_div_sin_pi_shift_le (Q : ℝ) (hQ2 : 2 < Q) (M : ℕ) (hM : 0 < M)
+    {a b : ℝ} (n : ℤ) (ha : 1 / Q ≤ a - (n : ℝ)) (hb : b - (n : ℝ) ≤ 1 - 1 / Q) (hab : a ≤ b) :
+    |∫ x in a..b, Real.sin (Real.pi * (M : ℝ) * x) / Real.sin (Real.pi * x)|
+      ≤ 2 * Q / (M : ℝ) := by
+  have hMpos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
+  have hQpos : 0 < Q := by linarith
+  -- the integer shift changes the integrand by the sign `c`
+  set c : ℝ := (-1 : ℝ) ^ ((M : ℤ) * n) * ((-1 : ℝ) ^ n)⁻¹ with hc
+  have hpt : ∀ y : ℝ,
+      Real.sin (Real.pi * (M : ℝ) * (y + (n : ℝ))) / Real.sin (Real.pi * (y + (n : ℝ)))
+        = c * (Real.sin (Real.pi * (M : ℝ) * y) / Real.sin (Real.pi * y)) := by
+    intro y
+    have hcast : ((((M : ℤ) * n : ℤ)) : ℝ) = (M : ℝ) * (n : ℝ) := by push_cast; ring
+    have hsinM : Real.sin (Real.pi * (M : ℝ) * (y + (n : ℝ)))
+        = (-1 : ℝ) ^ ((M : ℤ) * n) * Real.sin (Real.pi * (M : ℝ) * y) := by
+      have harg : Real.pi * (M : ℝ) * (y + (n : ℝ))
+          = Real.pi * (M : ℝ) * y + (((M : ℤ) * n : ℤ) : ℝ) * Real.pi := by
+        rw [hcast]; ring
+      rw [harg, Real.sin_add_int_mul_pi]
+    have hsin1 : Real.sin (Real.pi * (y + (n : ℝ)))
+        = (-1 : ℝ) ^ n * Real.sin (Real.pi * y) := by
+      have harg : Real.pi * (y + (n : ℝ)) = Real.pi * y + (n : ℝ) * Real.pi := by ring
+      rw [harg, Real.sin_add_int_mul_pi]
+    rw [hsinM, hsin1, hc]
+    field_simp
+  have hcomp : (∫ y in (a - (n : ℝ))..(b - (n : ℝ)),
+        Real.sin (Real.pi * (M : ℝ) * (y + (n : ℝ))) / Real.sin (Real.pi * (y + (n : ℝ))))
+      = ∫ x in a..b, Real.sin (Real.pi * (M : ℝ) * x) / Real.sin (Real.pi * x) := by
+    have h := intervalIntegral.integral_comp_add_right (a := a - (n : ℝ)) (b := b - (n : ℝ))
+      (fun x : ℝ => Real.sin (Real.pi * (M : ℝ) * x) / Real.sin (Real.pi * x)) (n : ℝ)
+    simpa [sub_eq_add_neg, add_assoc] using h
+  rw [← hcomp, intervalIntegral.integral_congr (fun y _ => hpt y), intervalIntegral.integral_const_mul,
+    abs_mul]
+  have hc1 : |c| = 1 := by
+    rw [hc, abs_mul, abs_inv, abs_zpow, abs_zpow, abs_neg, abs_one]
+    simp
+  rw [hc1, one_mul]
+  exact dirichlet_kernel_integral_subinterval_le Q (M : ℝ) hQ2 hMpos
+    (show (1 : ℝ) / Q ≤ a - (n : ℝ) from ha) (by linarith) hb
 
 end Goldbach
