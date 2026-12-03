@@ -698,6 +698,24 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
        `theorem Sw_weighted_kappa_sum := axiom` by a theorem proved from `SwWeighted`'s `o(N/L)`
        statement; then full `lake build`, docs (README/FIDELITY/AUDIT/NOTE), tag/release, desktop backup.
 
+55. **Correction: no `m \u2264 Q` generalisation is needed** (round 108)
+    Re-reading the manuscript structure against our reduction `sw_eq_Tterm_sum`
+    (`Sw_N = (2C\u2082/L\u00b2)\u03a3_{d} (1/\u03c6\u2082 d) T_{2d}(-N)`):
+    * the **main term** is `d \u2264 P`, where `m = 2d \u2264 2P`; Lemma 17.9a is stated for
+      `1 \u2264 m \u2264 2P` and our `abs_Tterm_le` covers `m \u2264 P`; the range `P < m \u2264 2P`
+      (`P/2 < d \u2264 P`) is still *main-term* in the manuscript (Step 3 uses `m = 2d \u2264 2P`),
+      so Lemma 17.9a should be extended only to `m \u2264 2P` (mild: the manuscript's `m \u2264 2P`
+      hypothesis, our proof used `m \u2264 P` only to bound `q\u2080 \u2264 m \u2264 P` for pole-arc
+      membership; for `m \u2264 2P` the pole arc can have `q\u2080 \in (P, 2P]` and then simply is absent
+      from the arc family, so the pole-term estimates are replaced by the non-pole ones);
+    * the **tail** is `d > P` (manuscript Step 2, lines 2237\u20132261), estimated by the *Ramanujan
+      expansion + sawtooth* method with modulus `2d` (parity folded, as in our reduction), NOT by
+      Lemma 17.9a;
+    * NOTE item 52/53's `2d \u2264 Q` / `2d > Q` split and the `m \u2264 Q` generalisation are therefore
+      **not needed**; instead: extend `abs_Tterm_le` from `m \u2264 P` to `m \u2264 2P` (small edit of the
+      chain's hypothesis: replace `hmP : m \u2264 P` by `hm2P : m \u2264 2P` and handle absent pole arc),
+      then prove the single tail lemma for `d > P` by the manuscript's Step 2.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
