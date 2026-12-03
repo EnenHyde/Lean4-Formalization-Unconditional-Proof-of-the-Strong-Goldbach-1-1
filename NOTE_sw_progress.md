@@ -283,6 +283,18 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     `|D_N(x)| ≤ 1/|·|` bounds (`≪ qm` on non-pole arcs, `≪ q₀Q` on the pole-arc boundary), and the
     arc summation giving `|V_m| ≪ mP³ + mQ ≪ mQ`.
 
+29. **`V`-term boundary bounds and arc integrals** (round 37, proved)
+    * `integral_dirichletKernelDeriv_one`: `∫_0^1 D_N'(α+c) dα = 0` (periodicity: `D_N(1+c) = D_N(c)`);
+    * `norm_dirichletKernel_le_inv_two_dist`: for `distToInteger θ > 0`,
+      `‖D_N(θ)‖ ≤ 1/(2·dist(θ,ℤ))` (from `dirichletKernel_eq_sin` and `|sin πθ| ≥ 2·dist`);
+    * `norm_dirichletKernel_majorArc_endpoint_le`: on a non-pole arc of denominator `q`,
+      every boundary value satisfies `‖D_N(x+b/m)‖ ≤ qm` (distance `≥ 1/(2qm)` from item 18);
+    * **`norm_integral_majorArc_dirichletKernelDeriv_le`**: non-pole arc,
+      `‖∫_{M(q,a)} D_N'(α+b/m) dα‖ ≤ 2qm` (FTC item 28, `majorArc_eq_Icc`, triangle inequality).
+    Remaining for the `V`-term: the pole-arc bound (`≤ q₀Q`), the `q=1` arc (`M(1,0)`, `≤ 2m`),
+    the weighted class-sum identity `Σ_{k≡a(m)} kκ(k) = (1/(2πi m))Σ_b e(−ab/m)∫_𝔪 D_N'(α+b/m)`,
+    the summation `|V_m| ≪ mP³ + mQ ≪ mQ`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:

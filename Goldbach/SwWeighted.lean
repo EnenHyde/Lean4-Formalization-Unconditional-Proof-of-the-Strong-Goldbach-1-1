@@ -3218,4 +3218,94 @@ lemma intervalIntegral_dirichletKernelDeriv_shift (N : ℕ) (c : ℝ) {a b : ℝ
     (deriv_dirichletKernel_shift N c) hdiff hcont
   simpa using h
 
+/-- `∫_0^1 D_N'(α+c) dα = 0` (periodicity). -/
+lemma integral_dirichletKernelDeriv_one (N : ℕ) (c : ℝ) :
+    (∫ α in (0 : ℝ)..1, dirichletKernelDeriv N (α + c)) = 0 := by
+  rw [intervalIntegral_dirichletKernelDeriv_shift N c (by norm_num : (0 : ℝ) ≤ 1)]
+  have h1 : dirichletKernel N (1 + c) = dirichletKernel N (0 + c) := by
+    rw [zero_add, show (1 : ℝ) + c = c + 1 from by ring, dirichletKernel_add_one]
+  rw [h1]
+  ring
+
+/-- The Dirichlet kernel is bounded by `1/(2·dist(θ,ℤ))` away from the integers. -/
+lemma norm_dirichletKernel_le_inv_two_dist (N : ℕ) {θ : ℝ} (hθ : 0 < distToInteger θ) :
+    ‖dirichletKernel N θ‖ ≤ 1 / (2 * distToInteger θ) := by
+  have hsin : Real.sin (Real.pi * θ) ≠ 0 := by
+    have h2 := abs_sin_ge_two_mul_distToInteger θ
+    have hpos : 0 < |Real.sin (Real.pi * θ)| := lt_of_lt_of_le (by linarith) h2
+    exact abs_pos.mp hpos
+  have h1 : ‖dirichletKernel N θ‖ ≤ 1 / |Real.sin (Real.pi * θ)| := by
+    rw [dirichletKernel_eq_sin N θ hsin, Complex.norm_real, Real.norm_eq_abs, abs_div]
+    apply div_le_div_of_nonneg_right _ (abs_nonneg _)
+    exact Real.abs_sin_le_one _
+  have h2 := abs_sin_ge_two_mul_distToInteger θ
+  have hpos2 : 0 < 2 * distToInteger θ := by linarith
+  exact h1.trans (one_div_le_one_div_of_le hpos2 h2)
+
+/-- Boundary bound on a non-pole arc: the two endpoints of `M(q,a)` are at distance `≥ 1/(2qm)`
+from the pole, so each boundary value of `D_N` is `≤ qm`. -/
+lemma norm_dirichletKernel_majorArc_endpoint_le (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) (ha1 : 1 ≤ a) (haq : a < q)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ))
+    {x : ℝ} (hx : x ∈ majorArc N q a) :
+    ‖dirichletKernel N (x + (b : ℝ) / (m : ℝ))‖ ≤ (q : ℝ) * (m : ℝ) := by
+  have hqm : (0 : ℝ) < (q : ℝ) * (m : ℝ) := by
+    have hqR : (0 : ℝ) < (q : ℝ) := by positivity
+    have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+    positivity
+  have hd := inv_mul_le_distToInteger_majorArc_shift N q a m b hN hq hm hmP hint x hx
+  have hdpos : 0 < distToInteger (x + (b : ℝ) / (m : ℝ)) := lt_of_lt_of_le (by positivity) hd
+  have hb := norm_dirichletKernel_le_inv_two_dist N hdpos
+  have hdistpos : (0 : ℝ) < 2 * distToInteger (x + (b : ℝ) / (m : ℝ)) := by linarith
+  refine hb.trans ?_
+  rw [div_le_iff₀ hdistpos]
+  have hmul := mul_le_mul_of_nonneg_left hd (le_of_lt hqm)
+  have hhalf : (q : ℝ) * (m : ℝ) * (1 / (2 * ((q : ℝ) * (m : ℝ)))) = 1 / 2 := by
+    field_simp
+  rw [hhalf] at hmul
+  linarith
+
+/-- **`V`-term: arc integral of `D_N'`.**  For a non-pole arc,
+`‖∫_{M(q,a)} D_N'(α+b/m) dα‖ ≤ 2qm`. -/
+lemma norm_integral_majorArc_dirichletKernelDeriv_le (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) (ha1 : 1 ≤ a) (haq : a < q)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ)) :
+    ‖∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 2 * ((q : ℝ) * (m : ℝ)) := by
+  have hqpos : 0 < q := by omega
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hΔpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hmaj := majorArc_eq_Icc N q a hN (by omega : 1 ≤ q) ha1 haq
+  set l : ℝ := (a : ℝ) / (q : ℝ) - paramDelta N q with hldef
+  set u : ℝ := (a : ℝ) / (q : ℝ) + paramDelta N q with hudef
+  have hlu : l ≤ u := by rw [hldef, hudef]; linarith
+  have hlu_mem : ∀ x ∈ Set.Icc l u, x ∈ majorArc N q a := by
+    intro x hx
+    rw [hmaj]
+    exact hx
+  have hu_mem : u ∈ majorArc N q a := by rw [hmaj]; exact Set.right_mem_Icc.mpr hlu
+  have hl_mem : l ∈ majorArc N q a := by rw [hmaj]; exact Set.left_mem_Icc.mpr hlu
+  have hftc : (∫ α in l..u, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = dirichletKernel N (u + (b : ℝ) / (m : ℝ))
+        - dirichletKernel N (l + (b : ℝ) / (m : ℝ)) :=
+    intervalIntegral_dirichletKernelDeriv_shift N ((b : ℝ) / (m : ℝ)) hlu
+  have hset : (∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = ∫ α in l..u, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)) := by
+    rw [hmaj]
+    exact (interval_integral_eq_setIntegral_Icc' l u hlu
+      (fun α => dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))).symm
+  rw [hset, hftc]
+  have hb_u := norm_dirichletKernel_majorArc_endpoint_le N q a m b hN hq hm hmP ha1 haq hint hu_mem
+  have hb_l := norm_dirichletKernel_majorArc_endpoint_le N q a m b hN hq hm hmP ha1 haq hint hl_mem
+  calc ‖dirichletKernel N (u + (b : ℝ) / (m : ℝ))
+        - dirichletKernel N (l + (b : ℝ) / (m : ℝ))‖
+      ≤ ‖dirichletKernel N (u + (b : ℝ) / (m : ℝ))‖
+        + ‖dirichletKernel N (l + (b : ℝ) / (m : ℝ))‖ := norm_sub_le _ _
+    _ ≤ (q : ℝ) * (m : ℝ) + (q : ℝ) * (m : ℝ) := by linarith
+    _ = 2 * ((q : ℝ) * (m : ℝ)) := by ring
+
 end Goldbach
