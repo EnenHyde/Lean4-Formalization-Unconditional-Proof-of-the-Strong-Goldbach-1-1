@@ -210,6 +210,17 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Consequence for Lemma 17.9a: the pole arc `M(q₀,a₀) = [p−Δ,p+Δ]` lies inside the window, so
     `∫_𝔪 f = (∫_{1/Q}^{p−Δ} + ∫_{p+Δ}^{1−1/Q}) f − Σ_{other arcs} ∫ f` — the exact
     decomposition whose pieces are bounded by items 15/18/20/21.
+24. **The three interval bounds of the `U`-term** (round 32, proved)
+    * `norm_intervalIntegral_dirichletKernel_pole_left_le`:
+      `‖∫_{1/Q}^{p−Δ_{q₀}} D_N(α+b/m) dα‖ ≤ 2q₀Q/(2N+1)`;
+    * `norm_intervalIntegral_dirichletKernel_pole_right_le`:
+      `‖∫_{p+Δ_{q₀}}^{1−1/Q} D_N(α+b/m) dα‖ ≤ 2q₀Q/(2N+1)`;
+    * `norm_intervalIntegral_dirichletKernel_majorArc_shift_le`: for a non-pole arc with
+      `2 ≤ q`, `1 ≤ a < q`, `(a,q) = 1`, `‖∫_{M(q,a)} D_N(α+b/m) dα‖ ≤ 4qm/(2N+1)`.
+    All three instantiate the shifted IBP bound `norm_intervalIntegral_dirichletKernel_shift_dist_le`
+    (item 15) with effective denominator `q₀Q` (pole pieces, items 20/21) and `2qm` (non-pole arcs,
+    item 18); the endpoint-order side conditions are elementary estimates with `Q ≥ 2m`.
+
 
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
