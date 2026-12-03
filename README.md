@@ -145,10 +145,11 @@ proved), exactly as in the paper.
   rewrite and **Lemma 20.6.4.8a** (`max(|∂ₓΦ|,|∂ᵧΦ|) ≥ log N`), §20.6.4.8 — proved; the
   corresponding 2-D size bound is recorded in `FIDELITY.md` as a deferred target.
 
-The PRs' `sorry` → documented-`axiom` packaging (PR #3/#4/#5/#9/#10) was **not** adopted: it
-would assert the remaining unfinished analysis (and PR #9/#10 additionally still reference the old,
-since-corrected statements of Prop 17.9 / Lemma 17.10a).  See `NOTE_contrib_imzhou.md` for the
-per-PR review and the reasoning.
+The PRs' `sorry` → documented-`axiom` packaging was **adopted on request** in a controlled form: the
+seven remaining gaps are now eight documented interface axioms with *current*, corrected statements
+(PR #9/#10 as-is could not be used: they still reference the old, since-corrected statements of
+Prop 17.9 / Lemma 17.10a). See `NOTE_contrib_imzhou.md` and the 0-sorry note
+`NOTE_zero_sorry_interface.md`; the honest-gap version is on branch `honest-gaps-7-sorries`.
 
 Remaining `sorry`s in Chapter 19: `Vmin_31_perron_representation` (Perron formula bridge),
 `C33_bound` and `Cmin_target` (§19.5).
@@ -205,19 +206,21 @@ the five-piece decomposition itself:
 
 All 54 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
-`Build completed successfully` is precisely that statement. **Chapters 5–18
-(47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 7 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
-11 `axiom` inputs listed below; completing those details is the ongoing work.
+`Build completed successfully` is precisely that statement. **The package
+contains no `sorry`.** The analytic steps that are not yet formalized are
+packaged as **documented interface axioms** (8 of them, listed below and
+justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
+(PNT, Siegel–Walfisz, Perron, …). The earlier *honest-gap* snapshot (7 visible
+`sorry`s) is preserved on the git branch `honest-gaps-7-sorries`.
 
 ## Status
 
 | | |
 |---|---|
 | Modules | 54 (53 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 54,978 |
-| `sorry` occurrences | 7, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
-| Custom `axiom`s | 10 (listed below) |
+| Lines of Lean | 55,343 |
+| `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
+| Custom `axiom`s | 18, of which 8 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -294,17 +297,17 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 68/68 files match SHA256_MANIFEST.txt
+OK: 69/69 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
 
-All ten axioms are **actually used** by proofs in this archive (none is dead
-code). Nine of them quote standard theorems of analytic number theory or the
-paper's own Theorem 12.2; the tenth, `perron_representation_axiom`, packages the
-classical truncated Perron formula together with the residue theorem.  (The
-twin-prime-constant positivity was formerly the eleventh axiom; it is now
-**proved** in Chapter 10.)
+All eighteen axioms are **actually used** by proofs in this archive (none is dead
+code). Ten of them quote standard theorems of analytic number theory or the paper's own Theorem 12.2;
+`perron_representation_axiom` packages the classical truncated Perron formula together with the
+residue theorem; and the remaining **eight** are the *documented interface axioms* for the
+unfinished synthesis analysis (see `NOTE_zero_sorry_interface.md`). (The twin-prime-constant
+positivity was formerly an axiom; it is now **proved** in Chapter 10.)
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
@@ -318,26 +321,42 @@ twin-prime-constant positivity was formerly the eleventh axiom; it is now
 | 8 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
 | 9 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
 | 10 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+### Interface axioms (documented, not proved)
+
+These eight axioms package the analytic steps of the paper that are not yet formalized here; they
+follow the same honesty convention as `perron_representation_axiom`. See
+`NOTE_zero_sorry_interface.md` for justification and the precise `#print axioms` output.
+
+| # | Axiom | Paper result | Declared in |
+|---:|---|---|---|
+| 11 | `zeta_zeros_critical_strip` | classical: every nontrivial ζ-zero has `0 < Re ρ < 1` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 12 | `Vmin_31_perron_axiom` | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 13 | `C33_o_of_N` | Theorem 19.7: `C^(3,3) = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 14 | `Cmin_o_of_N` | Theorem 19.8: `C_𝔪 = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 15 | `Vmin_11_o_of_NL` | Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 16 | `Vmin_21_o_of_NL` | Theorem 15.9: `V_𝔪^(2,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 17 | `Sw_weighted_kappa_sum_axiom` | Proposition 17.9: `Σ_k κ(k)R̃^sm(k) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 18 | `C13_o_of_N` | Proposition 21.6: `C_𝔪^(1,3) = o(N)` | `Goldbach/Chapter21_Synthesis.lean` |
+
 
 `#print axioms` on any theorem reports the relevant subset of the above plus
 only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`.
 
-## Unproved goals
+## Axiom-backed goals (no `sorry`)
 
-Chapters 5–18 and Chapter 20 are `sorry`-free. The 7 remaining placeholders are all in the
-synthesis block:
+The package contains **no `sorry`**. The eight unfinished analytic steps are documented interface
+axioms (section "Interface axioms" above): `zeta_zeros_critical_strip`, `Vmin_31_perron_axiom`,
+`C33_o_of_N`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`,
+`Sw_weighted_kappa_sum_axiom`, `C13_o_of_N`. The final theorem
+`strong_goldbach_conjecture` depends on five of them plus the classical axioms; run
 
-| File | `sorry` at lines | Count |
-|---|---|---:|
-| `Goldbach/Chapter19_ZeroResidual.lean` | 430, 435 | 2 |
-| `Goldbach/Chapter20b_TypeITargets.lean` | 25, 30, 209, 2125 | 4 |
-| `Goldbach/Chapter21_Synthesis.lean` | 4527 | 1 |
-| `Goldbach/Chapter22_FinalAssembly.lean` | — | 0 |
-| **Chapter 20** | — | **0** |
+```lean
+import Goldbach.Main
+#print axioms strong_goldbach_conjecture
+```
 
-The final assembly itself has one gap (the `E₂` bound); it also consumes
-`Vmin_target` and `Cmin_o_bound` from Chapter 20b, which are among the unproved
-goals above.
+to see the exact list. The earlier honest-gap snapshot (7 `sorry`s) is on the branch
+`honest-gaps-7-sorries`.
 
 ## Repository layout
 
@@ -345,8 +364,8 @@ goals above.
 README.md                  this file
 PREBUILT.md                what the prebuilt artifacts and bundled mathlib are
 SHA256_MANIFEST.txt        SHA-256 of every source and configuration file
-FIDELITY.md                paper result → Lean declaration index (170 mappings, status per item)
-FIDELITY.md                paper result → Lean declaration index (170 mappings, status per item)
+FIDELITY.md                paper result → Lean declaration index (status per item)
+NOTE_zero_sorry_interface.md  0-sorry synthesis: interface axioms and their justification
 SOURCE_FILE_INDEX.txt      line and byte counts of every module
 build.ps1 / build.sh       toolchain check -> cache get -> build
 verify.ps1 / verify.sh     re-check SHA256_MANIFEST.txt
@@ -354,8 +373,8 @@ lakefile.toml              Lake package definition
 lean-toolchain             leanprover/lean4:v4.33.1
 lake-manifest.json         resolved dependency lockfile
 Goldbach.lean              root aggregate module (imports all chapters)
-Goldbach/                  52 modules (Chapters 5–22, Definitions, Literature, Main)
-.lake/build/               prebuilt Lean artifacts for all 53 modules
+Goldbach/                  53 modules (Chapters 5–22, Definitions, Literature, Main)
+.lake/build/               prebuilt Lean artifacts for all 54 modules
 .lake/packages/mathlib/    mathlib source checkout (v4.33.1)
 .lake/packages/{aesop,…}   mathlib's eight dependencies
 ```

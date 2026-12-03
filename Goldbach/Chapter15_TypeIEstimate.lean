@@ -894,13 +894,23 @@ From the paper:
 $$\mathcal V^{(1,1)}=\sum_k\kappa(k)c_k^{(1,1)},\qquad c_k^{(1,1)}=\sum_{n+p=N+k}\Lambda_1(n)\rho_p.$$
 -/
 
-/-- Additive convolution coefficients of `V^{(1,1)}`: `c_k^{(1,1)} = Σ_{n+p=N+k} Λ₁(n)·ρ_p` (original §15.3 Step 1) -/
+/-- Additive convolution coefficients of `V^{(1,1)}`: `c_k^{(1,1)} = Σ_{n+p=N+k} Λ₁(n)·ρ_p`
+    (original §15.3 Step 1). Indexed to match `exp_sum_convolution` / `rConv`. -/
 noncomputable def rConvV11 (N : ℕ) (k : ℤ) : ℂ :=
-  ∑ n ∈ (Finset.range (N + 1)).filter
-      (fun n => 1 ≤ ((N : ℤ) + k).toNat - n ∧ ((N : ℤ) + k).toNat - n ≤ N
-                ∧ Nat.Prime (((N : ℤ) + k).toNat - n)),
-    (vaughanLambda1 N n : ℂ) * (weight N (((N : ℤ) + k).toNat - n) : ℂ)
+  ∑ m ∈ (Finset.range (N + 1)).filter
+      (fun m => m ≤ ((N : ℤ) + k).toNat ∧ ((N : ℤ) + k).toNat - m ≤ N),
+    (vaughanLambda1 N m : ℂ) *
+      (if Nat.Prime (((N : ℤ) + k).toNat - m)
+        then (weight N (((N : ℤ) + k).toNat - m) : ℂ) else 0)
 
+/-- Additive convolution coefficients of `V^{(2,1)}`: `c_k^{(2,1)} = Σ_{n+p=N+k} Λ₂(n)·ρ_p`
+    (original §15.4). -/
+noncomputable def rConvV21 (N : ℕ) (k : ℤ) : ℂ :=
+  ∑ m ∈ (Finset.range (N + 1)).filter
+      (fun m => m ≤ ((N : ℤ) + k).toNat ∧ ((N : ℤ) + k).toNat - m ≤ N),
+    (vaughanLambda2 N m : ℂ) *
+      (if Nat.Prime (((N : ℤ) + k).toNat - m)
+        then (weight N (((N : ℤ) + k).toNat - m) : ℂ) else 0)
 
 end
 

@@ -392,6 +392,29 @@ theorem R1_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     rw [this]
     exact tendsto_const_nhds
 
+/-! ## Interface axioms for the remaining unfinished analysis
+
+The following are **documented interface axioms**.  They package paper results / classical inputs
+whose formalizations are not yet available in this archive, following the same convention as
+`perron_representation_axiom`.  They are *not* proved here; listing them explicitly keeps the
+final theorem's dependence inspectable via `#print axioms`.  See `NOTE_zero_sorry_interface.md`. -/
+
+/-- Classical critical-strip input: every nontrivial `ζ`-zero lies in the open critical strip. -/
+axiom zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1
+
+/-- Paper input (§18.2–§19.2): truncated Perron formula plus the residue theorem give
+`V^(3,1) = R₁ + o(N/L)`. -/
+axiom Vmin_31_perron_axiom :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0)
+
+/-- Paper Theorem 19.7: `C^(3,3) = o(N)` (§19.5 nine-component analysis). -/
+axiom C33_o_of_N :
+    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
+
+/-- Paper Theorem 19.8: `C_𝔪 = o(N)` (§19.5 nine-component analysis). -/
+axiom Cmin_o_of_N :
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
+
 /-- Theorem 19.6 (Type II attains the target upper bound): `V_m^{3,1} = o(N/L)`.
 
 Combining the Perron representation `V^{3,1} = R₁ + o(N/L)` (paper input `hperron`) with
@@ -424,14 +447,16 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
       _ ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖ := norm_add_le _ _
   exact div_le_div_of_nonneg_right htri (le_of_lt hNpos)
 
-/-- Original Theorem 19.7: `C^(3,3) = o(N)` (bound for `C^(3,3)`, §19.5). -/
+/-- Original Theorem 19.7: `C^(3,3) = o(N)` (bound for `C^(3,3)`, §19.5).
+(From the documented interface axiom `C33_o_of_N`.) -/
 theorem C33_bound :
-    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
+  C33_o_of_N
 
-/-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N). -/
+/-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N).
+(From the documented interface axiom `Cmin_o_of_N`.) -/
 theorem Cmin_target :
-    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+    Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
+  Cmin_o_of_N
 
 end

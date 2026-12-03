@@ -650,6 +650,188 @@ lemma C11_spectral_kappa (N : ℕ) :
   exact Finset.sum_congr rfl (fun k _ => by
     simp only [kappaComplex, minorArcIntegral, minorArcs, Set.Icc])
 
+/-! ## Spectral form for `C_m^{(3,3)}` (input to the §20.5 `hFive` interface) -/
+
+/-- The (3,3) convolution coefficient `r₃(k) = ∑_{m+n=N+k, m,n≤N} Λ₃(m)Λ₃(n)`. -/
+def rConv33 (N : ℕ) (k : ℤ) : ℂ :=
+  ∑ m ∈ (Finset.range (N + 1)).filter (fun m => ((N : ℤ) + k).toNat - m ≤ N),
+    (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (((N : ℤ) + k).toNat - m) : ℂ)
+
+/-- Coefficient match for `rConv33` against `exp_sum_convolution`. -/
+lemma rConv33_eq_sum (N k : ℕ) :
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => m ≤ k ∧ k - m ≤ N),
+      (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) =
+      rConv33 N ((k : ℤ) - (N : ℤ)) := by
+  unfold rConv33
+  rw [show ((N : ℤ) + ((k : ℤ) - (N : ℤ))).toNat = k from by
+    rw [show ((N : ℤ) + ((k : ℤ) - (N : ℤ))) = (k : ℤ) from by ring]
+    simp]
+  have hphantom :
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N),
+        (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) =
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N ∧ m ≤ k),
+        (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) := by
+    calc
+      (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N),
+          (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) =
+        (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N),
+          (if m ≤ k then (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ) else 0)) := by
+            apply Finset.sum_congr rfl
+            intro m hm
+            by_cases hmk : m ≤ k
+            · simp [hmk]
+            · have hk0 : k - m = 0 := Nat.sub_eq_zero_of_le (by omega : k ≤ m)
+              simp [hmk, hk0, vaughanLambda3_zero N]
+      _ = (∑ m ∈ ((Finset.range (N + 1)).filter (fun m => k - m ≤ N)).filter (fun m => m ≤ k),
+          (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) := by
+            rw [← Finset.sum_filter]
+      _ = (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N ∧ m ≤ k),
+          (vaughanLambda3 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) := by
+            rw [Finset.filter_filter]
+  rw [hphantom]
+  refine Finset.sum_bij (fun m _ => k - m) ?_ ?_ ?_ ?_
+  · intro m hm
+    simp only [Finset.mem_filter, Finset.mem_range] at hm ⊢
+    refine ⟨?_, ?_⟩
+    · exact Nat.lt_succ_of_le hm.2.2
+    · refine ⟨?_, ?_⟩
+      · rw [Nat.sub_sub_self hm.2.1]; exact Nat.le_of_lt_succ hm.1
+      · omega
+  · intro m₁ hm₁ m₂ hm₂ h
+    simp only [Finset.mem_filter, Finset.mem_range] at hm₁ hm₂
+    omega
+  · intro p hp
+    simp only [Finset.mem_filter, Finset.mem_range] at hp
+    refine ⟨k - p, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_range]
+      refine ⟨?_, ?_⟩
+      · exact Nat.lt_succ_of_le hp.2.1
+      · refine ⟨?_, ?_⟩
+        · omega
+        · rw [Nat.sub_sub_self hp.2.2]; exact Nat.le_of_lt_succ hp.1
+    · rw [Nat.sub_sub_self hp.2.2]
+  · intro m hm
+    simp only [Finset.mem_filter, Finset.mem_range] at hm
+    rw [Nat.sub_sub_self hm.2.1]
+    ring
+
+/-- Spectral reindexing: `F3²e(−Nα) = Σ_k r₃(k−N) e((k−N)α)`. -/
+lemma C33_spectral_representation (N : ℕ) (α : ℝ) :
+    F3 N α * F3 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConv33 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) := by
+  unfold F3
+  rw [show e (-(N : ℝ) * α) = e (-((N : ℝ) * α)) from by congr 1; exact neg_mul (N : ℝ) α]
+  rw [exp_sum_convolution N (fun m => (vaughanLambda3 N m : ℂ)) (fun n => (vaughanLambda3 N n : ℂ)) α]
+  rw [Finset.sum_filter]
+  simp_rw [Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [← Finset.sum_filter]
+  rw [← Finset.sum_mul]
+  rw [rConv33_eq_sum N k]
+  apply congr_arg (fun z : ℝ => rConv33 N ((k : ℤ) - (N : ℤ)) * e z)
+  push_cast
+  ring
+
+/-- Spectral form: `C_m^{(3,3)} = Σ_k r₃(k−N)·κ(k)`. -/
+lemma C33_spectral_kappa (N : ℕ) :
+    CminComp (majorArcs N) N 3 3 =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConv33 N ((k : ℤ) - (N : ℤ)) * kappaComplex N ((k : ℤ) - (N : ℤ)) := by
+  change minorArcIntegral (majorArcs N)
+      (fun α => F3 N α * F3 N α * e (-(N : ℝ) * α)) = _
+  have hpt : ∀ α, F3 N α * F3 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConv33 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) :=
+    fun α => C33_spectral_representation N α
+  simp_rw [hpt]
+  rw [minorArcIntegral_finset_sum (majorArcs N) (Finset.range (2 * N + 1))
+    (fun k => rConv33 N ((k : ℤ) - (N : ℤ))) (fun k => (((k : ℤ) - (N : ℤ) : ℤ) : ℝ))]
+  exact Finset.sum_congr rfl (fun k _ => by
+    simp only [kappaComplex, minorArcIntegral, minorArcs, Set.Icc])
+
+/-! ## Spectral form for `C_m^{(1,3)}` (input to Prop 21.6 / `C13_bound`) -/
+
+/-- The (1,3) convolution coefficient `r₁₃(k) = ∑_{m+n=N+k, m,n≤N} Λ₁(m)Λ₃(n)`. -/
+def rConv13 (N : ℕ) (k : ℤ) : ℂ :=
+  ∑ m ∈ (Finset.range (N + 1)).filter (fun m => ((N : ℤ) + k).toNat - m ≤ N),
+    (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (((N : ℤ) + k).toNat - m) : ℂ)
+
+/-- Coefficient match for `rConv13` against `exp_sum_convolution`. -/
+lemma rConv13_eq_sum (N k : ℕ) :
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => m ≤ k ∧ k - m ≤ N),
+      (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) =
+      rConv13 N ((k : ℤ) - (N : ℤ)) := by
+  unfold rConv13
+  rw [show ((N : ℤ) + ((k : ℤ) - (N : ℤ))).toNat = k from by
+    rw [show ((N : ℤ) + ((k : ℤ) - (N : ℤ))) = (k : ℤ) from by ring]
+    simp]
+  -- Asymmetric convolution: equate filters without the symmetric reindex bijection.
+  have hphantom :
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N),
+        (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) =
+    (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N ∧ m ≤ k),
+        (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) := by
+    calc
+      (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N),
+          (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) =
+        (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N),
+          (if m ≤ k then (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ) else 0)) := by
+            apply Finset.sum_congr rfl
+            intro m hm
+            by_cases hmk : m ≤ k
+            · simp [hmk]
+            · have hk0 : k - m = 0 := Nat.sub_eq_zero_of_le (by omega : k ≤ m)
+              simp [hmk, hk0, vaughanLambda3_zero N]
+      _ = (∑ m ∈ ((Finset.range (N + 1)).filter (fun m => k - m ≤ N)).filter (fun m => m ≤ k),
+          (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) := by
+            rw [← Finset.sum_filter]
+      _ = (∑ m ∈ (Finset.range (N + 1)).filter (fun m => k - m ≤ N ∧ m ≤ k),
+          (vaughanLambda1 N m : ℂ) * (vaughanLambda3 N (k - m) : ℂ)) := by
+            rw [Finset.filter_filter]
+  rw [hphantom]
+  refine Finset.sum_congr ?_ (fun _ _ => rfl)
+  ext m
+  simp only [Finset.mem_filter, Finset.mem_range]
+  omega
+
+/-- Spectral reindexing: `F1·F3·e(−Nα) = Σ_k r₁₃(k−N) e((k−N)α)`. -/
+lemma C13_spectral_representation (N : ℕ) (α : ℝ) :
+    F1 N α * F3 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConv13 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) := by
+  unfold F1 F3
+  rw [show e (-(N : ℝ) * α) = e (-((N : ℝ) * α)) from by congr 1; exact neg_mul (N : ℝ) α]
+  rw [exp_sum_convolution N (fun m => (vaughanLambda1 N m : ℂ)) (fun n => (vaughanLambda3 N n : ℂ)) α]
+  rw [Finset.sum_filter]
+  simp_rw [Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [← Finset.sum_filter]
+  rw [← Finset.sum_mul]
+  rw [rConv13_eq_sum N k]
+  apply congr_arg (fun z : ℝ => rConv13 N ((k : ℤ) - (N : ℤ)) * e z)
+  push_cast
+  ring
+
+/-- Spectral form: `C_m^{(1,3)} = Σ_k r₁₃(k−N)·κ(k)`. -/
+lemma C13_spectral_kappa (N : ℕ) :
+    CminComp (majorArcs N) N 1 3 =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConv13 N ((k : ℤ) - (N : ℤ)) * kappaComplex N ((k : ℤ) - (N : ℤ)) := by
+  change minorArcIntegral (majorArcs N)
+      (fun α => F1 N α * F3 N α * e (-(N : ℝ) * α)) = _
+  have hpt : ∀ α, F1 N α * F3 N α * e (-(N : ℝ) * α) =
+      ∑ k ∈ Finset.range (2 * N + 1),
+        rConv13 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) :=
+    fun α => C13_spectral_representation N α
+  simp_rw [hpt]
+  rw [minorArcIntegral_finset_sum (majorArcs N) (Finset.range (2 * N + 1))
+    (fun k => rConv13 N ((k : ℤ) - (N : ℤ))) (fun k => (((k : ℤ) - (N : ℤ) : ℤ) : ℝ))]
+  exact Finset.sum_congr rfl (fun k _ => by
+    simp only [kappaComplex, minorArcIntegral, minorArcs, Set.Icc])
+
 /-! ## Bridge: real part of kappaComplex = kappa -/
 
 /-- `rConv11 N k` is real (Λ₁ is real-valued) -/
