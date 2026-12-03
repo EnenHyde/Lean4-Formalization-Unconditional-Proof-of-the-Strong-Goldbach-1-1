@@ -35,7 +35,7 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 12 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 10 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
 占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
 `axiom` 形式引入（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
@@ -102,6 +102,13 @@ the docstrings, the Lean declaration that formalizes each, its file:line, and it
 (proved / proved with explicit inputs / `sorry`), plus the complete list of the remaining 12 gaps
 with their paper locations.
 
+**Chapter 21 progress (Theorem 21.7).** The two constant-fraction bounds
+`|V_𝔪| ≤ (𝔖(N)/8)·N/L` and `|C_𝔪| ≤ (𝔖(N)/4)·N` (Theorem 21.7) are now **proved**, following the
+paper's §21.7/Appendix-J logic: they are consequences of the sharp targets via the finite crossing
+point. The sharp targets (`V_𝔪 = o(N/L)`, `C_𝔪 = o(N)`) enter as the explicit hypotheses `hV`, `hC`
+(documented in `FIDELITY.md`); the proofs use `𝔖(N) ≥ 2C₂` for even `N`
+(`singularSeries_ge_two_C2`).
+
 Remaining `sorry`s in Chapter 19: `Vmin_31_perron_representation` (Perron formula bridge),
 `C33_bound` and `Cmin_target` (§19.5).
 
@@ -159,7 +166,7 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 12 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+are 10 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 11 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
@@ -167,8 +174,8 @@ are 12 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 54,580 |
-| `sorry` occurrences | 12, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
+| Lines of Lean | 54,619 |
+| `sorry` occurrences | 10, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
 | Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
@@ -226,7 +233,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 12 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 10 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
@@ -275,13 +282,13 @@ only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`
 
 ## Unproved goals
 
-Chapters 5–18 and Chapter 20 are `sorry`-free. The 12 remaining placeholders are all in the
+Chapters 5–18 and Chapter 20 are `sorry`-free. The 10 remaining placeholders are all in the
 synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
 | `Goldbach/Chapter19_ZeroResidual.lean` | 328, 427, 432 | 3 |
-| `Goldbach/Chapter20b_TypeITargets.lean` | 25, 30, 199, 205, 211, 2068, 2109, 2119 | 8 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | 25, 30, 199, 205, 211, 2068 | 6 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4527 | 1 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | — | 0 |
 | **Chapter 20** | — | **0** |

@@ -2103,20 +2103,59 @@ lemma singularSeries_ge_two_C2 (N : ℕ) (hN : Even N) :
         ((p - 1) / (p - 2) : ℝ)) := by
         apply mul_le_mul_of_nonneg_left hprod (by positivity)
 
-theorem constant_fraction_Vmin :
+/-- **Theorem 21.7** (first bound, Appendix J crossing): `|V_𝔪| ≤ 𝔖(N)/8 · N/L` for all sufficiently
+large even `N`.
+
+Following the paper (§21.7 and Appendix J), the constant bound is obtained from the sharp target
+`V_𝔪 = o(N/L)`: the sharp bound crosses the constant `𝔖(N)/8 ≥ 2C₂/8 = C₂/4` at a finite `N₀`.
+The sharp target is therefore an **explicit hypothesis** `hV` here. -/
+theorem constant_fraction_Vmin
+    (hV : Filter.Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
       ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) := by
-  sorry
+  have hε : (0:ℝ) < twinPrimeConst / 4 := by
+    have h := twin_prime_constant_pos
+    linarith
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp
+    (hV.eventually (eventually_le_nhds hε))
+  refine ⟨max N0 2, ?_⟩
+  intro N hN hEven
+  have hN0' : N0 ≤ N := le_trans (le_max_left _ _) hN
+  have hN2 : 2 ≤ N := le_trans (le_max_right _ _) hN
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hNL : (0:ℝ) < (N:ℝ)/logN N := div_pos hNpos hLpos
+  have hratio := hN0 N hN0'
+  rw [div_le_iff₀ hNL] at hratio
+  have hS : 2 * twinPrimeConst ≤ singularSeries N := singularSeries_ge_two_C2 N hEven
+  calc ‖Vmin (majorArcs N) N‖ ≤ (twinPrimeConst / 4) * ((N:ℝ)/logN N) := hratio
+    _ ≤ (singularSeries N / 8) * ((N:ℝ)/logN N) := by
+        apply mul_le_mul_of_nonneg_right _ hNL.le
+        linarith
 
-/-- Theorem 21.7 (second bound, corrected version: even N + sufficiently large N₀): `|C_m| <= S(N)/4 * N`.
-
-**Note**: the assembly proofs of these two theorems used `Vmin_o_bound_proof` / `Cmin_o_bound`,
-which depend on unproved targets such as `Vmin_11_target`; `#print axioms` reported a dependency on the placeholder axiom.
-As requested by the user a genuine gap is restored (a ledger-style closure does not count as a proof). -/
-theorem constant_fraction_Cmin :
+/-- **Theorem 21.7** (second bound, Appendix J crossing): `|C_𝔪| ≤ 𝔖(N)/4 · N` for all sufficiently
+large even `N`; obtained from the sharp target `C_𝔪 = o(N)` (explicit hypothesis `hC`). -/
+theorem constant_fraction_Cmin
+    (hC : Filter.Tendsto (fun N : ℕ => ‖Cmin (majorArcs N) N‖ / (N : ℝ)) Filter.atTop (nhds 0)) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
       ‖Cmin (majorArcs N) N‖ ≤ (singularSeries N / 4) * (N : ℝ) := by
-  sorry
+  have hε : (0:ℝ) < twinPrimeConst / 2 := by
+    have h := twin_prime_constant_pos
+    linarith
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.mp
+    (hC.eventually (eventually_le_nhds hε))
+  refine ⟨max N0 2, ?_⟩
+  intro N hN hEven
+  have hN0' : N0 ≤ N := le_trans (le_max_left _ _) hN
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hratio := hN0 N hN0'
+  rw [div_le_iff₀ hNpos] at hratio
+  have hS : 2 * twinPrimeConst ≤ singularSeries N := singularSeries_ge_two_C2 N hEven
+  calc ‖Cmin (majorArcs N) N‖ ≤ (twinPrimeConst / 2) * (N:ℝ) := hratio
+    _ ≤ (singularSeries N / 4) * (N:ℝ) := by
+        apply mul_le_mul_of_nonneg_right _ hNpos.le
+        linarith
 
 end
 

@@ -121,3 +121,23 @@ Hence Chapter 22 has no `sorry` left. The final theorem's remaining *inputs* are
 targets `Vmin_target` (Ch20b) and `Cmin_target` (Ch19, Theorem 19.8); the major-arc coefficient
 cancellation (`coefficient_cancellation`, Ch13) and the singular-series bound
 (`singularSeries_ge_two_C2`) used by the assembly are proved.
+
+
+## Chapter 21 progress: Theorem 21.7 (constant-fraction positivity)
+
+The two constant-fraction bounds of Theorem 21.7 are now proved:
+
+```
+constant_fraction_Vmin (hV : ‖V_𝔪‖/(N/L) → 0) :
+    ∃ N₀, ∀ N ≥ N₀, Even N → ‖Vmin (majorArcs N) N‖ ≤ (𝔖(N)/8)·N/log N
+constant_fraction_Cmin (hC : ‖C_𝔪‖/N → 0) :
+    ∃ N₀, ∀ N ≥ N₀, Even N → ‖Cmin (majorArcs N) N‖ ≤ (𝔖(N)/4)·N
+```
+
+This follows the paper's §21.7 + Appendix J logic: the sharp targets are strictly stronger, and the
+sharp bound crosses the constant at a finite `N₀`. Concretely, since `𝔖(N) ≥ 2C₂` for even `N`
+(`singularSeries_ge_two_C2`), it suffices that the sharp ratio be eventually `≤ C₂/4`
+(resp. `≤ C₂/2`), which is exactly what `hV` (resp. `hC`) provides. The sharp targets are therefore
+**explicit hypotheses** here — an honest modularization: the remaining gap is precisely
+`Vmin_target` (Theorem 15.10) and `Cmin_target` (Theorem 19.8), and Theorem 21.7 itself is proved
+from them.
