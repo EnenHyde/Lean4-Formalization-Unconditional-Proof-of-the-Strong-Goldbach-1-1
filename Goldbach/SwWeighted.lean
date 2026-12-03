@@ -4978,4 +4978,22 @@ lemma sum_filter_dvd_eq_Tterm (N d : ℕ) :
     ring
   · rw [if_neg (fun hc => h (hcond.mp hc)), if_neg h]
 
+/-- For odd `d`, `phi2 d ≥ 1`. -/
+lemma one_le_phi2 {d : ℕ} (hd : Odd d) : 1 ≤ phi2 d := by
+  unfold phi2
+  apply Finset.one_le_prod
+  intro p hp
+  have hprime := Nat.prime_of_mem_primeFactors hp
+  have hpdvd := Nat.dvd_of_mem_primeFactors hp
+  have hpne : p ≠ 2 := by
+    rintro rfl
+    obtain ⟨k, hk⟩ := hd
+    obtain ⟨m, hm⟩ := hpdvd
+    omega
+  have hp3 : 3 ≤ p := by
+    have hp2 : 2 ≤ p := hprime.two_le
+    omega
+  have h3 : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp3
+  linarith
+
 end Goldbach
