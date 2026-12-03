@@ -4269,4 +4269,9 @@ lemma majorArc_reflect (N q a : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)
   · rintro ⟨h1, h2⟩
     constructor <;> linarith
 
+/-- If `a < q` and `a` is coprime to `q`, then so is `q - a` (reflection of arc denominators). -/
+lemma coprime_sub_left_of_lt {q a : ℕ} (haq : a < q) (hcop : Nat.Coprime a q) :
+    Nat.Coprime (q - a) q :=
+  (Nat.coprime_self_sub_left (le_of_lt haq)).mpr hcop
+
 end Goldbach
