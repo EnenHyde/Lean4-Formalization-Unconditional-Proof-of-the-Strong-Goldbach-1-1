@@ -429,6 +429,24 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     These are the two elementary inputs of the `minorArcs` invariance under `x ↦ 1 − x` used for
     the local `κ`-bridge (item 39).
 
+41. **Reflection invariance progress** (rounds 54–55, proved)
+    * `majorArc_one_zero_reflect`: `x ∈ M(1,0) ↔ 1−x ∈ M(1,0)` (from
+      `majorArc_one_zero_eq` and `Δ₁ ≤ 1/2`);
+    * `majorArc_reflect`: for `2 ≤ q`, `1 ≤ a < q`,
+      `x ∈ M(q,a) ↔ 1−x ∈ M(q, q−a)` (via `majorArc_eq_Icc` and `↑(q−a)/q = 1−a/q`).
+    Remaining to finish the `minorArcs` reflection (input for `∫_𝔪 sin(2πkα) = 0`):
+    1. `majorArcs N` is closed under `x ↦ 1−x`: given a witness `(q,a)`, for `q=1` use
+       `majorArc_one_zero_reflect`; for `q ≥ 2` we have `a ≠ 0` (coprimality with `q ≥ 2`),
+       so use `majorArc_reflect` with `a' = q−a`; needs `Nat.Coprime (q−a) q` (from
+       `Nat.Coprime a q`, e.g. `Nat.Coprime.sub_right`/`gcd` computation).
+    2. Since `majorArcs` and `[0,1]` are reflection-invariant and `x ↦ 1−x` preserves
+       `0 ≤ x ≤ 1`, `minorArcs = [0,1] \ majorArcs` is reflection-invariant.
+    3. Measure-preserving substitution (`volume.measurePreserving_sub_left 1`,
+       `Measure.measurePreserving_neg`, or `MeasurePreserving.integral_comp` on the image) gives
+       `∫_𝔪 sin(2πk(1−x)) = ∫_𝔪 sin(2πkx)`; with
+       `sin_two_pi_int_one_sub` this gives `∫_𝔪 sin(2πkx) = 0`, hence the `κ`-bridge
+       `kappaComplex N k = (kappa N k : ℂ)` (item 39) and the V-term bound of item 46.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
