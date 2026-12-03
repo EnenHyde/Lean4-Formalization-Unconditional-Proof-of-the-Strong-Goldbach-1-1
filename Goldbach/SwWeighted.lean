@@ -4940,4 +4940,15 @@ lemma abs_Tterm_le : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
         rw [hQN]
         field_simp
 
+/-- Corollary of Lemma 17.9a at `m = 2d`: `|T_{2d}(a)| ≤ C·d·Q` (for `2d ≤ P`). -/
+lemma abs_Tterm_two_mul_le : ∃ C : ℝ, ∀ (N d : ℕ) (a : ℤ),
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ 2 * d → ((2 * d : ℕ) : ℝ) ≤ paramP N →
+    |Tterm N (2 * d) a| ≤ C * (d : ℝ) * paramQ N := by
+  obtain ⟨C, hC⟩ := abs_Tterm_le
+  refine ⟨2 * C, fun N d a hN hP2 hP4 hm hmP => ?_⟩
+  have h := hC N (2 * d) a hN hP2 hP4 hm hmP
+  calc |Tterm N (2 * d) a| ≤ C * ((2 * d : ℕ) : ℝ) * paramQ N := h
+    _ = 2 * C * (d : ℝ) * paramQ N := by push_cast; ring
+
 end Goldbach
