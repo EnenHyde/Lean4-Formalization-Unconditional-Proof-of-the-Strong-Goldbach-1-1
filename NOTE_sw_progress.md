@@ -461,6 +461,26 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
       `∫_𝔪 sin(2πkα) = 0` (`h1 = h2`, `h2 = -h1` ⇒ `h1 = 0`), then the `κ`-bridge
       `kappaComplex N k = (kappa N k : ℂ)`.
 
+43. **Key simplification found (round 66): no `κ`-bridge needed**
+    Since `kappa N k = ∫_𝔪 (e(kα)).re = Re(∫_𝔪 e(kα))` (definition + `integral_re` /
+    `Complex.reCLM.integral_comp_comm`), the `V`-term satisfies
+    `V_m(a) = Σ_{k≡a(m)} kη(k) = Re(classWeightedIntegral N m a)`.
+    Hence `|V_m(a)| ≤ ‖classWeightedIntegral N m a‖ ≤ 19mQ/(2π)` (item 46 with `C = 19mQ`,
+    item 42), and the whole `κ`-bridge / measure-preserving substitution of item 39 is **unnecessary**.
+    Formalization notes:
+    * `Vterm N q a := Σ_j [q ∣ (j−N−a)] (j−N)·kappa N (j−N)` (real-valued, `symmetric partial sum`);
+    * `Vterm_eq_re_classWeightedIntegral`: unfold both; per term use `kappa`-definition and
+      `MeasureTheory.integral_re` (theorem `integral_re` in
+      `Mathlib/MeasureTheory/Integral/Bochner/ContinuousLinearMap.lean:164`, usable via
+      `Complex.reCLM.integral_comp_comm (hf : IntegrableOn ...)`);
+    * **Caveat**: `norm_integral_minorArcs_dirichletKernelDeriv_le` currently requires `1 ≤ b`, but the
+      `b`-sum of the class identity runs over `b = 0,…,m−1`.  For `b = 0` one needs a separate
+      (simpler) bound: the pole is the centre of the `q=1` arc, so the pole arc contributes
+      `D_N(Δ₁) − D_N(1−Δ₁) = 0` (evenness), and the remaining `q ≥ 2` arcs are all non-pole
+      (≤ 2qm each), giving `‖∫_𝔪 D_N'‖ ≤ 16mP³`.  Alternative: use the reflection pairing
+      `D_N'(1−x) = −D_N'(x)` and `∫_𝔪 D_N' = 0` directly.
+      Needed auxiliary: generic `Σ_all arcs = ∫_{M(1,0)} + Σ_{q≥2}` split (extract from the round-23 proof).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
