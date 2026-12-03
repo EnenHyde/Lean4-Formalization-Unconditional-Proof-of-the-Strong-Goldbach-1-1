@@ -1,0 +1,11 @@
+name = "goldbach"
+version = "0.1.0"
+defaultTargets = ["Goldbach"]
+
+# mathlib is shipped inside this archive as a source checkout (no .git needed).
+[[require]]
+name = "mathlib"
+path = ".lake/packages/mathlib"
+
+[[lean_lib]]
+name = "Goldbach"

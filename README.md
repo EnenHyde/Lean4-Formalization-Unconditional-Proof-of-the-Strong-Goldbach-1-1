@@ -1,0 +1,213 @@
+# Strong Goldbach Conjecture — Lean 4 formalization, Chapters 5–22
+
+Lean 4 / mathlib formalization of the analytic-number-theory machinery in
+
+> *An Unconditional Proof of the Strong Goldbach Conjecture (1+1)*
+
+**English edition.** All comments and docstrings in this archive have been
+translated from the original Chinese sources; the Lean code itself is unchanged.
+Verification of the translation: no Chinese characters remain in any of the 53
+Lean modules.
+
+## Scope of this release
+
+The paper consists of **22 chapters**. **Chapters 1–4 are mainly expository**; the
+formalized content is **Chapters 5–22**, and **this archive contains all of it**:
+
+| Block | Chapters | Content |
+|---|---|---|
+| Setup | 5–8 | von Mangoldt weighted substitution, the main-term identity, the major arc construction, character decomposition, Gauss sums |
+| Inputs | 9 | the Vinogradov–Korobov input (modulus-uniform form), Abel bounds for twisted character sums, the `T_χ` bounds, the Siegel exceptional branch, PNT and smooth approximation |
+| Major arcs | 10–13 | the singular series and kernel integrals, the `E_F` error term, the `C_𝔐` / `V_𝔐` major-arc estimates, coefficient cancellation |
+| Minor arcs | 14–16 | the Vaughan decomposition, the mean value of `Λ₁`, the Type I estimates, Type II structure and Laplace–Mellin duality, the `F₁²` decomposition |
+| Ramanujan | 17 | Ramanujan expansion and moments of `κ`, Lemma 17.3a |
+| Synthesis | 18–21 | pole cancellation, zero residuals, the five-piece decomposition, the deferred Type I target theorems, the complete synthesis |
+| Assembly | 22 | final assembly: `R(N) > 0` for all sufficiently large even `N` |
+
+`Definitions.lean` (Chapters 1–2) and `Literature.lean` (Chapter 3) hold the
+shared definitions and the cited theorems that the numbered chapters build on.
+`Goldbach/Main.lean` restates the final theorem as `strong_goldbach_conjecture`.
+
+## What a successful build does — and does not — establish
+
+**It does establish** that all 53 Lean modules in this snapshot type-check, and
+that the whole chain from the definitions to the final assembly is formally
+assembled. `lake build` ending in `Build completed successfully` is precisely
+that statement. **Chapters 5–18 (47 files) contain no `sorry` at all.**
+
+**It does not establish the Strong Goldbach Conjecture.** The final assembly
+(`Chapter22_FinalAssembly.strong_goldbach_main_assembly`, restated in
+`Goldbach/Main.lean`) is present and type-checks, but it still rests on:
+
+* **11 inputs declared as `axiom`** — ten standard theorems of analytic number
+  theory plus the paper's own Theorem 12.2 (`Vmin_major_arc`) and the classical
+  truncated Perron formula with the residue theorem
+  (`perron_representation_axiom`); they are listed in the table below;
+* **23 unproved goals** (`sorry`) in Chapters 19–22. The major-arc estimate chain
+  of Chapters 5–17 is complete, but the synthesis chapters still contain
+  placeholders. They are listed in full in [Unproved goals](#unproved-goals).
+
+So "it compiles" means "the formalization is syntactically complete and logically
+consistent modulo those 11 axioms and 23 placeholders". It is not a proof of the
+conjecture.
+
+## Status
+
+| | |
+|---|---|
+| Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
+| Lines of Lean | 53,565 |
+| `sorry` occurrences | 23, all in Chapters 19–22 (Chapters 5–18: **0**) |
+| Custom `axiom`s | 11 (listed below) |
+| Toolchain | `leanprover/lean4:v4.33.1` |
+| Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
+
+## Requirements
+
+* **elan**, the Lean toolchain manager (<https://github.com/leanprover/elan>). The
+  pinned toolchain `leanprover/lean4:v4.33.1` is installed automatically from the
+  `lean-toolchain` file.
+* **About 13 GB of free disk** — roughly 1 GB for this archive unpacked plus
+  mathlib's compiled artifacts once they have been fetched.
+* **Network access on the first build only**, to download mathlib's prebuilt
+  `.olean` cache (a few GB).
+* **No `git` is needed.** mathlib's source checkout at `v4.33.1` already sits in
+  this archive under `.lake/packages/mathlib`, so there is nothing to clone. The
+  only network step is the mathlib cache download.
+
+## Build
+
+### Helper scripts (recommended)
+
+```bash
+./build.sh                                             # Linux / macOS
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1     # Windows
+```
+
+Both run the same three steps — check the Lean toolchain, download mathlib's
+cache, build every module — and both accept `--skip-cache` / `-SkipCache` to skip
+the download.
+
+### By hand
+
+```bash
+lake --version          # must report Lean 4.33.1
+lake exe cache get      # download mathlib's prebuilt .olean files (a few GB, once)
+lake build              # compile all 53 modules
+```
+
+### Expected time and output
+
+| Step | Expected |
+|---|---|
+| unpacking the archive | under a minute |
+| `lake exe cache get`, first run | a few minutes (several GB downloaded) |
+| `lake build`, using the prebuilt `.lake/build` shipped here | **about 10 seconds** |
+| `lake build`, if the shipped artifacts are considered stale | about 10 minutes |
+
+A successful build ends with:
+
+```
+Build completed successfully (8759 jobs)
+```
+
+and no `error:` lines. Warnings (unused-variable and linter notices, and the
+`declaration uses 'sorry'` notices for the 23 placeholders) are expected and
+harmless.
+
+If `lake exe cache get` reports that the artifacts for this mathlib revision are
+not available from the cache server, mathlib itself has to be compiled from
+source; that takes several hours.
+
+### Verifying the archive contents
+
+```bash
+./verify.sh
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File verify.ps1
+```
+
+recomputes the SHA-256 of every source and configuration file and compares it
+with `SHA256_MANIFEST.txt`. Expected output:
+
+```
+OK: 64/64 files match SHA256_MANIFEST.txt
+```
+
+## Custom axioms and the classical results they stand for
+
+All eleven axioms are **actually used** by proofs in this archive (none is dead
+code). Ten of them quote standard theorems of analytic number theory or the
+paper's own Theorem 12.2; the eleventh, `perron_representation_axiom`, packages
+the classical truncated Perron formula together with the residue theorem.
+
+| # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
+|---:|---|---|---|---|---|
+| 1 | `vinogradov_korobov_L_bound` | `Goldbach/Chapter9a_VKUniform.lean:47` | **Vinogradov–Korobov theorem**, ψ-form, uniform in the modulus: for non-principal, non-Siegel-exceptional `χ (mod q)` with `q ≤ exp(c(log x)^{3/5})`, `ψ_χ(x) ≪ x·exp(−c(log x)^{3/5}/(log log x)^{1/5})` (Vinogradov 1958; Korobov 1958) | §3; the paper's weaker original form `(3.6)` is derived from it in Ch. 9b | Ch9b `vk_char_pointwise`; Ch9g `partial_sum_clean` → Ch9h `Tchi_clean` |
+| 2 | `twin_prime_constant_pos` | `Goldbach/Chapter10_SingularSeries.lean:391` | Positivity of the **twin-prime constant** `C₂ = ∏_{p>2}(1 − 1/(p−1)²) ≈ 0.66016` (Hardy–Littlewood) | §10; gives `𝔖(N) ≥ 2C₂` | Ch10 `singular_series_lower_bound`, `singular_series_truncation`; Ch12 `singularSeries_ge_two_C2'`; Ch12m `singularSeries_le_loglog`; Ch13 `coefficient_cancellation` |
+| 3 | `Vmin_major_arc` | `Goldbach/Chapter12_MajorArcEstimate.lean:111` | **Not classical** — the paper's own Theorem 12.2: `V_𝔐 = (𝔖(N)N/L²)(1+o(1))` | §12 (Theorem 12.2) | Ch12m `Imin_rel_bound_eventually` → Ch13 `coefficient_rel_bound_eventually` |
+| 4 | `pnt_effective` | `Goldbach/Literature.lean:206` | **Prime Number Theorem with an effective zero-free region** (de la Vallée Poussin; Korobov–Vinogradov), paper Corollary 2.2: `ψ(x) = x + O(x e^{−c√log x})`, `θ(x) = x + O(x e^{−c√log x})`, `M(x) = O(x e^{−c√log x})` | §3.1 (Corollary 2.2) | Ch5 `sum_weight_sq_expansion`; Ch9 `pntError_bound`, `thetaError_bound`, `mainTerm_approx_v`; Ch14b `sum_vaughanLambda1_eq`; Ch17 `mertens_bigo_extract`; `AxerM1U` `M1U_tendsto_zero` |
+| 5 | `pnt_third_order` | `Goldbach/Literature.lean:215` | **Third-order PNT expansion**, paper Theorem 2.3: `π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `L = log N` | §3.2 (Theorem 2.3) | Ch5 `E1_norm_expansion_BigO`, `magnitude_comparison` |
+| 6 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
+| 7 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
+| 8 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
+| 9 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
+| 10 | `mertens_third_theorem` | `Goldbach/Literature.lean:555` | **Mertens' third theorem** (1874): `∏_{p≤x}(1 − 1/p)^{−1} ≤ C log x` | §3.9 | Ch10 `eulerPhi_quotient_log_bound`, `mertens_second_nat`; Ch16b `singularSeries_le_log_cube` |
+| 11 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+
+`#print axioms` on any theorem reports the relevant subset of the above plus
+only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+## Unproved goals
+
+Chapters 5–18 are `sorry`-free. The 23 remaining placeholders are all in the
+synthesis block:
+
+| File | `sorry` at lines | Count |
+|---|---|---:|
+| `Goldbach/Chapter19_ZeroResidual.lean` | 30, 35, 70, 75 | 4 |
+| `Goldbach/Chapter20_FivePiece.lean` | 143, 213, 218, 228, 383 | 5 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | 24, 29, 34, 159, 171, 177, 183, 835, 1702, 1743, 1753 | 11 |
+| `Goldbach/Chapter21_Synthesis.lean` | 4394, 4526 | 2 |
+| `Goldbach/Chapter22_FinalAssembly.lean` | 66 | 1 |
+
+The final assembly itself has one gap (the `E₂` bound); it also consumes
+`Vmin_target` and `Cmin_o_bound` from Chapter 20b, which are among the unproved
+goals above.
+
+## Repository layout
+
+```
+README.md                  this file
+PREBUILT.md                what the prebuilt artifacts and bundled mathlib are
+SHA256_MANIFEST.txt        SHA-256 of every source and configuration file
+SOURCE_FILE_INDEX.txt      line and byte counts of every module
+build.ps1 / build.sh       toolchain check -> cache get -> build
+verify.ps1 / verify.sh     re-check SHA256_MANIFEST.txt
+lakefile.toml              Lake package definition
+lean-toolchain             leanprover/lean4:v4.33.1
+lake-manifest.json         resolved dependency lockfile
+Goldbach.lean              root aggregate module (imports all chapters)
+Goldbach/                  52 modules (Chapters 5–22, Definitions, Literature, Main)
+.lake/build/               prebuilt Lean artifacts for all 53 modules
+.lake/packages/mathlib/    mathlib source checkout (v4.33.1)
+.lake/packages/{aesop,…}   mathlib's eight dependencies
+```
+
+`.lake/` is shipped on purpose: it contains the prebuilt `.olean` files, the
+mathlib source checkout and the dependencies, so that no `git clone` is needed.
+It is listed in `.gitignore` only to keep a *git* working tree clean — this
+archive is a plain ZIP, not a `git archive`, so the directory is present.
+
+## Verification tips
+
+```bash
+lake env lean Goldbach/Chapter22_FinalAssembly.lean   # check a single module
+```
+
+Inside a file, `#print axioms <theorem>` reports the axioms a result depends on,
+and `#print sorries` lists any remaining placeholders.

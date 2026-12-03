@@ -1,0 +1,13 @@
+/.lake
+*.olean
+*.olean.private
+*.olean.server
+*.olean.hash
+*.ilean
+*.ilean.hash
+*.trace
+*.ir
+*.c
+*.hash
+.DS_Store
+Thumbs.db
