@@ -5158,4 +5158,29 @@ lemma paramP_lt_paramQ (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
     nlinarith [hN]
   nlinarith
 
+/-- Number of multiples of `2d` in `[0, 2N]` is at most `N/d + 1` (`d ≥ 1`). -/
+lemma card_multiples_two_mul_le (N d : ℕ) (hd : 1 ≤ d) :
+    ((Finset.range (2 * N + 1)).filter (fun j => (2 * d) ∣ j)).card ≤ N / d + 1 := by
+  classical
+  have h2d : 0 < 2 * d := by omega
+  set s := (Finset.range (2 * N + 1)).filter (fun j => (2 * d) ∣ j) with hs
+  have hsub : s ⊆ (Finset.range (N / d + 1)).image (fun t => 2 * d * t) := by
+    intro j hj
+    obtain ⟨hjrange, hdvd⟩ := Finset.mem_filter.mp hj
+    obtain ⟨t, ht⟩ := hdvd
+    rw [Finset.mem_image]
+    refine ⟨t, ?_, ?_⟩
+    · rw [Finset.mem_range]
+      have hjle : j ≤ 2 * N := by have := Finset.mem_range.mp hjrange; omega
+      rw [ht] at hjle
+      have htle : t ≤ N / d := by
+        rw [Nat.le_div_iff_mul_le (show 0 < d by omega)]
+        nlinarith
+      omega
+    · exact ht.symm
+  calc s.card ≤ ((Finset.range (N / d + 1)).image (fun t => 2 * d * t)).card :=
+        Finset.card_le_card hsub
+    _ ≤ (Finset.range (N / d + 1)).card := Finset.card_image_le
+    _ = N / d + 1 := Finset.card_range _
+
 end Goldbach
