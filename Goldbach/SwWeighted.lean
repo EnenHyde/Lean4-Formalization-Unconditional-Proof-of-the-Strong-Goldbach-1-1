@@ -4613,4 +4613,30 @@ lemma norm_integral_minorArcs_dirichletKernelDeriv_le_zero (N m : ℕ)
     _ ≤ 16 * (m : ℝ) * paramQ N := h16
     _ ≤ 19 * (m : ℝ) * paramQ N := h19
 
+/-- **`V`-term bound**: `|V_m(a)| ≤ 19mQ/(2π)` for `1 ≤ m ≤ P`. -/
+lemma abs_Vterm_le (N m : ℕ) (a : ℤ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) :
+    |Vterm N m a| ≤ 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by
+  rw [Vterm_eq_re_classWeightedIntegral]
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hC : (0 : ℝ) ≤ 19 * (m : ℝ) * paramQ N := by positivity
+  have hbound : ∀ b ∈ Finset.range m,
+      ‖∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+        ≤ 19 * (m : ℝ) * paramQ N := by
+    intro b hb
+    by_cases hb0 : b = 0
+    · subst hb0
+      simpa using norm_integral_minorArcs_dirichletKernelDeriv_le_zero N m hN hP2 hP4 hm hmP
+    · have hb1 : 1 ≤ b := by omega
+      have hbm : b < m := Finset.mem_range.mp hb
+      exact norm_integral_minorArcs_dirichletKernelDeriv_le N m b hN hP2 hP4 hb1 hbm hmP
+  have hbound2 := norm_classWeightedIntegral_le N m (by omega : 0 < m) a hC hbound
+  have hre : |(classWeightedIntegral N m a).re| ≤ ‖classWeightedIntegral N m a‖ :=
+    Complex.abs_re_le_norm _
+  exact le_trans hre hbound2
+
 end Goldbach
