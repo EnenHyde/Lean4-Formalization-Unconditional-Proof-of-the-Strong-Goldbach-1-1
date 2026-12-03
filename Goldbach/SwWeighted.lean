@@ -4951,4 +4951,31 @@ lemma abs_Tterm_two_mul_le : ∃ C : ℝ, ∀ (N d : ℕ) (a : ℤ),
   calc |Tterm N (2 * d) a| ≤ C * ((2 * d : ℕ) : ℝ) * paramQ N := h
     _ = 2 * C * (d : ℝ) * paramQ N := by push_cast; ring
 
+/-- The inner sum of `Sw_eq_double_sum` is `T_{2d}(-N)`. -/
+lemma sum_filter_dvd_eq_Tterm (N d : ℕ) :
+    (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+        kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ))
+      = Tterm N (2 * d) (-(N : ℤ)) := by
+  unfold Tterm
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have hcond : ((2 * d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ)))
+      ↔ (2 * d) ∣ j := by
+    have harg : (j : ℤ) - (N : ℤ) - (-(N : ℤ)) = (j : ℤ) := by ring
+    rw [harg]
+    constructor
+    · intro hh
+      exact_mod_cast hh
+    · intro hh
+      exact_mod_cast hh
+  by_cases h : (2 * d) ∣ j
+  · rw [if_pos (hcond.mpr h), if_pos h]
+    have hjr : ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) = (j : ℝ) := by
+      push_cast
+      ring
+    rw [hjr]
+    ring
+  · rw [if_neg (fun hc => h (hcond.mp hc)), if_neg h]
+
 end Goldbach
