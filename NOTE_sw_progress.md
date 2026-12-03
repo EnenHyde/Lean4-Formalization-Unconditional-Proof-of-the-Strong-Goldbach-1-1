@@ -536,6 +536,23 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Question for the manuscript author: is Lemma 17.9a meant with `a ≢ 0 (mod m)` or with the `k = 0`
     term excluded and the small-`k` Mertens cancellation used inside `S_N^{(m)}`?
 
+47. **Available `Lemma 18.7a` machinery (round 84, for resolving the `b = 0` issue)**
+    Chapter 18 already contains the sine-quotient (Lemma 18.7a) toolkit:
+    * `symPartialSum_eq_sin_integral` (`Chapter18_PoleCancellation.lean:715`):
+      `symPartialSum J \u03ba = \u222b_\U0001d52a sin(\u03c0(2J+1)\u03b1)/sin(\u03c0\u03b1) d\u03b1`;
+    * `interval_dirichlet_integral_le` (line 724): `|\u222b_{1/Q}^{1\u22121/Q} sin(\u03c0M\u03b1)/sin(\u03c0\u03b1)| \u2264 2Q/M`;
+    * `dirichlet_kernel_integral_subinterval_le`, `setIntegral_Icc_eq_intervalIntegral`,
+      `setIntegral_finset_biUnion_Icc_le` (3^n union bound over arcs, lines 733–779).
+    Use: for the full symmetric sum `symPartialSum N \u03ba` these give the finite-truncation bound
+    directly (no `b = 0` difficulty, since the sine quotient is explicit).  Planned split for
+    `Lemma 17.9a`:
+    * the `a = 0 (mod m)` / `k = 0` part is extracted explicitly as in the manuscript
+      (`N\u00b71_{m|a}\u03ba(0)`, `\u03ba(0) = |\U0001d52a|`);
+    * the `k \u2260 0` remainder uses the class-sum form of the sine quotient
+      (class sums of `sin(\u03c0M\u03b1)/sin(\u03c0\u03b1)` through the shifted-kernel identity of round 43/45,
+      already available) rather than the integral triangle inequality;
+    * `Ch18`'s 3^n union bound bounds the resulting arc-integrals with the needed `mQ` scale.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
