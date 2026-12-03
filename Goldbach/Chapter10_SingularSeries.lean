@@ -387,8 +387,43 @@ lemma twin_prime_constant_nonneg : 0 ≤ twinPrimeConst := by
     exact inv_le_one_of_one_le₀ hsq
   · simp [hp]
 
-/-- The twin-prime constant is positive: `C2 = ∏_{p>2} (1 − 1/(p−1)²) ≈ 0.66016 > 0` (external). -/
-axiom twin_prime_constant_pos : 0 < twinPrimeConst
+/-- The twin-prime constant is positive. Every Euler factor is positive, and the
+logarithms of the factors are summable. -/
+theorem twin_prime_constant_pos : 0 < twinPrimeConst := by
+  let decrement (p : Nat.Primes) : ℝ :=
+    if 2 < (p : ℕ) then -(1 / (((p : ℕ) : ℝ) - 1) ^ 2) else 0
+  have hsumNat : Summable (fun n : ℕ => (4 : ℝ) * (1 / (n : ℝ) ^ 2)) :=
+    (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)).mul_left 4
+  have hsum : Summable decrement := by
+    refine Summable.of_norm_bounded (hsumNat.comp_injective Subtype.val_injective) ?_
+    intro p
+    change ‖decrement p‖ ≤ 4 * (1 / ((p : ℕ) : ℝ) ^ 2)
+    by_cases hp : 2 < (p : ℕ)
+    · have hthree : (3 : ℝ) ≤ (p : ℕ) := by exact_mod_cast (show 3 ≤ (p : ℕ) by omega)
+      have hden : ((p : ℕ) : ℝ) ^ 2 / 4 ≤ (((p : ℕ) : ℝ) - 1) ^ 2 := by nlinarith
+      have hle := one_div_le_one_div_of_le (by positivity) hden
+      simp only [decrement, if_pos hp, norm_neg, Real.norm_eq_abs,
+        abs_of_nonneg (show 0 ≤ 1 / (((p : ℕ) : ℝ) - 1) ^ 2 by positivity)]
+      calc
+        _ ≤ 1 / (((p : ℕ) : ℝ) ^ 2 / 4) := hle
+        _ = _ := by rw [div_div_eq_mul_div, one_mul, ← mul_div_assoc, mul_one]
+    · rw [show decrement p = 0 by simp [decrement, hp], norm_zero]
+      positivity
+  have hpos (p : Nat.Primes) : 0 < 1 + decrement p := by
+    by_cases hp : 2 < (p : ℕ)
+    · have hthree : (3 : ℝ) ≤ (p : ℕ) := by exact_mod_cast (show 3 ≤ (p : ℕ) by omega)
+      have hden : (4 : ℝ) ≤ (((p : ℕ) : ℝ) - 1) ^ 2 := by nlinarith
+      have hle := one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 4) hden
+      simpa [decrement, hp, sub_eq_add_neg] using
+        (show 0 < 1 - 1 / (((p : ℕ) : ℝ) - 1) ^ 2 by linarith)
+    · simp [decrement, hp]
+  have hfactor (p : Nat.Primes) :
+      (if 2 < (p : ℕ) then 1 - 1 / (((p : ℕ) : ℝ) - 1) ^ 2 else 1) = 1 + decrement p := by
+    by_cases hp : 2 < (p : ℕ) <;> simp [decrement, hp, sub_eq_add_neg]
+  unfold twinPrimeConst
+  simp_rw [hfactor]
+  rw [← Real.rexp_tsum_eq_tprod hpos (Real.summable_log_one_add_of_summable hsum)]
+  exact Real.exp_pos _
 
 /-- 𝔖(N) ≥ 0 (singular series nonnegative, weak bound, via twin_prime_constant_nonneg). -/
 lemma singular_series_nonneg (N : ℕ) : 0 ≤ singularSeries N := by

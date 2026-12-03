@@ -3,7 +3,7 @@ Source file index — English edition, Chapters 1–22
     lines  file
   -------  ----
     932  Goldbach/AxerM1U.lean
-   4206  Goldbach/Chapter10_SingularSeries.lean
+   4241  Goldbach/Chapter10_SingularSeries.lean
      60  Goldbach/Chapter11_MajorArcExpansion.lean
     121  Goldbach/Chapter11b_ErrorBounds.lean
     338  Goldbach/Chapter11c_EFBound.lean
@@ -34,6 +34,7 @@ Source file index — English edition, Chapters 1–22
     437  Goldbach/Chapter19_ZeroResidual.lean
     637  Goldbach/Chapter20_FivePiece.lean
    2301  Goldbach/Chapter20b_TypeITargets.lean
+    261  Goldbach/Chapter20c_OscillatoryIntegral.lean
    4551  Goldbach/Chapter21_Synthesis.lean
     216  Goldbach/Chapter22_FinalAssembly.lean
    1191  Goldbach/Chapter5_WeightedSubstitution.lean
@@ -54,7 +55,6 @@ Source file index — English edition, Chapters 1–22
     504  Goldbach/Definitions.lean
     558  Goldbach/Literature.lean
      22  Goldbach/Main.lean
-     52  Goldbach.lean
+     53  Goldbach.lean
   -------  ----
-  54681  total (53 Lean files)
-
+  54978  total (54 Lean files)

@@ -30,6 +30,7 @@ import Goldbach.Chapter18_PoleCancellation
 import Goldbach.Chapter19_ZeroResidual
 import Goldbach.Chapter20_FivePiece
 import Goldbach.Chapter20b_TypeITargets
+import Goldbach.Chapter20c_OscillatoryIntegral
 import Goldbach.Chapter21_Synthesis
 import Goldbach.Chapter22_FinalAssembly
 import Goldbach.Chapter5_WeightedSubstitution

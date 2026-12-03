@@ -7,7 +7,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 ## Summary
 
 * paper result → Lean declaration mappings with an explicit `Theorem/Proposition/Lemma/Corollary`
-  label in the docstring: **169**
+  label in the docstring: **170**
 * remaining `sorry`s: **7**
 * proved declarations that take paper statements as *explicit hypotheses*: **18**
 * total `sorry`-free declarations in the package: thousands (see `SOURCE_FILE_INDEX.txt`)
@@ -32,11 +32,11 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 10.2 | `singular_series_euler_product` | `Goldbach/Chapter10_SingularSeries.lean:26` | proved |
 | Lemma 3.14 | `ramanujanSum_prime` | `Goldbach/Chapter10_SingularSeries.lean:143` | proved |
 | Lemma 3.14 | `ramanujanSum_prime_pow` | `Goldbach/Chapter10_SingularSeries.lean:176` | proved |
-| Corollary 10.3 | `singular_series_lower_bound` | `Goldbach/Chapter10_SingularSeries.lean:411` | proved |
-| Lemma 10.4 | `singularSeriesTruncated` | `Goldbach/Chapter10_SingularSeries.lean:561` | proved |
-| Theorem 10.2 | `singularSeriesLimit` | `Goldbach/Chapter10_SingularSeries.lean:989` | proved |
-| Lemma 10.4 | `inner_sum_tail` | `Goldbach/Chapter10_SingularSeries.lean:1577` | proved |
-| Lemma 10.4 | `singularSeriesTruncated_decompose` | `Goldbach/Chapter10_SingularSeries.lean:1820` | proved |
+| Corollary 10.3 | `singular_series_lower_bound` | `Goldbach/Chapter10_SingularSeries.lean:446` | proved |
+| Lemma 10.4 | `singularSeriesTruncated` | `Goldbach/Chapter10_SingularSeries.lean:596` | proved |
+| Theorem 10.2 | `singularSeriesLimit` | `Goldbach/Chapter10_SingularSeries.lean:1024` | proved |
+| Lemma 10.4 | `inner_sum_tail` | `Goldbach/Chapter10_SingularSeries.lean:1612` | proved |
+| Lemma 10.4 | `singularSeriesTruncated_decompose` | `Goldbach/Chapter10_SingularSeries.lean:1855` | proved |
 | Theorem 11.1 | `EF` | `Goldbach/Chapter11_MajorArcExpansion.lean:21` | proved |
 | Theorem 11.2 | `ES0` | `Goldbach/Chapter11_MajorArcExpansion.lean:25` | proved |
 | Theorem 11.3 | `RS` | `Goldbach/Chapter11_MajorArcExpansion.lean:29` | proved |
@@ -148,6 +148,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 21.1 | `Vmin_target` | `Goldbach/Chapter20b_TypeITargets.lean:2123` | **sorry** |
 | Theorem 21.7 | `constant_fraction_Vmin` | `Goldbach/Chapter20b_TypeITargets.lean:2169` | proved, with explicit inputs: `hV` |
 | Theorem 21.7 | `constant_fraction_Cmin` | `Goldbach/Chapter20b_TypeITargets.lean:2196` | proved, with explicit inputs: `hC` |
+| Lemma 20.6 | `lemma_20_6_4_8a` | `Goldbach/Chapter20c_OscillatoryIntegral.lean:207` | proved |
 | Lemma 21.2b | `sum_kappa_inner_eq` | `Goldbach/Chapter21_Synthesis.lean:132` | proved |
 | Lemma 21.2b | `sum_kappa_pos_eq_sawtooth` | `Goldbach/Chapter21_Synthesis.lean:177` | proved |
 | Lemma 21.2b | `kappa_total_sum_bound` | `Goldbach/Chapter21_Synthesis.lean:4270` | proved |
