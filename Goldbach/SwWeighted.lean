@@ -4274,4 +4274,68 @@ lemma coprime_sub_left_of_lt {q a : ℕ} (haq : a < q) (hcop : Nat.Coprime a q) 
     Nat.Coprime (q - a) q :=
   (Nat.coprime_self_sub_left (le_of_lt haq)).mpr hcop
 
+/-- `majorArcs N` is invariant under `x ↦ 1 - x` (reflection symmetry of the arc family). -/
+lemma majorArcs_reflect (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ∀ x : ℝ, x ∈ majorArcs N ↔ 1 - x ∈ majorArcs N := by
+  intro x
+  constructor
+  · rintro ⟨hx0, hx1, q, hq1, hqP, a, haq, hcop, hdist⟩
+    by_cases hq : q = 1
+    · subst hq
+      have ha0 : a = 0 := by omega
+      subst ha0
+      have hy0 : (0 : ℝ) ≤ 1 - x := by linarith
+      have hy1 : 1 - x ≤ 1 := by linarith
+      refine ⟨hy0, hy1, 1, le_rfl, hqP, 0, by norm_num, Nat.coprime_one_left 0, ?_⟩
+      simpa [sub_zero, distToInteger_one_sub] using hdist
+    · have hq2 : 2 ≤ q := by omega
+      have hapos : 1 ≤ a := by
+        rcases Nat.eq_zero_or_pos a with h | h
+        · subst h
+          have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+          rw [Nat.gcd_zero_left] at hg
+          omega
+        · exact h
+      have haq' : q - a < q := by omega
+      have hcop' : Nat.Coprime (q - a) q := coprime_sub_left_of_lt haq hcop
+      refine ⟨by linarith, by linarith, q, hq1, hqP, q - a, haq', hcop', ?_⟩
+      have hcast : (((q - a : ℕ)) : ℝ) = (q : ℝ) - (a : ℝ) := by
+        rw [Nat.cast_sub (le_of_lt haq)]
+      have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+      have harg : (1 - x) - ((q - a : ℕ) : ℝ) / (q : ℝ)
+          = -(x - (a : ℝ) / (q : ℝ)) := by
+        rw [hcast]
+        field_simp
+        ring
+      rw [harg, distToInteger_neg]
+      exact hdist
+  · rintro ⟨hy0, hy1, q, hq1, hqP, a, haq, hcop, hdist⟩
+    by_cases hq : q = 1
+    · subst hq
+      have ha0 : a = 0 := by omega
+      subst ha0
+      refine ⟨by linarith, by linarith, 1, le_rfl, hqP, 0, by norm_num, Nat.coprime_one_left 0, ?_⟩
+      simpa [sub_zero, distToInteger_one_sub] using hdist
+    · have hq2 : 2 ≤ q := by omega
+      have hapos : 1 ≤ a := by
+        rcases Nat.eq_zero_or_pos a with h | h
+        · subst h
+          have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+          rw [Nat.gcd_zero_left] at hg
+          omega
+        · exact h
+      have haq' : q - a < q := by omega
+      have hcop' : Nat.Coprime (q - a) q := coprime_sub_left_of_lt haq hcop
+      refine ⟨by linarith, by linarith, q, hq1, hqP, q - a, haq', hcop', ?_⟩
+      have hcast : (((q - a : ℕ)) : ℝ) = (q : ℝ) - (a : ℝ) := by
+        rw [Nat.cast_sub (le_of_lt haq)]
+      have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+      have harg : x - ((q - a : ℕ) : ℝ) / (q : ℝ)
+          = -((1 - x) - (a : ℝ) / (q : ℝ)) := by
+        rw [hcast]
+        field_simp
+        ring
+      rw [harg, distToInteger_neg]
+      exact hdist
+
 end Goldbach
