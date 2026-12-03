@@ -4418,4 +4418,50 @@ lemma dirichletKernel_one_sub_paramDelta_one (N : ℕ)
     rw [show Real.pi * (-(paramDelta N 1)) = -(Real.pi * (paramDelta N 1)) from by ring, Real.sin_neg]
   rw [hnum, hden, neg_div_neg_eq]
 
+/-- **Window integral of `D_N'` vanishes**: `∫_{1/Q}^{1−1/Q} D_N' = 0` (for the `b = 0` term). -/
+lemma integral_Icc_inv_paramQ_dirichletKernelDeriv_zero (N : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    (∫ α in (1 / paramQ N)..(1 - 1 / paramQ N), dirichletKernelDeriv N α) = 0 := by
+  have hΔeq : paramDelta N 1 = 1 / paramQ N := paramDelta_one_eq N
+  have hΔpos : 0 < paramDelta N 1 := paramDelta_one_pos N hN
+  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N α) :=
+    continuous_dirichletKernelDeriv N
+  have hzero : (∫ α in (0 : ℝ)..1, dirichletKernelDeriv N α) = 0 := by
+    simpa using integral_dirichletKernelDeriv_one N 0
+  have hAdj1 : (∫ α in (0 : ℝ)..1, dirichletKernelDeriv N α)
+      = (∫ α in (0 : ℝ)..(1 - paramDelta N 1), dirichletKernelDeriv N α)
+        + ∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N α :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)).symm
+  have hAdj2 : (∫ α in (0 : ℝ)..(1 - paramDelta N 1), dirichletKernelDeriv N α)
+      = (∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N α)
+        + ∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N α :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)).symm
+  have hI1 : (∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N α)
+      = dirichletKernel N (paramDelta N 1) - dirichletKernel N 0 := by
+    simpa using intervalIntegral_dirichletKernelDeriv_shift N 0 hΔpos.le
+  have hI2 : (∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N α)
+      = dirichletKernel N 1 - dirichletKernel N (1 - paramDelta N 1) := by
+    simpa using intervalIntegral_dirichletKernelDeriv_shift N 0 (by linarith : (1 - paramDelta N 1) ≤ 1)
+  have hper : dirichletKernel N 1 = dirichletKernel N 0 := by
+    have h := dirichletKernel_add_one N 0
+    simpa using h
+  have heven : dirichletKernel N (1 - paramDelta N 1) = dirichletKernel N (paramDelta N 1) :=
+    dirichletKernel_one_sub_paramDelta_one N hN
+  have hmid : (∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N α) = 0 := by
+    have hsum : (∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N α)
+        + (∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N α)
+        + (∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N α) = 0 := by
+      rw [← hAdj2, ← hAdj1]
+      exact hzero
+    rw [hI1, hI2, hper, heven] at hsum
+    have hcalc : (dirichletKernel N (paramDelta N 1) - dirichletKernel N 0)
+        + (∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N α)
+        + (dirichletKernel N 0 - dirichletKernel N (paramDelta N 1)) = 0 := hsum
+    rw [← hcalc]
+    ring
+  rw [show (1 : ℝ) / paramQ N = paramDelta N 1 from hΔeq.symm]
+  exact hmid
+
 end Goldbach
