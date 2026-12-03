@@ -51,6 +51,9 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
    `volume_majorArcs_le`).  This is sharper than the Ramanujan pointwise bound
    `P·τ(k)/(π|k|)` once `|k| ≳ N/P`, i.e. it controls the *large-`k`* range of the
    class sums, where the divisor-counting losses of the Ramanujan bound are worst.
+8. **Integrated form of (2251)** `integral_minorArcs_class_cexp_eq`:
+   `Σ_{|k|≤N, k≡a(q)} ∫_𝔪 e(kα)dα = (1/q)Σ_{b<q} e(−ab/q)∫_𝔪 D_N(α+b/q)dα`.
+   This is precisely the `U`-quantity `N·S_N^{(m)}` of the manuscript's Lemma 17.9a.
 
 
 ## Next steps (paper §17.4 route, in progress)

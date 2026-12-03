@@ -1149,4 +1149,75 @@ lemma abs_kappa_le_two_P_div_Q (N : ℕ) (k : ℤ) (hk : k ≠ 0)
         have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
         positivity)
 
+/-! ## Step 4i: the integrated form of (2251)
+
+Integrating the class-sum identity of Step 4g over the minor arcs gives the exact `U`-quantity of
+Lemma 17.9a: `Σ_{|k|≤N, k≡a(q)} ∫_𝔪 e(kα)dα = (1/q)Σ_{b<q} e(−ab/q)∫_𝔪 D_N(α+b/q)dα`. -/
+
+/-- Integrated form of paper (2251): the minor-arc integral of the class exponential sum equals the
+`b`-average of the minor-arc integrals of the shifted Dirichlet kernels. -/
+lemma integral_minorArcs_class_cexp_eq (N q : ℕ) (hq : 0 < q) (a : ℤ) :
+    (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then ∫ α in minorArcs N, e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0)
+      = (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+  have hmeas : MeasurableSet (minorArcs N) := by
+    unfold minorArcs
+    exact measurableSet_Icc.diff (majorArcs_measurable N)
+  have hsub : minorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => hx.1
+  -- integrability of the class summands
+  have hintL : ∀ j ∈ Finset.range (2 * N + 1), MeasureTheory.IntegrableOn
+      (fun α : ℝ => if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+        then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0) (minorArcs N) := by
+    intro j _
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · simp only [h, if_true]
+      have hcont : Continuous (fun α : ℝ => e (((j : ℤ) - (N : ℤ) : ℝ) * α)) := by
+        unfold e
+        fun_prop
+      exact (hcont.integrableOn_Icc).mono_set hsub
+    · simp only [h, if_false]
+      exact MeasureTheory.integrableOn_zero
+  -- integrability of the shifted Dirichlet kernels
+  have hintR : ∀ b ∈ Finset.range q, MeasureTheory.IntegrableOn
+      (fun α : ℝ => e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+        dirichletKernel N (α + (b : ℝ) / (q : ℝ))) (minorArcs N) := by
+    intro b _
+    have hcont : Continuous
+        (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (q : ℝ))) := by
+      exact (dirichletKernel_continuous N).comp (by fun_prop)
+    have hint : MeasureTheory.IntegrableOn
+        (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (q : ℝ))) (minorArcs N) :=
+      (hcont.integrableOn_Icc).mono_set hsub
+    exact hint.const_mul _
+  calc (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then ∫ α in minorArcs N, e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0)
+      = ∫ α in minorArcs N, ∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0 := by
+        rw [MeasureTheory.integral_finsetSum (Finset.range (2 * N + 1)) hintL]
+        apply Finset.sum_congr rfl
+        intro j _
+        by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+        · simp [h]
+        · simp [h]
+    _ = ∫ α in minorArcs N, (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+        apply MeasureTheory.setIntegral_congr_fun hmeas
+        intro α _
+        exact class_sum_cexp_eq_shifted_kernel N q hq a α
+    _ = (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+        rw [MeasureTheory.integral_const_mul]
+        congr 1
+        rw [MeasureTheory.integral_finsetSum (Finset.range q) hintR]
+        apply Finset.sum_congr rfl
+        intro b _
+        rw [MeasureTheory.integral_const_mul]
+
 end Goldbach
