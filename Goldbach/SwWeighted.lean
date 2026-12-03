@@ -5135,4 +5135,17 @@ lemma Tterm_zero_split (N m : ℕ) (a : ℤ) :
       then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
         kappa N ((j : ℤ) - (N : ℤ)) else 0)) hmem]
 
+/-- **Reduction of Prop 17.9 to the weighted `T`-sum**:
+`Sw_N = (2C₂/L²)·Σ_{d odd sqfree ≤N} (1/φ₂(d))·T_{2d}(−N)`. -/
+theorem sw_eq_Tterm_sum (N : ℕ) :
+    symPartialSum N (fun k => SwTerm N k) =
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+          (1 / phi2 d) * Tterm N (2 * d) (-(N : ℤ)) := by
+  rw [Sw_eq_double_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro d _
+  rw [sum_filter_dvd_eq_Tterm]
+
 end Goldbach
