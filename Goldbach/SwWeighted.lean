@@ -4001,4 +4001,49 @@ lemma norm_integral_minorArcs_dirichletKernelDeriv_le (N m b : ℕ)
   calc ‖-(I1 + I2 + S)‖ ≤ ‖I1‖ + ‖I2‖ + ‖S‖ := htri
     _ ≤ 19 * (m : ℝ) * paramQ N := hstep
 
+/-- **Weighted class-sum identity** (derivative of the pointwise class-sum identity):
+`\u03a3_{|k|≤N, k≡a(q)} 2\u03c0i·k·e(kα) = (1/q)\u03a3_{b<q} e(−ab/q)·D_N'(α+b/q)`. -/
+lemma class_sum_weighted_cexp_eq_shifted_kernel (N q : ℕ) (hq : 0 < q) (a : ℤ) (α : ℝ) :
+    (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then (2 * Real.pi * Complex.I * (((j : ℤ) - (N : ℤ) : ℝ)))
+            * e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0)
+      = (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ)) := by
+  have hfun : (fun α : ℝ => ∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0)
+      = (fun α : ℝ => (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ))) := by
+    funext α
+    exact class_sum_cexp_eq_shifted_kernel N q hq a α
+  have hL : HasDerivAt (fun α : ℝ => ∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0)
+      (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then (2 * Real.pi * Complex.I * (((j : ℤ) - (N : ℤ) : ℝ)))
+            * e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0) α := by
+    refine HasDerivAt.fun_sum (fun j _ => ?_)
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · simp only [if_pos h]
+      exact hasDerivAt_e_mul ((((j : ℤ) - (N : ℤ) : ℝ))) α
+    · simp only [if_neg h]
+      exact hasDerivAt_const (c := (0 : ℂ)) α
+  have hR : HasDerivAt (fun α : ℝ => (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ)))
+      ((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))) α := by
+    have hsum : HasDerivAt (fun α : ℝ => ∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ)))
+        (∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))) α := by
+      refine HasDerivAt.fun_sum (fun b _ => ?_)
+      have hb := (hasDerivAt_dirichletKernel N (α + (b : ℝ) / (q : ℝ))).comp_add_const α
+        ((b : ℝ) / (q : ℝ))
+      exact hb.const_mul (e (-((a : ℝ) * (b : ℝ) / (q : ℝ))))
+    exact hsum.const_mul (1 / (q : ℂ))
+  rw [hfun] at hL
+  exact hL.unique hR
+
 end Goldbach

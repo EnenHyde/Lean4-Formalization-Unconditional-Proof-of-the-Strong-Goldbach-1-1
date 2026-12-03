@@ -352,6 +352,14 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     `2πi·V_m = (1/m)Σ_b e(−ab/m)∫_𝔪 D_N'(α+b/m)dα` (derivative of the pointwise
     class-sum identity + `HasDerivAt.unique`), then `|V_m| ≤ (1/(2πm))·m·19mQ ≪ mQ`.
 
+35. **Weighted class-sum identity** (round 43, proved): for `q ≥ 1`, `a ∈ ℤ`,
+    `Σ_{|k|≤N, k≡a(q)} 2πi·k·e(kα) = (1/q)Σ_{b<q} e(−ab/q)·D_N'(α+b/q)`
+    (`class_sum_weighted_cexp_eq_shifted_kernel`).  Proof: differentiate the pointwise class-sum
+    identity `class_sum_cexp_eq_shifted_kernel` (term-wise `hasDerivAt_e_mul` / fun_sum on both
+    sides) and use `HasDerivAt.unique`.  This is the paper's
+    `Σ k e(kα) = (1/2πi)D_N'`-step in class form; integrating over `𝔪` and using
+    `‖∫_𝔪 D_N'‖ ≤ 19mQ` (item 34) yields the `V_m ≪ mQ` bound.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
