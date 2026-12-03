@@ -147,4 +147,14 @@ treated by the same integration-by-parts bound as above (with `Q' = mQ` on the
 free zone, whose radius is `≥ 1/(mP) − 1/Q ≈ 1/(mP)`).  Note `mQ = mN/P ≥ N` in this
 range, so the constant `O(1)` near-pole loss is harmless there.
 
+### Minor-arc integral decomposition (next round)
 
+The remaining assembly step is the identity
+`∫_𝔪 f = ∫_0^1 f − Σ_{q≤P} Σ_{(a,q)=1} ∫_{M(q,a)} f` for continuous `f`,
+obtained from `minorArcs = [0,1] \ 𝔐` and `∫_{s \ t} = ∫_s − ∫_t` together with
+`integral_majorArcs_eq_sum_of_continuous`.  (The mathematical content is immediate; the
+formalization has to align the set-integral notation of `MeasureTheory.setIntegral_sdiff`
+with the `{x | 0 ≤ x ∧ x ≤ 1}` spelling of `minorArcs`/`majorArcs`, which is where the
+current attempt stopped.)  After that identity, one subtracts the pole-containing arc
+`A₀ = M(q₀,a₀)` (centre `1 − b/m`) from the `∫_0^1` term, so that the pole cancels and all
+remaining interval integrals are bounded by `norm_intervalIntegral_dirichletKernel_shift_le`.
