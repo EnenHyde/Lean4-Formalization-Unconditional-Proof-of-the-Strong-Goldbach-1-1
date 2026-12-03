@@ -3128,4 +3128,94 @@ lemma norm_integral_minorArcs_dirichletKernel_shift_le (N m b : ℕ)
         linarith [hI1b, hI2b, hSb]
     _ ≤ 36 * (m : ℝ) * paramQ N / ((2 * N + 1 : ℕ) : ℝ) := htot
 
+/-! ## Step 5: the `V`-term \u2014 derivative of the Dirichlet kernel
+
+The `V`-term of Lemma 17.9a is `V_m = ∑_{k≡a(m)} k\u03ba(k)`.  In the paper it is a *boundary* term:
+`∑_{|k|≤N} k e(kα) = (1/2πi) D_N'(α)`, so the integral over the minor arcs reduces to the boundary
+values of `D_N`.  Here we set up the derivative and the fundamental theorem of calculus; the arc sums
+and the `≪ mQ` bound follow in the next step. -/
+
+/-- Derivative of the basic character `e(x) = exp(2πi x)`. -/
+lemma hasDerivAt_e (x : ℝ) : HasDerivAt (fun y : ℝ => e y) (2 * Real.pi * Complex.I * e x) x := by
+  have hbase : HasDerivAt (fun y : ℝ => (y : ℂ)) 1 x := by
+    have h := HasDerivAt.ofReal_comp (hasDerivAt_id x)
+    simpa using h
+  have hf : HasDerivAt (fun y : ℝ => (2 * Real.pi * Complex.I) * (y : ℂ))
+      (2 * Real.pi * Complex.I) x := by
+    have h := HasDerivAt.const_mul (2 * Real.pi * Complex.I) hbase
+    simpa using h
+  have hce := hf.cexp
+  have hfun : (fun y : ℝ => e y)
+      = (fun y : ℝ => Complex.exp ((2 * Real.pi * Complex.I) * (y : ℂ))) := by
+    funext y
+    unfold e
+    rfl
+  rw [hfun]
+  convert hce using 1
+  unfold e
+  ring
+
+/-- The derivative of the Dirichlet kernel, `D_N'(θ) = ∑_k 2πi k e(kθ)`. -/
+noncomputable def dirichletKernelDeriv (J : ℕ) (θ : ℝ) : ℂ :=
+  ∑ k ∈ Finset.range (2 * J + 1),
+    (2 * Real.pi * Complex.I * (((k : ℤ) - (J : ℤ) : ℝ)))
+      * e ((((k : ℤ) - (J : ℤ) : ℝ)) * θ)
+
+/-- The term-wise derivative: `θ ↦ e(cθ)` has derivative `2πi c e(cθ)`. -/
+lemma hasDerivAt_e_mul (c t : ℝ) :
+    HasDerivAt (fun u : ℝ => e (c * u)) (2 * Real.pi * Complex.I * c * e (c * t)) t := by
+  have hlin : HasDerivAt (fun u : ℝ => c * u) c t := by
+    simpa using HasDerivAt.const_mul c (hasDerivAt_id t)
+  have hlinC : HasDerivAt (fun u : ℝ => ((c * u : ℝ) : ℂ)) (c : ℂ) t :=
+    HasDerivAt.ofReal_comp hlin
+  have hg : HasDerivAt (fun u : ℝ => (2 * Real.pi * Complex.I) * ((c * u : ℝ) : ℂ))
+      (2 * Real.pi * Complex.I * c) t := by
+    have h := HasDerivAt.const_mul (2 * Real.pi * Complex.I) hlinC
+    simpa using h
+  have hce := hg.cexp
+  have hfun : (fun u : ℝ => e (c * u))
+      = (fun x : ℝ => Complex.exp (2 * Real.pi * Complex.I * (((c * x : ℝ) : ℂ)))) := by
+    funext u
+    rfl
+  rw [hfun]
+  convert hce using 1
+  have he : e (c * t) = Complex.exp (2 * Real.pi * Complex.I * (((c * t : ℝ) : ℂ))) := rfl
+  rw [he]
+  ring
+
+/-- `dirichletKernelDeriv` is indeed the derivative of the Dirichlet kernel. -/
+lemma hasDerivAt_dirichletKernel (J : ℕ) (θ : ℝ) :
+    HasDerivAt (fun t : ℝ => dirichletKernel J t) (dirichletKernelDeriv J θ) θ := by
+  unfold dirichletKernel dirichletKernelDeriv
+  refine HasDerivAt.fun_sum (fun k _ => ?_)
+  exact hasDerivAt_e_mul (((k : ℤ) - (J : ℤ) : ℝ)) θ
+
+/-- The derivative of the Dirichlet kernel is continuous. -/
+lemma continuous_dirichletKernelDeriv (J : ℕ) : Continuous (dirichletKernelDeriv J) := by
+  unfold dirichletKernelDeriv
+  have hce : Continuous (fun x : ℝ => e x) := continuous_e
+  fun_prop
+
+/-- `deriv (D_N(· + c)) = D_N'(· + c)`. -/
+lemma deriv_dirichletKernel_shift (N : ℕ) (c : ℝ) :
+    deriv (fun α : ℝ => dirichletKernel N (α + c))
+      = fun α : ℝ => dirichletKernelDeriv N (α + c) := by
+  funext α
+  exact ((hasDerivAt_dirichletKernel N (α + c)).comp_add_const α c).deriv
+
+/-- **Fundamental theorem of calculus for the shifted kernel derivative.**
+`∫_a^b D_N'(α+c) dα = D_N(b+c) \u2212 D_N(a+c)`. -/
+lemma intervalIntegral_dirichletKernelDeriv_shift (N : ℕ) (c : ℝ) {a b : ℝ} (hab : a ≤ b) :
+    (∫ α in a..b, dirichletKernelDeriv N (α + c))
+      = dirichletKernel N (b + c) - dirichletKernel N (a + c) := by
+  have hcont : ContinuousOn (fun α : ℝ => dirichletKernelDeriv N (α + c)) (Set.uIcc a b) :=
+    ((continuous_dirichletKernelDeriv N).comp (by fun_prop)).continuousOn
+  have hdiff : ∀ x ∈ Set.uIcc a b,
+      DifferentiableAt ℝ (fun α : ℝ => dirichletKernel N (α + c)) x := by
+    intro x _
+    exact ((hasDerivAt_dirichletKernel N (x + c)).comp_add_const x c).differentiableAt
+  have h := intervalIntegral.integral_deriv_eq_sub' (fun α : ℝ => dirichletKernel N (α + c))
+    (deriv_dirichletKernel_shift N c) hdiff hcont
+  simpa using h
+
 end Goldbach

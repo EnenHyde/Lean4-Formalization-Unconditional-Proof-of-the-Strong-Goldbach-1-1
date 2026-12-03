@@ -267,6 +267,22 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     This is exactly the `N·S_N^{(m)} ≪ mQ` bound of the manuscript's Lemma 17.9a for the
     `N`-weighted part, in the case that the pole is a major-arc centre.
 
+28. **The `V`-term setup: derivative of the Dirichlet kernel and FTC** (round 36, proved)
+    * `hasDerivAt_e`: `d/dx e(x) = 2πi·e(x)` (via `HasDerivAt.ofReal_comp`, `HasDerivAt.const_mul`,
+      `HasDerivAt.cexp`);
+    * `dirichletKernelDeriv J θ = Σ_k 2πi k e(kθ)` (the derivative of `D_J`), with
+      `hasDerivAt_e_mul` (term-wise derivative), `hasDerivAt_dirichletKernel`
+      (`HasDerivAt.fun_sum`), and `continuous_dirichletKernelDeriv`;
+    * `deriv_dirichletKernel_shift` (`deriv (D_N(·+c)) = D_N'(·+c)` via
+      `HasDerivAt.comp_add_const`) and the FTC identity
+      **`intervalIntegral_dirichletKernelDeriv_shift`**:
+      `∫_a^b D_N'(α+c) dα = D_N(b+c) − D_N(a+c)` (via `integral_deriv_eq_sub'`).
+    This is the paper's `Σ_{|k|≤N} k e(kα) = (1/2πi) D_N'(α)` step for the `V`-term
+    `V_m = Σ_{k≡a(m)} kκ(k)`.  Remaining for the `V`-term: `∫_𝔪 D_N' = 0` cancellation
+    (`∫_0^1 D_N' = D_N(1+c) − D_N(c) = 0`), the per-arc boundary values with
+    `|D_N(x)| ≤ 1/|·|` bounds (`≪ qm` on non-pole arcs, `≪ q₀Q` on the pole-arc boundary), and the
+    arc summation giving `|V_m| ≪ mP³ + mQ ≪ mQ`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
