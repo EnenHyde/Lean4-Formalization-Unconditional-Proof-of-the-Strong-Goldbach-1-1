@@ -3829,4 +3829,176 @@ lemma integral_minorArcs_dirichletKernelDeriv_eq (N m b : ℕ)
   rw [hdec, hwin, hsplit]
   ring
 
+/-- **Summed `V`-term arc bound**: the non-pole `q ≥ 2` arcs contribute at most `16mP\u00b3` in total. -/
+lemma sum_norm_intervalIntegral_majorArc_deriv_le (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) :
+    (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖)
+      ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : (0 : ℝ) < paramP N := by linarith
+  have hterm : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+        else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+        ≤ 2 * ((q : ℝ) * (m : ℝ)) := by
+    intro q hq a ha
+    by_cases hp : q = poleDen m b ∧ a = poleNum m b
+    · rw [if_pos hp, norm_zero]
+      positivity
+    · rw [if_neg hp]
+      have hq2 : 2 ≤ q := (Finset.mem_filter.mp hq).2
+      have haq : a < q := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
+      have hcop : Nat.Coprime a q := (Finset.mem_filter.mp ha).2
+      have ha1 : 1 ≤ a := by
+        rcases Nat.eq_zero_or_pos a with h | h
+        · subst h
+          have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+          rw [Nat.gcd_zero_left] at hg
+          omega
+        · exact h
+      have h := norm_integral_majorArc_dirichletKernelDeriv_le_pole N q a m b hN hq2 hm hmP hb hbm
+        ha1 haq hcop
+      rwa [if_neg hp] at h
+  have hinner : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖)
+        ≤ 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by
+    intro q hq
+    calc (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖)
+        ≤ ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), 2 * ((q : ℝ) * (m : ℝ)) :=
+          Finset.sum_le_sum (fun a ha => hterm q hq a ha)
+      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+            * (2 * ((q : ℝ) * (m : ℝ))) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (q : ℝ) * (2 * ((q : ℝ) * (m : ℝ))) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          calc (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+              ≤ ((Finset.range q).card : ℝ) := by
+                exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+            _ = (q : ℝ) := by simp
+      _ = 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by ring
+  have hsub : ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q) ⊆ Finset.range (Nat.floor (paramP N) + 1) :=
+    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  have hsum2 : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+      ≤ 8 * (paramP N) ^ 3 := by
+    have hcard_le : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ 2 * paramP N := by
+      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le (by positivity)
+      push_cast
+      linarith
+    calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+        ≤ ∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), (q : ℝ) * (q : ℝ) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+      _ ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ^ 3 := sum_range_mul_self_le_cube _
+      _ ≤ (2 * paramP N) ^ 3 := by
+          apply pow_le_pow_left₀ (by positivity) hcard_le
+      _ = 8 * (paramP N) ^ 3 := by ring
+  calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖)
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) :=
+        Finset.sum_le_sum hinner
+    _ = 2 * (m : ℝ) * (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ)) := by
+        rw [Finset.mul_sum]
+    _ ≤ 2 * (m : ℝ) * (8 * (paramP N) ^ 3) := by
+        apply mul_le_mul_of_nonneg_left hsum2
+        positivity
+    _ = 16 * (m : ℝ) * (paramP N) ^ 3 := by ring
+
+/-- **`V`-term: the minor-arc integral of `D_N'` is `≪ mQ`.**  Concretely
+`‖∫_𝔪 D_N'(α+b/m) dα‖ ≤ 19 mQ` (for `2P\u00b2 ≤ N`, `P\u2074 ≤ N`, `1 ≤ b < m ≤ P`). -/
+lemma norm_integral_minorArcs_dirichletKernelDeriv_le (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hb : 1 ≤ b) (hbm : b < m)
+    (hmP : (m : ℝ) ≤ paramP N) :
+    ‖∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 19 * (m : ℝ) * paramQ N := by
+  have hm0 : 0 < m := by omega
+  have hm : 1 ≤ m := by omega
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hQ2m : 2 * (m : ℝ) ≤ paramQ N := by
+    have h2 : 2 * paramP N ≤ paramQ N := by
+      rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ (by linarith [paramP_ge_one N])]
+      linarith [hN]
+    linarith
+  set c : ℝ := (b : ℝ) / (m : ℝ) with hcdef
+  have hdecomp := integral_minorArcs_dirichletKernelDeriv_eq N m b hN hP2 hP4 hb hbm hmP
+  rw [hdecomp]
+  set I1 : ℂ := ∫ α in majorArc N 1 0, dirichletKernelDeriv N (α + c) with hI1def
+  set I2 : ℂ := ∫ α in majorArc N (poleDen m b) (poleNum m b),
+      dirichletKernelDeriv N (α + c) with hI2def
+  set S : ℂ := ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+      ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+          else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + c)) with hSdef
+  have hI1b : ‖I1‖ ≤ 2 * (m : ℝ) := by
+    rw [hI1def]
+    exact norm_integral_oneArc_dirichletKernelDeriv_le N m b hN hb hbm hmP
+  have hI2b : ‖I2‖ ≤ (poleDen m b : ℝ) * paramQ N := by
+    rw [hI2def]
+    exact norm_integral_poleArc_dirichletKernelDeriv_le N m b hN hb hbm
+  have hSb : ‖S‖ ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := by
+    rw [hSdef]
+    calc ‖∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+            (fun q => 2 ≤ q),
+          ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+              else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + c))‖
+        ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+            (fun q => 2 ≤ q),
+            ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              (if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+                else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + c))‖ := norm_sum_le _ _
+      _ ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+            (fun q => 2 ≤ q),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ‖(if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+                else ∫ α in majorArc N q a, dirichletKernelDeriv N (α + c))‖ :=
+          Finset.sum_le_sum (fun q _ => norm_sum_le _ _)
+      _ ≤ 16 * (m : ℝ) * (paramP N) ^ 3 :=
+          sum_norm_intervalIntegral_majorArc_deriv_le N m b hN hb hbm hm hmP
+  have htri : ‖-(I1 + I2 + S)‖ ≤ ‖I1‖ + ‖I2‖ + ‖S‖ := by
+    have h1 : ‖-(I1 + I2 + S)‖ = ‖I1 + I2 + S‖ := norm_neg _
+    rw [h1]
+    have h2 := norm_add_le (I1 + I2) S
+    have h3 := norm_add_le I1 I2
+    linarith
+  have hq0m : (poleDen m b : ℝ) ≤ (m : ℝ) := by exact_mod_cast poleDen_le m b
+  have hcube : (paramP N) ^ 3 ≤ paramQ N := paramP_cube_le_paramQ N hP4
+  have hstep : ‖I1‖ + ‖I2‖ + ‖S‖ ≤ 19 * (m : ℝ) * paramQ N := by
+    have hq0Q : (poleDen m b : ℝ) * paramQ N ≤ (m : ℝ) * paramQ N :=
+      mul_le_mul_of_nonneg_right hq0m hQpos.le
+    have h16 : 16 * (m : ℝ) * (paramP N) ^ 3 ≤ 16 * (m : ℝ) * paramQ N := by
+      have := mul_le_mul_of_nonneg_left hcube (by positivity : (0 : ℝ) ≤ 16 * (m : ℝ))
+      linarith
+    have hQ1 : (1 : ℝ) ≤ paramQ N := by
+      have h2 := paramQ_ge_two N hN
+      linarith
+    have h2m : 2 * (m : ℝ) ≤ 2 * (m : ℝ) * paramQ N := by
+      have := mul_le_mul_of_nonneg_left hQ1 (by linarith : (0 : ℝ) ≤ 2 * (m : ℝ))
+      linarith
+    linarith
+  calc ‖-(I1 + I2 + S)‖ ≤ ‖I1‖ + ‖I2‖ + ‖S‖ := htri
+    _ ≤ 19 * (m : ℝ) * paramQ N := hstep
+
 end Goldbach

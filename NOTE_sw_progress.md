@@ -342,6 +342,16 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Remaining for the `V`-term: bound the three pieces (`2m`, `q₀Q`, `Σ 2qm ≤ 16mP³`), giving
     `‖∫_𝔪 D_N'‖ ≤ 18mQ`; then the weighted class-sum identity and `V_m ≪ mQ`.
 
+34. **`V`-term: `‖∫_𝔪 D_N'‖ ≤ 19 mQ`** (round 42, proved)
+    * `sum_norm_intervalIntegral_majorArc_deriv_le`: the non-pole `q ≥ 2` arcs contribute
+      `≤ 16 m P³` in total (`≤ Σ 2qm`, inner count `≤ q`, `Σ_{q≤P} q² ≤ 8P³`);
+    * **`norm_integral_minorArcs_dirichletKernelDeriv_le`**: from item 33's decomposition and the
+      three bounds (`2m` item 39, `q₀Q ≤ mQ` item 38, `16mP³ ≤ 16mQ`),
+      `‖∫_𝔪 D_N'(α+b/m) dα‖ ≤ 19 m Q`.
+    Remaining for `V_m = Σ_{k≡a(m)} kκ(k)`: the weighted class-sum identity
+    `2πi·V_m = (1/m)Σ_b e(−ab/m)∫_𝔪 D_N'(α+b/m)dα` (derivative of the pointwise
+    class-sum identity + `HasDerivAt.unique`), then `|V_m| ≤ (1/(2πm))·m·19mQ ≪ mQ`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
