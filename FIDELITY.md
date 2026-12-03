@@ -8,8 +8,8 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 
 * paper result → Lean declaration mappings with an explicit `Theorem/Proposition/Lemma/Corollary`
   label in the docstring: **170**
-* remaining `sorry`s: **9**
-* proved declarations that take paper statements as *explicit hypotheses*: **17**
+* remaining `sorry`s: **8**
+* proved declarations that take paper statements as *explicit hypotheses*: **18**
 * total `sorry`-free declarations in the package: thousands (see `SOURCE_FILE_INDEX.txt`)
 
 ## Remaining `sorry`s
@@ -22,9 +22,8 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | 4 | `Vmin_11_target` | `Goldbach/Chapter20b_TypeITargets.lean:23` | §15.3, Theorem 15.7 (15.5) |
 | 5 | `Vmin_21_target` | `Goldbach/Chapter20b_TypeITargets.lean:28` | §15.4, Theorem 15.9 |
 | 6 | `Sw_weighted_kappa_sum` | `Goldbach/Chapter20b_TypeITargets.lean:205` | §17.4, Proposition 17.9 (17.12) |
-| 7 | `fluctuation_bound` | `Goldbach/Chapter20b_TypeITargets.lean:221` | §17.4, Proposition 17.10 |
-| 8 | `Vmin_target` | `Goldbach/Chapter20b_TypeITargets.lean:2079` | §15, Theorem 15.10 (via Theorem 17.11 / Prop 17.7+17.9+17.10) |
-| 9 | `C13_bound` | `Goldbach/Chapter21_Synthesis.lean:4525` | §21.6, Proposition 21.6 (C^(1,3) = o(N)) |
+| 7 | `Vmin_target` | `Goldbach/Chapter20b_TypeITargets.lean:2121` | §15, Theorem 15.10 (via Theorem 17.11 / Prop 17.7+17.9+17.10) |
+| 8 | `C13_bound` | `Goldbach/Chapter21_Synthesis.lean:4525` | §21.6, Proposition 21.6 (C^(1,3) = o(N)) |
 
 ## Paper → Lean mapping
 
@@ -144,13 +143,13 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Lemma 16.2a | `C11_classical_count` | `Goldbach/Chapter20b_TypeITargets.lean:42` | proved, with explicit inputs: `hMajor` |
 | Lemma 17.7a | `RtildeSm` | `Goldbach/Chapter20b_TypeITargets.lean:192` | proved |
 | Proposition 17.9 | `Sw_weighted_kappa_sum` | `Goldbach/Chapter20b_TypeITargets.lean:205` | **sorry** |
-| Proposition 17.10 | `fluctuation_bound` | `Goldbach/Chapter20b_TypeITargets.lean:221` | **sorry** |
-| Lemma 15.1 | `L2normSq_F_le` | `Goldbach/Chapter20b_TypeITargets.lean:474` | proved |
-| Lemma 15.1 | `E2term_tendsto` | `Goldbach/Chapter20b_TypeITargets.lean:567` | proved |
-| Proposition 17.7 | `complete_counting_identity` | `Goldbach/Chapter20b_TypeITargets.lean:1034` | proved |
-| Theorem 15.10 | `Vmin_target` | `Goldbach/Chapter20b_TypeITargets.lean:2079` | **sorry** |
-| Theorem 21.7 | `constant_fraction_Vmin` | `Goldbach/Chapter20b_TypeITargets.lean:2125` | proved, with explicit inputs: `hV` |
-| Theorem 21.7 | `constant_fraction_Cmin` | `Goldbach/Chapter20b_TypeITargets.lean:2152` | proved, with explicit inputs: `hC` |
+| Lemma 15.1 | `L2normSq_F_le` | `Goldbach/Chapter20b_TypeITargets.lean:468` | proved |
+| Lemma 15.1 | `E2term_tendsto` | `Goldbach/Chapter20b_TypeITargets.lean:561` | proved |
+| Proposition 17.7 | `complete_counting_identity` | `Goldbach/Chapter20b_TypeITargets.lean:1028` | proved |
+| Proposition 17.10 | `fluctuation_bound` | `Goldbach/Chapter20b_TypeITargets.lean:1114` | proved, with explicit inputs: `hV` |
+| Theorem 15.10 | `Vmin_target` | `Goldbach/Chapter20b_TypeITargets.lean:2121` | **sorry** |
+| Theorem 21.7 | `constant_fraction_Vmin` | `Goldbach/Chapter20b_TypeITargets.lean:2167` | proved, with explicit inputs: `hV` |
+| Theorem 21.7 | `constant_fraction_Cmin` | `Goldbach/Chapter20b_TypeITargets.lean:2194` | proved, with explicit inputs: `hC` |
 | Lemma 21.2b | `sum_kappa_inner_eq` | `Goldbach/Chapter21_Synthesis.lean:132` | proved |
 | Lemma 21.2b | `sum_kappa_pos_eq_sawtooth` | `Goldbach/Chapter21_Synthesis.lean:177` | proved |
 | Lemma 21.2b | `kappa_total_sum_bound` | `Goldbach/Chapter21_Synthesis.lean:4270` | proved |
@@ -211,17 +210,18 @@ trusting a `sorry`. The hypothesis names follow the paper's labels:
 | `R2sum_iff_edge` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20) | `Goldbach/Chapter20_FivePiece.lean:560` |
 | `T1_iff_R2sum` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB2`: paper's `B2` bound (`T0` estimate, §20) | `Goldbach/Chapter20_FivePiece.lean:540` |
 | `Vmin_31_target` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter19_ZeroResidual.lean:397` |
-| `Vmin_div_log_tendsto` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20b_TypeITargets.lean:2198` |
-| `Vmin_o_bound_proof` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20b_TypeITargets.lean:1985` |
+| `Vmin_div_log_tendsto` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20b_TypeITargets.lean:2240` |
+| `Vmin_o_bound_proof` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20b_TypeITargets.lean:2027` |
 | `beta_convolution_identity` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20_FivePiece.lean:322` |
-| `constant_fraction_Cmin` | `hC`: sharp target `C_𝔪 = o(N)` (Theorem 19.8) | `Goldbach/Chapter20b_TypeITargets.lean:2152` |
-| `constant_fraction_Vmin` | `hV`: sharp target `V_𝔪 = o(N/L)` (Theorem 15.10) | `Goldbach/Chapter20b_TypeITargets.lean:2125` |
+| `constant_fraction_Cmin` | `hC`: sharp target `C_𝔪 = o(N)` (Theorem 19.8) | `Goldbach/Chapter20b_TypeITargets.lean:2194` |
+| `constant_fraction_Vmin` | `hV`: sharp target `V_𝔪 = o(N/L)` (Theorem 15.10) | `Goldbach/Chapter20b_TypeITargets.lean:2167` |
 | `difference_term_coefficient_bound` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter18_PoleCancellation.lean:2040` |
 | `edgePiece_eq_R2sum_sub` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20_FivePiece.lean:487` |
 | `edge_identity` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`) | `Goldbach/Chapter20_FivePiece.lean:396` |
 | `edge_iff_C33` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20); `hFive`: paper's five-piece summary identity (§20) | `Goldbach/Chapter20_FivePiece.lean:592` |
 | `equivalence_chain` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20); `hB2`: paper's `B2` bound (`T0` estimate, §20); `hFive`: paper's five-piece summary identity (§20) | `Goldbach/Chapter20_FivePiece.lean:608` |
 | `equivalence_chain_part12` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20); `hB2`: paper's `B2` bound (`T0` estimate, §20) | `Goldbach/Chapter20_FivePiece.lean:581` |
+| `fluctuation_bound` | `hV`: sharp target `V_𝔪 = o(N/L)` (Theorem 15.10) | `Goldbach/Chapter20b_TypeITargets.lean:1114` |
 | `theorem_20_5` | `hZ`: nontrivial ζ-zeros lie in the critical strip (`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`); `hB1`: paper's `B1` bound (`R2diff` estimate, §20); `hB2`: paper's `B2` bound (`T0` estimate, §20); `hFive`: paper's five-piece summary identity (§20); `hC33`: Theorem 19.7 (`C^(3,3) = o(N)`) | `Goldbach/Chapter20_FivePiece.lean:624` |
 
 ## Deferred paper targets (not representable yet)

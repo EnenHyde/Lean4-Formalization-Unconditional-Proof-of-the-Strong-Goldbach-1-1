@@ -162,3 +162,19 @@ Comparing the deferred Chapter 17 targets against the manuscript revealed two mi
    five-term decomposition (17.13)/(17.13a), which requires definitions of `R^{aff}`, `C_ρ` and the
    strict remainder `R^{err}` that the package does not yet have. The false placeholder has been
    withdrawn and the paper lemma recorded as a *deferred target* in `FIDELITY.md`.
+
+
+## Chapter 17 progress: Proposition 17.10 (fluctuation, proved from Prop. 17.7 + Thm 15.10)
+
+`fluctuation_bound` (`|Σ_k κ(k)(R(k) − R(0))| = o(N/L)`) is now **proved**, with the sharp target
+`V_𝔪 = o(N/L)` (`hV`, Theorem 15.10) as an explicit hypothesis:
+
+* Proposition 17.7 (`complete_counting_identity`, proved in an earlier round) gives
+  `‖V_𝔪 − Σ_k κ(k)(R(k) − R(0))‖ / (N/L) → 0`;
+* therefore `Σ = (Σ − V_𝔪) + V_𝔪` is `o(N/L)` whenever `V_𝔪 = o(N/L)`;
+* conversely `V_𝔪 = Σ + o(N/L)`, so in this package Prop 17.7 and Theorem 15.10 together are
+  *equivalent* to Prop 17.10 — this is the paper's Theorem 17.11 chain (Prop 17.7 + 17.9 + 17.10)
+  used here in the reverse direction.
+
+The paper's independent proof of Prop 17.10 uses the expansion of `R(k)` (Lemma 17.10a), which is a
+deferred target in this package (see `FIDELITY.md`).

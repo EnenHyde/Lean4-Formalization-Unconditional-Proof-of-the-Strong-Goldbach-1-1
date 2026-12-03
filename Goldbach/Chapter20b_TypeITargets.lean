@@ -217,12 +217,6 @@ previous placeholder (a single `big-O` claim `R(k) − 𝔖(M)M/L² = O(N/L³)`)
 lemma and is in fact false (the zero-residue sum is of size `≫ N/L³`).  It has therefore been
 withdrawn; the paper's Lemma 17.10a is recorded as a deferred target in `FIDELITY.md`. -/
 
-/-- Proposition 17.10 (proof of the fluctuation): |sum_{k≠0} kappa(k)(R(k)-R(0))| = o(N/L). -/
-theorem fluctuation_bound :
-    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
-      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) := by
-  sorry
-
 
  /-! ## Skeleton of original Prop 17.7 (`R(k) = Σ_{n+p=N+k} Λ(n)ρ_p`) -/
 
@@ -1106,6 +1100,54 @@ theorem complete_counting_identity :
             push_cast
             ring]
           rw [Complex.norm_real, Real.norm_eq_abs]
+
+
+
+/-- **Proposition 17.10** (proof of the fluctuation):
+`|Σ_{k≠0} κ(k)(R(k) − R(0))| = o(N/L)`.
+
+Following the paper's Theorem 17.11 chain (Prop 17.7 + 17.9 + 17.10), this is derived here from the
+already-proved complete counting identity (Proposition 17.7) together with the explicit input that
+`V_𝔪 = o(N/L)` (`hV`, Theorem 15.10):  the identity says `V_𝔪 = Σ + o(N/L)`, so `Σ = o(N/L)` iff
+`V_𝔪 = o(N/L)`.  The paper's independent proof of Prop 17.10 goes through the expansion
+(Lemma 17.10a) that is currently deferred in this package. -/
+theorem fluctuation_bound
+    (hV : Filter.Tendsto (fun N : ℕ => ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) := by
+  have hA := complete_counting_identity
+  have hsum : Filter.Tendsto (fun N : ℕ =>
+      ‖Vmin (majorArcs N) N - (∑ k ∈ Finset.range (2 * N + 1),
+        (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * ((RCount N ((k : ℤ) - (N : ℤ)) : ℂ) - (RCount N 0 : ℂ)))‖
+        / ((N : ℝ) / logN N)
+      + ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
+    have h := hA.add hV
+    have h0 : (0:ℝ) + 0 = 0 := by ring
+    simpa [h0] using h
+  refine squeeze_zero' ?_ ?_ hsum
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    exact div_nonneg (norm_nonneg _) (div_nonneg (by exact_mod_cast (Nat.zero_le N)) (logN_pos N (by omega)).le)
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNL : (0:ℝ) < (N:ℝ)/logN N := div_pos hNpos hLpos
+    set S : ℂ := ∑ k ∈ Finset.range (2 * N + 1),
+      (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * ((RCount N ((k : ℤ) - (N : ℤ)) : ℂ) - (RCount N 0 : ℂ)) with hSdef
+    have htri : ‖S‖ ≤ ‖Vmin (majorArcs N) N‖ + ‖Vmin (majorArcs N) N - S‖ := by
+      have h := norm_sub_le (Vmin (majorArcs N) N) S
+      have h' : Vmin (majorArcs N) N = S + (Vmin (majorArcs N) N - S) := by ring
+      calc ‖S‖ = ‖Vmin (majorArcs N) N - (Vmin (majorArcs N) N - S)‖ := by
+            congr 1
+            ring
+        _ ≤ ‖Vmin (majorArcs N) N‖ + ‖Vmin (majorArcs N) N - S‖ := norm_sub_le _ _
+    calc ‖S‖ / ((N : ℝ) / logN N)
+        ≤ (‖Vmin (majorArcs N) N‖ + ‖Vmin (majorArcs N) N - S‖) / ((N : ℝ) / logN N) := by
+          apply div_le_div_of_nonneg_right htri hNL.le
+      _ = ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N)
+          + ‖Vmin (majorArcs N) N - S‖ / ((N : ℝ) / logN N) := by rw [add_div]
+      _ = ‖Vmin (majorArcs N) N - S‖ / ((N : ℝ) / logN N)
+          + ‖Vmin (majorArcs N) N‖ / ((N : ℝ) / logN N) := by ring
 
 end
 

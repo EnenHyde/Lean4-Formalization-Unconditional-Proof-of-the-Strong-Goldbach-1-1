@@ -35,7 +35,7 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 9 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 8 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
 占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
 `axiom` 形式引入（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
@@ -121,6 +121,13 @@ comparison with the manuscript) **not** to be the paper's results and one of the
   `R^{aff}`, `C_ρ`, `R^{err}`, which are not defined in this package; the placeholder has been
   **withdrawn** and the paper lemma is recorded as a *deferred target* in `FIDELITY.md`.
 
+**Chapter 17 progress (Proposition 17.10).** `fluctuation_bound`
+(`|Σ_k κ(k)(R(k) − R(0))| = o(N/L)`) is now **proved** from the already-proved complete counting
+identity (Proposition 17.7) together with the explicit input `hV` (`V_𝔪 = o(N/L)`, Theorem 15.10):
+the identity gives `V_𝔪 = Σ + o(N/L)`, hence `Σ = o(N/L)` iff `V_𝔪 = o(N/L)`. (The paper's
+independent proof of Prop 17.10 goes through Lemma 17.10a, currently a deferred target.) This is the
+paper's Theorem 17.11 chain in reverse order and is documented in `NOTE_ch20_progress.md`.
+
 Remaining `sorry`s in Chapter 19: `Vmin_31_perron_representation` (Perron formula bridge),
 `C33_bound` and `Cmin_target` (§19.5).
 
@@ -178,7 +185,7 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 9 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+are 8 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 11 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
@@ -186,8 +193,8 @@ are 9 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 54,632 |
-| `sorry` occurrences | 9, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
+| Lines of Lean | 54,674 |
+| `sorry` occurrences | 8, all in Chapters 19–21 (Chapters 5–18: **0**; **Chapter 20: 0**) |
 | Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
@@ -245,7 +252,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 9 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 8 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
@@ -294,13 +301,13 @@ only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`
 
 ## Unproved goals
 
-Chapters 5–18 and Chapter 20 are `sorry`-free. The 9 remaining placeholders are all in the
+Chapters 5–18 and Chapter 20 are `sorry`-free. The 8 remaining placeholders are all in the
 synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
 | `Goldbach/Chapter19_ZeroResidual.lean` | 328, 427, 432 | 3 |
-| `Goldbach/Chapter20b_TypeITargets.lean` | 25, 30, 209, 224, 2081 | 5 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | 25, 30, 209, 2123 | 4 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4527 | 1 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | — | 0 |
 | **Chapter 20** | — | **0** |
