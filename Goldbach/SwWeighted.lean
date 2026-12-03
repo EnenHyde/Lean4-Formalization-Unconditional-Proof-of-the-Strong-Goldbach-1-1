@@ -4215,5 +4215,9 @@ lemma sin_two_pi_int_one_sub (k : ℤ) (x : ℝ) :
     push_cast
     ring
   rw [h, Real.sin_add_int_mul_two_pi, Real.sin_neg]
+/-- `sin (-(2πkx)) = - sin (2πkx)` (negation symmetry for the `κ`-bridge). -/
+lemma sin_two_pi_int_neg (k : ℤ) (x : ℝ) :
+    Real.sin (-(2 * Real.pi * ((k : ℝ) * x))) = - Real.sin (2 * Real.pi * ((k : ℝ) * x)) :=
+  Real.sin_neg _
 
 end Goldbach
