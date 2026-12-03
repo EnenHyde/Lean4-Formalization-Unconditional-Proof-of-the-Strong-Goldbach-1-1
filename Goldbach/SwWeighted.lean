@@ -4248,4 +4248,25 @@ lemma majorArc_one_zero_reflect (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N :
     · right; constructor <;> linarith
     · left; constructor <;> linarith
 
+/-- Reflection of a `q ≥ 2` arc: `x ∈ M(q,a) ↔ 1 − x ∈ M(q,q−a)`. -/
+lemma majorArc_reflect (N q a : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 2 ≤ q) (ha1 : 1 ≤ a) (haq : a < q) :
+    ∀ x : ℝ, x ∈ majorArc N q a ↔ 1 - x ∈ majorArc N q (q - a) := by
+  have hqa1 : 1 ≤ q - a := by omega
+  have hqaq : q - a < q := by omega
+  have hcast : (((q - a : ℕ)) : ℝ) = (q : ℝ) - (a : ℝ) := by
+    rw [Nat.cast_sub (le_of_lt haq)]
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  have hcenter : ((q - a : ℕ) : ℝ) / (q : ℝ) = 1 - (a : ℝ) / (q : ℝ) := by
+    rw [hcast]
+    field_simp
+  intro x
+  rw [majorArc_eq_Icc N q a hN (by omega : 1 ≤ q) ha1 haq,
+    majorArc_eq_Icc N q (q - a) hN (by omega : 1 ≤ q) hqa1 hqaq, hcenter]
+  constructor
+  · rintro ⟨h1, h2⟩
+    constructor <;> linarith
+  · rintro ⟨h1, h2⟩
+    constructor <;> linarith
+
 end Goldbach
