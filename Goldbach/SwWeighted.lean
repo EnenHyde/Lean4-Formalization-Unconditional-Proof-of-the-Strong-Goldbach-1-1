@@ -2036,4 +2036,133 @@ lemma add_rat_int_unique (m b : ℕ) (hm : 1 ≤ m) {q a q' a' : ℕ} {n n' : �
   exact Nat.mul_right_cancel (by omega : 0 < q') hcross
 
 
+/-! ## Step 4r: the pole `p = 1 - b/m` in gcd form -/
+
+/-- Reduced denominator of the pole `p = 1 - b/m`: `m / gcd(b,m)`. -/
+noncomputable def poleDen (m b : ℕ) : ℕ := m / Nat.gcd b m
+
+/-- Reduced numerator of the pole `p = 1 - b/m`: `m / gcd(b,m) - b / gcd(b,m)`. -/
+noncomputable def poleNum (m b : ℕ) : ℕ := m / Nat.gcd b m - b / Nat.gcd b m
+
+/-- The pole denominator is positive (for `m ≥ 1`). -/
+lemma poleDen_pos (m b : ℕ) (hm : 0 < m) : 0 < poleDen m b := by
+  unfold poleDen
+  set g := Nat.gcd b m with hgdef
+  have hgM : g * (m / g) = m := Nat.mul_div_cancel' (Nat.gcd_dvd_right b m)
+  rcases Nat.eq_zero_or_pos (m / g) with h | h
+  · rw [h, mul_zero] at hgM; omega
+  · exact h
+
+/-- Position of the pole: for `1 ≤ b < m` the reduced fraction `poleNum/poleDen` is a
+proper fraction in `(0,1)`. -/
+lemma poleNum_pos_lt (m b : ℕ) (hb : 1 ≤ b) (hbm : b < m) :
+    0 < poleNum m b ∧ poleNum m b < poleDen m b := by
+  set g := Nat.gcd b m with hgdef
+  have hm0 : 0 < m := by omega
+  have hgB : g * (b / g) = b := Nat.mul_div_cancel' (Nat.gcd_dvd_left b m)
+  have hgM : g * (m / g) = m := Nat.mul_div_cancel' (Nat.gcd_dvd_right b m)
+  have hBpos : 0 < b / g := by
+    rcases Nat.eq_zero_or_pos (b / g) with h | h
+    · rw [h, mul_zero] at hgB; omega
+    · exact h
+  have hMpos : 0 < m / g := by
+    rcases Nat.eq_zero_or_pos (m / g) with h | h
+    · rw [h, mul_zero] at hgM; omega
+    · exact h
+  have hgpos : 0 < g := by
+    rcases Nat.eq_zero_or_pos g with h | h
+    · rw [h, zero_mul] at hgM; omega
+    · exact h
+  have hBM : b / g < m / g := by
+    have h2 : g * (b / g) < g * (m / g) := by rw [hgB, hgM]; exact hbm
+    exact (Nat.mul_lt_mul_left hgpos).mp h2
+  constructor
+  · unfold poleNum
+    exact Nat.sub_pos_of_lt hBM
+  · unfold poleNum poleDen
+    exact Nat.sub_lt hMpos hBpos
+
+/-- The reduced fraction `poleNum/poleDen` together with `b/m` makes one:
+`poleNum/poleDen + b/m = 1`. -/
+lemma poleNum_div_poleDen_add (m b : ℕ) (hb : 1 ≤ b) (hbm : b < m) :
+    (poleNum m b : ℝ) / (poleDen m b : ℝ) + (b : ℝ) / (m : ℝ) = 1 := by
+  set g := Nat.gcd b m with hgdef
+  have hm0 : 0 < m := by omega
+  have hgB : g * (b / g) = b := Nat.mul_div_cancel' (Nat.gcd_dvd_left b m)
+  have hgM : g * (m / g) = m := Nat.mul_div_cancel' (Nat.gcd_dvd_right b m)
+  have hBpos : 0 < b / g := by
+    rcases Nat.eq_zero_or_pos (b / g) with h | h
+    · rw [h, mul_zero] at hgB; omega
+    · exact h
+  have hMpos : 0 < m / g := by
+    rcases Nat.eq_zero_or_pos (m / g) with h | h
+    · rw [h, mul_zero] at hgM; omega
+    · exact h
+  have hgpos : 0 < g := by
+    rcases Nat.eq_zero_or_pos g with h | h
+    · rw [h, zero_mul] at hgM; omega
+    · exact h
+  have hBM : b / g < m / g := by
+    have h2 : g * (b / g) < g * (m / g) := by rw [hgB, hgM]; exact hbm
+    exact (Nat.mul_lt_mul_left hgpos).mp h2
+  have hle : b / g ≤ m / g := le_of_lt hBM
+  have hnum : (poleNum m b : ℝ) = ((m / g : ℕ) : ℝ) - ((b / g : ℕ) : ℝ) := by
+    unfold poleNum
+    rw [← hgdef, Nat.cast_sub hle]
+  have hden : (poleDen m b : ℝ) = ((m / g : ℕ) : ℝ) := by
+    unfold poleDen
+    rw [← hgdef]
+  have hbeq : (b : ℝ) = (g : ℝ) * ((b / g : ℕ) : ℝ) := by
+    have h := congrArg (fun x : ℕ => (x : ℝ)) hgB
+    rw [Nat.cast_mul] at h
+    exact h.symm
+  have hmeq : (m : ℝ) = (g : ℝ) * ((m / g : ℕ) : ℝ) := by
+    have h := congrArg (fun x : ℕ => (x : ℝ)) hgM
+    rw [Nat.cast_mul] at h
+    exact h.symm
+  rw [hnum, hden, hbeq, hmeq]
+  have hgne : (g : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hgpos)
+  have hMne : ((m / g : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hMpos)
+  field_simp
+  ring
+
+/-- `poleNum` and `poleDen` are coprime. -/
+lemma poleDen_coprime (m b : ℕ) (hb : 1 ≤ b) (hbm : b < m) :
+    Nat.Coprime (poleNum m b) (poleDen m b) := by
+  set g := Nat.gcd b m with hgdef
+  have hm0 : 0 < m := by omega
+  have hgM : g * (m / g) = m := Nat.mul_div_cancel' (Nat.gcd_dvd_right b m)
+  have hgpos : 0 < g := by
+    rcases Nat.eq_zero_or_pos g with h | h
+    · rw [h, zero_mul] at hgM; omega
+    · exact h
+  have hBM : b / g ≤ m / g := Nat.div_le_div_right (le_of_lt hbm)
+  have hcop0 : Nat.Coprime (b / g) (m / g) := by
+    have h := Nat.coprime_div_gcd_div_gcd (m := b) (n := m) hgpos
+    simpa [hgdef] using h
+  unfold poleNum poleDen
+  exact (Nat.coprime_self_sub_left hBM).mpr hcop0
+
+/-- **The pole arc.**  For `1 ≤ b < m`, a major-arc centre `a/q + b/m` (with `a/q` reduced,
+`0 ≤ a < q`) is an integer **iff** `(q, a) = (poleDen m b, poleNum m b)`; in other words the
+unique pole arc is `M(poleDen m b, poleNum m b)`, whose centre is `1 - b/m`. -/
+lemma majorArc_center_int_iff_pole (m b : ℕ) (hb : 1 ≤ b) (hbm : b < m)
+    {q a : ℕ} (hq : 1 ≤ q) (haq : a < q) (hcop : Nat.Coprime a q) :
+    (∃ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) = (n : ℝ)) ↔
+      (q = poleDen m b ∧ a = poleNum m b) := by
+  have hm0 : 0 < m := by omega
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hbR : (0 : ℝ) < (b : ℝ) := by exact_mod_cast (by omega : 0 < b)
+  have hp := poleNum_pos_lt m b hb hbm
+  have hcop' := poleDen_coprime m b hb hbm
+  have hid : (poleNum m b : ℝ) / (poleDen m b : ℝ) + (b : ℝ) / (m : ℝ) = 1 :=
+    poleNum_div_poleDen_add m b hb hbm
+  constructor
+  · rintro ⟨n, hn⟩
+    exact add_rat_int_unique m b (by omega) hq (poleDen_pos m b hm0) haq hp.2 hcop hcop'
+      (n := n) (n' := 1) hn (by push_cast; exact hid)
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨1, by simpa using hid⟩
+
 end Goldbach

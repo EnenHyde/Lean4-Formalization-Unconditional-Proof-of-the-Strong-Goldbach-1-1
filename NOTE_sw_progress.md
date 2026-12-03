@@ -122,6 +122,14 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     withdrawn this round), then prove
     `(∃ n, a/q + b/m = n) ↔ (q,a) = (poleDen m b, poleNum m b)`, the position of the pole arc
     endpoints `p ± Δ_{q₀}` inside `I`, and the two pole-piece bounds with `Q_eff = q₀ Q`.
+    **Done (round 27)**: `poleDen m b = m / gcd(b,m)`, `poleNum m b = poleDen m b − b / gcd(b,m)`
+    with `poleDen_pos`, `poleNum_pos_lt` (`0 < poleNum < poleDen`),
+    `poleNum_div_poleDen_add` (`poleNum/poleDen + b/m = 1`), `poleDen_coprime`, and the two-way
+    classification `majorArc_center_int_iff_pole`:
+    for reduced `a/q` (`0 ≤ a < q`, coprime) and `1 ≤ b < m`,
+    `(∃ n, a/q + b/m = n) ↔ (q,a) = (poleDen m b, poleNum m b)`.
+    So the unique pole arc is `M(q₀,a₀)` centred at `1 − b/m`, and item 18 applies to all
+    other arcs.
 
 
 ## Next steps (paper §17.4 route, in progress)
