@@ -124,7 +124,7 @@ lemma L3t_norm_bound (N : ℕ) (t : ℝ) (ht : 0 < t) (hN : 1 < N) :
 
 
 
-/-- Proposition 18.4a (corrected, per user insight): `tildeD31` is meromorphic at `s = 2` and `s = 1`.
+/-- Lemma 18.4a (corrected, per user insight): `tildeD31` is meromorphic at `s = 2` and `s = 1`.
     The paper's "simple pole with residue -(M1(U)+c_0/L)" disappears when the residue is 0 — and residue 0
     is exactly what we need (contribution = 0 ≤ o(N)). What the residue theorem really needs is meromorphy, hence the statement via `MeromorphicAt`. -/
 theorem tildeD31_pole_data (N : ℕ) :
@@ -144,7 +144,7 @@ noncomputable def epsilonMPole (N M : ℕ) : ℂ :=
     + ∑ ρ ∈ zetaZeros, ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * (M : ℂ) ^ ρ
     - ∑ ρ ∈ zetaZeros, (constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * (M : ℂ) ^ (ρ - 1)
 
-/-- Proposition 18.4a (corrected): `tildeD31` and `tildeD33` are both meromorphic at `s = 2`.
+/-- Lemma 18.4a (corrected): `tildeD31` and `tildeD33` are both meromorphic at `s = 2`.
     (the pole disappears when the residue is 0, which is exactly the error bound 0 ≤ o(N) we need; the residue theorem only needs meromorphy.) -/
 theorem tildeD_pole_structure (N : ℕ) :
     MeromorphicAt (tildeD31 N) 2 ∧ MeromorphicAt (tildeD33 N) 2 :=

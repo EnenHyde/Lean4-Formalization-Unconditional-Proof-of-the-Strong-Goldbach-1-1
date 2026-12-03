@@ -123,7 +123,7 @@ comparison with the manuscript) **not** to be the paper's results and one of the
 
 **Chapter 17 progress (Proposition 17.10).** `fluctuation_bound`
 (`|Σ_k κ(k)(R(k) − R(0))| = o(N/L)`) is now **proved** from the already-proved complete counting
-identity (Proposition 17.7) together with the explicit input `hV` (`V_𝔪 = o(N/L)`, Theorem 15.10):
+identity (Proposition 17.7) together with the explicit input `hV` (`V_𝔪 = o(N/L)`, Theorem 21.1):
 the identity gives `V_𝔪 = Σ + o(N/L)`, hence `Σ = o(N/L)` iff `V_𝔪 = o(N/L)`. (The paper's
 independent proof of Prop 17.10 goes through Lemma 17.10a, currently a deferred target.) This is the
 paper's Theorem 17.11 chain in reverse order and is documented in `NOTE_ch20_progress.md`.

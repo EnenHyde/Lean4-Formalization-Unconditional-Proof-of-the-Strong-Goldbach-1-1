@@ -80,7 +80,7 @@ lemma C11_eq_kappa_real_conv (N : ℕ) :
   rw [hr]
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
   rw [hk', mul_comm]
- /-! ## §21 Lemma 21.2c: main-term decomposition of `C_𝔪^(1,1)` (original L3356) -/
+ /-! ## §21 Lemma 21.2b: main-term decomposition of `C_𝔪^(1,1)` (original L3356) -/
 
 /-- `symPartialSum` is additive -/
 lemma symPartialSum_add' (J : ℕ) (f g : ℤ → ℝ) :
@@ -1108,7 +1108,7 @@ theorem complete_counting_identity :
 
 Following the paper's Theorem 17.11 chain (Prop 17.7 + 17.9 + 17.10), this is derived here from the
 already-proved complete counting identity (Proposition 17.7) together with the explicit input that
-`V_𝔪 = o(N/L)` (`hV`, Theorem 15.10):  the identity says `V_𝔪 = Σ + o(N/L)`, so `Σ = o(N/L)` iff
+`V_𝔪 = o(N/L)` (`hV`, Theorem 21.1):  the identity says `V_𝔪 = Σ + o(N/L)`, so `Σ = o(N/L)` iff
 `V_𝔪 = o(N/L)`.  The paper's independent proof of Prop 17.10 goes through the expansion
 (Lemma 17.10a) that is currently deferred in this package. -/
 theorem fluctuation_bound
@@ -2017,7 +2017,7 @@ lemma small_term_tendsto :
 end
 
 
- /-! ## ★ Vmin = o(N/L) (full proof of Theorem 15.10) -/
+ /-! ## ★ Vmin = o(N/L) (full proof of Theorem 21.1) -/
 
 open scoped BigOperators Topology
 open Complex Classical MeasureTheory Filter Asymptotics
@@ -2116,7 +2116,7 @@ theorem Vmin_o_bound_proof (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
           rw [add_div, add_div, add_div, add_div, add_div, add_div]
 
 
-/-- **Theorem 15.10**: `V_m = o(N/L)`.
+/-- **Theorem 21.1**: `V_m = o(N/L)`.
 
 **Note (the ledger-style closure has been revoked)**: the previous proof `:= Vmin_o_bound_proof` depended on unproved targets such as `Vmin_11_target`,
 and `#print axioms` reported a dependency on the placeholder axiom. A genuine gap is restored here. -/

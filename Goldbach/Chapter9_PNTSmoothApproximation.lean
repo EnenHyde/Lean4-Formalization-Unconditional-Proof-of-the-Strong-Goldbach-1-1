@@ -122,7 +122,7 @@ lemma integral_texp (N : ℕ) (c : ℂ) (hc : c ≠ 0) :
   · intro x hx; fun_prop
   · fun_prop
 
-/-- Main-term identity (ψ=t part of Lemma 9.4): N·e^{cN} − c∫₀ᴺ t·e^{ct}dt = (e^{cN}−1)/c = v(β). -/
+/-- Main-term identity (ψ=t part of Lemma 9.3): N·e^{cN} − c∫₀ᴺ t·e^{ct}dt = (e^{cN}−1)/c = v(β). -/
 lemma mainTermIdentity_c (N : ℕ) (c : ℂ) (hc : c ≠ 0) :
     (N : ℂ) * Complex.exp (c * (N : ℝ)) - c * (∫ t in (0 : ℝ)..(N : ℝ), (t : ℂ) * Complex.exp (c * t)) = (Complex.exp (c * (N : ℝ)) - 1) / c := by
   rw [integral_texp N c hc]
@@ -171,7 +171,7 @@ lemma e_sub_one_bound (β : ℝ) (hβ : 2 * Real.pi * |β| ≤ 1) :
   rw [hnorm] at h
   simpa using h
 
-/-- PNT error E(t) = ψ(t) − t (error term of Lemma 9.4). -/
+/-- PNT error E(t) = ψ(t) − t (error term of Lemma 9.3). -/
 def pntError (t : ℝ) : ℝ := chebyshevPsi t - t
 
 /-- One-step difference of the PNT error: E(n+1) − E(n) = Λ(n+1) − 1 (key of the Abel cancellation). -/
@@ -1285,7 +1285,7 @@ lemma arcCutoff_absorb (C' c' c : ℝ) (hC' : 0 < C') (hcc' : 0 < c' - c) :
         congr 1
         ring
 
-/-- Abel bound of the PNT error (error term of Lemma 9.4): E(N)e(Nβ) − 2πiβ∫E(t)e(βt) ≪ Ne^{−c√L}. Triangle inequality + pntError_bound + integral bound + arcCutoff absorption. -/
+/-- Abel bound of the PNT error (error term of Lemma 9.3): E(N)e(Nβ) − 2πiβ∫E(t)e(βt) ≪ Ne^{−c√L}. Triangle inequality + pntError_bound + integral bound + arcCutoff absorption. -/
 theorem pnt_error_abel :
     ∃ c : ℝ, 0 < c ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ < N → ∀ β : ℝ, |β| ≤ (arcScale N)⁻¹ →
       ‖(pntError (N : ℝ) : ℂ) * e ((N : ℝ) * β) - (2 * Real.pi * Complex.I * β) * (∫ t in (0 : ℝ)..(N : ℝ), (pntError t : ℂ) * e (β * t))‖

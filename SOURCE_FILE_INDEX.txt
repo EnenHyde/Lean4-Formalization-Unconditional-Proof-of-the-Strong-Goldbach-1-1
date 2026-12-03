@@ -57,3 +57,4 @@ Source file index — English edition, Chapters 1–22
      52  Goldbach.lean
   -------  ----
   54681  total (53 Lean files)
+
