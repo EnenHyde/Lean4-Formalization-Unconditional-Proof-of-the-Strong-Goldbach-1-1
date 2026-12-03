@@ -1590,4 +1590,160 @@ lemma integral_minorArcs_eq_Icc_sub_sum (N : ℕ) {f : ℝ → ℂ} (hf : Contin
   have hminor : minorArcs N = Set.Icc (0 : ℝ) 1 \ majorArcs N := rfl
   rw [hminor, hsplit, integral_majorArcs_eq_sum_of_continuous N hf hN]
 
+/-! ## Step 4n: IBP bound on intervals at distance `≥ 1/Q` from the integers -/
+
+/-- **Generalized IBP estimate for the Dirichlet kernel's sine form.**
+
+If an interval `[a,b]` stays at distance `≥ 1/Q` (`Q > 2`) from the integers, then
+`|∫_a^b sin(π(2N+1)x)/sin(πx) dx| ≤ 2Q/(2N+1)`.
+
+This generalizes Chapter 18's `dirichlet_kernel_integral_subinterval_le` (formulated for the
+fixed window `[1/Q, 1−1/Q]`) to arbitrary intervals, by transporting the interval into the
+window with the integer shift `⌊a⌋`; this uses the `1`-periodicity of the quotient
+`sin(π(2N+1)x)/sin(πx)` (`2N+1` is odd). -/
+lemma intervalIntegral_dirichletKernel_sin_dist_le (N : ℕ) (Q : ℝ) (hQ2 : 2 < Q)
+    {a b : ℝ} (hab : a ≤ b)
+    (hdist : ∀ x ∈ Set.Icc a b, 1 / Q ≤ distToInteger x) :
+    |∫ x in a..b,
+        Real.sin (Real.pi * (((2 * N + 1 : ℕ) : ℝ)) * x) / Real.sin (Real.pi * x)|
+      ≤ 2 * Q / ((2 * N + 1 : ℕ) : ℝ) := by
+  have hQpos : 0 < Q := by linarith
+  set M : ℝ := ((2 * N + 1 : ℕ) : ℝ) with hMdef
+  have hMpos : 0 < M := by rw [hMdef]; positivity
+  -- periodicity under integer shifts
+  have hper_int : ∀ (x : ℝ) (t : ℤ),
+      Real.sin (Real.pi * M * (x + (t : ℝ))) / Real.sin (Real.pi * (x + (t : ℝ)))
+        = Real.sin (Real.pi * M * x) / Real.sin (Real.pi * x) := by
+    intro x t
+    have hnum : Real.sin (Real.pi * M * (x + (t : ℝ)))
+        = ((-1 : ℝ) ^ (t * (((2 * N + 1 : ℕ)) : ℤ))) * Real.sin (Real.pi * M * x) := by
+      have harg : Real.pi * M * (x + (t : ℝ))
+          = Real.pi * M * x + ((t * (((2 * N + 1 : ℕ)) : ℤ) : ℤ) : ℝ) * Real.pi := by
+        rw [hMdef]; push_cast; ring
+      rw [harg, Real.sin_add_int_mul_pi]
+    have hden : Real.sin (Real.pi * (x + (t : ℝ)))
+        = ((-1 : ℝ) ^ t) * Real.sin (Real.pi * x) := by
+      have harg : Real.pi * (x + (t : ℝ)) = Real.pi * x + (t : ℝ) * Real.pi := by ring
+      rw [harg, Real.sin_add_int_mul_pi]
+    have hpar : ((-1 : ℝ) ^ (t * (((2 * N + 1 : ℕ)) : ℤ))) = ((-1 : ℝ) ^ t) := by
+      have heven : Even (t * (((2 * N + 1 : ℕ)) : ℤ) - t) := by
+        have h2 : t * (((2 * N + 1 : ℕ)) : ℤ) - t = 2 * (t * (N : ℤ)) := by
+          push_cast; ring
+        rw [h2]; exact ⟨t * (N : ℤ), by ring⟩
+      have hunit : (t * (((2 * N + 1 : ℕ)) : ℤ)).negOnePow = t.negOnePow :=
+        (Int.negOnePow_eq_iff _ _).mpr heven
+      have hcast := congrArg (fun u : ℤˣ => (u : ℝ)) hunit
+      rwa [Int.cast_negOnePow, Int.cast_negOnePow] at hcast
+    rw [hnum, hden, hpar]
+    rw [mul_div_mul_left _ _ (zpow_ne_zero t (by norm_num : (-1 : ℝ) ≠ 0))]
+  -- shift the interval into the window `[1/Q, 1−1/Q]` by `⌊a⌋`
+  set f : ℝ := ((⌊a⌋ : ℤ) : ℝ) with hfdef
+  have hf_le : f ≤ a := by rw [hfdef]; exact Int.floor_le a
+  have hf_lt : a < f + 1 := by rw [hfdef]; exact Int.lt_floor_add_one a
+  have ha_nonneg : 0 ≤ a - f := by linarith
+  have ha_le_one : a - f ≤ 1 := by linarith
+  have hdist_a : 1 / Q ≤ distToInteger (a - f) := by
+    have h1 : distToInteger (a - f) = distToInteger a := by
+      rw [hfdef]
+      have h := distToInteger_add_int a (-(⌊a⌋))
+      simpa only [sub_eq_add_neg, Int.cast_neg] using h
+    rw [h1]; exact hdist a ⟨le_rfl, hab⟩
+  have hmin_a : distToInteger (a - f) = min (a - f) (1 - (a - f)) :=
+    distToInteger_eq_min_sub _ ha_nonneg ha_le_one
+  have ha_ge : 1 / Q ≤ a - f := by
+    calc 1 / Q ≤ distToInteger (a - f) := hdist_a
+      _ = min (a - f) (1 - (a - f)) := hmin_a
+      _ ≤ a - f := min_le_left _ _
+  have ha_1 : 1 / Q ≤ 1 - (a - f) := by
+    calc 1 / Q ≤ distToInteger (a - f) := hdist_a
+      _ = min (a - f) (1 - (a - f)) := hmin_a
+      _ ≤ 1 - (a - f) := min_le_right _ _
+  have ha_le : a - f ≤ 1 - 1 / Q := by linarith
+  have hb_le : b - f ≤ 1 - 1 / Q := by
+    by_contra hcon
+    rw [not_le] at hcon
+    rcases lt_or_ge (b - f) 1 with hlt | hge1
+    · have hb_nonneg : 0 ≤ b - f := by linarith
+      have hmin_b : distToInteger (b - f) = min (b - f) (1 - (b - f)) :=
+        distToInteger_eq_min_sub _ hb_nonneg (le_of_lt hlt)
+      have hdist_b : 1 / Q ≤ distToInteger (b - f) := by
+        have h1 : distToInteger (b - f) = distToInteger b := by
+          rw [hfdef]
+          have h := distToInteger_add_int b (-(⌊a⌋))
+          simpa only [sub_eq_add_neg, Int.cast_neg] using h
+        rw [h1]; exact hdist b ⟨hab, le_rfl⟩
+      have hbad : 1 / Q ≤ 1 - (b - f) := by
+        calc 1 / Q ≤ distToInteger (b - f) := hdist_b
+          _ = min (b - f) (1 - (b - f)) := hmin_b
+          _ ≤ 1 - (b - f) := min_le_right _ _
+      linarith
+    · have h2Q_pos : (0 : ℝ) < 1 / (2 * Q) := by positivity
+      have h2Q_lt : 1 / (2 * Q) < 1 / Q := by
+        rw [div_lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * Q) hQpos]
+        nlinarith
+      have hx_left : a ≤ f + 1 - 1 / (2 * Q) := by linarith
+      have hx_right : f + 1 - 1 / (2 * Q) ≤ b := by linarith
+      have hx_mem : f + 1 - 1 / (2 * Q) ∈ Set.Icc a b := ⟨hx_left, hx_right⟩
+      have hdist_x : 1 / Q ≤ distToInteger (f + 1 - 1 / (2 * Q)) := hdist _ hx_mem
+      have hx_eq : f + 1 - 1 / (2 * Q)
+          = (-(1 / (2 * Q))) + (((⌊a⌋ : ℤ) + 1 : ℤ) : ℝ) := by
+        rw [hfdef]; push_cast; ring
+      have hdist_eq : distToInteger (f + 1 - 1 / (2 * Q)) = 1 / (2 * Q) := by
+        rw [hx_eq, distToInteger_add_int, distToInteger_neg]
+        apply distToInteger_eq_self
+        · positivity
+        · rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * Q)]
+          nlinarith [hQ2]
+      linarith [hdist_x, hdist_eq, h2Q_lt]
+  have hcore : |∫ x in a - f..b - f,
+      Real.sin (Real.pi * M * x) / Real.sin (Real.pi * x)| ≤ 2 * Q / M :=
+    dirichlet_kernel_integral_subinterval_le Q M hQ2 hMpos ha_ge (by linarith) hb_le
+  have htrans : (∫ x in a..b, Real.sin (Real.pi * M * x) / Real.sin (Real.pi * x))
+      = ∫ x in a - f..b - f, Real.sin (Real.pi * M * x) / Real.sin (Real.pi * x) := by
+    have hshift : (∫ x in a - f..b - f, Real.sin (Real.pi * M * x) / Real.sin (Real.pi * x))
+        = ∫ x in a - f..b - f,
+            Real.sin (Real.pi * M * (x + f)) / Real.sin (Real.pi * (x + f)) := by
+      apply intervalIntegral.integral_congr
+      intro x _
+      rw [hfdef]
+      exact (hper_int x ⌊a⌋).symm
+    rw [hshift, intervalIntegral.integral_comp_add_right
+      (fun y => Real.sin (Real.pi * M * y) / Real.sin (Real.pi * y)) f]
+    simp only [sub_add_cancel]
+  have hfinal : |∫ x in a..b, Real.sin (Real.pi * M * x) / Real.sin (Real.pi * x)| ≤ 2 * Q / M := by
+    rw [htrans]; exact hcore
+  simpa [hMdef, hfdef] using hfinal
+
+/-- Shifted complex form: if `[a+c, b+c]` stays at distance `≥ 1/Q` from the integers, then
+`‖∫_a^b D_N(x+c) dx‖ ≤ 2Q/(2N+1)`.  This is the interval estimate used for the minor-arc
+integrals of `D_N(α + b/m)` in the `U`-term of Lemma 17.9a. -/
+lemma norm_intervalIntegral_dirichletKernel_shift_dist_le (N : ℕ) (Q : ℝ) (hQ2 : 2 < Q)
+    {a b c : ℝ} (hab : a ≤ b)
+    (hdist : ∀ x ∈ Set.Icc (a + c) (b + c), 1 / Q ≤ distToInteger x) :
+    ‖∫ x in a..b, dirichletKernel N (x + c)‖ ≤ 2 * Q / ((2 * N + 1 : ℕ) : ℝ) := by
+  have hcomp : (∫ x in a..b, dirichletKernel N (x + c))
+      = ∫ y in a + c..b + c, dirichletKernel N y :=
+    intervalIntegral.integral_comp_add_right (fun y => dirichletKernel N y) c
+  rw [hcomp]
+  have habc : a + c ≤ b + c := by linarith
+  have hsin_ne : ∀ y ∈ Set.Icc (a + c) (b + c), Real.sin (Real.pi * y) ≠ 0 := by
+    intro y hy
+    have hpos : 0 < distToInteger y :=
+      lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / Q) (hdist y hy)
+    have hsin : 0 < |Real.sin (Real.pi * y)| := by
+      have h2 := abs_sin_ge_two_mul_distToInteger y
+      nlinarith
+    exact (abs_pos.mp hsin)
+  have hpt : Set.EqOn (fun y : ℝ => dirichletKernel N y)
+      (fun y : ℝ =>
+        ((Real.sin (Real.pi * (((2 * N + 1 : ℕ) : ℝ) * y)) / Real.sin (Real.pi * y) : ℝ) : ℂ))
+      (Set.uIcc (a + c) (b + c)) := by
+    intro y hy
+    have hyI : y ∈ Set.Icc (a + c) (b + c) := by
+      simpa [Set.uIcc_of_le habc] using hy
+    exact dirichletKernel_eq_sin N y (hsin_ne y hyI)
+  rw [intervalIntegral.integral_congr hpt, intervalIntegral.integral_ofReal, Complex.norm_real]
+  simpa only [mul_assoc, Real.norm_eq_abs] using
+    intervalIntegral_dirichletKernel_sin_dist_le N Q hQ2 habc hdist
+
 end Goldbach

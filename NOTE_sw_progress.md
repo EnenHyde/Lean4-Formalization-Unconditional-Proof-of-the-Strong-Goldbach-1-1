@@ -80,6 +80,12 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     `integral_minorArcs_eq_Icc_sub_sum`:
     `∫_𝔪 f = (∫_0^1 f) − Σ_{q≤P} Σ_{(a,q)=1} ∫_{M(q,a)} f` for continuous `f : ℝ → ℂ`
     (round 22; see the section below for the parsing trap that had blocked it).
+15. **Generalized shifted-kernel IBP estimate** (round 23)
+    `intervalIntegral_dirichletKernel_sin_dist_le`: on *any* interval `[a,b]` with
+    `distToInteger x ≥ 1/Q` (`2 < Q`), `|∫_a^b sin(π(2N+1)x)/sin(πx)| ≤ 2Q/(2N+1)`;
+    and its shifted complex corollary `norm_intervalIntegral_dirichletKernel_shift_dist_le`:
+    `‖∫_a^b D_N(x+c)‖ ≤ 2Q/(2N+1)` whenever `[a+c,b+c]` stays at distance `≥ 1/Q` from `ℤ`.
+    (The quotient's `1`-periodicity supplies the integer shift into Chapter 18's window.)
 
 
 ## Next steps (paper §17.4 route, in progress)
@@ -170,16 +176,18 @@ The remaining analytic input for the `U`-term is: for `1 ≤ m ≤ P` and `0 ≤
 (NOTE item 10).  Two infrastructure lemmas are planned, avoiding the `3^{card}` loss of
 Chapter 18's `setIntegral_finset_biUnion_Icc_le` (unusable here: `card ~ P²`):
 
-1. **Generalized IBP lemma** `dirichlet_kernel_integral_subinterval_dist_le`:
-   if `∀ x ∈ Icc a b, distToInteger x ≥ 1/Q` (`2 < Q`, `b − a` arbitrary with no integer hit),
-   then `‖∫_a^b D_N(x)‖ ≤ 2Q/(2N+1)`.
-   Proof: `n = ⌊a⌋` gives `x ∈ [n+1/Q, n+1−1/Q]` for all `x ∈ [a,b]` (no length hypothesis
-   needed: if the interval crossed an integer or `n+1−1/Q`, the distance hypothesis would fail
-   at an interior point); then use 1-periodicity of `D_N(α) = sin(π(2N+1)α)/sin(πα)`
-   (`sin(π(2N+1)(x+1)) = −sin(π(2N+1)x)`, `sin(π(x+1)) = −sin(πx)`, since `2N+1` is odd) to
-   transport the interval integral to `[1/Q, 1−1/Q]` and apply Chapter 18's
-   `dirichlet_kernel_integral_subinterval_le`.  The shifted version follows by the substitution
-   `x ↦ x+c`, with `1/Q_eff = min_{x∈[a+c,b+c]} distToInteger x`.
+1. **Generalized IBP lemma** `intervalIntegral_dirichletKernel_sin_dist_le` (done, round 23):
+   if `∀ x ∈ Icc a b, distToInteger x ≥ 1/Q` (`2 < Q`), then
+   `|∫_a^b sin(π(2N+1)x)/sin(πx)| ≤ 2Q/(2N+1)` for arbitrary `a ≤ b`.
+   Proof: `n = ⌊a⌋` gives `x ∈ [n+1/Q, n+1−1/Q]` for all `x ∈ [a,b]` (no length hypothesis is
+   needed: an interval crossing an integer or `n+1−1/Q` would violate the distance hypothesis at
+   an interior point); the quotient is `1`-periodic (`2N+1` odd, via `Real.sin_add_int_mul_pi`
+   and `Int.negOnePow_eq_iff`), which transports the integral to `[1/Q, 1−1/Q]`, where Chapter 18's
+   `dirichlet_kernel_integral_subinterval_le` applies.  The shifted complex corollary
+   `norm_intervalIntegral_dirichletKernel_shift_dist_le` gives
+   `‖∫_a^b D_N(x+c)‖ ≤ 2Q/(2N+1)` whenever `[a+c, b+c]` stays at distance `≥ 1/Q` from `ℤ`
+   (substitution `x ↦ x+c` plus `dirichletKernel_eq_sin`).  This is the interval estimate for the
+   minor-arc integrals of `D_N(α+b/m)` in the `U`-term of Lemma 17.9a.
 2. **Disjoint interval decomposition**: `[1/Q, 1−1/Q] = 𝔪 ⊔ (𝔐 ∩ [1/Q,1−1/Q])` with the major-arc
    intersection a *pairwise disjoint* finite union of clamped intervals
    (`majorArcIntervals`, indexed by `(q,a,n)` rather than images to keep disjointness), so that
