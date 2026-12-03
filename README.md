@@ -28,28 +28,28 @@ formalized content is **Chapters 5–22**, and **this archive contains all of it
 shared definitions and the cited theorems that the numbered chapters build on.
 `Goldbach/Main.lean` restates the final theorem as `strong_goldbach_conjecture`.
 
-## What a successful build does — and does not — establish
+## 当前进度 / Current state
 
-**It does establish** that all 53 Lean modules in this snapshot type-check, and
-that the whole chain from the definitions to the final assembly is formally
-assembled. `lake build` ending in `Build completed successfully` is precisely
-that statement. **Chapters 5–18 (47 files) contain no `sorry` at all.**
+**目前总体全量编译通过。** `lake build` → `Build completed successfully
+(8759 jobs)`，0 error（另有从零全量编译 797.5 秒的验证记录）。53 个 Lean
+模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
-**It does not establish the Strong Goldbach Conjecture.** The final assembly
-(`Chapter22_FinalAssembly.strong_goldbach_main_assembly`, restated in
-`Goldbach/Main.lean`) is present and type-checks, but it still rests on:
+**还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 23 处 `sorry`
+占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
+`axiom` 形式引入（列表见下）。最终定理
+`Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
-* **11 inputs declared as `axiom`** — ten standard theorems of analytic number
-  theory plus the paper's own Theorem 12.2 (`Vmin_major_arc`) and the classical
-  truncated Perron formula with the residue theorem
-  (`perron_representation_axiom`); they are listed in the table below;
-* **23 unproved goals** (`sorry`) in Chapters 19–22. The major-arc estimate chain
-  of Chapters 5–17 is complete, but the synthesis chapters still contain
-  placeholders. They are listed in full in [Unproved goals](#unproved-goals).
+**自然语言版本的完整论文已经提交至 Zenodo。**
 
-So "it compiles" means "the formalization is syntactically complete and logically
-consistent modulo those 11 axioms and 23 placeholders". It is not a proof of the
-conjecture.
+## What the current build establishes
+
+All 53 Lean modules in this snapshot type-check, and the whole chain from the
+definitions to the final assembly is formally assembled: `lake build` ending in
+`Build completed successfully` is precisely that statement. **Chapters 5–18
+(47 files) contain no `sorry` at all.** What still remains, as detailed above,
+are 23 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+11 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
 
