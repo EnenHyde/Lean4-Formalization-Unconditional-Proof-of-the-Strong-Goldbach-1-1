@@ -4639,4 +4639,30 @@ lemma abs_Vterm_le (N m : ℕ) (a : ℤ)
     Complex.abs_re_le_norm _
   exact le_trans hre hbound2
 
+/-- The unweighted class sum of `κ`: `U_m(a) = Σ_{k≡a(m)} κ(k)` (symmetric range, `k = j−N`). -/
+noncomputable def Uterm (N q : ℕ) (a : ℤ) : ℝ :=
+  ∑ j ∈ Finset.range (2 * N + 1),
+    if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+      then kappa N ((j : ℤ) - (N : ℤ)) else 0
+
+/-- The full weighted class sum of Lemma 17.9a: `T_m(a) = Σ_{k≡a(m)} (N+k)κ(k)`. -/
+noncomputable def Tterm (N q : ℕ) (a : ℤ) : ℝ :=
+  ∑ j ∈ Finset.range (2 * N + 1),
+    if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+      then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ)))
+        * kappa N ((j : ℤ) - (N : ℤ)) else 0
+
+/-- Algebraic decomposition `T_m = N·U_m + V_m` (Lemma 17.9a notation). -/
+lemma Tterm_eq (N q : ℕ) (a : ℤ) :
+    Tterm N q a = (N : ℝ) * Uterm N q a + Vterm N q a := by
+  unfold Tterm Uterm Vterm
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
+  by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+  · simp only [h, if_true]
+    ring
+  · simp only [h, if_false]
+    ring
+
 end Goldbach
