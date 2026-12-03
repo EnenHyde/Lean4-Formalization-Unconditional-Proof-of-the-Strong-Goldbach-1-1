@@ -4570,4 +4570,47 @@ lemma sum_norm_intervalIntegral_majorArc_deriv_le_zero (N m : ℕ)
         positivity
     _ = 16 * (m : ℝ) * (paramP N) ^ 3 := by ring
 
+/-- **`b = 0` minor-arc bound for `D_N'`**: `‖∫_\U0001d52a D_N'‖ ≤ 16mP³ ≤ 19mQ`. -/
+lemma norm_integral_minorArcs_dirichletKernelDeriv_le_zero (N m : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N) :
+    ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖ ≤ 19 * (m : ℝ) * paramQ N := by
+  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N α) :=
+    continuous_dirichletKernelDeriv N
+  have hper : ∀ x : ℝ, dirichletKernelDeriv N (x + 1) = dirichletKernelDeriv N x :=
+    fun x => dirichletKernelDeriv_add_one N x
+  have hdec := integral_minorArcs_eq_Icc_inv_paramQ_sub_sum N hN hP2 hP4 hcont hper
+  have hwin := integral_Icc_inv_paramQ_dirichletKernelDeriv_zero N hN
+  have hsum := sum_norm_intervalIntegral_majorArc_deriv_le_zero N m hN hm hmP
+  have hnorm : ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ := by
+    rw [hdec, hwin, zero_sub]
+    exact le_trans (norm_neg _ |>.le) (le_trans (norm_sum_le _ _)
+      (Finset.sum_le_sum (fun q _ => norm_sum_le _ _)))
+  have hmQ : (0 : ℝ) < (m : ℝ) * paramQ N := by
+    have h1 : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+    have h2 : (0 : ℝ) < paramQ N := by
+      have := paramQ_ge_two N hN
+      linarith
+    positivity
+  have hcube : (paramP N) ^ 3 ≤ paramQ N := paramP_cube_le_paramQ N hP4
+  have hm0 : (0 : ℝ) ≤ (m : ℝ) := by positivity
+  have h16 : 16 * (m : ℝ) * (paramP N) ^ 3 ≤ 16 * (m : ℝ) * paramQ N := by
+    have := mul_le_mul_of_nonneg_left hcube (by positivity : (0 : ℝ) ≤ 16 * (m : ℝ))
+    linarith
+  have h19 : 16 * (m : ℝ) * paramQ N ≤ 19 * (m : ℝ) * paramQ N := by
+    have h1 : (0 : ℝ) ≤ (m : ℝ) * paramQ N := le_of_lt hmQ
+    nlinarith
+  calc ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ := hnorm
+    _ ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := hsum
+    _ ≤ 16 * (m : ℝ) * paramQ N := h16
+    _ ≤ 19 * (m : ℝ) * paramQ N := h19
+
 end Goldbach
