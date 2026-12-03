@@ -320,12 +320,13 @@ lemma R1_term_le (N : ℕ) (hN : 2 < N) (hP : 2 * paramP N * paramP N ≤ (N : �
         * (paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 * ((N : ℝ) ^ (ρ.re) / (N : ℝ))) := by
         ring
 
-/-- Perron representation of original Theorem 19.5 / (19.6) (Lean bridge):
-`V^(3,1) = R₁ + o(N/L)`, i.e. `‖V^(3,1) − R₁‖ / (N/L) → 0`.
-(Links Ch14's integral `VminComp` with Ch18's `tildeD31`/`residuePhi`.) -/
-theorem Vmin_31_perron_representation :
-    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0) := by
-  sorry
+/- Perron representation of original Theorem 19.5 / (19.6) (paper input):
+   `V^(3,1) = R₁ + o(N/L)`, i.e. `‖V^(3,1) − R₁‖ / (N/L) → 0`.
+
+   The paper obtains this from the truncated Perron formula (Theorem 18.5) plus the residue theorem
+   (§18.2–§19.2). In this package the axiom `perron_representation_axiom` only gives an `O(N·P)` error
+   (too weak for this sharp form), so the bridge is carried as an **explicit hypothesis** `hperron`
+   of `Vmin_31_target` below rather than as an unproved placeholder. -/
 
 /-- Original Theorem 19.3: `R₁ = o(N/L)`.
 
@@ -391,12 +392,14 @@ theorem R1_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     rw [this]
     exact tendsto_const_nhds
 
-/-- Theorem 19.6 (Type II attains the target upper bound): V_m^{(3,1)} = o(N/L).
+/-- Theorem 19.6 (Type II attains the target upper bound): `V_m^{3,1} = o(N/L)`.
 
-Combining `V^(3,1) = R₁ + o(N/L)` (Perron representation) with `R₁ = o(N/L)` (Thm 19.3). -/
-theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
+Combining the Perron representation `V^{3,1} = R₁ + o(N/L)` (paper input `hperron`) with
+`R₁ = o(N/L)` (Theorem 19.3, proved above under the critical-strip input). -/
+theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
+    (hperron : Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N))
+      atTop (nhds 0)) :
     Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
-  have hperron := Vmin_31_perron_representation
   have hR1 := R1_target hZ
   have hNpos : ∀ᶠ N : ℕ in atTop, (0:ℝ) < (N:ℝ)/logN N := by
     filter_upwards [Filter.eventually_gt_atTop 2] with N hN

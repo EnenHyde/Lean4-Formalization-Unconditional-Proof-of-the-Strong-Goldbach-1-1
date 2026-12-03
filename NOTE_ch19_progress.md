@@ -72,3 +72,20 @@ The statement `C_m = o(N)` was declared twice: as `Cmin_target` (Theorem 19.8) i
 (`Cmin_div_logsq_tendsto`, `constant_fraction_Cmin`, and the Chapter 22 assembly) now cite
 `Cmin_target` directly.  The claim itself is unchanged and still visible as a `sorry` in its
 canonical location (Chapter 19).
+
+
+## Perron-bridge modularization (Theorem 19.6)
+
+The paper derives `V^(3,1) = R₁ + o(N/L)` from the truncated Perron formula (Theorem 18.5) plus the
+residue theorem (§18.2–§19.2). In this package the axiom `perron_representation_axiom` only provides
+the error `O(N·P)`, which is far too weak to recover this sharp form; we therefore do not fake a
+proof. Instead:
+
+* the placeholder theorem `Vmin_31_perron_representation` was replaced by an **explicit hypothesis**
+  `hperron` on `Vmin_31_target` (and passed through `Vmin_o_bound_proof`,
+  `Vmin_div_log_tendsto`, both unused downstream);
+* `Vmin_31_target` (Theorem 19.6) is then *proved* from `hperron` and the already-proved
+  Theorem 19.3 (`R1_target`, under the critical-strip input `hZ`), following the paper's own
+  argument;
+* `FIDELITY.md` lists `hperron` among the explicit-input hypotheses, and the paper's sharp
+  Theorem 18.5 + residue theorem remains the honest remaining gap for that input.
