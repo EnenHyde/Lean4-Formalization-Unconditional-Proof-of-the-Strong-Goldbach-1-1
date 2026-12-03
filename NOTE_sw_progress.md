@@ -518,6 +518,24 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     `|m^{-1}∫_𝔪 D_N| = O(P/m)` for the `b = 0` piece — or better, keep the exact `k = 0` term and
     exclude it in the final `Sw` sum (which is `Σ_{k≠0}` by Prop 17.9, manuscript line 2231).
 
+46. **U-term identity done; the `b = 0` main-term question in Lemma 17.9a (round 83)**
+    Proved `Uterm_eq_re_classIntegral`: `U_m(a) = Re((1/m)Σ_{b<m} e(−ab/m)∫_𝔪 D_N(α+b/m)dα)`
+    (round 82), so both pieces of `T_m = N U_m + V_m` are reduced to computable objects.
+    **Open analytical point (not a formalization gap)**: in `S_N^{(m)}` the `b = 0` summand is
+    `(1/m)∫_𝔪 D_N`, and since the major-arc total width is
+    `2Δ₁ + Σ_{2≤q≤P} φ(q)·2/(qQ) ≈ 1.2P/Q`, the `k = 0` Fourier term gives
+    `∫_{major} D_N ≈ (2N+1)·1.2P/Q ≈ 2.4P²`, hence `∫_𝔪 D_N ≈ −2.4P²` (not `O(P)`).
+    Then `N·(1/m)∫_𝔪 D_N ≈ −2.4NP²/m`, which exceeds `mQ = mN/P` for `m ≤ P^{3/2}` —
+    so the naive `b = 0` contribution in Lemma 17.9a needs the paper's exact treatment (manuscript
+    line 2253 separates `N·1_{d|N}` as the `k = 0` term and line 2268 restricts the Step-3 sum to
+    `k ≠ 0`); the `k ≠ 0` remainder must be estimated with the Mertens cancellation in `κ`
+    (manuscript (17.9)/(17.11a), Σμ(e)/e → 0), not by the integral triangle inequality.
+    **Next**: read manuscript line 706 (`Σ_{|k|≤J}κ(k) = ∫_0^1 D_Jχ_𝔪 → 0`, Theorem 17.3 j=0 special
+    case) and Lemma 18.7a's finite-truncation bound, and decide which finite-truncation bound is
+    actually available (the paper's `→ 0` is an Abel/fixed-arc statement, not literally `∫_𝔪 D_N`).
+    Question for the manuscript author: is Lemma 17.9a meant with `a ≢ 0 (mod m)` or with the `k = 0`
+    term excluded and the small-`k` Mertens cancellation used inside `S_N^{(m)}`?
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
