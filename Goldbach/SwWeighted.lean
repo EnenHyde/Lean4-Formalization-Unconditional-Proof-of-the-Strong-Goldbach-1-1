@@ -4228,4 +4228,24 @@ lemma distToInteger_sub_one (x : ℝ) : distToInteger (x - 1) = distToInteger x 
 lemma distToInteger_add_one (x : ℝ) : distToInteger (x + 1) = distToInteger x := by
   simpa using distToInteger_add_int x 1
 
+/-- The denominator-`1` arc is symmetric under `x ↦ 1 - x` (first step towards the
+`minorArcs` reflection invariance used in the `κ`-bridge). -/
+lemma majorArc_one_zero_reflect (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ∀ x : ℝ, x ∈ majorArc N 1 0 ↔ 1 - x ∈ majorArc N 1 0 := by
+  have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+  have hΔpos : 0 < paramDelta N 1 := paramDelta_one_pos N hN
+  have hΔle : paramDelta N 1 ≤ 1 / 2 := by
+    rw [paramDelta_one_eq, div_le_div_iff₀ (by linarith) (by norm_num : (0 : ℝ) < 2)]
+    linarith
+  have hΔle1 : paramDelta N 1 ≤ 1 := by linarith
+  intro x
+  rw [majorArc_one_zero_eq N hΔpos hΔle1]
+  constructor
+  · rintro (⟨h0, hle⟩ | ⟨hle, h1⟩)
+    · right; constructor <;> linarith
+    · left; constructor <;> linarith
+  · rintro (⟨h0, hle⟩ | ⟨hle, h1⟩)
+    · right; constructor <;> linarith
+    · left; constructor <;> linarith
+
 end Goldbach
