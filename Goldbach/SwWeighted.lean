@@ -5117,4 +5117,22 @@ lemma sw_main_d_le : ∃ C : ℝ, ∀ N : ℕ,
       ≤ C0 * paramQ N * (∑ d ∈ Cs, (d : ℝ)) := hsum
     _ ≤ 2 * C0 * (N : ℝ) * paramP N := hbound
 
+/-- Split the `k = 0` term (i.e. `j = N`) out of `Tterm`. -/
+lemma Tterm_zero_split (N m : ℕ) (a : ℤ) :
+    Tterm N m a =
+      (if (m : ℤ) ∣ ((N : ℤ) - (N : ℤ) - a)
+        then (((N : ℝ) + (((N : ℤ) - (N : ℤ) : ℝ))) *
+          kappa N ((N : ℤ) - (N : ℤ))) else 0)
+      + ∑ j ∈ (Finset.range (2 * N + 1)).erase N,
+          (if (m : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+              kappa N ((j : ℤ) - (N : ℤ)) else 0) := by
+  unfold Tterm
+  have hmem : N ∈ Finset.range (2 * N + 1) := by
+    rw [Finset.mem_range]; omega
+  rw [← Finset.add_sum_erase (Finset.range (2 * N + 1))
+    (fun j => (if (m : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+      then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+        kappa N ((j : ℤ) - (N : ℤ)) else 0)) hmem]
+
 end Goldbach
