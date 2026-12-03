@@ -16,6 +16,7 @@ The definitions and remaining lemmas in Ch15/Ch16 are unchanged (`Ch15` still de
 
 open scoped BigOperators
 open Complex Classical MeasureTheory
+open Filter
 noncomputable section
 
 /-- **Theorem 15.7** (Type I reaches the target upper bound): `V_m^{(1,1)} = o(N/L)` (original (15.5)). -/
@@ -182,11 +183,8 @@ end
 
  /-! ## §17.4 deferred from Ch17 (forward references to Ch18/Ch21) -/
 
-/-- Proposition 17.7 (complete counting identity): V_m = sum_{k≠0} kappa(k)(R(k) - R(0)) + o(N/L). -/
-theorem complete_counting_identity (N : ℕ) :
-    Filter.Tendsto (fun n : ℕ => ‖Vmin (majorArcs n) n - (∑ k ∈ Finset.range (2 * n + 1),
-      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) := by
-  sorry
+/- Proposition 17.7 (complete counting identity): `V_m = Σ_{k≠0} κ(k)(R(k) − R(0)) + o(N/L)`.
+   Proved below, after Lemma 15.1 whose `L²` bound it uses. -/
 
 /-- Lemma 17.7a (S-weighted smooth model Rtilde^{sm}(k) = S(N+k)(N+k)/L^2 · 1_{2 | N+k} and exact small-k bound for kappa). -/
 theorem smooth_model_small_k (N : ℕ) (k : ℤ) :
@@ -488,6 +486,254 @@ lemma L2normSq_F_le (N : ℕ) (hN : 1 < N) :
 
 
 
+
+/-- `‖∫_𝔪 F·E₂·e(−Nα)‖ ≤ ‖F‖₂·‖E₂‖₂` (Cauchy–Schwarz at the level of the minor-arc integral). -/
+lemma integral_F_E2_norm_le (N : ℕ) :
+    ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖
+      ≤ Real.sqrt (L2normSq (F N)) * Real.sqrt (L2normSq (E2 N)) := by
+  unfold minorArcIntegral
+  have hcontF : Continuous (F N) := by
+    unfold F
+    exact continuous_finsetSum _ (fun n hn => continuous_const.mul (cont_e_nat n))
+  have hcontE : Continuous (E2 N) := continuous_E2 N
+  calc
+    ‖∫ x in (Set.Icc (0 : ℝ) 1 \ majorArcs N), F N x * E2 N x * e (-(N : ℝ) * x)‖
+        ≤ ∫ x in (Set.Icc (0 : ℝ) 1 \ majorArcs N), ‖F N x * E2 N x * e (-(N : ℝ) * x)‖ :=
+          MeasureTheory.norm_integral_le_integral_norm _
+    _ = ∫ x in (Set.Icc (0 : ℝ) 1 \ majorArcs N), ‖F N x‖ * ‖E2 N x‖ := by
+          congr 1
+          funext x
+          rw [Complex.norm_mul, Complex.norm_mul, norm_e_eq_one]
+          ring
+    _ ≤ ∫ x in Set.Icc (0 : ℝ) 1, ‖F N x‖ * ‖E2 N x‖ := by
+          apply MeasureTheory.setIntegral_mono_set
+          · exact (hcontF.norm.mul hcontE.norm).continuousOn.integrableOn_Icc
+          · exact Filter.Eventually.of_forall (fun x => mul_nonneg (norm_nonneg _) (norm_nonneg _))
+          · exact Filter.Eventually.of_forall (fun x hx => hx.1)
+    _ ≤ Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖F N x‖ ^ 2)
+          * Real.sqrt (∫ x in Set.Icc (0 : ℝ) 1, ‖E2 N x‖ ^ 2) :=
+          cauchy_schwarz_Icc (F N) (E2 N) hcontF hcontE
+    _ = Real.sqrt (L2normSq (F N)) * Real.sqrt (L2normSq (E2 N)) := by
+          rw [L2normSq_eq_setIntegral_Icc, L2normSq_eq_setIntegral_Icc]
+
+/-- `(Nat.log 2 N : ℝ) ≤ 2 * logN N` (`N ≥ 1`). -/
+lemma natLog2_le_two_logN (N : ℕ) (hN : 1 ≤ N) : ((Nat.log 2 N : ℕ) : ℝ) ≤ 2 * logN N := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hpow : (2 : ℝ) ^ (Nat.log 2 N) ≤ (N : ℝ) := by
+    have h2 : 2 ^ Nat.log 2 N ≤ N := Nat.pow_log_le_self 2 (by omega : N ≠ 0)
+    exact_mod_cast h2
+  have hlog : Real.log ((2 : ℝ) ^ (Nat.log 2 N)) ≤ Real.log (N : ℝ) :=
+    Real.log_le_log (by positivity) hpow
+  rw [Real.log_pow] at hlog
+  have hlog2pos : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hm0 : (0 : ℝ) ≤ ((Nat.log 2 N : ℕ) : ℝ) := by positivity
+  have hlog2 : (0.693 : ℝ) < Real.log 2 := by nlinarith [Real.log_two_gt_d9]
+  unfold logN
+  nlinarith [hlog, hm0, hlog2pos, hlog2]
+
+/-- `sqrt(√N + 1) ≤ 2 * N^{1/4}`. -/
+lemma sqrt_sqrtN_add_one_le (N : ℕ) (hN : 1 ≤ N) :
+    Real.sqrt (Real.sqrt (N : ℝ) + 1) ≤ 2 * (N : ℝ) ^ (1 / 4 : ℝ) := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hsqrt1 : (1 : ℝ) ≤ Real.sqrt (N : ℝ) := Real.one_le_sqrt.mpr hN1
+  have hsqrtnn : (0 : ℝ) ≤ Real.sqrt (N : ℝ) := Real.sqrt_nonneg _
+  have hp : (0 : ℝ) ≤ 2 * (N : ℝ) ^ (1 / 4 : ℝ) := by positivity
+  rw [Real.sqrt_le_iff]
+  refine ⟨hp, ?_⟩
+  have hsq : (2 * (N : ℝ) ^ (1 / 4 : ℝ)) ^ 2 = 4 * Real.sqrt (N : ℝ) := by
+    rw [mul_pow]
+    have h2 : ((N : ℝ) ^ (1 / 4 : ℝ)) ^ 2 = Real.sqrt (N : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hNpos.le]
+      rw [show (1 / 4 : ℝ) * ((2 : ℕ) : ℝ) = 1 / 2 from by norm_num, Real.sqrt_eq_rpow]
+    rw [h2]; ring
+  rw [hsq]
+  nlinarith [hsqrt1, hsqrtnn]
+
+/-- The `E₂` term is `o(N/L)` (Prop 17.7, step (b): Cauchy–Schwarz + Lemma 15.1). -/
+lemma E2term_tendsto :
+    Tendsto (fun N : ℕ =>
+      ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hB : Tendsto (fun N : ℕ => 16 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 5 / (N : ℝ) ^ (1 / 4 : ℝ))
+      atTop (nhds 0) := by
+    have h := Tendsto.const_mul (16 : ℝ) (tendsto_one_add_log_pow_div 5 (1 / 4) (by norm_num) (by norm_num))
+    have h' : Tendsto (fun N : ℕ => 16 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 5 / (N : ℝ) ^ (1 / 4 : ℝ))
+        atTop (nhds (16 * 0)) := by
+      exact h.congr' (by filter_upwards with N; simp [mul_div_assoc])
+    simpa [mul_zero] using h'
+  refine squeeze_zero' ?_ ?_ hB
+  · filter_upwards [eventually_gt_atTop 1] with N hN
+    exact div_nonneg (norm_nonneg _) (div_nonneg (by exact_mod_cast (Nat.zero_le N)) (logN_pos N hN).le)
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hN1 : (1 : ℕ) ≤ N := by omega
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hLnonneg : (0 : ℝ) ≤ logN N := hLpos.le
+    have hKpos : (0 : ℝ) < 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have h0 : (0:ℝ) ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+        Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+      linarith
+    have hK1 : (1 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have h0 : (0 : ℝ) ≤ Real.log ((N + 1 : ℕ) : ℝ) :=
+        Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+      linarith
+    have hLle : logN N ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have hpos : (0:ℝ) < (N : ℝ) := hNpos
+      have hle : (N : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : N ≤ N + 1)
+      have h2 := Real.log_le_log hpos hle
+      unfold logN
+      linarith
+    have hF : Real.sqrt (L2normSq (F N))
+        ≤ 2 * Real.sqrt (N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) := by
+      have hle := L2normSq_F_le N (by omega)
+      have hsq : Real.sqrt (L2normSq (F N)) ≤ Real.sqrt (((N : ℝ) + 1) * (logN N) ^ 2) :=
+        Real.sqrt_le_sqrt hle
+      have hmul : Real.sqrt (((N : ℝ) + 1) * (logN N) ^ 2)
+          = Real.sqrt ((N : ℝ) + 1) * logN N := by
+        rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hLnonneg]
+      have hNle : ((N : ℝ) + 1) ≤ 2 * (N : ℝ) := by
+        have h2 : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN1
+        linarith
+      have hsq1 : Real.sqrt ((N : ℝ) + 1) ≤ Real.sqrt (2 * (N : ℝ)) := Real.sqrt_le_sqrt hNle
+      have hsq2 : Real.sqrt (2 * (N : ℝ)) = Real.sqrt 2 * Real.sqrt (N : ℝ) := Real.sqrt_mul (by norm_num) _
+      have hsq3 : Real.sqrt 2 ≤ 2 := by
+        nlinarith [Real.sqrt_nonneg 2, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+      calc Real.sqrt (L2normSq (F N)) ≤ Real.sqrt ((N : ℝ) + 1) * logN N := by rw [← hmul]; exact hsq
+        _ ≤ (Real.sqrt 2 * Real.sqrt (N : ℝ)) * logN N :=
+            mul_le_mul_of_nonneg_right (hsq2 ▸ hsq1) hLnonneg
+        _ ≤ (2 * Real.sqrt (N : ℝ)) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) := by
+            apply mul_le_mul
+            · nlinarith [hsq3, Real.sqrt_nonneg (N:ℝ)]
+            · exact hLle
+            · exact hLnonneg
+            · positivity
+    have hE : Real.sqrt (L2normSq (E2 N)) ≤ 2 * (N : ℝ) ^ (1 / 4 : ℝ) * (2 * logN N + 2) := by
+      have hle := L2normSq_E2_le N (by omega)
+      have hsq : Real.sqrt (L2normSq (E2 N))
+          ≤ Real.sqrt ((((Nat.sqrt N : ℕ) : ℝ) + 1) * (((Nat.log 2 N : ℕ) : ℝ) + 1)) :=
+        Real.sqrt_le_sqrt hle
+      have hmul : Real.sqrt ((((Nat.sqrt N : ℕ) : ℝ) + 1) * (((Nat.log 2 N : ℕ) : ℝ) + 1))
+          = Real.sqrt (((Nat.sqrt N : ℕ) : ℝ) + 1) * Real.sqrt ((((Nat.log 2 N : ℕ) : ℝ) + 1)) :=
+        Real.sqrt_mul (by positivity) _
+      have hsqrtN : ((Nat.sqrt N : ℕ) : ℝ) ≤ Real.sqrt (N : ℝ) := by
+        rw [Real.le_sqrt (by positivity) (by positivity)]
+        have h2 : ((Nat.sqrt N : ℕ) : ℝ) ^ 2 ≤ (N : ℝ) := by
+          exact_mod_cast Nat.sqrt_le' N
+        exact h2
+      have hsqrtN1 : Real.sqrt (((Nat.sqrt N : ℕ) : ℝ) + 1) ≤ Real.sqrt (Real.sqrt (N : ℝ) + 1) := by
+        apply Real.sqrt_le_sqrt
+        linarith
+      have hsqrtN2 : Real.sqrt (Real.sqrt (N : ℝ) + 1) ≤ 2 * (N : ℝ) ^ (1 / 4 : ℝ) :=
+        sqrt_sqrtN_add_one_le N hN1
+      have hlog2le : ((Nat.log 2 N : ℕ) : ℝ) ≤ 2 * logN N := natLog2_le_two_logN N hN1
+      have hlog2le1 : ((Nat.log 2 N : ℕ) : ℝ) + 1 ≤ 2 * logN N + 2 := by linarith
+      have hsqrtlog : Real.sqrt ((((Nat.log 2 N : ℕ) : ℝ) + 1)) ≤ 2 * logN N + 2 := by
+        have h2 : Real.sqrt ((((Nat.log 2 N : ℕ) : ℝ) + 1)) ≤ (((Nat.log 2 N : ℕ) : ℝ) + 1) + 1 := by
+          nlinarith [Real.sqrt_nonneg ((((Nat.log 2 N : ℕ) : ℝ) + 1)),
+            Real.sq_sqrt (by positivity : (0:ℝ) ≤ (((Nat.log 2 N : ℕ) : ℝ) + 1))]
+        linarith
+      calc Real.sqrt (L2normSq (E2 N))
+          ≤ Real.sqrt (((Nat.sqrt N : ℕ) : ℝ) + 1) * Real.sqrt ((((Nat.log 2 N : ℕ) : ℝ) + 1)) := by
+            rw [← hmul]; exact hsq
+        _ ≤ (2 * (N : ℝ) ^ (1 / 4 : ℝ)) * (2 * logN N + 2) := by
+            have h12 : Real.sqrt (((Nat.sqrt N : ℕ) : ℝ) + 1) ≤ 2 * (N : ℝ) ^ (1 / 4 : ℝ) :=
+              hsqrtN1.trans hsqrtN2
+            exact mul_le_mul h12 hsqrtlog (by positivity) (by positivity)
+    have hM : ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖
+        ≤ (2 * Real.sqrt (N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)))
+          * (2 * (N : ℝ) ^ (1 / 4 : ℝ) * (2 * logN N + 2)) := by
+      calc ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖
+          ≤ Real.sqrt (L2normSq (F N)) * Real.sqrt (L2normSq (E2 N)) := integral_F_E2_norm_le N
+        _ ≤ (2 * Real.sqrt (N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)))
+            * (2 * (N : ℝ) ^ (1 / 4 : ℝ) * (2 * logN N + 2)) := by
+            apply mul_le_mul hF hE
+            · exact Real.sqrt_nonneg _
+            · positivity
+    calc ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖ / ((N : ℝ) / logN N)
+        = ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖ * logN N / (N : ℝ) := by
+          field_simp
+      _ ≤ ((2 * Real.sqrt (N : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ)))
+            * (2 * (N : ℝ) ^ (1 / 4 : ℝ) * (2 * logN N + 2))) * logN N / (N : ℝ) := by
+          apply div_le_div_of_nonneg_right _ hNpos.le
+          exact mul_le_mul_of_nonneg_right hM hLnonneg
+      _ = 4 * (N : ℝ) ^ (-(1 / 4) : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ))
+            * ((2 * logN N + 2) * logN N) := by
+          rw [Real.sqrt_eq_rpow]
+          have hcomb : (N : ℝ) ^ (1 / 2 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ) / (N : ℝ)
+              = (N : ℝ) ^ (-(1 / 4) : ℝ) := by
+            rw [← Real.rpow_add hNpos]
+            have hsub := Real.rpow_sub hNpos (x := (N : ℝ)) (1 / 2 + 1 / 4) 1
+            rw [Real.rpow_one] at hsub
+            rw [← hsub]
+            norm_num
+          calc 2 * (N : ℝ) ^ (1 / 2 : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ))
+                * (2 * (N : ℝ) ^ (1 / 4 : ℝ) * (2 * logN N + 2)) * logN N / (N : ℝ)
+              = 4 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) * ((2 * logN N + 2) * logN N)
+                * ((N : ℝ) ^ (1 / 2 : ℝ) * (N : ℝ) ^ (1 / 4 : ℝ) / (N : ℝ)) := by
+                field_simp
+                ring
+            _ = 4 * (N : ℝ) ^ (-(1 / 4) : ℝ) * (1 + Real.log ((N + 1 : ℕ) : ℝ))
+                * ((2 * logN N + 2) * logN N) := by
+                rw [hcomb]
+                ring
+      _ ≤ 16 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 5 / (N : ℝ) ^ (1 / 4 : ℝ) := by
+          have hK3 : (1 + Real.log ((N + 1 : ℕ) : ℝ)) * ((2 * logN N + 2) * logN N)
+              ≤ 4 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3 := by
+            have h2 : (0:ℝ) ≤ logN N := hLnonneg
+            have hLL : logN N * logN N
+                ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) := by
+              nlinarith [hLle, hLnonneg, hKpos.le]
+            nlinarith [hLL, hLle, hK1, hKpos.le]
+          have hK35 : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3
+              ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 5 := by
+            have h2 : (1:ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := hK1
+            have h3 : (1:ℝ) ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by nlinarith
+            calc (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3
+                = (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3 * 1 := by ring
+              _ ≤ (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3
+                  * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+                  apply mul_le_mul_of_nonneg_left h3 (by positivity)
+              _ = (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 5 := by ring
+          have hneg : (N : ℝ) ^ (-(1 / 4) : ℝ) = ((N : ℝ) ^ (1 / 4 : ℝ))⁻¹ := by
+            rw [Real.rpow_neg hNpos.le]
+          rw [hneg]
+          have hp : (0:ℝ) < (N : ℝ) ^ (1 / 4 : ℝ) := Real.rpow_pos_of_pos hNpos _
+          rw [div_eq_mul_inv]
+          calc 4 * ((N : ℝ) ^ (1 / 4 : ℝ))⁻¹ * (1 + Real.log ((N + 1 : ℕ) : ℝ))
+                * ((2 * logN N + 2) * logN N)
+              = 4 * ((N : ℝ) ^ (1 / 4 : ℝ))⁻¹
+                * ((1 + Real.log ((N + 1 : ℕ) : ℝ)) * ((2 * logN N + 2) * logN N)) := by ring
+            _ ≤ 4 * ((N : ℝ) ^ (1 / 4 : ℝ))⁻¹
+                * (4 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3) := by
+                apply mul_le_mul_of_nonneg_left hK3 (by positivity)
+            _ = 16 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 3 * ((N : ℝ) ^ (1 / 4 : ℝ))⁻¹ := by ring
+            _ ≤ 16 * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 5 * ((N : ℝ) ^ (1 / 4 : ℝ))⁻¹ := by
+                apply mul_le_mul_of_nonneg_right _ (by positivity)
+                nlinarith [hK35]
+
+/-- `Vmin = ∫_m F·E₁·e − ∫_m F·E₂·e` (linearity of the minor-arc integral). -/
+lemma Vmin_eq_E1_sub_E2 (N : ℕ) :
+    Vmin (majorArcs N) N
+      = minorArcIntegral (majorArcs N) (fun α => F N α * E1 N α * e (-(N : ℝ) * α))
+        - minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α)) := by
+  unfold Vmin minorArcIntegral ES
+  have hcontF : Continuous (F N) := by
+    unfold F
+    exact continuous_finsetSum _ (fun n hn => continuous_const.mul (cont_e_nat n))
+  have hcont : Continuous (fun α : ℝ => e (-(N : ℝ) * α)) := by unfold e; fun_prop
+  have h1 : MeasureTheory.IntegrableOn (fun α : ℝ => F N α * E1 N α * e (-(N : ℝ) * α))
+      (Set.Icc (0 : ℝ) 1 \ majorArcs N) :=
+    ((hcontF.mul (continuous_E1' N)).mul hcont).integrableOn_Icc.mono_set Set.sdiff_subset
+  have h2 : MeasureTheory.IntegrableOn (fun α : ℝ => F N α * E2 N α * e (-(N : ℝ) * α))
+      (Set.Icc (0 : ℝ) 1 \ majorArcs N) :=
+    ((hcontF.mul (continuous_E2 N)).mul hcont).integrableOn_Icc.mono_set Set.sdiff_subset
+  rw [← MeasureTheory.integral_sub h1 h2]
+  congr 1
+  funext α
+  ring
+
+
  /-! ## Symmetry of the major arcs (the key to Im C_𝔪 = 0) -/
 
 open scoped BigOperators
@@ -755,6 +1001,98 @@ lemma integral_sin_minorArcs_zero (N : ℕ) (k : ℤ) :
 
 lemma kappaComplex_im_zero (N : ℕ) (k : ℤ) : (kappaComplex N k).im = 0 := by
   rw [kappaComplex_im_eq, integral_sin_minorArcs_zero]
+
+open Filter
+
+
+/-- `kappaComplex` is the complexification of the real `kappa`. -/
+lemma kappaComplex_eq_kappa (N : ℕ) (k : ℤ) : kappaComplex N k = (kappa N k : ℂ) := by
+  apply Complex.ext
+  · simpa using kappaComplex_re N k
+  · simpa using kappaComplex_im_zero N k
+
+/-- **Proposition 17.7 (complete counting identity)**, proved:
+`V_m = Σ_k κ(k)(R(k) − R(0)) + o(N/L)`.
+
+Proof: `V_m = ∫_𝔪 F·E₁·e − ∫_𝔪 F·E₂·e`; the first integral is the spectral sum
+`Σ_k R(k)κ(k)` (Prop 17.7(a), `integral_F_E1_eq_sum_kappa_R`), the second is `o(N/L)` by
+Cauchy–Schwarz (Prop 17.7(b), `E2term_tendsto`), and the `R(0)·Σ_k κ(k)` correction is
+`o(N/L)` by Prop 17.7(c) (`R0_mul_kappa_sum_tendsto_zero`). -/
+theorem complete_counting_identity :
+    Filter.Tendsto (fun n : ℕ => ‖Vmin (majorArcs n) n - (∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) := by
+  have hE2 := E2term_tendsto
+  have hR0 := R0_mul_kappa_sum_tendsto_zero
+  have hR0' : Tendsto (fun N : ℕ =>
+      |RCount N 0 * symPartialSum N (fun k => kappa N k)| / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    have h := hR0.norm
+    have h0 : ‖(0 : ℝ)‖ = 0 := by simp
+    rw [h0] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 2] with N hN
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNL : (0 : ℝ) < (N : ℝ) / logN N := div_pos hNpos hLpos
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hNL]
+  have hsum : Tendsto (fun N : ℕ =>
+      |RCount N 0 * symPartialSum N (fun k => kappa N k)| / ((N : ℝ) / logN N)
+        + ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖
+            / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    have h0 : (0:ℝ) + 0 = 0 := by ring
+    simpa [h0] using hR0'.add hE2
+  refine squeeze_zero' ?_ ?_ hsum
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    positivity
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNL : (0 : ℝ) < (N : ℝ) / logN N := div_pos hNpos hLpos
+    have hV := Vmin_eq_E1_sub_E2 N
+    have hI := integral_F_E1_eq_sum_kappa_R N
+    have hκ : ∀ k : ℤ, kappaComplex N k = (kappa N k : ℂ) := fun k => kappaComplex_eq_kappa N k
+    have hsumsym : (∑ k ∈ Finset.range (2 * N + 1), (kappa N ((k : ℤ) - (N : ℤ)) : ℂ))
+        = ((symPartialSum N (fun k => kappa N k)) : ℂ) := by
+      have hrel := sum_range_sym N (fun k => kappa N k)
+      rw [← hrel]
+      push_cast
+      rfl
+    have hsumdiff : (∑ k ∈ Finset.range (2 * N + 1),
+          (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * ((RCount N ((k : ℤ) - (N : ℤ)) : ℂ) - (RCount N 0 : ℂ)))
+        = (∑ k ∈ Finset.range (2 * N + 1),
+            (RCount N ((k : ℤ) - (N : ℤ)) : ℂ) * (kappaComplex N ((k : ℤ) - (N : ℤ))))
+          - (RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ) := by
+      rw [← hsumsym, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro k hk
+      rw [← hκ ((k : ℤ) - (N : ℤ))]
+      ring
+    have hdiff : Vmin (majorArcs N) N - (∑ k ∈ Finset.range (2 * N + 1),
+        (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * ((RCount N ((k : ℤ) - (N : ℤ)) : ℂ) - (RCount N 0 : ℂ)))
+        = (RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ)
+          - minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α)) := by
+      rw [hV, hI, hsumdiff]
+      ring
+    rw [hdiff]
+    have htri : ‖((RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ))
+        - minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖
+        ≤ ‖(RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ)‖
+          + ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖ := norm_sub_le _ _
+    calc ‖((RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ)
+            - minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α)))‖ / ((N : ℝ) / logN N)
+        ≤ (‖(RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ)‖
+          + ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖) / ((N : ℝ) / logN N) := by
+          apply div_le_div_of_nonneg_right htri hNL.le
+      _ = |RCount N 0 * symPartialSum N (fun k => kappa N k)| / ((N : ℝ) / logN N)
+          + ‖minorArcIntegral (majorArcs N) (fun α => F N α * E2 N α * e (-(N : ℝ) * α))‖ / ((N : ℝ) / logN N) := by
+          rw [add_div]
+          congr 1
+          rw [show (RCount N 0 : ℂ) * ((symPartialSum N (fun k => kappa N k)) : ℂ)
+              = ((RCount N 0 * symPartialSum N (fun k => kappa N k) : ℝ) : ℂ) by
+            push_cast
+            ring]
+          rw [Complex.norm_real, Real.norm_eq_abs]
 
 end
 

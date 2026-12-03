@@ -76,3 +76,26 @@ the paper's own proof:
   `F1sq_single_arc`, `F1_on_single_arc`, … — but not the final main-term evaluation).
 
 Once `hMajor` is discharged, `C11_classical_count` becomes unconditional (Lemma 16.2a).
+
+
+## Chapter 17 progress: Proposition 17.7 (complete counting identity, proved)
+
+`complete_counting_identity`
+(`V_𝔪 = Σ_k κ(k)(R(k) − R(0)) + o(N/L)`) is now **proved** unconditionally, following the paper's
+proof in §17.4:
+
+1. **Spectral form** (Prop 17.7(a), already formalized in this file):
+   `∫_𝔪 F·E₁·e(−Nα) = Σ_k R(k)κ(k)` (`integral_F_E1_eq_sum_kappa_R`), built from the Fourier
+   expansion `F·E₁·e = Σ_k R(k)e(kα)`.
+2. **The `E₂` term is `o(N/L)`** (Prop 17.7(b)): linearity of the minor-arc integral gives
+   `V_𝔪 = ∫_𝔪 F·E₁·e − ∫_𝔪 F·E₂·e` (`Vmin_eq_E1_sub_E2`); Cauchy–Schwarz plus Lemma 15.1
+   (`L2normSq_F_le`) and the prime-power count (`L2normSq_E2_le`) give
+   `‖∫_𝔪 F·E₂·e‖ ≤ ‖F‖₂‖E₂‖₂ ≤ √((N+1)L²)·√((√N+1)(log₂N+1)) = o(N/L)`
+   (new lemmas `integral_F_E2_norm_le` and `E2term_tendsto`, with the auxiliary bounds
+   `natLog2_le_two_logN`, `sqrt_sqrtN_add_one_le`).
+3. **The `R(0)·Σκ` correction is `o(N/L)`** (Prop 17.7(c), already formalized:
+   `R0_mul_kappa_sum_tendsto_zero`, using `|Φ(1)| ≪ 1/P`).
+
+The remaining algebraic step identifies `Σ_k κ(k)(R(k) − R(0))` with
+`Σ_k κ(k)R(k) − R(0)Σ_k κ(k)` and uses the complexification bridge
+`kappaComplex N k = (kappa N k : ℂ)` (`kappaComplex_eq_kappa`) to match the paper's real `κ`.

@@ -35,7 +35,7 @@ shared definitions and the cited theorems that the numbered chapters build on.
 模块、53,565 行全部通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
 **还有部分细节待补。** Chapters 1–18（47 个文件）已无 `sorry`（Chapter 18
-于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 15 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
+于本版完成）；Chapters 19–22 的综合（synthesis）部分尚有 14 处 `sorry`；**Chapter 20 已无 `sorry`**（Prop 20.1、等价链、五段分解等价性全部形式化证明，B1/B2/五段恒等式作为显式假设）
 占位目标，细节正在补完，形式化持续进行中。另有 11 条标准解析数论定理以
 `axiom` 形式引入（列表见下）。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
@@ -63,6 +63,16 @@ longer a `sorry`: the decomposition chain of the paper's proof is formalized usi
 (minor arcs `=` whole circle `−` major arcs); the paper's "standard major-arc estimate (the Type I
 form of Theorem 13.5)" — not yet formalized in this package — enters as the explicit hypothesis
 `hMajor`. Details in `NOTE_ch20_progress.md`.
+
+**Chapter 17 progress.** `complete_counting_identity` (Proposition 17.7,
+`V_𝔪 = Σ_k κ(k)(R(k) − R(0)) + o(N/L)`) is no longer a `sorry`. The proof follows the paper's
+three steps, all formalized: (a) spectral/Parseval identity
+`minorArcIntegral F·E₁·e = Σ_k R(k)κ(k)` (already in Chapter 20b); (b)
+`‖∫_𝔪 F·E₂·e‖ ≤ ‖F‖₂‖E₂‖₂ = o(N/L)` by Cauchy–Schwarz with Lemma 15.1 and the prime-power count
+`L2normSq_E2_le` (new lemmas `integral_F_E2_norm_le`, `E2term_tendsto`); (c) the correction
+`R(0)·Σ_k κ(k) = o(N/L)` (existing `R0_mul_kappa_sum_tendsto_zero`), plus linearity of the
+minor-arc integral (`Vmin_eq_E1_sub_E2`) and the κ-complexification bridge
+(`kappaComplex_eq_kappa`). Details in `NOTE_ch20_progress.md`.
 
 Remaining `sorry`s in Chapter 19: `Vmin_31_perron_representation` (Perron formula bridge),
 `C33_bound` and `Cmin_target` (§19.5).
@@ -121,7 +131,7 @@ All 53 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **Chapters 5–18
 (47 files) contain no `sorry` at all.** What still remains, as detailed above,
-are 15 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
+are 14 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 11 `axiom` inputs listed below; completing those details is the ongoing work.
 
 ## Status
@@ -129,8 +139,8 @@ are 15 `sorry` placeholders in the synthesis chapters (Chapters 19–22) and the
 | | |
 |---|---|
 | Modules | 53 (52 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 54,192 |
-| `sorry` occurrences | 15, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
+| Lines of Lean | 54,530 |
+| `sorry` occurrences | 14, all in Chapters 19–22 (Chapters 5–18: **0**; **Chapter 20: 0**) |
 | Custom `axiom`s | 11 (listed below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
@@ -188,7 +198,7 @@ Build completed successfully (8759 jobs)
 ```
 
 and no `error:` lines. Warnings (unused-variable and linter notices, and the
-`declaration uses 'sorry'` notices for the 15 placeholders) are expected and
+`declaration uses 'sorry'` notices for the 14 placeholders) are expected and
 harmless.
 
 If `lake exe cache get` reports that the artifacts for this mathlib revision are
@@ -237,13 +247,13 @@ only the three Lean kernel axioms `propext`, `Classical.choice` and `Quot.sound`
 
 ## Unproved goals
 
-Chapters 5–18 and Chapter 20 are `sorry`-free. The 15 remaining placeholders are all in the
+Chapters 5–18 and Chapter 20 are `sorry`-free. The 14 remaining placeholders are all in the
 synthesis block:
 
 | File | `sorry` at lines | Count |
 |---|---|---:|
 | `Goldbach/Chapter19_ZeroResidual.lean` | 328, 427, 432 | 3 |
-| `Goldbach/Chapter20b_TypeITargets.lean` | 24, 29, 189, 201, 207, 213, 1730, 1771, 1781 | 9 |
+| `Goldbach/Chapter20b_TypeITargets.lean` | 25, 30, 199, 205, 211, 2068, 2109, 2119 | 8 |
 | `Goldbach/Chapter21_Synthesis.lean` | 4394, 4526 | 2 |
 | `Goldbach/Chapter22_FinalAssembly.lean` | 66 | 1 |
 | **Chapter 20** | — | **0** |
