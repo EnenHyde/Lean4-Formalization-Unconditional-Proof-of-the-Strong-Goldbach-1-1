@@ -130,6 +130,15 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     `(∃ n, a/q + b/m = n) ↔ (q,a) = (poleDen m b, poleNum m b)`.
     So the unique pole arc is `M(q₀,a₀)` centred at `1 − b/m`, and item 18 applies to all
     other arcs.
+20. **Left pole-free piece** (round 28) `pole_left_distToInteger_ge`: for `2P² ≤ N`,
+    `1 ≤ b < m`, `m ≤ P` and `x ∈ [1/Q, p − Δ_{q₀}]` (where `p = poleNum/poleDen = 1 − b/m`,
+    `q₀ = poleDen m b`, `Δ_{q₀} = 1/(q₀Q)`),
+    `distToInteger (x + b/m) ≥ Δ_{q₀}`.  Proof: `x + b/m ∈ [y₁, 1−Δ]` with
+    `y₁ = 1/Q + b/m ∈ (0,1)`; on `(0,1)` the distance is `min(y, 1−y)`, and at the two endpoints
+    `dist(y₁) = min(y₁, 1−y₁) ≥ Δ` (as `y₁ ≥ 1/Q ≥ Δ` and
+    `1−y₁ = p − 1/Q ≥ 1/m − 1/Q ≥ Δ`, the last step using `Q ≥ 2m ≥ m(1+1/q₀)`),
+    while `dist(1−Δ) = Δ`; both lower bounds hold throughout the interval.  With the shifted IBP
+    bound this gives `|∫_{1/Q}^{p−Δ} D_N(x+b/m) dx| ≤ 2q₀Q/(2N+1)`.
 
 
 ## Next steps (paper §17.4 route, in progress)
