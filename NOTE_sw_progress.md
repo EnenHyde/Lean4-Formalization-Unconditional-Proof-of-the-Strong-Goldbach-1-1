@@ -222,6 +222,21 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     item 18); the endpoint-order side conditions are elementary estimates with `Q ≥ 2m`.
 
 
+25. **Summed non-pole arc bound** (round 33, proved)
+    * `poleDen_le` (`q₀ ≤ m`), `two_le_poleDen` (`2 ≤ q₀` for `1 ≤ b < m`),
+      `sum_range_mul_self_le_cube` (`Σ_{q<n} q² ≤ n³`), `paramP_cube_le_paramQ` (`P³ ≤ Q` from `P⁴ ≤ N`);
+    * `sum_norm_intervalIntegral_majorArc_shift_le`: excluding the pole arc,
+      `Σ_{q≤P, q≥2} Σ_{(a,q)=1} ‖∫_{M(q,a)} D_N(α+b/m) dα‖ ≤ 32·m·P³/(2N+1)`.
+      Per arc: `≤ 4qm/(2N+1)` (item 24) unless `(q,a) = (q₀,poleNum)` (then the term is `0`);
+      an inner count `#{(a,q)=1, a<q} ≤ q` and `Σ_{q≤P} q² ≤ (⌊P⌋+1)³ ≤ 8P³` finish it.
+    Combined with items 23/24 this is the `Σ_{other arcs}` term of the exact decomposition
+    `∫_𝔪 f = (∫_{1/Q}^{p−Δ} + ∫_{p+Δ}^{1−1/Q}) f − Σ_{other arcs} ∫ f`; the two pole-free pieces are
+    `≤ 2q₀Q/(2N+1)` each, so
+    `‖∫_𝔪 D_N(α+b/m) dα‖ ≤ (4q₀Q + 32mP³)/(2N+1) ≤ 36mQ/(2N+1)` (using `q₀ ≤ m`, `P³ ≤ Q`),
+    which is the `mQ/N` bound of Lemma 17.9a for the case `q₀ ≤ P`.  The remaining formal step is
+    the interval splitting of `∫_{1/Q}^{1−1/Q}` at `p ± Δ` and the identification
+    `∫_{p−Δ}^{p+Δ} = ∫_{M(q₀,poleNum)}`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
