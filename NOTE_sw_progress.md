@@ -139,6 +139,66 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     `1−y₁ = p − 1/Q ≥ 1/m − 1/Q ≥ Δ`, the last step using `Q ≥ 2m ≥ m(1+1/q₀)`),
     while `dist(1−Δ) = Δ`; both lower bounds hold throughout the interval.  With the shifted IBP
     bound this gives `|∫_{1/Q}^{p−Δ} D_N(x+b/m) dx| ≤ 2q₀Q/(2N+1)`.
+21. **Right pole-free piece** (round 30) `pole_right_distToInteger_ge`: for `2P² ≤ N`, `1 ≤ b < m`,
+    `m ≤ P` and `x ∈ [p + Δ_{q₀}, 1 − 1/Q]`, `distToInteger (x + b/m) ≥ Δ_{q₀}`.  Proof:
+    `x + b/m − 1 ∈ [Δ, 1]` (`p + b/m = 1`, and `x ≤ 1 − 1/Q`, `b/m ≤ 1 − 1/m`); the
+    `1`-periodicity of `distToInteger` (`distToInteger_add_int` with shift `1`) transports the
+    window to `[0,1]`, where `distToInteger = min (·) (1 − ·)`; the two lower bounds are
+    `Δ ≤ x + b/m − 1` and `Δ ≤ 1/m ≤ 1/Q + 1/m ≤ 1 − (x + b/m − 1)` (using `Δ ≤ 1/(2m)`).
+    With the shifted IBP bound: `|∫_{p+Δ}^{1−1/Q} D_N(x+b/m) dx| ≤ 2q₀Q/(2N+1)`.
+22. **Total integral of the shifted kernel** (round 30) `intervalIntegral_dirichletKernel_shift_one`:
+    `∫_0^1 D_N(α + c) dα = 1` for every shift `c` (from Chapter 10's `dirichletKernel_integral`
+    and the `1`-periodicity `dirichletKernel_add_one` via
+    `Function.Periodic.intervalIntegral_add_eq`).  This is the `k = 0` Fourier coefficient, i.e. the
+    constant `1` that the pole arc cancels exactly in the `U`-term decomposition (see the
+    manuscript re-read note below).
+
+
+## Manuscript re-read (round 30): source paper §17.4, Prop 17.9 and Lemma 17.9a
+
+Source: `C:\Users\ASUS\Desktop\秦的手稿\An Unconditional Proof of the Strong Goldbach Conjecture 1+1.txt`
+(lines around 2215–2300 and 2559–2570).  The relevant statements are:
+
+* **Lemma 17.9a**: for `1 ≤ m ≤ 2P` and `a mod m`,
+  `|Σ_{|k|≤N, k≡a (m)} κ(k)(N+k)| ≪ mQ·L^{O(1)} = mN/P·L^{O(1)}`.  The proof splits
+  `T_m(a) = N·S_N^{(m)}(a) + V_m(a)` with
+  `S_N^{(m)}(a) = (1/m)Σ_{b<m} e(−ab/m)∫_𝔪 D_N(α+b/m)dα` and
+  `V_m(a) = (1/(2πi m))Σ_{b<m} e(−ab/m)∫_𝔪 D_N'(α+b/m)dα`.
+  The manuscript's distance computation: the reduced denominator `m'` of `−b/m` satisfies
+  `m' ≤ m ≤ 2P`; if `m' ≤ P`, `−b/m` is a major-arc centre and `dist(𝔪, −b/m) ≥ Δ_{m'} ≥ 1/(mQ)`;
+  if `m' > P`, `−b/m` is not an arc centre and `dist(∂𝔪, −b/m) ≥ 1/(mP) ≥ 1/(mQ)` (since `Q ≥ P`).
+  Then one integration by parts per piece, the "distant arc endpoints" contributing in total
+  `≪ P² log P/N ≪ mQ/N` (as `P³logP ≪ N`).
+* The manuscript uses Lemma 17.9a in **Step 3** of Prop 17.9 with `m = 2d ≤ 2P` (parity folding
+  `k ≡ −N (d) ∧ 2 | N+k ⟺ k ≡ −N (2d)` for even `N`, odd `d`), where each class sum costs
+  `mQ·L^{O(1)}` and `Σ_{d≤P} μ²(d)d/φ₂(d) ≪ P` (bounded mean) finishes the main term:
+  `≪ (2C₂/L²)·Q·L^{O(1)}·P = (N/L²)L^{O(1)} = o(N/L)`.
+* The `d > P` tail (**Step 2**) instead uses the *whole-circle* integral (`N·1_{d|N}`, the `k=0`
+  term) plus a boundary estimate absorbed by the Ramanujan sums and effective Mertens
+  (`pnt_effective`), giving the sharper `|Σ_{k≡−N(d)}κ(k)(N+k)| ≪ N·1_{d|N} + N L^{O(1)}/d`.
+
+**Consequence: the corrected `U`-term route** (no Dirichlet-integral evaluation is needed; the
+constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole arc):
+
+* **Case `q₀ = poleDen m b ≤ P`** (the pole is a major-arc centre).  Exact decomposition
+  (to be formalized from `∫_𝔪 f = 1 − Σ_{arcs}∫ f`, `majorArc_one_zero_eq`,
+  `M(q₀, poleNum) = [p−Δ, p+Δ]`):
+  `∫_𝔪 D_N(α+b/m)dα = ∫_{1/Q}^{p−Δ} + ∫_{p+Δ}^{1−1/Q} − Σ_{(q,a)≠(q₀,poleNum)} ∫_{M(q,a)}`.
+  Two pole-free pieces: `≤ 2q₀Q/(2N+1)` each (items 15/20/21); non-pole arcs:
+  `≤ 4qm/(2N+1)` each (item 18); summing over `≪ P²` arcs gives
+  `|∫_𝔪 D_N(α+b/m)| ≪ (q₀Q + mP³)/(2N+1) ≪ mQ/N`, using `q₀ ≤ m` and `P³ ≤ Q`.
+* **Case `q₀ > P`.**  Then `m > P`, so `mQ/N = m/P > 1`; every arc is pole-free (no arc centre
+  `a/q`, `q ≤ P < q₀`, can satisfy `a/q + b/m ∈ ℤ` by item 19), whence
+  `|∫_𝔪 f| ≤ 1 + Σ_{arcs}|∫_{M(q,a)}f| ≤ 1 + C·mP³/N ≤ (1+C)·mQ/N`.
+* **`V`-term.**  `∫_𝔪 D_N'(·+b/m)` is a sum of boundary values of `D_N(·+b/m)` (fundamental
+  theorem of calculus on each component of `𝔪`; `D_N` is everywhere continuous, so no pole issue
+  for the derivative): `≪ qm` at generic arc endpoints (item 18) and `≪ q₀Q` at the pole-arc
+  boundary, hence `|V_m| ≪ mP³ + mQ ≪ mQ`.
+* The earlier `m ≤ P` / `P < m ≤ 2P` split is therefore unnecessary; the manuscript's uniform
+  `1 ≤ m ≤ 2P` statement is reachable with these three ingredients.  Only the `q₀ > P` case of
+  item 18 (`1/(2qm)` distance) needs the relaxed hypothesis `m ≤ 2P` (which follows from
+  `Q ≥ 4P`, available from `(paramP N)^4 ≤ N`).
+
 
 
 ## Next steps (paper §17.4 route, in progress)
