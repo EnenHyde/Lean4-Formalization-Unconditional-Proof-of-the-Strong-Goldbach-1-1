@@ -4729,4 +4729,26 @@ lemma dirichletKernel_im_zero_of_mem_minorArcs (N J : ℕ)
   rw [dirichletKernel_eq_sin J α hsin]
   exact Complex.ofReal_im _
 
+/-- `|∫_𝔪 D_N| ≤ C/P` (the `b = 0` input, from `kappa_total_sum_bound`). -/
+lemma norm_integral_minorArcs_dirichletKernel_bound : ∃ C : ℝ, ∀ N : ℕ,
+    2 * paramP N * paramP N ≤ (N : ℝ) →
+    ‖∫ α in minorArcs N, dirichletKernel N α‖ ≤ C / paramP N := by
+  obtain ⟨C, hC⟩ := kappa_total_sum_bound
+  refine ⟨C, fun N hN => ?_⟩
+  have hmeas : MeasurableSet (minorArcs N) := by
+    unfold minorArcs
+    exact measurableSet_Icc.diff (majorArcs_measurable N)
+  have hreal : ∀ α ∈ minorArcs N, dirichletKernel N α = ((dirichletKernel N α).re : ℂ) := by
+    intro α hα
+    apply Complex.ext
+    · simp
+    · simp [dirichletKernel_im_zero_of_mem_minorArcs N N hN hα]
+  have hInt : (∫ α in minorArcs N, dirichletKernel N α)
+      = (((∫ α in minorArcs N, (dirichletKernel N α).re) : ℝ) : ℂ) := by
+    rw [MeasureTheory.setIntegral_congr_fun hmeas (fun α hα => hreal α hα)]
+    exact integral_complex_ofReal
+  rw [hInt, Complex.norm_real, Real.norm_eq_abs,
+    ← symPartialSum_kappa_eq_dirichlet_integral N N]
+  exact hC N
+
 end Goldbach
