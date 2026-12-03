@@ -4383,4 +4383,39 @@ lemma Vterm_eq_re_classWeightedIntegral (N q : ℕ) (a : ℤ) :
   · simp only [h, if_false]
     simp
 
+/-- `D_N(1 - Δ₁) = D_N(Δ₁)` (evenness at the denominator-1 half width; used for the `b = 0` term). -/
+lemma dirichletKernel_one_sub_paramDelta_one (N : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    dirichletKernel N (1 - paramDelta N 1) = dirichletKernel N (paramDelta N 1) := by
+  have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+  have hΔpos : 0 < paramDelta N 1 := paramDelta_one_pos N hN
+  have hΔhalf : paramDelta N 1 ≤ 1 / 2 := by
+    rw [paramDelta_one_eq, div_le_div_iff₀ (by linarith) (by norm_num : (0 : ℝ) < 2)]
+    linarith
+  have hd : distToInteger (paramDelta N 1) = paramDelta N 1 :=
+    distToInteger_eq_self (paramDelta N 1) hΔpos.le hΔhalf
+  have hd' : distToInteger (-(paramDelta N 1)) = paramDelta N 1 := by
+    rw [distToInteger_neg, hd]
+  have hsin1 : Real.sin (Real.pi * (-(paramDelta N 1))) ≠ 0 := by
+    have h2 := abs_sin_ge_two_mul_distToInteger (-(paramDelta N 1))
+    rw [hd'] at h2
+    have hpos : 0 < |Real.sin (Real.pi * (-(paramDelta N 1)))| := lt_of_lt_of_le (by linarith) h2
+    exact abs_pos.mp hpos
+  have hsin2 : Real.sin (Real.pi * (paramDelta N 1)) ≠ 0 := by
+    have h2 := abs_sin_ge_two_mul_distToInteger (paramDelta N 1)
+    rw [hd] at h2
+    have hpos : 0 < |Real.sin (Real.pi * (paramDelta N 1))| := lt_of_lt_of_le (by linarith) h2
+    exact abs_pos.mp hpos
+  rw [show (1 : ℝ) - paramDelta N 1 = (-(paramDelta N 1)) + 1 from by ring, dirichletKernel_add_one]
+  rw [dirichletKernel_eq_sin N (-(paramDelta N 1)) hsin1,
+    dirichletKernel_eq_sin N (paramDelta N 1) hsin2]
+  have hnum : Real.sin (Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (-(paramDelta N 1))))
+      = - Real.sin (Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (paramDelta N 1))) := by
+    rw [show Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (-(paramDelta N 1)))
+        = -(Real.pi * (((2 * N + 1 : ℕ) : ℝ) * (paramDelta N 1))) from by ring, Real.sin_neg]
+  have hden : Real.sin (Real.pi * (-(paramDelta N 1)))
+      = - Real.sin (Real.pi * (paramDelta N 1)) := by
+    rw [show Real.pi * (-(paramDelta N 1)) = -(Real.pi * (paramDelta N 1)) from by ring, Real.sin_neg]
+  rw [hnum, hden, neg_div_neg_eq]
+
 end Goldbach
