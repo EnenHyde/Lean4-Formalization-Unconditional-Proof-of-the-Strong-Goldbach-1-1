@@ -9,6 +9,11 @@ independent paper result of §17.4).
 
 `Σ_k κ(k)·𝔖(N+k)·(N+k)/L² = o(N/L)`.
 
+**Scope convention (even targets only).** Goldbach's conjecture only concerns even numbers, so all
+the `N`-asymptotics used for the main theorem are taken along **even** `N` (and `N+k` even, resp.
+`2 | N+k`). For even `N` and odd `d`, the manuscript's parity merge
+`k ≡ −N (d) ∧ 2 | N+k ⟺ k ≡ −N (2d)` is automatic, which is the form used in §17.4, Step 3.
+
 ## What is fully proved in the WIP module (0 `sorry`, 0 new axioms)
 
 1. **Euler product → squarefree divisor expansion of the singular series**
@@ -33,6 +38,14 @@ independent paper result of §17.4).
 4. **Abel (summation-by-parts) bound** `abs_sum_range_succ_mul_cexp_le`:
    for `‖x‖ = 1`, `x ≠ 1`, `‖Σ_{j<J}(j+1)x^{j+1}‖ ≤ 4J/‖1−x‖`
    (one factor of the denominator, as needed for the class-sum estimate).
+5. **Arithmetic-progression orthogonality** `sum_range_e_div_eq`:
+   for `m ≥ 1`, `Σ_{b<m} e(cb/m) = m` if `m | c`, else `0`.
+6. **Class sums as shifted Dirichlet kernels** (finite form of paper (2251)):
+   `shift_kernel_class_sum` and `class_sum_cexp_eq_shifted_kernel`:
+   `Σ_{b<q} e(−ab/q)·D_N(α + b/q) = q·Σ_{|k|≤N, k≡a (q)} e(kα)`, equivalently
+   `Σ_{|k|≤N, k≡a(q)} e(kα) = (1/q)Σ_{b<q} e(−ab/q)·D_N(α + b/q)`.
+   This is the exact reindexing behind Lemma 17.9a's `N·S_N^{(m)} + Σ k κ(k)` split.
+
 
 ## Next steps (paper §17.4 route, in progress)
 

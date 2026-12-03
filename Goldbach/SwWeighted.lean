@@ -947,4 +947,153 @@ lemma abs_integral_sin_pi_mul_div_sin_pi_shift_le (Q : ℝ) (hQ2 : 2 < Q) (M : �
   exact dirichlet_kernel_integral_subinterval_le Q (M : ℝ) hQ2 hMpos
     (show (1 : ℝ) / Q ≤ a - (n : ℝ) from ha) (by linarith) hb
 
+/-! ## Step 4f: Ramanujan orthogonality on an arithmetic progression
+
+`(1/m)Σ_{b<m} e(cb/m) = 1_{m | c}` — the identity behind the manuscript's formula (2251)
+`Σ_{k≡a(m)} f(k) = (1/m)Σ_b e(-ab/m) Σ_k f(k)e(kb/m)` and behind the `b`-summed estimates in
+Lemma 17.9a. -/
+
+/-- Arithmetic-progression orthogonality: `Σ_{b<m} e(cb/m) = m` if `m ∣ c`, else `0`. -/
+lemma sum_range_e_div_eq (m : ℕ) (hm : 0 < m) (c : ℤ) :
+    (∑ b ∈ Finset.range m, e ((c : ℝ) * (b : ℝ) / (m : ℝ)))
+      = if (m : ℤ) ∣ c then (m : ℂ) else 0 := by
+  have hmne : (m : ℂ) ≠ 0 := by exact_mod_cast (ne_of_gt hm)
+  set x : ℂ := e ((c : ℝ) / (m : ℝ)) with hx
+  have hterm : ∀ b : ℕ, e ((c : ℝ) * (b : ℝ) / (m : ℝ)) = x ^ b := by
+    intro b
+    have harg : (c : ℝ) * (b : ℝ) / (m : ℝ) = (b : ℝ) * ((c : ℝ) / (m : ℝ)) := by ring
+    rw [harg, e_nat_mul, hx]
+  have hxm : x ^ m = 1 := by
+    rw [hx, ← e_nat_mul m ((c : ℝ) / (m : ℝ))]
+    have harg : (m : ℝ) * ((c : ℝ) / (m : ℝ)) = (c : ℝ) := by
+      field_simp
+    rw [harg, e_int c]
+  have hx1iff : x = 1 ↔ (m : ℤ) ∣ c := by
+    constructor
+    · intro hx1
+      have hexp : Complex.exp (2 * Real.pi * Complex.I * (((c : ℝ) / (m : ℝ) : ℝ) : ℂ)) = 1 := by
+        simpa [e, hx] using hx1
+      obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hexp
+      have h2pi_ne : (2 * Real.pi * Complex.I) ≠ 0 := by
+        norm_num [Complex.I_ne_zero, Real.pi_ne_zero]
+      have hcm : (c : ℝ) / (m : ℝ) = (n : ℝ) := by
+        have hn' : (2 * Real.pi * Complex.I) * (((c : ℝ) / (m : ℝ) : ℝ) : ℂ)
+            = (2 * Real.pi * Complex.I) * (n : ℂ) := by
+          simpa [mul_comm, mul_left_comm, mul_assoc] using hn
+        field_simp [h2pi_ne] at hn'
+        exact_mod_cast hn'
+      have hmR : (m : ℝ) ≠ 0 := by positivity
+      have hc : (c : ℝ) = (m : ℝ) * (n : ℝ) := by
+        field_simp [hmR] at hcm
+        linarith
+      have hcZ : c = (m : ℤ) * n := by exact_mod_cast hc
+      exact ⟨n, hcZ⟩
+    · intro hdiv
+      obtain ⟨t, ht⟩ := hdiv
+      rw [hx]
+      have harg : (c : ℝ) / (m : ℝ) = (t : ℝ) := by
+        rw [ht]
+        push_cast
+        field_simp
+      rw [harg, e_int t]
+  rw [Finset.sum_congr rfl (fun b _ => hterm b)]
+  by_cases hdiv : (m : ℤ) ∣ c
+  · rw [if_pos hdiv]
+    have hx1 : x = 1 := hx1iff.mpr hdiv
+    simp [hx1]
+  · rw [if_neg hdiv]
+    have hxne : x ≠ 1 := fun h => hdiv (hx1iff.mp h)
+    rw [geom_sum_eq hxne m, hxm]
+    simp
+
+/-! ## Step 4g: class sums as shifted Dirichlet-kernel sums (paper (2251))
+
+For `q ≥ 1` the exponential sum over the residue class `k ≡ a (q)`, `|k| ≤ N` is the `b`-average of
+shifted Dirichlet kernels `D_N(α + b/q)`: this is the finite form of the manuscript's formula (2251)
+`Σ_{k≡a(m)} f(k) = (1/m)Σ_{b<m} e(−ab/m) Σ_k f(k)e(kb/m)` behind the class-sum bound of
+Lemma 17.9a. -/
+
+/-- Orthogonality step of (2251): `Σ_{b<q} e(−ab/q)·D_N(α+b/q) = q·Σ_{|k|≤N, k≡a(q)} e(kα)`. -/
+lemma shift_kernel_class_sum (N q : ℕ) (hq : 0 < q) (a : ℤ) (α : ℝ) :
+    (∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ)))
+      = (q : ℂ) * ∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0 := by
+  have hqne : (q : ℂ) ≠ 0 := by
+    exact_mod_cast (Nat.pos_iff_ne_zero.mp hq)
+  -- expand each shifted Dirichlet kernel and combine the two exponentials
+  have hD : ∀ b : ℕ,
+      e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ))
+        = ∑ j ∈ Finset.range (2 * N + 1),
+            e (((j : ℤ) - (N : ℤ) : ℝ) * α) *
+              e (((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ) * ((b : ℝ) / (q : ℝ))) := by
+    intro b
+    unfold dirichletKernel
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    have hL : e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+          e (((j : ℤ) - (N : ℤ) : ℝ) * (α + (b : ℝ) / (q : ℝ)))
+        = e (-((a : ℝ) * (b : ℝ) / (q : ℝ)) +
+              ((j : ℤ) - (N : ℤ) : ℝ) * (α + (b : ℝ) / (q : ℝ))) := by
+      rw [e_add]
+    have hR : e (((j : ℤ) - (N : ℤ) : ℝ) * α) *
+          e (((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ) * ((b : ℝ) / (q : ℝ)))
+        = e (((j : ℤ) - (N : ℤ) : ℝ) * α +
+              (((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ) * ((b : ℝ) / (q : ℝ)))) := by
+      rw [e_add]
+    rw [hL, hR]
+    congr 1
+    push_cast
+    ring
+  calc (∑ b ∈ Finset.range q,
+        e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ)))
+      = ∑ b ∈ Finset.range q, ∑ j ∈ Finset.range (2 * N + 1),
+          e (((j : ℤ) - (N : ℤ) : ℝ) * α) *
+            e (((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ) * ((b : ℝ) / (q : ℝ))) :=
+        Finset.sum_congr rfl (fun b _ => hD b)
+    _ = ∑ j ∈ Finset.range (2 * N + 1), ∑ b ∈ Finset.range q,
+          e (((j : ℤ) - (N : ℤ) : ℝ) * α) *
+            e (((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ) * ((b : ℝ) / (q : ℝ))) :=
+        Finset.sum_comm
+    _ = ∑ j ∈ Finset.range (2 * N + 1),
+          e (((j : ℤ) - (N : ℤ) : ℝ) * α) *
+            (if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a) then (q : ℂ) else 0) := by
+        apply Finset.sum_congr rfl
+        intro j _
+        rw [← Finset.mul_sum]
+        congr 1
+        calc (∑ b ∈ Finset.range q,
+                e (((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ) * ((b : ℝ) / (q : ℝ))))
+            = ∑ b ∈ Finset.range q,
+                e ((((((j : ℤ) - (N : ℤ)) - a : ℤ) : ℝ)) * (b : ℝ) / (q : ℝ)) := by
+              apply Finset.sum_congr rfl
+              intro b _
+              congr 1
+              ring
+          _ = if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a) then (q : ℂ) else 0 :=
+              sum_range_e_div_eq q hq (((j : ℤ) - (N : ℤ)) - a)
+    _ = (q : ℂ) * ∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0 := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro j _
+        by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+        · simp [h, mul_comm]
+        · simp [h]
+
+/-- **Class sums as shifted Dirichlet kernels** (finite form of paper (2251)):
+`Σ_{|k|≤N, k≡a (q)} e(kα) = (1/q)·Σ_{b<q} e(−ab/q)·D_N(α + b/q)`. -/
+lemma class_sum_cexp_eq_shifted_kernel (N q : ℕ) (hq : 0 < q) (a : ℤ) (α : ℝ) :
+    (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0)
+      = (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) * dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+  have hqne : (q : ℂ) ≠ 0 := by
+    exact_mod_cast (Nat.pos_iff_ne_zero.mp hq)
+  rw [shift_kernel_class_sum N q hq a α, one_div, inv_mul_cancel_left₀ hqne]
+
 end Goldbach
