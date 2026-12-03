@@ -1862,4 +1862,118 @@ lemma majorArc_subset_Icc_inv_paramQ (N q a : ℕ) (hN : 2 * paramP N * paramP N
       linarith
     linarith
 
+/-! ## Step 4p: distance of the rational points `a/q + b/m` from the integers -/
+
+/-- If `a/q + b/m` is not an integer (`q, m ≥ 1`), then it is at distance at least `1/(qm)`
+from the integers.  This is the arithmetic input for the per-arc estimates of the `U`-term of
+Lemma 17.9a: a non-pole arc `a/q` keeps `α + b/m` at distance `≥ 1/(qm) - Δ_q ≥ 1/(2qm)`. -/
+lemma inv_mul_le_distToInteger_add_rat (q m a b : ℕ) (hq : 1 ≤ q) (hm : 1 ≤ m)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ)) :
+    1 / ((q : ℝ) * (m : ℝ)) ≤ distToInteger ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ)) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hqm : (0 : ℝ) < (q : ℝ) * (m : ℝ) := mul_pos hqR hmR
+  set y : ℝ := (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) with hydef
+  have hyint : ∀ n : ℤ, y ≠ (n : ℝ) := by
+    intro n h
+    exact hint n (by rw [hydef]; exact h)
+  have hK : ((a : ℤ) * (m : ℤ) + (b : ℤ) * (q : ℤ) : ℝ) = (q : ℝ) * (m : ℝ) * y := by
+    rw [hydef]; push_cast; field_simp; try ring
+  by_contra hcon
+  rw [not_le] at hcon
+  -- find an integer `n` with `|y - n| < 1/(qm)`
+  have hmin : min (y - (Int.floor y : ℝ)) ((Int.ceil y : ℝ) - y) < 1 / ((q : ℝ) * (m : ℝ)) := by
+    have h := hcon
+    unfold distToInteger at h
+    exact h
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, |y - (n : ℝ)| < 1 / ((q : ℝ) * (m : ℝ)) := by
+    rcases min_lt_iff.mp hmin with hfl | hce
+    · refine ⟨Int.floor y, ?_⟩
+      rw [abs_of_nonneg (by linarith [Int.floor_le y])]
+      exact hfl
+    · refine ⟨Int.ceil y, ?_⟩
+      rw [abs_of_nonpos (by linarith [Int.le_ceil y])]
+      linarith [hce]
+  -- integrality: `qm·y = a m + b q` and `qm·n` are integers, and they differ by `< 1`
+  have habs : |(q : ℝ) * (m : ℝ) * y - (q : ℝ) * (m : ℝ) * (n : ℝ)| < 1 := by
+    calc |(q : ℝ) * (m : ℝ) * y - (q : ℝ) * (m : ℝ) * (n : ℝ)|
+        = |(q : ℝ) * (m : ℝ) * (y - (n : ℝ))| := by rw [mul_sub]
+      _ = |(q : ℝ) * (m : ℝ)| * |y - (n : ℝ)| := abs_mul _ _
+      _ = (q : ℝ) * (m : ℝ) * |y - (n : ℝ)| := by rw [abs_of_pos hqm]
+      _ < (q : ℝ) * (m : ℝ) * (1 / ((q : ℝ) * (m : ℝ))) := by gcongr
+      _ = 1 := by field_simp
+  have hcast2 :
+      ((((a : ℤ) * (m : ℤ) + (b : ℤ) * (q : ℤ)) - ((q : ℤ) * (m : ℤ)) * n : ℤ) : ℝ)
+        = (q : ℝ) * (m : ℝ) * y - (q : ℝ) * (m : ℝ) * (n : ℝ) := by
+    rw [hydef]; push_cast; field_simp; try ring
+  have hM : (((a : ℤ) * (m : ℤ) + (b : ℤ) * (q : ℤ)) - ((q : ℤ) * (m : ℤ)) * n : ℤ) = 0 := by
+    have h1 : |((((a : ℤ) * (m : ℤ) + (b : ℤ) * (q : ℤ)) - ((q : ℤ) * (m : ℤ)) * n : ℤ) : ℝ)| < 1 := by
+      rw [hcast2]; exact habs
+    have h2 : |(((a : ℤ) * (m : ℤ) + (b : ℤ) * (q : ℤ)) - ((q : ℤ) * (m : ℤ)) * n)| < (1 : ℤ) := by
+      rw [← Int.cast_abs, ← Int.cast_one] at h1
+      exact_mod_cast h1
+    have h3 := (abs_lt.mp h2).1
+    have h4 := (abs_lt.mp h2).2
+    omega
+  have hKmul : (q : ℝ) * (m : ℝ) * y = (q : ℝ) * (m : ℝ) * (n : ℝ) := by
+    have hz : ((((a : ℤ) * (m : ℤ) + (b : ℤ) * (q : ℤ)) - ((q : ℤ) * (m : ℤ)) * n : ℤ) : ℝ) = 0 := by
+      rw [hM]; simp
+    rw [hcast2] at hz
+    linarith
+  have hy : y = (n : ℝ) := mul_left_cancel₀ (ne_of_gt hqm) hKmul
+  exact hyint n hy
+
+/-- **Non-pole arcs keep the shifted point away from the integers.**  If the arc centre
+`a/q + b/m` is not an integer and `m ≤ P`, then for every `α` in the major arc `M(q,a)`,
+`α + b/m` is at distance `≥ 1/(2qm)` from the integers.  Together with the shifted IBP
+estimate this bounds `∫_{M(q,a)} D_N(α+b/m) dα` by `4qm/(2N+1)`. -/
+lemma inv_mul_le_distToInteger_majorArc_shift (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hmP : (m : ℝ) ≤ paramP N)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ)) :
+    ∀ x ∈ majorArc N q a,
+      1 / (2 * ((q : ℝ) * (m : ℝ))) ≤ distToInteger (x + (b : ℝ) / (m : ℝ)) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by positivity
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := by linarith
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQ2m : 2 * (m : ℝ) ≤ paramQ N := by linarith
+  have hcenter : 1 / ((q : ℝ) * (m : ℝ)) ≤
+      distToInteger ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ)) :=
+    inv_mul_le_distToInteger_add_rat q m a b (by omega) hm hint
+  have hQpos : 0 < paramQ N := by linarith [hQ2P, hPpos]
+  have hqm_pos : (0 : ℝ) < (q : ℝ) * (m : ℝ) := mul_pos hqR hmR
+  have hΔle : paramDelta N q ≤ 1 / (2 * ((q : ℝ) * (m : ℝ))) := by
+    rw [paramDelta]
+    rw [div_le_div_iff₀ (mul_pos hqR hQpos) (by linarith : (0 : ℝ) < 2 * ((q : ℝ) * (m : ℝ)))]
+    have hmul := mul_le_mul_of_nonneg_left hQ2m hqR.le
+    nlinarith [hmul]
+  intro x hx
+  obtain ⟨hx0, hx1, hxarc⟩ := hx
+  have hsum := distToInteger_add_le (x + (b : ℝ) / (m : ℝ))
+    ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) - (x + (b : ℝ) / (m : ℝ)))
+  have hx_eq : x + (b : ℝ) / (m : ℝ)
+      + ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) - (x + (b : ℝ) / (m : ℝ)))
+      = (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) := by ring
+  have hx_eq2 : (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) - (x + (b : ℝ) / (m : ℝ))
+      = -(x - (a : ℝ) / (q : ℝ)) := by ring
+  rw [hx_eq, hx_eq2, distToInteger_neg] at hsum
+  have hsplit : 1 / (2 * ((q : ℝ) * (m : ℝ)))
+      = 1 / ((q : ℝ) * (m : ℝ)) - 1 / (2 * ((q : ℝ) * (m : ℝ))) := by
+    field_simp
+    ring
+  set A : ℝ := 1 / ((q : ℝ) * (m : ℝ)) with hA
+  set B : ℝ := 1 / (2 * ((q : ℝ) * (m : ℝ))) with hB
+  have hc : A ≤ distToInteger ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ)) := by
+    rw [hA]; exact hcenter
+  have hΔ' : paramDelta N q ≤ B := by rw [hB]; exact hΔle
+  have hsp : B = A - B := by rw [hA, hB]; exact hsplit
+  linarith [hc, hΔ', hxarc, hsum, hsp]
+
 end Goldbach

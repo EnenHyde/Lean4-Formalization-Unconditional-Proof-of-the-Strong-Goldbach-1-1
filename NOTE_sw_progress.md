@@ -97,6 +97,19 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     This is the geometric input for the arc-by-arc `U`-term decomposition of Lemma 17.9a (all
     non-pole arcs are *single* intervals `[a/q−Δ_q, a/q+Δ_q]` inside `I = [1/Q,1−1/Q]`, so
     `majorArc_eq_Icc` / `majorArc_integral_eq_interval` apply directly without clamping).
+17. **Distance of rational points `a/q + b/m` from the integers** (round 25)
+    `inv_mul_le_distToInteger_add_rat`: if `a/q + b/m ∉ ℤ` (`q, m ≥ 1`), then
+    `1/(qm) ≤ distToInteger (a/q + b/m)`.  Proof: `distToInteger x = min (x−⌊x⌋) (⌈x⌉−x)`;
+    assuming `dist < 1/(qm)` pick the nearest integer `n`, and the facts `qm·x = am + bq ∈ ℤ`
+    and `|qm·x − qm·n| < 1` force `x = n`, contradiction.
+18. **Non-pole arcs keep the shifted point away from the integers** (round 25)
+    `inv_mul_le_distToInteger_majorArc_shift`: if the arc centre `a/q + b/m` is not an integer,
+    `m ≤ P` and `2P² ≤ N`, then for every `α ∈ M(q,a)`,
+    `distToInteger (α + b/m) ≥ 1/(2qm)`.  Proof: `dist(centre) ≥ 1/(qm)` (item 17), and
+    `dist(α+b/m) ≥ dist(centre) − dist(α−a/q) ≥ 1/(qm) − Δ_q` by `distToInteger_add_le`
+    (applied to `α+b/m` and `centre−(α+b/m)`, using `distToInteger_neg`), while
+    `Δ_q ≤ 1/(2qm)` because `Q ≥ 2m`.  Combined with item 15 this gives
+    `|∫_{M(q,a)} D_N(α+b/m) dα| ≤ 4qm/(2N+1)` for every non-pole arc.
 
 
 ## Next steps (paper §17.4 route, in progress)
