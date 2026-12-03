@@ -3123,6 +3123,679 @@ lemma sum_abs_ramanujan_sq_div_phi_sq_le :
           field_simp [ne_of_gt hlogpos]
   simpa [hA, hPdef] using hfinal
 
+/-- `Σ_{q≤P} |c_q| μ(q)² q/φ(q)² ≪ P (1+log P)³ / (log N)³`. -/
+lemma sum_abs_ramanujan_q_div_phi_sq_le :
+    ∃ C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+      (∑ q ∈ (Finset.range (Nat.floor (paramP N)+1)).filter (fun q => 0 < q),
+        |ramanujanSum q N| * (moebius q)^2 * (q:ℝ) / (eulerPhi q)^2)
+      ≤ C * (Nat.floor (paramP N) : ℝ) * (1 + Real.log (Nat.floor (paramP N) : ℝ))^3
+          / (Real.log (N:ℝ))^3 := by
+  rcases eulerPhi_quotient_log_bound with ⟨C0, hC0, hφlog⟩
+  rcases sum_mul_div_phi_sq_le with ⟨Cm, hCm, hm⟩
+  rcases squarefree_divisor_count_small 4 (by norm_num : (0:ℝ) < 4) with ⟨Ccard, hCcard, Ncard, hcard⟩
+  let N0 : ℕ := max Ncard (max 16 (Nat.floor (Real.exp ((1:ℝ) / C0)) + 4))
+  refine ⟨3 * (Cm + 1) * C0 * Ccard, by positivity, N0, ?_⟩
+  intro N hN
+  have hNcard : Ncard ≤ N := le_trans (le_max_left _ _) hN
+  have hN16 : 16 ≤ N := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN
+  have hNpos : 0 < N := by omega
+  have hlogpos : (0:ℝ) < Real.log (N:ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hlog1 : (1:ℝ) ≤ C0 * Real.log (N:ℝ) := by
+    have hNexp : Real.exp ((1:ℝ) / C0) ≤ (N:ℝ) := by
+      have hlt : Real.exp ((1:ℝ) / C0) < (Nat.floor (Real.exp ((1:ℝ) / C0)) : ℝ) + 1 :=
+        Nat.lt_floor_add_one _
+      have hN0 : Nat.floor (Real.exp ((1:ℝ) / C0)) + 4 ≤ N :=
+        le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN
+      have hcast : ((Nat.floor (Real.exp ((1:ℝ) / C0)) + 4 : ℕ) : ℝ) ≤ (N:ℝ) := by exact_mod_cast hN0
+      push_cast at hcast
+      linarith [hlt]
+    have hlog := Real.log_le_log (Real.exp_pos _) hNexp
+    rw [Real.log_exp] at hlog
+    have hC0pos : (0:ℝ) < C0 := hC0
+    have hmul : (1:ℝ) ≤ C0 * Real.log (N:ℝ) := by
+      have h := mul_le_mul_of_nonneg_left hlog hC0pos.le
+      rw [mul_one_div, div_self hC0.ne'] at h
+      exact h
+    exact hmul
+  set P : ℕ := Nat.floor (paramP N) with hPdef
+  have hPpos : 0 < P := by
+    rw [hPdef]
+    exact Nat.floor_pos.mpr (by exact_mod_cast (paramP_ge_one N))
+  have hPlog : (0:ℝ) ≤ Real.log (P:ℝ) := Real.log_nonneg (by exact_mod_cast hPpos)
+  set A : Finset ℕ := (Finset.range (P+1)).filter (fun q => 0 < q) with hA
+  let f : ℕ → ℝ := fun q => (moebius q)^2 * (q:ℝ) / (eulerPhi q)^2
+  have hterm1 : ∀ q ∈ A, |ramanujanSum q N| * f q
+      ≤ (eulerPhi (Nat.gcd q N) : ℝ) * f q := by
+    intro q hq
+    by_cases hsq : Squarefree q
+    · have habs := abs_ramanujan_le_phi_gcd (N := N) hsq
+      have hμ : (moebius q)^2 = 1 := (moebius_sq_eq_one_iff_squarefree q).mpr hsq
+      have hnonneg : (0:ℝ) ≤ (q:ℝ) / (eulerPhi q)^2 := by positivity
+      dsimp [f]
+      calc |ramanujanSum q N| * ((moebius q)^2 * (q:ℝ) / (eulerPhi q)^2)
+          = |ramanujanSum q N| * ((q:ℝ) / (eulerPhi q)^2) := by rw [hμ]; ring
+        _ ≤ (eulerPhi (Nat.gcd q N) : ℝ) * ((q:ℝ) / (eulerPhi q)^2) :=
+            mul_le_mul_of_nonneg_right habs hnonneg
+        _ = (eulerPhi (Nat.gcd q N) : ℝ) * ((moebius q)^2 * (q:ℝ) / (eulerPhi q)^2) := by rw [hμ]; ring
+    · have hμ : (moebius q)^2 = 0 := by rw [moebius_eq_zero_of_not_squarefree hsq]; ring
+      dsimp [f]
+      rw [hμ]
+      simp
+  have hterm2 : ∀ q ∈ A, (eulerPhi (Nat.gcd q N) : ℝ) * f q
+      ≤ (∑ d ∈ N.divisors.filter (fun d => Squarefree d), (eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) * f q := by
+    intro q hq
+    by_cases hsq : Squarefree q
+    · have h := phi_gcd_le_sum_phi_indicator q N hNpos hsq
+      have hμ : (moebius q)^2 = 1 := (moebius_sq_eq_one_iff_squarefree q).mpr hsq
+      have hnonneg : (0:ℝ) ≤ (q:ℝ) / (eulerPhi q)^2 := by positivity
+      dsimp [f]
+      calc (eulerPhi (Nat.gcd q N) : ℝ) * ((moebius q)^2 * (q:ℝ) / (eulerPhi q)^2)
+          = (eulerPhi (Nat.gcd q N) : ℝ) * ((q:ℝ) / (eulerPhi q)^2) := by rw [hμ]; ring
+        _ ≤ (∑ d ∈ N.divisors.filter (fun d => Squarefree d),
+              (eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) * ((q:ℝ) / (eulerPhi q)^2) :=
+            mul_le_mul_of_nonneg_right h hnonneg
+        _ = (∑ d ∈ N.divisors.filter (fun d => Squarefree d),
+              (eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) *
+            ((moebius q)^2 * (q:ℝ) / (eulerPhi q)^2) := by rw [hμ]; ring
+    · have hμ : (moebius q)^2 = 0 := by rw [moebius_eq_zero_of_not_squarefree hsq]; ring
+      dsimp [f]
+      rw [hμ]
+      simp
+  set D : Finset ℕ := N.divisors.filter (fun d => Squarefree d) with hD
+  have hswitch : (∑ q ∈ A, (∑ d ∈ D, (eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) * f q)
+      = ∑ d ∈ D, (eulerPhi d : ℝ) * (∑ q ∈ (Finset.range (P+1)).filter (fun q => d ∣ q), f q) := by
+    have hmul : ∀ q ∈ A, (∑ d ∈ D, (eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) * f q
+        = ∑ d ∈ D, ((eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) * f q := by
+      intro q hq
+      rw [Finset.sum_mul]
+    rw [Finset.sum_congr rfl hmul, Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro d hd
+    rw [Finset.mul_sum]
+    have hzero : f 0 = 0 := by
+      dsimp [f]
+      simp [moebius, eulerPhi, Nat.totient]
+    rw [Finset.sum_filter, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro q hq
+    by_cases h0 : 0 < q
+    · by_cases hdvd : d ∣ q <;> simp [h0, hdvd, mul_comm, mul_left_comm, mul_assoc]
+    · have hq0 : q = 0 := by
+        rw [Finset.mem_range] at hq
+        omega
+      subst hq0
+      simp [hzero]
+  have hinner : ∀ d ∈ D, (∑ q ∈ (Finset.range (P+1)).filter (fun q => d ∣ q), f q)
+      ≤ ((d:ℝ) / (eulerPhi d)^2) * (3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3) := by
+    intro d hd
+    have hdmem := (Finset.mem_filter.mp hd).1
+    have hdvd := (Nat.mem_divisors.mp hdmem).1
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd hNpos
+    have hfil := sum_range_filter_dvd_eq P d hdpos f
+    rw [hfil]
+    have hpt : ∀ m ∈ Finset.range (P / d + 1),
+        f (d * m) ≤ ((d:ℝ) / (eulerPhi d)^2) * ((m:ℝ) / (eulerPhi m)^2) := by
+      intro m hm
+      dsimp [f]
+      have hμ : (moebius (d * m))^2 ≤ 1 := moebius_sq_le_one (d * m)
+      have hsq := mul_div_phi_sq_le d m hdpos
+      have hnonneg : (0:ℝ) ≤ ((d * m : ℕ) : ℝ) / (eulerPhi (d * m))^2 := by positivity
+      calc (moebius (d * m))^2 * ((d * m : ℕ) : ℝ) / (eulerPhi (d * m))^2
+          = (moebius (d * m))^2 * (((d * m : ℕ) : ℝ) / (eulerPhi (d * m))^2) := by ring
+        _ ≤ 1 * (((d * m : ℕ) : ℝ) / (eulerPhi (d * m))^2) := mul_le_mul_of_nonneg_right hμ hnonneg
+        _ = ((d * m : ℕ) : ℝ) / (eulerPhi (d * m))^2 := by ring
+        _ ≤ ((d:ℝ) / (eulerPhi d)^2) * ((m:ℝ) / (eulerPhi m)^2) := hsq
+    have hsumle := Finset.sum_le_sum hpt
+    have hfac : (∑ m ∈ Finset.range (P / d + 1),
+          ((d:ℝ) / (eulerPhi d)^2) * ((m:ℝ) / (eulerPhi m)^2))
+        = ((d:ℝ) / (eulerPhi d)^2) * (∑ m ∈ Finset.range (P / d + 1), (m:ℝ) / (eulerPhi m)^2) := by
+      rw [Finset.mul_sum]
+    rw [hfac] at hsumle
+    have htail : (∑ m ∈ Finset.range (P / d + 1), (m:ℝ) / (eulerPhi m)^2)
+        ≤ 3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3 := by
+      have hfilter : (∑ m ∈ Finset.range (P / d + 1), (m:ℝ) / (eulerPhi m)^2)
+          = ∑ m ∈ (Finset.range (P / d + 1)).filter (fun m => 0 < m), (m:ℝ) / (eulerPhi m)^2 := by
+        rw [Finset.sum_filter]
+        apply Finset.sum_congr rfl
+        intro m hm
+        by_cases hm0 : 0 < m
+        · simp [hm0]
+        · have : m = 0 := by
+            rw [Finset.mem_range] at hm
+            omega
+          subst this
+          simp [eulerPhi, Nat.totient]
+      rw [hfilter]
+      by_cases h3 : 3 ≤ P / d
+      · have hh := hm (P / d) h3
+        have hle : ((P / d : ℕ) : ℝ) ≤ (P:ℝ) := by exact_mod_cast (Nat.div_le_self P d)
+        have hlog : Real.log ((P / d : ℕ) : ℝ) ≤ Real.log (P:ℝ) :=
+          Real.log_le_log (by exact_mod_cast (by omega : 0 < P / d)) hle
+        have hpow : (1 + Real.log ((P / d : ℕ) : ℝ))^3 ≤ (1 + Real.log (P:ℝ))^3 := by
+          have h0 : (0:ℝ) ≤ 1 + Real.log ((P / d : ℕ) : ℝ) := by
+            have : (0:ℝ) < Real.log ((P / d : ℕ) : ℝ) :=
+              Real.log_pos (by exact_mod_cast (by omega : 1 < P / d))
+            linarith
+          exact pow_le_pow_left₀ h0 (by linarith) 3
+        have hsmall : Cm * (1 + Real.log ((P / d : ℕ) : ℝ))^3
+            ≤ 3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3 := by
+          have hCm0 : (0:ℝ) ≤ Cm := hCm.le
+          have h1 : Cm ≤ 3 * (Cm + 1) := by nlinarith
+          have hbase : (0:ℝ) ≤ (1 + Real.log (P:ℝ))^3 := by positivity
+          nlinarith [hpow, mul_nonneg hCm0 (by positivity : (0:ℝ) ≤ (1 + Real.log ((P / d : ℕ) : ℝ))^3)]
+        exact le_trans hh hsmall
+      · have hle2 : P / d ≤ 2 := by omega
+        have hsubset : (Finset.range (P / d + 1)).filter (fun m => 0 < m)
+            ⊆ (Finset.range 3).filter (fun m => 0 < m) := by
+          intro m hm
+          rw [Finset.mem_filter, Finset.mem_range] at hm ⊢
+          exact ⟨by omega, hm.2⟩
+        have hsub := Finset.sum_le_sum_of_subset_of_nonneg hsubset
+          (by intro m hm hms; exact div_nonneg (Nat.cast_nonneg m) (sq_nonneg (eulerPhi m)))
+        have h5 : (∑ m ∈ (Finset.range 3).filter (fun m => 0 < m), (m:ℝ) / (eulerPhi m)^2) ≤ 3 := by
+          have hφ : ∀ m ∈ (Finset.range 3).filter (fun m => 0 < m),
+              (m:ℝ) / (eulerPhi m)^2 ≤ (m:ℝ) := by
+            intro m hm
+            have hmpos : 0 < m := (Finset.mem_filter.mp hm).2
+            have hφ1 : (1:ℝ) ≤ eulerPhi m := eulerPhi_ge_one m hmpos
+            have hden : (0:ℝ) < (eulerPhi m)^2 := by positivity
+            have hsq : (1:ℝ) ≤ (eulerPhi m)^2 := by nlinarith [hφ1]
+            exact (div_le_iff₀ hden).mpr (by nlinarith [hsq])
+          have hsum : (∑ m ∈ (Finset.range 3).filter (fun m => 0 < m), (m:ℝ)) ≤ 3 := by
+            norm_num [Finset.sum_filter, Finset.sum_range_succ, Finset.sum_range_zero]
+          exact le_trans (Finset.sum_le_sum hφ) hsum
+        have hroom : (3:ℝ) ≤ 3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3 := by
+          have hbase : (1:ℝ) ≤ (1 + Real.log (P:ℝ))^3 := by
+            have h0 : (1:ℝ) ≤ 1 + Real.log (P:ℝ) := by linarith
+            nlinarith [hPlog, pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 1) h0 3]
+          have hCm1 : (1:ℝ) ≤ Cm + 1 := by linarith [hCm]
+          nlinarith [hbase, hCm1]
+        exact le_trans (le_trans hsub h5) hroom
+    exact le_trans hsumle (mul_le_mul_of_nonneg_left htail (by positivity))
+  have hdiv : ∀ d ∈ D, (d:ℝ) / eulerPhi d ≤ C0 * Real.log (N:ℝ) := by
+    intro d hd
+    have hdmem := (Finset.mem_filter.mp hd).1
+    have hdvd := (Nat.mem_divisors.mp hdmem).1
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd hNpos
+    rcases Nat.eq_or_lt_of_le (show 1 ≤ d from hdpos) with h1 | hgt
+    · subst h1
+      rw [eulerPhi_one]
+      simpa using hlog1
+    · have hd2 : 2 ≤ d := by omega
+      have hle := hφlog d hd2
+      have hdleN : (d:ℝ) ≤ (N:ℝ) := by exact_mod_cast (Nat.le_of_dvd hNpos hdvd)
+      have hlogd : Real.log (d:ℝ) ≤ Real.log (N:ℝ) :=
+        Real.log_le_log (by exact_mod_cast hdpos) hdleN
+      exact le_trans hle (mul_le_mul_of_nonneg_left hlogd hC0.le)
+  have hcount := hcard N hNcard
+  have hcardle : (((D.filter (fun d => d ≤ P)).card : ℝ))
+      ≤ Ccard * (P:ℝ) / (Real.log (N:ℝ))^4 := by
+    have hsub : D.filter (fun d => d ≤ P)
+        ⊆ (Finset.range (P+1)).filter (fun g => 0 < g ∧ Squarefree g ∧ g ∣ N) := by
+      intro d hd
+      rw [Finset.mem_filter] at hd
+      obtain ⟨hdD, hdle⟩ := hd
+      rw [hD, Finset.mem_filter] at hdD
+      obtain ⟨hdmem, hsq⟩ := hdD
+      rw [Nat.mem_divisors] at hdmem
+      obtain ⟨hdvd, -⟩ := hdmem
+      rw [Finset.mem_filter, Finset.mem_range]
+      exact ⟨by omega, Nat.pos_of_dvd_of_pos hdvd hNpos, hsq, hdvd⟩
+    have hcardsub := Finset.card_le_card hsub
+    have hcardR : ((D.filter (fun d => d ≤ P)).card : ℝ)
+        ≤ (((Finset.range (P+1)).filter (fun g => 0 < g ∧ Squarefree g ∧ g ∣ N)).card : ℝ) := by
+      exact_mod_cast hcardsub
+    simpa [hPdef] using le_trans hcardR hcount
+  have houter : (∑ d ∈ D, (d:ℝ) / eulerPhi d * (if d ≤ P then 1 else 0))
+      ≤ C0 * Real.log (N:ℝ) * (Ccard * (P:ℝ) / (Real.log (N:ℝ))^4) := by
+    calc (∑ d ∈ D, (d:ℝ) / eulerPhi d * (if d ≤ P then 1 else 0))
+        = ∑ d ∈ D.filter (fun d => d ≤ P), (d:ℝ) / eulerPhi d := by
+            rw [Finset.sum_filter (s := D) (p := fun d => d ≤ P)
+              (f := fun d => (d : ℝ) / eulerPhi d)]
+            apply Finset.sum_congr rfl
+            intro d hd
+            by_cases h : d ≤ P <;> simp [h]
+      _ ≤ ∑ d ∈ D.filter (fun d => d ≤ P), C0 * Real.log (N:ℝ) := by
+            apply Finset.sum_le_sum
+            intro d hd
+            exact hdiv d (Finset.mem_of_mem_filter d hd)
+      _ = C0 * Real.log (N:ℝ) * ((D.filter (fun d => d ≤ P)).card : ℝ) := by
+            rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+      _ ≤ C0 * Real.log (N:ℝ) * (Ccard * (P:ℝ) / (Real.log (N:ℝ))^4) :=
+            mul_le_mul_of_nonneg_left hcardle (by positivity)
+  -- The `d > P` contribution vanishes because `P / d = 0`, so only `m = 0` occurs and `f 0 = 0`.
+  have hvanish : ∀ d ∈ D, P < d →
+      (∑ q ∈ (Finset.range (P+1)).filter (fun q => d ∣ q), f q) = 0 := by
+    intro d hd hdgt
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp (Finset.mem_filter.mp hd).1).1 hNpos
+    have hfil := sum_range_filter_dvd_eq P d hdpos f
+    have hdiv0 : P / d = 0 := Nat.div_eq_of_lt hdgt
+    rw [hfil, hdiv0]
+    dsimp [f]
+    simp [moebius, eulerPhi, Nat.totient]
+  have hfinal : (∑ q ∈ A, |ramanujanSum q N| * f q)
+      ≤ 3 * (Cm + 1) * C0 * Ccard * (P:ℝ) * (1 + Real.log (P:ℝ))^3 / (Real.log (N:ℝ))^3 := by
+    calc (∑ q ∈ A, |ramanujanSum q N| * f q)
+        ≤ ∑ q ∈ A, (eulerPhi (Nat.gcd q N) : ℝ) * f q := Finset.sum_le_sum hterm1
+      _ ≤ ∑ q ∈ A, (∑ d ∈ D, (eulerPhi d : ℝ) * (if d ∣ q then 1 else 0)) * f q :=
+          Finset.sum_le_sum hterm2
+      _ = ∑ d ∈ D, (eulerPhi d : ℝ) * (∑ q ∈ (Finset.range (P+1)).filter (fun q => d ∣ q), f q) := hswitch
+      _ ≤ ∑ d ∈ D, (if d ≤ P then
+            (eulerPhi d : ℝ) * (((d:ℝ) / (eulerPhi d)^2) * (3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3))
+            else 0) := by
+          apply Finset.sum_le_sum
+          intro d hd
+          by_cases hdle : d ≤ P
+          · rw [if_pos hdle]
+            exact mul_le_mul_of_nonneg_left (hinner d hd) (by unfold eulerPhi; positivity)
+          · rw [if_neg hdle, hvanish d hd (by omega : P < d)]
+            simp
+      _ = (3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3) *
+            (∑ d ∈ D, (d:ℝ) / eulerPhi d * (if d ≤ P then 1 else 0)) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro d hd
+          by_cases hdle : d ≤ P
+          · simp only [if_pos hdle]
+            have hφpos : (0:ℝ) < eulerPhi d := by
+              have hdpos : 0 < d := Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp (Finset.mem_filter.mp hd).1).1 hNpos
+              exact_mod_cast (eulerPhi_pos d hdpos)
+            calc (eulerPhi d : ℝ) * (((d : ℝ) / (eulerPhi d) ^ 2) * (3 * (Cm + 1) * (1 + Real.log (P : ℝ)) ^ 3))
+                = ((eulerPhi d : ℝ) * ((d : ℝ) / (eulerPhi d) ^ 2)) * (3 * (Cm + 1) * (1 + Real.log (P : ℝ)) ^ 3) := by ring
+              _ = ((d : ℝ) / eulerPhi d) * (3 * (Cm + 1) * (1 + Real.log (P : ℝ)) ^ 3) := by
+                  congr 1
+                  field_simp [hφpos.ne']
+              _ = (3 * (Cm + 1) * (1 + Real.log (P : ℝ)) ^ 3) * (((d : ℝ) / eulerPhi d) * 1) := by ring
+          · simp only [if_neg hdle, mul_zero]
+      _ ≤ (3 * (Cm + 1) * (1 + Real.log (P:ℝ))^3) *
+            (C0 * Real.log (N:ℝ) * (Ccard * (P:ℝ) / (Real.log (N:ℝ))^4)) :=
+          mul_le_mul_of_nonneg_left houter (by positivity)
+      _ = 3 * (Cm + 1) * C0 * Ccard * (P:ℝ) * (1 + Real.log (P:ℝ))^3 / (Real.log (N:ℝ))^3 := by
+          field_simp [ne_of_gt hlogpos]
+  have hflat : (∑ q ∈ A, |ramanujanSum q N| * (moebius q)^2 * (q:ℝ) / (eulerPhi q)^2)
+      = ∑ q ∈ A, |ramanujanSum q N| * f q := by
+    apply Finset.sum_congr rfl
+    intro q hq
+    simp [f]
+    ring
+  simpa [hA, hPdef] using hflat.trans_le hfinal
+
+/-- `Σ c_q (μ/φ)² (K_q − N) = o(N)`, so the kernel defect is `o(N/L²)`. -/
+lemma kernelDefect_o :
+    Tendsto (fun N : ℕ =>
+        ‖_root_.Goldbach.VminMajor.kernelDefect N‖ / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) := by
+  rcases sum_abs_ramanujan_q_div_phi_sq_le with ⟨C, hC, N0, hsum⟩
+  set s1 : ℕ → ℝ := fun N =>
+    ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+      |ramanujanSum q N| * (moebius q) ^ 2 * (q : ℝ) / (eulerPhi q) ^ 2
+  set s2 : ℕ → ℝ := fun N =>
+    ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+      |ramanujanSum q N| * (moebius q) ^ 2 / (eulerPhi q) ^ 2
+  have hs2le : ∀ N : ℕ, s2 N ≤ s1 N := by
+    intro N
+    apply Finset.sum_le_sum
+    intro q hq
+    have hqpos : 0 < q := (Finset.mem_filter.mp hq).2
+    have hφ : (0 : ℝ) < eulerPhi q := eulerPhi_pos q hqpos
+    rw [div_le_div_iff_of_pos_right (pow_pos hφ 2)]
+    exact le_mul_of_one_le_right (by positivity) (by exact_mod_cast (Nat.succ_le_of_lt hqpos))
+  have hpiece1 : Tendsto (fun N : ℕ =>
+      (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+        / (Real.log (N : ℝ)) ^ 2) atTop (nhds 0) := by
+    have hle : ∀ᶠ N : ℕ in atTop,
+        (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          / (Real.log (N : ℝ)) ^ 2
+          ≤ (16 * C / Real.pi ^ 2) * (Real.log (N : ℝ)) ^ (-(5 / 4) : ℝ) := by
+      filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+      have hLpos : (0 : ℝ) < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+      have hL1 : (1 : ℝ) ≤ Real.log (N : ℝ) := by
+        have hlog3 : (1 : ℝ) ≤ Real.log 3 := by
+          have h := Real.log_le_log (Real.exp_pos 1) (le_of_lt Real.exp_one_lt_three)
+          rwa [Real.log_exp] at h
+        exact le_trans hlog3 (Real.log_le_log (by norm_num : (0 : ℝ) < 3)
+          (by exact_mod_cast (by omega : 3 ≤ N)))
+      have hP : (Nat.floor (paramP N) : ℝ) ≤ paramP N :=
+        Nat.floor_le (by linarith [paramP_ge_one N])
+      have hPpos : (0 : ℝ) < (Nat.floor (paramP N) : ℝ) := by
+        exact_mod_cast (Nat.floor_pos.mpr (by exact_mod_cast (paramP_ge_one N)))
+      have hlogP : Real.log (Nat.floor (paramP N) : ℝ) ≤ (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) := by
+        calc Real.log (Nat.floor (paramP N) : ℝ)
+            ≤ Real.log (paramP N) := Real.log_le_log hPpos hP
+          _ = (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) := by
+              rw [show paramP N = Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) from rfl, Real.log_exp]
+      have hL14 : (1 : ℝ) ≤ (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) :=
+        Real.one_le_rpow hL1 (by norm_num)
+      have hsumlog : 1 + Real.log (Nat.floor (paramP N) : ℝ)
+          ≤ 2 * (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) := by linarith
+      have hnn : (0 : ℝ) ≤ 1 + Real.log (Nat.floor (paramP N) : ℝ) := by positivity
+      have hcube0 : (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          ≤ (2 * (Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) ^ 3 := pow_le_pow_left₀ hnn hsumlog 3
+      have hcube' : (2 * (Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) ^ 3
+          = 8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by
+        have h3 : ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) ^ 3
+            = (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hLpos.le]
+          norm_num
+        calc (2 * (Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) ^ 3
+            = 8 * ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) ^ 3 := by ring
+          _ = 8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by rw [h3]
+      have hcube : (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          ≤ 8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := le_trans hcube0 (le_of_eq hcube')
+      have hsqpow : (Real.log (N : ℝ)) ^ 2 = (Real.log (N : ℝ)) ^ (2 : ℝ) :=
+        (Real.rpow_natCast (Real.log (N : ℝ)) 2).symm
+      have hdiv : (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) / (Real.log (N : ℝ)) ^ (2 : ℝ)
+          = (Real.log (N : ℝ)) ^ (-(5 / 4) : ℝ) := by
+        rw [← Real.rpow_sub hLpos]
+        norm_num
+      have hcoeff : (0 : ℝ) ≤ (2 / Real.pi ^ 2) * C := by positivity
+      have hmul := mul_le_mul_of_nonneg_left hcube hcoeff
+      calc (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            / (Real.log (N : ℝ)) ^ 2
+          ≤ (2 / Real.pi ^ 2) * C * (8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ))
+            / (Real.log (N : ℝ)) ^ 2 :=
+            div_le_div_of_nonneg_right hmul (sq_nonneg _)
+          _ = (16 * C / Real.pi ^ 2) * (Real.log (N : ℝ)) ^ (-(5 / 4) : ℝ) := by
+            calc (2 / Real.pi ^ 2) * C * (8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ))
+                  / (Real.log (N : ℝ)) ^ 2
+                = (16 * C / Real.pi ^ 2) * ((Real.log (N : ℝ)) ^ (3 / 4 : ℝ)
+                  / (Real.log (N : ℝ)) ^ 2) := by ring
+              _ = (16 * C / Real.pi ^ 2) * ((Real.log (N : ℝ)) ^ (3 / 4 : ℝ)
+                  / (Real.log (N : ℝ)) ^ (2 : ℝ)) := by rw [hsqpow]
+              _ = (16 * C / Real.pi ^ 2) * (Real.log (N : ℝ)) ^ (-(5 / 4) : ℝ) := by rw [hdiv]
+    have htend : Tendsto (fun N : ℕ =>
+        (16 * C / Real.pi ^ 2) * (Real.log (N : ℝ)) ^ (-(5 / 4) : ℝ)) atTop (nhds 0) := by
+      convert ((tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < (5 / 4 : ℝ))).comp
+        (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).const_mul
+          (16 * C / Real.pi ^ 2) using 2 <;> norm_num
+    have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤
+        (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          / (Real.log (N : ℝ)) ^ 2 := by
+      filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+      positivity
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds htend hnn hle
+  have hpiece2 : Tendsto (fun N : ℕ =>
+      (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+        * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+        / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3)) atTop (nhds 0) := by
+    have hle : ∀ᶠ N : ℕ in atTop,
+        (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3)
+          ≤ 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ) := by
+      filter_upwards [Filter.eventually_ge_atTop (Nat.ceil (Real.exp 16))] with N hN
+      have hNcast : Real.exp 16 ≤ (N : ℝ) := by
+        exact le_trans (Nat.le_ceil _) (by exact_mod_cast hN)
+      have hL16 : (16 : ℝ) ≤ Real.log (N : ℝ) := by
+        rw [← Real.log_exp (x := 16)]
+        exact Real.log_le_log (Real.exp_pos _) hNcast
+      have hLpos : (0 : ℝ) < Real.log (N : ℝ) := lt_of_lt_of_le (by norm_num) hL16
+      have hL1 : (1 : ℝ) ≤ Real.log (N : ℝ) := by linarith
+      have hP : (Nat.floor (paramP N) : ℝ) ≤ paramP N :=
+        Nat.floor_le (by linarith [paramP_ge_one N])
+      have hPpos : (0 : ℝ) < (Nat.floor (paramP N) : ℝ) := by
+        exact_mod_cast (Nat.floor_pos.mpr (by exact_mod_cast (paramP_ge_one N)))
+      have hlogP : Real.log (Nat.floor (paramP N) : ℝ) ≤ (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) := by
+        calc Real.log (Nat.floor (paramP N) : ℝ)
+            ≤ Real.log (paramP N) := Real.log_le_log hPpos hP
+          _ = (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) := by
+              rw [show paramP N = Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) from rfl, Real.log_exp]
+      have hL14 : (1 : ℝ) ≤ (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) :=
+        Real.one_le_rpow hL1 (by norm_num)
+      have hsumlog : 1 + Real.log (Nat.floor (paramP N) : ℝ)
+          ≤ 2 * (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) := by linarith
+      have hcube : (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          ≤ 8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by
+        have hnn : (0 : ℝ) ≤ 1 + Real.log (Nat.floor (paramP N) : ℝ) := by positivity
+        have hpow := pow_le_pow_left₀ hnn hsumlog 3
+        have h8 : (2 * (Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) ^ 3
+            = 8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by
+          rw [mul_pow, show (2 : ℝ) ^ 3 = 8 by norm_num]
+          congr 1
+          rw [← Real.rpow_natCast, ← Real.rpow_mul hLpos.le]
+          norm_num
+        linarith
+      have hL34 : (2 : ℝ) ≤ (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) := by
+        have h16 : (16 : ℝ) ^ (3 / 4 : ℝ) ≤ (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) :=
+          Real.rpow_le_rpow (by norm_num) hL16 (by norm_num)
+        have h16v : (16 : ℝ) ^ (3 / 4 : ℝ) = 8 := by
+          rw [show (16 : ℝ) = 2 ^ (4 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num)]
+          norm_num
+        linarith
+      have hhalf : (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) ≤ Real.log (N : ℝ) / 2 := by
+        have hmul : (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)
+            = Real.log (N : ℝ) := by
+          rw [← Real.rpow_add hLpos]
+          norm_num
+        have hge : (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) * 2
+            ≤ (Real.log (N : ℝ)) ^ (1 / 4 : ℝ) * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ) :=
+          mul_le_mul_of_nonneg_left hL34 (Real.rpow_nonneg hLpos.le _)
+        linarith
+      have hNpos : (0 : ℝ) < (N : ℝ) := by
+        exact_mod_cast (lt_of_lt_of_le (Nat.ceil_pos.mpr (Real.exp_pos _)) hN)
+      have hden : (0 : ℝ) < (N : ℝ) * (Real.log (N : ℝ)) ^ 3 := by positivity
+      have hnum : (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          ≤ 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+            * (Real.log (N : ℝ)) ^ (7 / 4 : ℝ) := by
+        have hlin : 2 * Real.log (N : ℝ) + 2 ≤ 4 * Real.log (N : ℝ) := by linarith
+        have hPexp : paramP N = Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ)) := rfl
+        have h74 : Real.log (N : ℝ) * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)
+            = (Real.log (N : ℝ)) ^ (7 / 4 : ℝ) := by
+          nth_rw 1 [show Real.log (N : ℝ) = (Real.log (N : ℝ)) ^ (1 : ℝ) from (Real.rpow_one _).symm]
+          rw [← Real.rpow_add hLpos]
+          norm_num
+        have hstep1 : (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            ≤ (4 * Real.log (N : ℝ)) * C * (Nat.floor (paramP N) : ℝ)
+              * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 := by
+          have hnn : (0 : ℝ) ≤ C * (Nat.floor (paramP N) : ℝ)
+              * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 := by positivity
+          simpa [mul_assoc] using mul_le_mul_of_nonneg_right hlin hnn
+        have hstep2 : (4 * Real.log (N : ℝ)) * C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            ≤ (4 * Real.log (N : ℝ)) * C * paramP N
+              * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 := by
+          have hnn : (0 : ℝ) ≤ (4 * Real.log (N : ℝ)) * C
+              * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 := by positivity
+          have hmul := mul_le_mul_of_nonneg_right hP hnn
+          simpa [mul_assoc, mul_left_comm, mul_comm] using hmul
+        have hstep3 : (4 * Real.log (N : ℝ)) * C * paramP N
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            ≤ (4 * Real.log (N : ℝ)) * C * paramP N
+              * (8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)) := by
+          have hnn : (0 : ℝ) ≤ (4 * Real.log (N : ℝ)) * C * paramP N := by
+            exact mul_nonneg (mul_nonneg (by linarith) hC.le)
+              (le_trans (by norm_num : (0 : ℝ) ≤ 1) (paramP_ge_one N))
+          simpa [mul_assoc] using mul_le_mul_of_nonneg_left hcube hnn
+        calc (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+              * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            ≤ (4 * Real.log (N : ℝ)) * C * paramP N
+              * (8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)) := le_trans (le_trans hstep1 hstep2) hstep3
+          _ = 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+              * (Real.log (N : ℝ)) ^ (7 / 4 : ℝ) := by
+              rw [hPexp]
+              calc (4 * Real.log (N : ℝ)) * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+                    * (8 * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ))
+                  = 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+                    * (Real.log (N : ℝ) * (Real.log (N : ℝ)) ^ (3 / 4 : ℝ)) := by ring
+                _ = 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+                    * (Real.log (N : ℝ)) ^ (7 / 4 : ℝ) := by rw [h74]
+      have hpow : (Real.log (N : ℝ)) ^ (7 / 4 : ℝ) / (Real.log (N : ℝ)) ^ (3 : ℝ)
+          = 1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ) := by
+        rw [← Real.rpow_sub hLpos, one_div, ← Real.rpow_neg hLpos.le]
+        norm_num
+      have hsq3 : (Real.log (N : ℝ)) ^ 3 = (Real.log (N : ℝ)) ^ (3 : ℝ) :=
+        (Real.rpow_natCast (Real.log (N : ℝ)) 3).symm
+      have hinv : 1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ) ≤ 1 := by
+        rw [div_le_one (by positivity : (0 : ℝ) < (Real.log (N : ℝ)) ^ (5 / 4 : ℝ))]
+        exact Real.one_le_rpow hL1 (by norm_num)
+      have hexp : Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) - Real.log (N : ℝ))
+          ≤ Real.exp (-(Real.log (N : ℝ)) / 2) := by
+        apply Real.exp_le_exp.mpr
+        linarith
+      have hexp' : Real.exp (-(Real.log (N : ℝ)) / 2) = (N : ℝ) ^ (-(1 / 2) : ℝ) := by
+        rw [Real.rpow_def_of_pos hNpos]
+        congr 1
+        ring
+      calc (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3)
+          ≤ 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+              * (Real.log (N : ℝ)) ^ (7 / 4 : ℝ)
+              / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3) := by
+              exact div_le_div_of_nonneg_right hnum hden.le
+          _ = 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) - Real.log (N : ℝ))
+              * (1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ)) := by
+              have hdenEq : (N : ℝ) * (Real.log (N : ℝ)) ^ 3
+                  = Real.exp (Real.log (N : ℝ)) * (Real.log (N : ℝ)) ^ (3 : ℝ) := by
+                nth_rw 1 [(Real.exp_log hNpos).symm]
+                rw [hsq3]
+              calc 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+                    * (Real.log (N : ℝ)) ^ (7 / 4 : ℝ)
+                    / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3)
+                  = 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+                    * (Real.log (N : ℝ)) ^ (7 / 4 : ℝ)
+                    / (Real.exp (Real.log (N : ℝ)) * (Real.log (N : ℝ)) ^ (3 : ℝ)) := by
+                      rw [hdenEq]
+                _ = 32 * C * (Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ))
+                    / Real.exp (Real.log (N : ℝ)))
+                    * ((Real.log (N : ℝ)) ^ (7 / 4 : ℝ) / (Real.log (N : ℝ)) ^ (3 : ℝ)) := by ring
+                _ = 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) - Real.log (N : ℝ))
+                    * (1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ)) := by
+                      rw [← Real.exp_sub, hpow]
+          _ ≤ 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ) := by
+              have hexp'' : Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) - Real.log (N : ℝ))
+                  ≤ (N : ℝ) ^ (-(1 / 2) : ℝ) := le_trans hexp (le_of_eq hexp')
+              have hscaled := mul_le_mul_of_nonneg_left hexp'' (by positivity : (0 : ℝ) ≤ 32 * C)
+              have hsmall := mul_le_mul_of_nonneg_right hscaled
+                (by positivity : (0 : ℝ) ≤ 1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ))
+              have hone := mul_le_mul_of_nonneg_left hinv (by positivity : (0 : ℝ) ≤ 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ))
+              calc 32 * C * Real.exp ((Real.log (N : ℝ)) ^ (1 / 4 : ℝ) - Real.log (N : ℝ))
+                    * (1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ))
+                  ≤ 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ) * (1 / (Real.log (N : ℝ)) ^ (5 / 4 : ℝ)) := by
+                      simpa [mul_assoc] using hsmall
+                _ ≤ 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ) * 1 := by
+                      simpa [mul_assoc] using hone
+                _ = 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ) := by ring
+    have htend : Tendsto (fun N : ℕ => 32 * C * (N : ℝ) ^ (-(1 / 2) : ℝ)) atTop (nhds 0) := by
+      convert ((tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < (1 / 2 : ℝ))).comp
+        tendsto_natCast_atTop_atTop).const_mul (32 * C) using 2 <;> norm_num
+    have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤
+        (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3) := by
+      filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+      positivity
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds htend hnn hle
+  have hle : ∀ᶠ N : ℕ in atTop,
+      ‖_root_.Goldbach.VminMajor.kernelDefect N‖ / ((N : ℝ) / (logN N) ^ 2)
+        ≤ (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            / (Real.log (N : ℝ)) ^ 2
+          + (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3) := by
+    filter_upwards [Filter.eventually_ge_atTop (max N0 3)] with N hN
+    have hN0 : N0 ≤ N := le_trans (le_max_left _ _) hN
+    have hN3 : 3 ≤ N := le_trans (le_max_right _ _) hN
+    have hLpos : (0 : ℝ) < logN N := by
+      unfold logN
+      exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hden : (0 : ℝ) < (N : ℝ) / (logN N) ^ 2 := by positivity
+    have hratio := _root_.Goldbach.VminMajor.kernelDefect_ratio_le N hN3
+    have hs1le := hsum N hN0
+    have hlogle : Real.log ((N : ℝ) / 2) ≤ Real.log (N : ℝ) :=
+      Real.log_le_log (by positivity) (div_le_self (by positivity) (by norm_num))
+    have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le (by norm_num) (paramP_ge_one N)
+    have hPf : (Nat.floor (paramP N) : ℝ) / paramP N ≤ 1 := by
+      rw [div_le_one hPpos]
+      exact Nat.floor_le (by linarith [paramP_ge_one N])
+    have hlogid : logN N = Real.log (N : ℝ) := rfl
+    have hfirst : (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) / paramP N * s1 N
+        ≤ (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          / (Real.log (N : ℝ)) ^ 2 := by
+      have hlognn : (0 : ℝ) ≤ Real.log ((N : ℝ) / 2) :=
+        Real.log_nonneg (by
+          have h2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 2 ≤ N)
+          linarith)
+      have hα : (0 : ℝ) ≤ (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) / paramP N := by
+        positivity
+      have hbound : s1 N ≤ C * (Nat.floor (paramP N) : ℝ)
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3 := by
+        simpa [s1, hlogid] using hs1le
+      have hstep := mul_le_mul_of_nonneg_left hbound hα
+      have hfac : (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) / paramP N
+          * (C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3)
+          = (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * ((Nat.floor (paramP N) : ℝ) / paramP N)
+            * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3 := by
+        ring
+      have hdrop : (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * ((Nat.floor (paramP N) : ℝ) / paramP N)
+          * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3
+          ≤ (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3 := by
+        have hnn : (0 : ℝ) ≤ (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3 := by
+          positivity
+        have hmul := mul_le_mul_of_nonneg_right hPf hnn
+        calc (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * ((Nat.floor (paramP N) : ℝ) / paramP N)
+              * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3
+            = ((Nat.floor (paramP N) : ℝ) / paramP N) *
+              ((2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C
+                * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3) := by ring
+          _ ≤ 1 * ((2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C
+                * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3) := hmul
+          _ = (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C
+              * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3 := by ring
+      have hlogdrop : (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3
+          ≤ (2 / Real.pi ^ 2) * C * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            / (Real.log (N : ℝ)) ^ 2 := by
+        set cube : ℝ := (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+        set L : ℝ := Real.log (N : ℝ)
+        have hLne : L ≠ 0 := ne_of_gt hLpos
+        have hcoeff : (0 : ℝ) ≤ (2 / Real.pi ^ 2) * C * cube / L ^ 3 := by
+          unfold cube L
+          positivity
+        have hmul := mul_le_mul_of_nonneg_left hlogle hcoeff
+        have hleft : (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) * C * cube / L ^ 3
+            = (2 / Real.pi ^ 2) * C * cube / L ^ 3 * Real.log ((N : ℝ) / 2) := by ring
+        have hright : (2 / Real.pi ^ 2) * C * cube / L ^ 3 * L
+            = (2 / Real.pi ^ 2) * C * cube / L ^ 2 := by
+          field_simp [hLne]
+        rw [hleft]
+        exact le_trans hmul (le_of_eq hright)
+      linarith [hstep]
+    have hsecond : (2 * Real.log (N : ℝ) + 2) / (N : ℝ) * s2 N
+        ≤ (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+          / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3) := by
+      have hβ : (0 : ℝ) ≤ (2 * Real.log (N : ℝ) + 2) / (N : ℝ) := by positivity
+      have hchain : s2 N ≤ C * (Nat.floor (paramP N) : ℝ)
+          * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3 :=
+        le_trans (hs2le N) (by simpa [s1, hlogid] using hs1le)
+      have hstep := mul_le_mul_of_nonneg_left hchain hβ
+      have hfac : (2 * Real.log (N : ℝ) + 2) / (N : ℝ)
+          * (C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3 / (Real.log (N : ℝ)) ^ 3)
+          = (2 * Real.log (N : ℝ) + 2) * C * (Nat.floor (paramP N) : ℝ)
+            * (1 + Real.log (Nat.floor (paramP N) : ℝ)) ^ 3
+            / ((N : ℝ) * (Real.log (N : ℝ)) ^ 3) := by ring
+      linarith
+    have hratio' : ‖_root_.Goldbach.VminMajor.kernelDefect N‖ / ((N : ℝ) / (logN N) ^ 2)
+        ≤ (2 * Real.log ((N : ℝ) / 2) / Real.pi ^ 2) / paramP N * s1 N
+          + (2 * Real.log (N : ℝ) + 2) / (N : ℝ) * s2 N := by
+      simpa [s1, s2, hlogid] using hratio
+    linarith
+  have hnn : ∀ᶠ N : ℕ in atTop,
+      (0 : ℝ) ≤ ‖_root_.Goldbach.VminMajor.kernelDefect N‖ / ((N : ℝ) / (logN N) ^ 2) := by
+    filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    positivity
+  have hadd := hpiece1.add hpiece2
+  rw [zero_add] at hadd
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hadd hnn hle
+
 lemma tendsto_one_add_logP_sq_div_logN :
     Tendsto (fun N : ℕ => (1 + Real.log (Nat.floor (paramP N) : ℝ))^2 / Real.log (N:ℝ)) atTop (nhds 0) := by
   have hle : ∀ᶠ N : ℕ in atTop,
@@ -4382,6 +5055,44 @@ lemma truncation_all_o :
       have : 2 * No + 1 ≤ N := le_trans (le_max_right _ _) hN
       omega
     simpa [hk2] using hNo k hkge
+
+theorem _root_.Goldbach.VminMajor.Vmin_kernel_remainder_o :
+    Tendsto (fun N : ℕ =>
+        ‖_root_.Goldbach.VminMajor.kernelDefect N
+            + _root_.Goldbach.VminMajor.Vremainder N‖
+          / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) := by
+  have hk := kernelDefect_o
+  have hr := _root_.Goldbach.VminMajor.Vremainder_o
+  have hle : ∀ᶠ N : ℕ in atTop,
+      ‖_root_.Goldbach.VminMajor.kernelDefect N
+          + _root_.Goldbach.VminMajor.Vremainder N‖
+        / ((N : ℝ) / (logN N) ^ 2)
+        ≤ ‖_root_.Goldbach.VminMajor.kernelDefect N‖ / ((N : ℝ) / (logN N) ^ 2)
+          + ‖_root_.Goldbach.VminMajor.Vremainder N‖ / ((N : ℝ) / (logN N) ^ 2) := by
+    filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hden : (0 : ℝ) ≤ (N : ℝ) / (logN N) ^ 2 := by
+      have hL : (0 : ℝ) < logN N := by
+        unfold logN
+        exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+      positivity
+    exact le_trans
+      (div_le_div_of_nonneg_right
+        (norm_add_le (_root_.Goldbach.VminMajor.kernelDefect N)
+          (_root_.Goldbach.VminMajor.Vremainder N)) hden)
+      (le_of_eq (add_div _ _ _))
+  have hadd := hk.add hr
+  rw [zero_add] at hadd
+  have hnn : ∀ᶠ N : ℕ in atTop, (0 : ℝ) ≤
+      ‖_root_.Goldbach.VminMajor.kernelDefect N
+          + _root_.Goldbach.VminMajor.Vremainder N‖
+        / ((N : ℝ) / (logN N) ^ 2) := by
+    filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hL : (0 : ℝ) < logN N := by
+      unfold logN
+      exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+    positivity
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hadd hnn hle
 
 end Goldbach.MainTermSharp
 
