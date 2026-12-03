@@ -58,7 +58,12 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
    estimates): half-angle identities `one_sub_cexp_eq` (`1 − e(x) = −e(x/2)·2i·sin πx`) and
    `cexp_sub_cexp_neg_eq` (`e(y/2) − e(−y/2) = 2i·sin πy`), and the kernel form
    `dirichletKernel_eq_sin`: `D_J(α) = sin((2J+1)πα)/sin(πα)`.
-10. **Interval IBP bounds for the (shifted) Dirichlet kernel**
+10. **Minor-arc geometry** minorArcs_subset_Icc_inv_paramQ, minorArcs_eq_Icc_sdiff:
+    𝔪 ⊆ [1/Q, 1−1/Q] and 𝔪 = [1/Q, 1−1/Q] \ 𝔐 (the boundary strips are covered by the
+    denominator-1 arcs); minorArcs_add_rat_ne_int: for x ∈ 𝔪,  < m ≤ P the shifted point
+    x + b/m is never an integer, i.e. α ↦ D_N(α+b/m) has no pole on 𝔪 (from the
+    distance lemma inv_mul_paramQ_le_distToInteger_shift).
+11. **Interval IBP bounds for the (shifted) Dirichlet kernel**
     `norm_intervalIntegral_dirichletKernel_le` and `..._shift_le`: on `[a,b]` with
     `[a+c, b+c] ⊆ [1/Q, 1−1/Q]`,
     `‖∫_a^b D_J(x+c)dx‖ ≤ 2Q/(2J+1)` (Chapter 18's `dirichlet_kernel_integral_subinterval_le`

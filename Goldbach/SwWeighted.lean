@@ -1359,4 +1359,85 @@ lemma norm_intervalIntegral_dirichletKernel_shift_le (Q : ℝ) (hQ2 : 2 < Q) (J 
   rw [hcomp]
   exact norm_intervalIntegral_dirichletKernel_le Q hQ2 J ha (by linarith) hb
 
+/-! ## Step 4l: the geometry of the minor arcs
+
+`𝔪` is contained in the inner interval `[1/Q, 1−1/Q]` (the strips next to `0` and `1` are covered
+by the arcs of denominator `1`), and for `m ≤ P` it contains no pole of `α ↦ D_N(α + b/m)`.  These
+facts are needed to integrate the shifted kernel over `𝔪` by parts. -/
+
+/-- The minor arcs are contained in `[1/Q, 1−1/Q]`. -/
+lemma minorArcs_subset_Icc_inv_paramQ (N : ℕ) (hQ2 : 2 < paramQ N) :
+    minorArcs N ⊆ Set.Icc (1 / paramQ N) (1 - 1 / paramQ N) := by
+  have hQpos : 0 < paramQ N := by linarith
+  have h1Q : 0 < 1 / paramQ N := one_div_pos.mpr hQpos
+  have hP1 : ((1 : ℕ) : ℝ) ≤ paramP N := by
+    norm_num
+    exact paramP_ge_one N
+  have hΔ : paramDelta N 1 = 1 / paramQ N := by
+    unfold paramDelta
+    rw [Nat.cast_one, one_mul]
+  have hsub : ∀ x : ℝ, x - ((0 : ℕ) : ℝ) / ((1 : ℕ) : ℝ) = x := by
+    intro x
+    norm_num
+  intro x hx
+  obtain ⟨⟨hx0, hx1⟩, hxnot⟩ := hx
+  have hmem : ¬ x ∈ majorArc N 1 0 := fun hxm =>
+    hxnot (majorArc_subset_majorArcs N 1 0 (by norm_num) hP1 (by norm_num) (by simp) hxm)
+  constructor
+  · by_contra h
+    rw [not_le] at h
+    apply hmem
+    unfold majorArc
+    refine ⟨hx0, hx1, ?_⟩
+    rw [hΔ, hsub]
+    exact le_trans (distToInteger_le_abs x) (by rw [abs_of_nonneg hx0]; exact le_of_lt h)
+  · by_contra h
+    rw [not_le] at h
+    apply hmem
+    unfold majorArc
+    refine ⟨hx0, hx1, ?_⟩
+    rw [hΔ, hsub]
+    have hper : distToInteger x = distToInteger (x - 1) := by
+      have h1 := distToInteger_add_one (x - 1)
+      rwa [show x - 1 + 1 = x by ring] at h1
+    have hneg : distToInteger (x - 1) = distToInteger (1 - x) := by
+      rw [show x - 1 = -(1 - x) by ring, distToInteger_neg]
+    have hpos : (0 : ℝ) ≤ 1 - x := by linarith
+    calc distToInteger x = distToInteger (1 - x) := by rw [hper, hneg]
+      _ ≤ |1 - x| := distToInteger_le_abs _
+      _ = 1 - x := abs_of_nonneg hpos
+      _ ≤ 1 / paramQ N := by linarith
+
+/-- The minor arcs are `[1/Q, 1−1/Q]` minus the major arcs. -/
+lemma minorArcs_eq_Icc_sdiff (N : ℕ) (hQ2 : 2 < paramQ N) :
+    minorArcs N = Set.Icc (1 / paramQ N) (1 - 1 / paramQ N) \ majorArcs N := by
+  have hQpos : 0 < paramQ N := by linarith
+  have h1Q : 0 < 1 / paramQ N := one_div_pos.mpr hQpos
+  ext x
+  constructor
+  · intro hx
+    exact ⟨minorArcs_subset_Icc_inv_paramQ N hQ2 hx, hx.2⟩
+  · rintro ⟨hxI, hxnot⟩
+    refine ⟨⟨?_, ?_⟩, hxnot⟩
+    · linarith [hxI.1]
+    · linarith [hxI.2]
+
+/-- For `m ≤ P`, no pole of `α ↦ D_N(α + b/m)` lies in the minor arcs: `x + b/m` is never an
+integer for `x ∈ 𝔪`, `b < m ≤ P`. -/
+lemma minorArcs_add_rat_ne_int (N : ℕ) (hN : 0 < N) {m : ℕ} (hm : 1 ≤ m)
+    (hmP : (m : ℝ) ≤ arcCutoff N) (hP1 : 1 ≤ arcCutoff N) {x : ℝ} (hx : x ∈ minorArcs N)
+    {b : ℕ} (hb : b < m) : ¬ ∃ n : ℤ, x + (b : ℝ) / (m : ℝ) = (n : ℝ) := by
+  intro h
+  obtain ⟨n, hn⟩ := h
+  have hdist := inv_mul_paramQ_le_distToInteger_shift N hN hm hmP hP1 hx hb
+  have hzero : distToInteger (x + (b : ℝ) / (m : ℝ)) = 0 := by
+    rw [hn, distToInteger_intCast]
+  rw [hzero] at hdist
+  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have hQpos : 0 < paramQ N := by
+    unfold paramQ arcScale
+    positivity
+  have hpos : 0 < 1 / ((m : ℝ) * paramQ N) := one_div_pos.mpr (by positivity)
+  linarith
+
 end Goldbach
