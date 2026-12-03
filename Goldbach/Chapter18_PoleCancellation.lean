@@ -1961,7 +1961,7 @@ Original (18.2) (manuscript L2418–L2434) writes
 `E₁(−j) = Σ_{p≤N} ρ_p p^j`.  The same object mismatch as in Prop. 18.1 applies (the proof inverts the
 global `R(s) = Σ_p ρ_p p^{−s}` and produces the cut term `1/(t log(1/t))`, which is absent for the
 truncated sum), and in addition the printed formula cannot hold as `t → 1` (the cut term diverges
-while `t^{−1+δ(t)}L^{O(1)} → 0`).  We prove the Γ-pole (moment) part for the truncated sum:
+while for fixed `N` the error bound `t^{−1+δ(t)}L^{O(1)}` stays bounded).  We prove the Γ-pole (moment) part for the truncated sum:
 `E₁(t) = Σ_{j≤J}(−t)^j/j!·E₁(−j) + O(t^{J+1})`, `E₁(−j) = Σ_{p≤N} ρ_p p^j`. -/
 
 theorem E1_t_asymptotics (N J : ℕ) (hN : 1 < N) :

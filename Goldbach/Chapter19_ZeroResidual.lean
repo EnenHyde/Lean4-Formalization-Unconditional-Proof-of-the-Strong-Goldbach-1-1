@@ -459,4 +459,17 @@ theorem Cmin_target :
     Filter.Tendsto (fun N : ℕ => (‖Cmin (majorArcs N) N‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
   Cmin_o_of_N
 
+
+/-- **Theorem 19.3, unconditional form**: the critical-strip input is supplied by the documented
+interface axiom `zeta_zeros_critical_strip`. -/
+theorem R1_target_unconditional :
+    Filter.Tendsto (fun N : ℕ => ‖R1 N‖ / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
+  R1_target zeta_zeros_critical_strip
+
+/-- **Theorem 19.6, unconditional form**: `V^(3,1) = o(N/L)`; the truncated-Perron input is supplied
+by the documented interface axiom `Vmin_31_perron_axiom`. -/
+theorem Vmin_31_target_unconditional :
+    Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 3 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) :=
+  Vmin_31_target zeta_zeros_critical_strip Vmin_31_perron_axiom
+
 end

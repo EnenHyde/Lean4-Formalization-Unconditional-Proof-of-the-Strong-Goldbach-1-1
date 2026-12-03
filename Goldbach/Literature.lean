@@ -535,9 +535,11 @@ theorem dirichlet_kernel_closed_form (J : ℕ) (α : ℝ) (hα : e α ≠ 1) :
         exact Complex.exp_int_mul_two_pi_mul_I (n : ℤ)
       exact hα he
   ]
-/-- Theorem 2.11 (Dirichlet, BV form): if g has bounded variation on [0,1] and is continuous at 0, then the Dirichlet-kernel convolution converges to g(0). Classical unconditional result (Dirichlet–Dini), taken as an external assumption. -/
-axiom dirichlet_convergence (g : ℝ → ℂ) (hg : eVariationOn g (Set.Icc (0 : ℝ) 1) < ⊤) (hcont : ContinuousAt g (0 : ℝ)) :
-    Filter.Tendsto (fun J : ℕ => realIntegral (fun α => dirichletKernel J α * g α)) Filter.atTop (nhds (g 0))
+/-! The Dirichlet–Dini convergence theorem is **not** used as an axiom.  As originally stated here
+(the interval integral `∫₀¹` without periodicity/endpoint compatibility) it is false — the classical
+limit is `(g(0⁺)+g(1⁻))/2`, so e.g. `g(x)=x`, `g(0)=0` gives `1/2`, not `g(0)`.  The only place where
+the convolution vanishing was needed (Theorem 17.3(i), `kappa_zero_moment_regularized`) is now proved
+directly from the Riemann–Lebesgue lemma in Chapter 17. -/
 
 /-! ## §3.6 Möbius convolution -/
 

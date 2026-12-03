@@ -2441,4 +2441,31 @@ lemma E2int_norm_le (N : ℕ) : ‖E2int N‖ ≤ L2normSq (ES N) := by
     exact Complex.ofReal_re _
   linarith [h1, h2, h3]
 
+
+/-- **`2 V_𝔪/L = o(N/L²)`, unconditional form** (Theorem 19.6 / (21.1) restated). -/
+lemma Vmin_div_log_tendsto_unconditional :
+    Tendsto (fun N : ℕ => ‖2 * Vmin (majorArcs N) N / (logN N : ℂ)‖
+      / ((N:ℝ)/(logN N)^2)) atTop (nhds 0) :=
+  Vmin_div_log_tendsto zeta_zeros_critical_strip Vmin_31_perron_axiom
+
+/-- **Theorem 21.7 (constant bound for `V_𝔪`), unconditional form**: the sharp target `hV` is
+supplied by `Vmin_target`. -/
+theorem constant_fraction_Vmin_unconditional :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Vmin (majorArcs N) N‖ ≤ (singularSeries N / 8) * ((N : ℝ) / logN N) :=
+  constant_fraction_Vmin Vmin_target
+
+/-- **Theorem 21.7 (constant bound for `C_𝔪`), unconditional form**: the sharp target `hC` is
+supplied by `Cmin_target`. -/
+theorem constant_fraction_Cmin_unconditional :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N →
+      ‖Cmin (majorArcs N) N‖ ≤ (singularSeries N / 4) * (N : ℝ) :=
+  constant_fraction_Cmin Cmin_target
+
+/-- **Proposition 17.10 (fluctuation), unconditional form**: `hV` is supplied by `Vmin_target`. -/
+theorem fluctuation_bound_unconditional :
+    Filter.Tendsto (fun n : ℕ => ‖(∑ k ∈ Finset.range (2 * n + 1),
+      (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
+  fluctuation_bound Vmin_target
+
 end

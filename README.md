@@ -135,6 +135,12 @@ placeholder theorem: the existing `perron_representation_axiom` only has an `O(N
 for this sharp form. Theorem 19.6 is then proved from `hperron` + Theorem 19.3 (`R1_target`,
 proved), exactly as in the paper.
 
+**Issue-1 fix (`Goldbach_issue_1.patch`, verified and applied).** The custom axiom
+`dirichlet_convergence` was **false as stated** (interval integral without periodicity: `g(x)=x`,
+`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 17 → 16); the only
+place that used it (Theorem 17.3(i)) is now proved from the **Riemann–Lebesgue lemma**. See
+`NOTE_issue1_fix.md`.
+
 **External contributions integrated (PR #14).** The new module `Goldbach/Mertens.lean` (856 lines)
 proves, from the effective PNT already available in the archive, **Mertens I → II → III**
 (`sum_log_div_p_abel`, `mertens_first_nat`, `mertens_second_nat`, `mertens_third_theorem`), and the
@@ -225,11 +231,28 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 | | |
 |---|---|
 | Modules | 55 (54 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 55,773 |
+| Lines of Lean | 55,912 |
 | `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
-| Custom `axiom`s | 17, of which 8 are documented interface axioms (below) |
+| Custom `axiom`s | 16, of which 8 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
+
+## Scope of the formalized theorem (read this first)
+
+The final theorem is the paper's **Theorem 21.3**:
+
+```lean
+theorem strong_goldbach_conjecture :
+    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N
+```
+
+i.e. *every **sufficiently large** even `N` is a sum of two primes*, with an existential
+(ineffective) threshold `N₀`.  This is **not yet** the classical statement for *all* even `N > 2`:
+that additionally needs an explicit/effective threshold and a finite verification below it, which
+the paper does not supply (Theorem 21.3's `N₀` is ineffective by Siegel–Walfisz; the explicit
+Appendix-J threshold `e^{10^36}` is far beyond computational verification).  The missing finite-check
+input is made explicit in `strong_goldbach_of_finite_check` (Main.lean).  Full assumption audit:
+**`AUDIT_ASSUMPTIONS.md`**.
 
 ## Requirements
 
@@ -304,18 +327,20 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 70/70 files match SHA256_MANIFEST.txt
+OK: 72/72 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
 
-All seventeen axioms are **actually used** by proofs in this archive (none is dead
-code). Nine of them quote standard theorems of analytic number theory or the paper's own Theorem 12.2;
-`perron_representation_axiom` packages the classical truncated Perron formula together with the
-residue theorem; and the remaining **eight** are the *documented interface axioms* for the
-unfinished synthesis analysis (see `NOTE_zero_sorry_interface.md`). (The twin-prime-constant
-positivity and **Mertens' third theorem** were formerly axioms; both are now **proved** — in
-Chapter 10 and in the new module `Goldbach/Mertens.lean` respectively.)
+All sixteen axioms are **actually used** by proofs in this archive (none is dead
+code). Seven of them quote standard theorems of analytic number theory; `Vmin_major_arc` packages the
+paper's own Theorem 12.2 (major-arc estimate); `perron_representation_axiom` packages the classical
+truncated Perron formula together with the residue theorem; and the remaining **eight** are the
+*documented interface axioms* for the unfinished synthesis analysis (see
+`NOTE_zero_sorry_interface.md`). (The twin-prime-constant positivity, **Mertens' third theorem** and
+the former **Dirichlet–Dini axiom** are now all **proved** — in Chapter 10, in
+`Goldbach/Mertens.lean`, and in Chapter 17 from the Riemann–Lebesgue lemma respectively; see
+`NOTE_issue1_fix.md`.)
 
 | # | Axiom | Declared in | Corresponding classical result | Paper | Used in |
 |---:|---|---|---|---|---|
@@ -326,8 +351,7 @@ Chapter 10 and in the new module `Goldbach/Mertens.lean` respectively.)
 | 5 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
 | 6 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
 | 7 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
-| 8 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | **Dirichlet–Dini theorem** on pointwise convergence of the Dirichlet-kernel convolution (bounded-variation form), paper Theorem 2.11 | §3.5 (Theorem 2.11) | Ch17 `kappa_zero_moment_regularized` |
-| 9 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
+| 8 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
 ### Interface axioms (documented, not proved)
 
 These eight axioms package the analytic steps of the paper that are not yet formalized here; they
@@ -336,14 +360,14 @@ follow the same honesty convention as `perron_representation_axiom`. See
 
 | # | Axiom | Paper result | Declared in |
 |---:|---|---|---|
-| 11 | `zeta_zeros_critical_strip` | classical: every nontrivial ζ-zero has `0 < Re ρ < 1` | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 12 | `Vmin_31_perron_axiom` | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 13 | `C33_o_of_N` | Theorem 19.7: `C^(3,3) = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 14 | `Cmin_o_of_N` | Theorem 19.8: `C_𝔪 = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
-| 15 | `Vmin_11_o_of_NL` | Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
-| 16 | `Vmin_21_o_of_NL` | Theorem 15.9: `V_𝔪^(2,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
-| 17 | `Sw_weighted_kappa_sum_axiom` | Proposition 17.9: `Σ_k κ(k)R̃^sm(k) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
-| 18 | `C13_o_of_N` | Proposition 21.6: `C_𝔪^(1,3) = o(N)` | `Goldbach/Chapter21_Synthesis.lean` |
+| 9 | `zeta_zeros_critical_strip` | classical: every nontrivial ζ-zero has `0 < Re ρ < 1` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 10 | `Vmin_31_perron_axiom` | `V^(3,1) = R₁ + o(N/L)` (§18.2–§19.2) | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 11 | `C33_o_of_N` | Theorem 19.7: `C^(3,3) = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 12 | `Cmin_o_of_N` | Theorem 19.8: `C_𝔪 = o(N)` | `Goldbach/Chapter19_ZeroResidual.lean` |
+| 13 | `Vmin_11_o_of_NL` | Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 14 | `Vmin_21_o_of_NL` | Theorem 15.9: `V_𝔪^(2,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 15 | `Sw_weighted_kappa_sum_axiom` | Proposition 17.9: `Σ_k κ(k)R̃^sm(k) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
+| 16 | `C13_o_of_N` | Proposition 21.6: `C_𝔪^(1,3) = o(N)` | `Goldbach/Chapter21_Synthesis.lean` |
 
 
 `#print axioms` on any theorem reports the relevant subset of the above plus
@@ -372,7 +396,9 @@ README.md                  this file
 PREBUILT.md                what the prebuilt artifacts and bundled mathlib are
 SHA256_MANIFEST.txt        SHA-256 of every source and configuration file
 FIDELITY.md                paper result → Lean declaration index (status per item)
+AUDIT_ASSUMPTIONS.md       audit of every axiom/hypothesis and the theorem's scope
 NOTE_zero_sorry_interface.md  0-sorry synthesis: interface axioms and their justification
+NOTE_issue1_fix.md         issue 1: the false Dirichlet–Dini axiom removed (17 → 16)
 SOURCE_FILE_INDEX.txt      line and byte counts of every module
 build.ps1 / build.sh       toolchain check -> cache get -> build
 verify.ps1 / verify.sh     re-check SHA256_MANIFEST.txt

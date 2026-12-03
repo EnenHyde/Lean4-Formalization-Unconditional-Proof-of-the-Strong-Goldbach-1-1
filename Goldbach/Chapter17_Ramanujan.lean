@@ -2,6 +2,7 @@ import Goldbach.Definitions
 import Goldbach.Chapter7_MajorArcs
 import Goldbach.Chapter10_SingularSeries
 import Goldbach.Chapter14_Vaughan
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -2510,22 +2511,6 @@ lemma integral_minorArcs_eq_realIntegral_re (N J : ℕ) :
   rw [hmain]
   rw [Complex.ofReal_re]
 
-/-- Theorem 17.3(i,iii) (zero moments, regularized form): lim_{J→∞} sum_{|k|≤J} kappa(k) = 0, and the Abel-regularized limit lim_{r→1^-} sum_k r^{|k|} k^j kappa(k) = 0 for even j ≥ 2. -/
-theorem kappa_zero_moment_regularized (N : ℕ) (hN : 0 < N) :
-    Filter.Tendsto (fun J : ℕ => symPartialSum J (fun k => kappa N k)) Filter.atTop (nhds 0) := by
-  have hconv := dirichlet_convergence (minorArcsIndicator N)
-    (lt_top_iff_ne_top.mpr (boundedVariationOn_minorArcsIndicator_complex N))
-    (minorArcsIndicator_continuousAt_zero N hN)
-  have hzero : minorArcsIndicator N 0 = 0 := minorArcsIndicator_zero N
-  have hre : Filter.Tendsto (fun J : ℕ => (realIntegral (fun α => dirichletKernel J α * minorArcsIndicator N α)).re) Filter.atTop (nhds 0) := by
-    have hre' := Filter.Tendsto.comp (Complex.continuous_re.continuousAt) hconv
-    simpa [Function.comp_def, hzero] using hre'
-  have hmain : Filter.Tendsto (fun J : ℕ => ∫ α in minorArcs N, (dirichletKernel J α).re) Filter.atTop (nhds 0) := by
-    refine hre.congr' ?_
-    filter_upwards with J
-    exact (integral_minorArcs_eq_realIntegral_re N J).symm
-  simpa [symPartialSum_kappa_eq_dirichlet_integral] using hmain
-
 /-- Theorem 17.3(ii) (odd moments vanish exactly): for odd j, sum_{|k|≤J} k^j kappa(k) = 0. -/
 theorem kappa_odd_moment_zero (N : ℕ) (j : ℕ) (J : ℕ) (hj : Odd j) :
     symPartialSum J (fun k => (k : ℝ) ^ j * kappa N k) = 0 := by
@@ -3461,6 +3446,97 @@ lemma dirichletKernel_continuous (N : ℕ) : Continuous (fun α => dirichletKern
   unfold dirichletKernel
   exact continuous_finset_sum (Finset.range (2 * N + 1)) (fun k hk =>
     e_differentiable.continuous.comp (continuous_const.mul continuous_id))
+
+section
+
+open MeasureTheory Filter
+open scoped FourierTransform Topology
+
+/-- On a measurable set where the reciprocal denominator is integrable, the
+Dirichlet-kernel integral is the difference of two Fourier transforms at
+frequencies tending to opposite infinities. -/
+private theorem localization_dirichlet_integral {s : Set ℝ}
+    (hs : MeasurableSet s)
+    (hi : IntegrableOn (fun x => (e x - 1)⁻¹) s)
+    (hn : ∀ x ∈ s, e x ≠ 1) :
+    Tendsto (fun J : ℕ => ∫ x in s, dirichletKernel J x) atTop (𝓝 0) := by
+  let h : ℝ → ℂ := fun x => (e x - 1)⁻¹
+  let f : ℝ → ℂ := s.indicator h
+  have hf (w : ℝ) : 𝓕 f w = ∫ x in s, e (-w * x) * h x := by
+    rw [Real.fourier_real_eq_integral_exp_smul, ← integral_indicator hs]
+    apply integral_congr_ae
+    filter_upwards with x
+    by_cases hx : x ∈ s
+    · simp only [f, Set.indicator_of_mem hx, smul_eq_mul]
+      unfold e
+      congr 2
+      push_cast
+      ring
+    · simp [f, hx]
+  have hiw (w : ℝ) : IntegrableOn (fun x => e (w * x) * h x) s := by
+    refine hi.bdd_mul (c := 1) (e_continuous.comp (continuous_const.mul continuous_id)).aestronglyMeasurable ?_
+    exact Eventually.of_forall (fun x => (norm_e_eq_one _).le)
+  have ht : Tendsto (fun J : ℕ => (J : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hplus : Tendsto (fun J : ℕ => -((J : ℝ) + 1)) atTop atBot :=
+    tendsto_neg_atTop_atBot.comp (tendsto_atTop_add_const_right _ 1 ht)
+  have h₁ := (Real.zero_at_infty_fourier f).comp (hplus.mono_right atBot_le_cocompact)
+  have h₂ := (Real.zero_at_infty_fourier f).comp (ht.mono_right atTop_le_cocompact)
+  have hlim := h₁.sub h₂
+  rw [sub_zero] at hlim
+  apply hlim.congr'
+  filter_upwards with J
+  change 𝓕 f (-((J : ℝ) + 1)) - 𝓕 f (J : ℝ) = _
+  rw [hf, hf, neg_neg, ← integral_sub (hiw _) (hiw _)]
+  apply setIntegral_congr_fun hs
+  intro x hx
+  rw [dirichletKernel_geom J x (hn x hx), mul_sub, mul_one, e_add]
+  have heq : -(J : ℝ) * x + ((2 * J + 1 : ℕ) : ℝ) * x = ((J : ℝ) + 1) * x := by
+    push_cast
+    ring
+  rw [heq]
+  simp only [h, div_eq_mul_inv, sub_mul]
+
+/-- The symmetric sums of the minor-arc coefficients tend to zero.
+For fixed positive N the arcs lie strictly inside (0,1), so division by
+the denominator of the geometric sum preserves integrability. -/
+theorem kappa_zero_moment_regularized (N : ℕ) (hN : 0 < N) :
+    Filter.Tendsto (fun J : ℕ => symPartialSum J (fun k => kappa N k))
+      Filter.atTop (nhds 0) := by
+  have hQ : 0 < paramQ N := arcScale_pos N hN
+  have hδ : 0 < 1 / paramQ N := one_div_pos.mpr hQ
+  have hden : ∀ x ∈ Set.Icc (1 / paramQ N) (1 - 1 / paramQ N),
+      e x - 1 ≠ 0 := by
+    intro x hx
+    have hx₀ : 0 < x := lt_of_lt_of_le hδ hx.1
+    have hx₁ : x < 1 := lt_of_le_of_lt hx.2 (by linarith)
+    have hsin : 0 < Real.sin (Real.pi * x) :=
+      Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos hx₀)
+        (by simpa using mul_lt_mul_of_pos_left hx₁ Real.pi_pos)
+    apply norm_pos_iff.mp
+    rw [norm_sub_rev, abs_one_sub_e]
+    exact mul_pos (by norm_num) (abs_pos.mpr hsin.ne')
+  have hcont : ContinuousOn (fun x => (e x - 1)⁻¹)
+      (Set.Icc (1 / paramQ N) (1 - 1 / paramQ N)) :=
+    (e_differentiable.continuous.sub continuous_const).continuousOn.inv₀ hden
+  have hi : MeasureTheory.IntegrableOn (fun x => (e x - 1)⁻¹) (minorArcs N) :=
+    hcont.integrableOn_Icc.mono_set (minorArcs_subset_Icc N)
+  have hs : MeasurableSet (minorArcs N) :=
+    measurableSet_Icc.diff (majorArcs_measurable N)
+  have hlim := localization_dirichlet_integral hs hi
+    (fun x hx => e_ne_one_of_mem_minorArcs N x hx hN)
+  have hre : Filter.Tendsto (fun J : ℕ => (∫ x in minorArcs N, dirichletKernel J x).re)
+      Filter.atTop (nhds 0) := by
+    simpa [Function.comp_def] using
+      (Filter.Tendsto.comp Complex.continuous_re.continuousAt hlim)
+  refine hre.congr' (Filter.Eventually.of_forall ?_)
+  intro J
+  have hint : MeasureTheory.IntegrableOn (dirichletKernel J) (minorArcs N) :=
+    ((dirichletKernel_continuous J).continuousOn.integrableOn_Icc :
+      MeasureTheory.IntegrableOn (dirichletKernel J) (Set.Icc (0 : ℝ) 1)).mono_set
+        Set.sdiff_subset
+  exact (integral_re hint).symm.trans (symPartialSum_kappa_eq_dirichlet_integral N J).symm
+
+end
 
 /-- `|z.re| ≤ ‖z‖`. -/
 lemma Complex_abs_re_le_abs (z : ℂ) : |z.re| ≤ ‖z‖ := by

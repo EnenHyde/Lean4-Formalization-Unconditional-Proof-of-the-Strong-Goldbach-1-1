@@ -7,7 +7,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 ## Summary
 
 * paper result → Lean declaration mappings with an explicit `Theorem/Proposition/Lemma/Corollary`
-  label in the docstring: **176**
+  label in the docstring: **180**
 * remaining `sorry`s: **0**
 * proved declarations that take paper statements as *explicit hypotheses*: **18**
 * total `sorry`-free declarations in the package: thousands (see `SOURCE_FILE_INDEX.txt`)
@@ -90,22 +90,21 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Corollary 16.6 | `mellin_barnes_form` | `Goldbach/Chapter16_LaplaceMellin.lean:1321` | proved |
 | Theorem 11.1 | `F1_major_arc_expansion` | `Goldbach/Chapter16_LaplaceMellin.lean:2353` | proved |
 | Lemma 12.5 | `ramanujanSum_eq_moebius_of_coprime` | `Goldbach/Chapter16b_MajorArcDecomp.lean:356` | proved |
-| Corollary 17.2 | `divisorCount` | `Goldbach/Chapter17_Ramanujan.lean:34` | proved |
-| Proposition 17.7 | `RCount` | `Goldbach/Chapter17_Ramanujan.lean:161` | proved |
-| Theorem 17.1 | `kappa_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:1652` | proved |
-| Corollary 17.2 | `sum_gcd_le` | `Goldbach/Chapter17_Ramanujan.lean:1685` | proved |
-| Lemma 3.14 | `ramanujanSum_one_eq_moebius` | `Goldbach/Chapter17_Ramanujan.lean:1837` | proved |
-| Lemma 3.14 | `ramanujanSum_prime_pow_abs_le` | `Goldbach/Chapter17_Ramanujan.lean:1957` | proved |
-| Lemma 3.14 | `ramanujanSum_one_m_eq_one` | `Goldbach/Chapter17_Ramanujan.lean:1981` | proved |
-| Lemma 3.14 | `ramanujanSum_abs_le_gcd` | `Goldbach/Chapter17_Ramanujan.lean:2034` | proved |
-| Theorem 17.3 | `kappa_zero_moment_regularized` | `Goldbach/Chapter17_Ramanujan.lean:2514` | proved |
-| Theorem 17.3 | `kappa_odd_moment_zero` | `Goldbach/Chapter17_Ramanujan.lean:2530` | proved |
-| Proposition 17.4 | `kappa_moment_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:2893` | proved |
-| Proposition 17.4 | `ramanujanMomentSum` | `Goldbach/Chapter17_Ramanujan.lean:2925` | proved |
-| Proposition 17.5 | `kappa_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:3133` | proved |
-| Theorem 3.18 | `mertens_bigo_extract` | `Goldbach/Chapter17_Ramanujan.lean:3822` | proved |
-| Lemma 17.3a | `kappa_even_moment_bound'` | `Goldbach/Chapter17_Ramanujan.lean:4949` | proved |
-| Lemma 17.3a | `kappa_even_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:5006` | proved |
+| Corollary 17.2 | `divisorCount` | `Goldbach/Chapter17_Ramanujan.lean:35` | proved |
+| Proposition 17.7 | `RCount` | `Goldbach/Chapter17_Ramanujan.lean:162` | proved |
+| Theorem 17.1 | `kappa_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:1653` | proved |
+| Corollary 17.2 | `sum_gcd_le` | `Goldbach/Chapter17_Ramanujan.lean:1686` | proved |
+| Lemma 3.14 | `ramanujanSum_one_eq_moebius` | `Goldbach/Chapter17_Ramanujan.lean:1838` | proved |
+| Lemma 3.14 | `ramanujanSum_prime_pow_abs_le` | `Goldbach/Chapter17_Ramanujan.lean:1958` | proved |
+| Lemma 3.14 | `ramanujanSum_one_m_eq_one` | `Goldbach/Chapter17_Ramanujan.lean:1982` | proved |
+| Lemma 3.14 | `ramanujanSum_abs_le_gcd` | `Goldbach/Chapter17_Ramanujan.lean:2035` | proved |
+| Theorem 17.3 | `kappa_odd_moment_zero` | `Goldbach/Chapter17_Ramanujan.lean:2515` | proved |
+| Proposition 17.4 | `kappa_moment_ramanujan_expansion` | `Goldbach/Chapter17_Ramanujan.lean:2878` | proved |
+| Proposition 17.4 | `ramanujanMomentSum` | `Goldbach/Chapter17_Ramanujan.lean:2910` | proved |
+| Proposition 17.5 | `kappa_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:3118` | proved |
+| Theorem 3.18 | `mertens_bigo_extract` | `Goldbach/Chapter17_Ramanujan.lean:3898` | proved |
+| Lemma 17.3a | `kappa_even_moment_bound'` | `Goldbach/Chapter17_Ramanujan.lean:5025` | proved |
+| Lemma 17.3a | `kappa_even_moment_bound` | `Goldbach/Chapter17_Ramanujan.lean:5082` | proved |
 | Theorem 18.5 | `residuePhi` | `Goldbach/Chapter18_PoleCancellation.lean:28` | proved |
 | Lemma 18.4a | `tildeD31` | `Goldbach/Chapter18_PoleCancellation.lean:54` | proved |
 | Theorem 18.4 | `tildeD33` | `Goldbach/Chapter18_PoleCancellation.lean:63` | proved |
@@ -124,6 +123,8 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 19.6 | `Vmin_31_target` | `Goldbach/Chapter19_ZeroResidual.lean:422` | proved, with explicit inputs: `hZ`, `hperron` |
 | Theorem 19.7 | `C33_bound` | `Goldbach/Chapter19_ZeroResidual.lean:452` | proved from the interface axiom `C33_o_of_N` |
 | Theorem 19.8 | `Cmin_target` | `Goldbach/Chapter19_ZeroResidual.lean:458` | proved from the interface axiom `Cmin_o_of_N` |
+| Theorem 19.3 | `R1_target_unconditional` | `Goldbach/Chapter19_ZeroResidual.lean:465` | proved |
+| Theorem 19.6 | `Vmin_31_target_unconditional` | `Goldbach/Chapter19_ZeroResidual.lean:471` | proved |
 | Theorem 19.4b | `R2diff` | `Goldbach/Chapter20_FivePiece.lean:65` | proved |
 | Proposition 20.4 | `edgePiece` | `Goldbach/Chapter20_FivePiece.lean:68` | proved |
 | Proposition 20.1 | `beta_convolution_identity` | `Goldbach/Chapter20_FivePiece.lean:322` | proved, with explicit inputs: `hZ` |
@@ -146,6 +147,10 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 21.1 | `Vmin_target` | `Goldbach/Chapter20b_TypeITargets.lean:2266` | proved |
 | Theorem 21.7 | `constant_fraction_Vmin` | `Goldbach/Chapter20b_TypeITargets.lean:2312` | proved, with explicit inputs: `hV` |
 | Theorem 21.7 | `constant_fraction_Cmin` | `Goldbach/Chapter20b_TypeITargets.lean:2339` | proved, with explicit inputs: `hC` |
+| Theorem 19.6 | `Vmin_div_log_tendsto_unconditional` | `Goldbach/Chapter20b_TypeITargets.lean:2446` | proved |
+| Theorem 21.7 | `constant_fraction_Vmin_unconditional` | `Goldbach/Chapter20b_TypeITargets.lean:2453` | proved |
+| Theorem 21.7 | `constant_fraction_Cmin_unconditional` | `Goldbach/Chapter20b_TypeITargets.lean:2460` | proved |
+| Proposition 17.10 | `fluctuation_bound_unconditional` | `Goldbach/Chapter20b_TypeITargets.lean:2466` | proved |
 | Lemma 20.6 | `lemma_20_6_4_8a` | `Goldbach/Chapter20c_OscillatoryIntegral.lean:207` | proved |
 | Lemma 21.2b | `sum_kappa_inner_eq` | `Goldbach/Chapter21_Synthesis.lean:132` | proved |
 | Lemma 21.2b | `sum_kappa_pos_eq_sawtooth` | `Goldbach/Chapter21_Synthesis.lean:177` | proved |
@@ -193,8 +198,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Theorem 3.6 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | proved |
 | Theorem 2.10 | `dirichletKernel` | `Goldbach/Literature.lean:275` | proved |
 | Theorem 2.10 | `dirichlet_kernel_closed_form` | `Goldbach/Literature.lean:478` | proved |
-| Theorem 2.11 | `dirichlet_convergence` | `Goldbach/Literature.lean:539` | proved |
-| Theorem 21.3 | `strong_goldbach_conjecture` | `Goldbach/Main.lean:20` | proved |
+| Theorem 21.3 | `strong_goldbach_conjecture` | `Goldbach/Main.lean:28` | proved |
 
 ## 0-sorry interface axioms (documented, not proved)
 
