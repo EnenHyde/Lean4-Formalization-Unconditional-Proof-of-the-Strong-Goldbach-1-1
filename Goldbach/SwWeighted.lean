@@ -4753,17 +4753,17 @@ lemma norm_integral_minorArcs_dirichletKernel_bound : ∃ C : ℝ, ∀ N : ℕ,
 
 /-- Sum bound for the `b`-sum of the `U`-term: the `b = 0` term is `≤ C0/P` and each `b ≥ 1`
 term is `≤ 36 m Q/(2N+1)`. -/
-lemma sum_shift_dirichletKernel_bound (N m' : ℕ) (a : ℤ)
+lemma sum_shift_dirichletKernel_bound (C0 : ℝ) (N m' : ℕ) (a : ℤ)
+    (hC0 : ∀ N : ℕ, 2 * paramP N * paramP N ≤ (N : ℝ) →
+      ‖∫ α in minorArcs N, dirichletKernel N α‖ ≤ C0 / paramP N)
     (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
     (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
     (hmP : ((m' + 1 : ℕ) : ℝ) ≤ paramP N) :
-    ∃ C0 : ℝ, (∑ b ∈ Finset.range (m' + 1),
+    (∑ b ∈ Finset.range (m' + 1),
         ‖e (-((a : ℝ) * (b : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
           ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
       ≤ C0 / paramP N
         + (m' : ℝ) * (36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-  obtain ⟨C0, hC0⟩ := norm_integral_minorArcs_dirichletKernel_bound
-  refine ⟨C0, ?_⟩
   rw [Finset.sum_range_succ']
   have h0 : ‖e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
       ∫ α in minorArcs N, dirichletKernel N (α + ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
@@ -4800,5 +4800,118 @@ lemma sum_shift_dirichletKernel_bound (N m' : ℕ) (a : ℤ)
       _ = (m' : ℝ) * (36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
           rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   linarith
+
+/-- **`U`-term bound**: `|U_m(a)| ≤ C·m/P` for `1 ≤ m ≤ P`. -/
+lemma abs_Uterm_le : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ m → (m : ℝ) ≤ paramP N →
+    |Uterm N m a| ≤ C * (m : ℝ) / paramP N := by
+  obtain ⟨C1, hC1⟩ := norm_integral_minorArcs_dirichletKernel_bound
+  refine ⟨C1 + 18, fun N m a hN hP2 hP4 hm hmP => ?_⟩
+  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+  set M : ℝ := ((m' + 1 : ℕ) : ℝ) with hM
+  have hMpos : (0 : ℝ) < M := by
+    rw [hM]; exact_mod_cast (by omega : 0 < m' + 1)
+  have hM1 : (1 : ℝ) ≤ M := by
+    rw [hM]; exact_mod_cast Nat.le_add_left 1 m'
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hmP' : M ≤ paramP N := by rw [hM]; exact hmP
+  set S : ℂ := ∑ b ∈ Finset.range (m' + 1),
+      e (-((a : ℝ) * (b : ℝ) / M)) *
+        ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / M) with hS
+  have hU : Uterm N (m' + 1) a = ((1 / (M : ℂ)) * S).re := by
+    have := Uterm_eq_re_classIntegral N (m' + 1) (by omega : 0 < m' + 1) a
+    simpa [M, S] using this
+  have hSbound : ‖S‖ ≤ C1 / paramP N + (m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+    have h := sum_shift_dirichletKernel_bound C1 N m' a hC1 hN hP2 hP4 hmP'
+    have h2 : ‖S‖ ≤ ∑ b ∈ Finset.range (m' + 1),
+        ‖e (-((a : ℝ) * (b : ℝ) / M)) *
+          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / M)‖ := by
+      rw [hS]
+      exact norm_sum_le _ _
+    refine le_trans h2 ?_
+    simpa [M] using h
+  have hC1nonneg : (0 : ℝ) ≤ C1 / paramP N := by
+    have h := sum_shift_dirichletKernel_bound C1 N 0 a hC1 hN hP2 hP4 (by
+      have h1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+      simpa using h1)
+    have hterm : (0 : ℝ) ≤ ∑ b ∈ Finset.range (0 + 1),
+        ‖e (-((a : ℝ) * (b : ℝ) / (((0 + 1 : ℕ)) : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (((0 + 1 : ℕ)) : ℝ))‖ :=
+      Finset.sum_nonneg (fun _ _ => norm_nonneg _)
+    have h0b : ((0 : ℝ)) * (36 * (((0 + 1 : ℕ)) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) = 0 := by norm_num
+    have h' : (∑ b ∈ Finset.range (0 + 1),
+        ‖e (-((a : ℝ) * (b : ℝ) / (((0 + 1 : ℕ)) : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (((0 + 1 : ℕ)) : ℝ))‖)
+        ≤ C1 / paramP N := by
+      simpa using h
+    linarith
+  have hcast : ‖(M : ℂ)‖ = M := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hMpos]
+  have hnorm : |Uterm N (m' + 1) a| ≤ (1 / M) * ‖S‖ := by
+    rw [hU]
+    calc |((1 / (M : ℂ)) * S).re| ≤ ‖(1 / (M : ℂ)) * S‖ := Complex_abs_re_le_abs _
+      _ = (1 / M) * ‖S‖ := by
+          rw [norm_mul, norm_div, norm_one, hcast]
+  have hA : (1 / M) * (C1 / paramP N) ≤ C1 * M / paramP N := by
+    have h1 : (1 / M) ≤ M := by
+      rw [div_le_iff₀ hMpos]
+      nlinarith [hM1]
+    calc (1 / M) * (C1 / paramP N) ≤ M * (C1 / paramP N) :=
+          mul_le_mul_of_nonneg_right h1 hC1nonneg
+      _ = C1 * M / paramP N := by
+          have hPne : paramP N ≠ 0 := ne_of_gt hPpos
+          field_simp
+  have hB : (1 / M) * ((m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) ≤ 18 * M / paramP N := by
+    have hmfrac : (m' : ℝ) / M ≤ 1 := by
+      rw [div_le_one hMpos]
+      have : ((m' : ℕ) : ℝ) ≤ ((m' + 1 : ℕ) : ℝ) := by
+        exact_mod_cast Nat.le_succ m'
+      simpa [hM] using this
+    have hNpos : (0 : ℝ) < (N : ℝ) := by
+      have h2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, paramP_ge_one N]
+      linarith
+    have hDpos : (0 : ℝ) < (((2 * N + 1 : ℕ) : ℝ)) := by
+      exact_mod_cast (by omega : 0 < 2 * N + 1)
+    have hQnonneg : (0 : ℝ) ≤ 36 * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
+      div_nonneg (by positivity) (le_of_lt hDpos)
+    have hDval : (((2 * N + 1 : ℕ) : ℝ)) = 2 * (N : ℝ) + 1 := by push_cast; ring
+    have hQN : paramQ N = (N : ℝ) / paramP N := by
+      rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+    have hQbound : 36 * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) ≤ 18 / paramP N := by
+      rw [hDval, hQN]
+      have hPne : paramP N ≠ 0 := ne_of_gt hPpos
+      have hDne : 2 * (N : ℝ) + 1 ≠ 0 := by positivity
+      field_simp
+      nlinarith [hNpos, hPpos]
+    have hmle : (m' : ℝ) ≤ M := by
+      have : ((m' : ℕ) : ℝ) ≤ ((m' + 1 : ℕ) : ℝ) := by
+        exact_mod_cast Nat.le_succ m'
+      simpa [hM] using this
+    have heq : (1 / M) * ((m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
+        = (m' : ℝ) * (36 * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+      have hMne : M ≠ 0 := ne_of_gt hMpos
+      field_simp
+    rw [heq]
+    calc (m' : ℝ) * (36 * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))
+        ≤ M * (18 / paramP N) :=
+          mul_le_mul hmle hQbound hQnonneg (by positivity)
+      _ = 18 * M / paramP N := by
+          field_simp
+  have hsplit : (1 / M) * (C1 / paramP N + (m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
+      = (1 / M) * (C1 / paramP N) + (1 / M) * ((m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := by
+    ring_nf
+  calc |Uterm N (m' + 1) a|
+      ≤ (1 / M) * ‖S‖ := hnorm
+    _ ≤ (1 / M) * (C1 / paramP N + (m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) :=
+        mul_le_mul_of_nonneg_left hSbound (by positivity)
+    _ = (1 / M) * (C1 / paramP N) + (1 / M) * ((m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := hsplit
+    _ ≤ C1 * M / paramP N + 18 * M / paramP N := by linarith [hA, hB]
+    _ = (C1 + 18) * M / paramP N := by
+        have hPne : paramP N ≠ 0 := ne_of_gt hPpos
+        field_simp
 
 end Goldbach
