@@ -481,6 +481,21 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
       `D_N'(1−x) = −D_N'(x)` and `∫_𝔪 D_N' = 0` directly.
       Needed auxiliary: generic `Σ_all arcs = ∫_{M(1,0)} + Σ_{q≥2}` split (extract from the round-23 proof).
 
+44. **U/V pieces done; main-term subtlety to re-check in the manuscript** (round 78)
+    Status: `|V_m| ≤ 19mQ/(2π)` (item 43/round 77) and the `U`-term per-arc bound
+    `‖∫_𝔪 D_N(·+b/m)‖ ≤ 36mQ/(2N+1)` (`1 ≤ b < m`, round 35) are both proved.
+    **Before assembling `T_m = N·U_m + V_m`, re-read Lemma 17.9a in the manuscript**: the class-sum
+    identity gives
+    `Σ_{k≡a(m)} κ(k) = Re((1/m)Σ_{b<m} e(−ab/m)∫_𝔪 D_N(α+b/m)dα)`, and the
+    `b = 0` term is `∫_𝔪 D_N`, which is **not** small: it equals `1 − ∫_{M(1,0)} D_N − …`
+    with `∫_{M(1,0)} D_N = Σ_k sin(2πkΔ₁)/(πk) ≈ (2N+1)·2Δ₁ = O(P)`, so
+    `∫_𝔪 D_N = O(P)`, and `N·(1/m)·O(P) = O(NP/m)` can exceed `mQ = mN/P` for small `m`.
+    Hence the correct Lemma 17.9a statement must involve either (i) the sum over `k ≠ 0` / the
+    `(N+k)κ(k)` combination with the `k = −N`-type main term cancelling, or (ii) an extra
+    `R̃`-weight making the `b = 0` piece negligible.  **Action**: locate Lemma 17.9a in
+    `C:\Users\ASUS\Desktop\秦的手稿\An Unconditional Proof of the Strong Goldbach Conjecture 1+1.txt`,
+    re-derive the exact statement, then assemble `T_m` accordingly (do not add any axiom or sorry).
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
