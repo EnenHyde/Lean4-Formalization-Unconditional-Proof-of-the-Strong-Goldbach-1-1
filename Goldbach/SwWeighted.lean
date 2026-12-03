@@ -4751,4 +4751,54 @@ lemma norm_integral_minorArcs_dirichletKernel_bound : ∃ C : ℝ, ∀ N : ℕ,
     ← symPartialSum_kappa_eq_dirichlet_integral N N]
   exact hC N
 
+/-- Sum bound for the `b`-sum of the `U`-term: the `b = 0` term is `≤ C0/P` and each `b ≥ 1`
+term is `≤ 36 m Q/(2N+1)`. -/
+lemma sum_shift_dirichletKernel_bound (N m' : ℕ) (a : ℤ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
+    (hmP : ((m' + 1 : ℕ) : ℝ) ≤ paramP N) :
+    ∃ C0 : ℝ, (∑ b ∈ Finset.range (m' + 1),
+        ‖e (-((a : ℝ) * (b : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
+      ≤ C0 / paramP N
+        + (m' : ℝ) * (36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+  obtain ⟨C0, hC0⟩ := norm_integral_minorArcs_dirichletKernel_bound
+  refine ⟨C0, ?_⟩
+  rw [Finset.sum_range_succ']
+  have h0 : ‖e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+      ∫ α in minorArcs N, dirichletKernel N (α + ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
+      ≤ C0 / paramP N := by
+    have h1 : e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) = 1 := by
+      unfold e
+      simp
+    rw [h1, one_mul]
+    have h2 : ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ) = 0 := by simp
+    rw [h2]
+    simpa using hC0 N hN
+  have hrest : (∑ b ∈ Finset.range m',
+      ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+        ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
+      ≤ (m' : ℝ) * (36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+    have hterm : ∀ b ∈ Finset.range m',
+        ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
+        ≤ 36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := by
+      intro b hb
+      have hb1 : 1 ≤ b + 1 := by omega
+      have hbm : b + 1 < m' + 1 := by
+        have := Finset.mem_range.mp hb
+        omega
+      have hs := norm_integral_minorArcs_dirichletKernel_shift_le N (m' + 1) (b + 1) hN hP2 hP4
+        hb1 hbm hmP
+      rw [norm_mul, norm_e_eq_one, one_mul]
+      exact hs
+    calc (∑ b ∈ Finset.range m',
+          ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+            ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
+        ≤ ∑ _b ∈ Finset.range m', 36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
+          Finset.sum_le_sum hterm
+      _ = (m' : ℝ) * (36 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  linarith
+
 end Goldbach
