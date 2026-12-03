@@ -45,6 +45,12 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
    `Σ_{b<q} e(−ab/q)·D_N(α + b/q) = q·Σ_{|k|≤N, k≡a (q)} e(kα)`, equivalently
    `Σ_{|k|≤N, k≡a(q)} e(kα) = (1/q)Σ_{b<q} e(−ab/q)·D_N(α + b/q)`.
    This is the exact reindexing behind Lemma 17.9a's `N·S_N^{(m)} + Σ k κ(k)` split.
+7. **Uniform pointwise bound on `κ` from the major-arc volume**
+   `abs_kappa_le_majorArc_volume`, `abs_kappa_le_two_P_div_Q`: for `k ≠ 0`,
+   `|κ(k)| ≤ |𝔐| ≤ 2(P+1)/Q` (uses `κ(k) = −∫_𝔐 cos` and Chapter 16's
+   `volume_majorArcs_le`).  This is sharper than the Ramanujan pointwise bound
+   `P·τ(k)/(π|k|)` once `|k| ≳ N/P`, i.e. it controls the *large-`k`* range of the
+   class sums, where the divisor-counting losses of the Ramanujan bound are worst.
 
 
 ## Next steps (paper §17.4 route, in progress)
@@ -68,3 +74,40 @@ Building on this, the plan (matching the manuscript's own estimates) is:
    `kappa_ramanujan_expansion` of κ, which is already proved as paper Theorem 17.1);
 3. assemble `Sw = (2C₂/L²)Σ_{d odd squarefree}(1/φ₂(d))C_d = o(N/L)` and delete
    `Sw_weighted_kappa_sum_axiom` from `Chapter20b_TypeITargets.lean`.
+
+### Concrete route for Lemma 17.9a (next rounds)
+
+Write `T_m(a) = Σ_{|k|≤N, k≡a (m)} κ(k)(N+k) = N·U_m(a) + V_m(a)`, with
+`U_m(a) = Σ_{k≡a(m)}∫_𝔪 e(kα)dα` and `V_m(a) = Σ_{k≡a(m)} k·κ(k)`.
+
+**The `U` term, case `1 ≤ m ≤ P` (clean; no interior poles).** Using (2251),
+`U_m(a) = (1/m)Σ_{b<m} e(−ab/m)·I_b`, `I_b = ∫_𝔪 D_N(α + b/m)dα`.  For `0 < b < m`
+the only pole of `α ↦ D_N(α+b/m)` in `(0,1)` is `α₀ = 1 − b/m` (also `b = 0` gives poles
+only at `0,1`).  Since `α₀` is a rational with denominator `≤ m ≤ P`, the whole
+`δ`-neighbourhood `δ = 1/(mQ)` of `α₀` lies inside the major arcs `𝔐`; hence `𝔪` is
+contained in `[1/Q, α₀−δ] ∪ [α₀+δ, 1−1/Q]`, and on each of these intervals the shifted
+variable `α + b/m` ranges inside `[1/(mQ), 1−1/(mQ)]`, so Chapter 18's
+`dirichlet_kernel_integral_subinterval_le` with `Q' = mQ`, `M = 2N+1` gives
+`|I_b| ≤ 2mQ/(2N+1)`.  Summing over `b` gives the manuscript's `N·U_m ≪ mQ`
+(`mQ = mN/P`), i.e. exactly the class-sum bound for the `N`-weighted part when `m ≤ P`.
+The formal ingredients are all available: `inv_mul_paramQ_le_distToInteger_shift` (distance from
+`𝔪` to rationals of denominator `≤ P`), plus the interval-nature of `𝔪`.
+
+**The `V` term.** `V_m(a)` is a `b`-summed *boundary* contribution:
+`V_m(a) = (1/(2πi m))Σ_b e(−ab/m)Σ_{endpoints e of ∂𝔪} ±D_N(e+b/m)`.
+After the `b`-sum only AP exponential sums `m·Σ_{k≡a(m)}e(ke)` survive.  For arc boundaries
+`e = a'/r ± Δ_r`:
+* if `r ∤ m a'` then `|1 − e(me)| ≥ 4/r`, giving per-endpoint `≤ r/2`;
+  summing over all `≤ 2 P²` endpoints gives `V_m ≪ P³ ≪ mQ·(log L)^{O(1)}` (using `P⁴ ≪ N`);
+* if `r | m a'` (i.e. `r | m`, only `r ≤ P` dividing `m`): the AP sum is geometric with
+  ratio `e(±mΔ_r)`, `|1 − ratio| ≈ 2π/(rQ)`, and cancellation over the `r | m` structur
+  is where the manuscript's "Ramanujan sums `Σ c_q(N)` together with effective Mertens"
+  input is used; here the available classical input is `pnt_effective` (Mertens).
+
+**Case `P < m ≤ 2P`.** Some poles of `α ↦ D_N(α+b/m)` now lie *inside* `𝔪`
+(when the reduced denominator `m'` of `b/m` exceeds `P`).  The plan is to split `𝔪` at the
+poles and use the pointwise bound `‖D_N‖ ≤ min(2N+1, 1/|sin π(·)|)` near them (the crude
+part has total measure `O(1/P)` and contributes `O(P)`), while the pole-free pieces are
+treated by the same integration-by-parts bound as above (with `Q' = mQ` on the
+free zone, whose radius is `≥ 1/(mP) − 1/Q ≈ 1/(mP)`).
+

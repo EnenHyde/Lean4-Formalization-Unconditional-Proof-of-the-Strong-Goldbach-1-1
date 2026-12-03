@@ -1096,4 +1096,57 @@ lemma class_sum_cexp_eq_shifted_kernel (N q : ℕ) (hq : 0 < q) (a : ℤ) (α : 
     exact_mod_cast (Nat.pos_iff_ne_zero.mp hq)
   rw [shift_kernel_class_sum N q hq a α, one_div, inv_mul_cancel_left₀ hqne]
 
+/-! ## Step 4h: a uniform pointwise bound on `κ` from the major-arc volume
+
+For `k ≠ 0` the full-circle integral of `cos(2πkα)` vanishes, so `κ(k) = −∫_𝔐 cos(2πkα)`; bounding
+the integrand by `1` and using the major-arc measure bound of Chapter 16 gives the uniform estimate
+`|κ(k)| ≤ |𝔐| ≤ 2(P+1)/Q`, which is sharper than the Ramanujan pointwise bound for `|k| ≳ N/P`. -/
+
+/-- `|κ(k)|` is bounded by the (`toReal`) volume of the major arcs, for `k ≠ 0`. -/
+lemma abs_kappa_le_majorArc_volume (N : ℕ) (k : ℤ) (hk : k ≠ 0) :
+    |kappa N k| ≤ (MeasureTheory.volume (majorArcs N)).toReal := by
+  have hκ : kappa N k = ∫ α in minorArcs N, Real.cos (2 * Real.pi * (k : ℝ) * α) := by
+    unfold kappa
+    apply MeasureTheory.setIntegral_congr_fun
+    · unfold minorArcs
+      exact measurableSet_Icc.diff (majorArcs_measurable N)
+    · intro α _
+      change (e ((k : ℝ) * α)).re = Real.cos (2 * Real.pi * (k : ℝ) * α)
+      rw [e_re]
+      congr 1
+      ring
+  rw [hκ, integral_minorArcs_eq_neg_majorArcs N k hk, abs_neg]
+  have hmaj : MeasurableSet (majorArcs N) := majorArcs_measurable N
+  have hsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := majorArcs_subset_Icc N
+  have hcont : Continuous (fun α : ℝ => Real.cos (2 * Real.pi * (k : ℝ) * α)) := by fun_prop
+  have hint_abs : MeasureTheory.IntegrableOn
+      (fun α : ℝ => |Real.cos (2 * Real.pi * (k : ℝ) * α)|) (majorArcs N) :=
+    (hcont.abs.integrableOn_Icc).mono_set hsub
+  have hint_one : MeasureTheory.IntegrableOn (fun _ : ℝ => (1 : ℝ)) (majorArcs N) :=
+    (continuous_const.integrableOn_Icc (a := (0 : ℝ)) (b := (1 : ℝ))).mono_set hsub
+  calc |∫ α in majorArcs N, Real.cos (2 * Real.pi * (k : ℝ) * α)|
+      ≤ ∫ α in majorArcs N, |Real.cos (2 * Real.pi * (k : ℝ) * α)| := by
+        simpa using MeasureTheory.norm_integral_le_integral_norm
+          (fun α : ℝ => Real.cos (2 * Real.pi * (k : ℝ) * α))
+    _ ≤ ∫ _α in majorArcs N, (1 : ℝ) := by
+        apply MeasureTheory.setIntegral_mono_on hint_abs hint_one hmaj
+        intro α _
+        simpa using Real.abs_cos_le_one (2 * Real.pi * (k : ℝ) * α)
+    _ = (MeasureTheory.volume (majorArcs N)).toReal := by
+        rw [MeasureTheory.setIntegral_const]
+        simp [MeasureTheory.measureReal_def]
+
+/-- Uniform pointwise bound `|κ(k)| ≤ 2(P+1)/Q` for `k ≠ 0`. -/
+lemma abs_kappa_le_two_P_div_Q (N : ℕ) (k : ℤ) (hk : k ≠ 0)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    |kappa N k| ≤ 2 / paramQ N * (paramP N + 1) := by
+  refine (abs_kappa_le_majorArc_volume N k hk).trans ?_
+  calc (MeasureTheory.volume (majorArcs N)).toReal
+      ≤ (ENNReal.ofReal (2 / paramQ N * (paramP N + 1))).toReal :=
+        ENNReal.toReal_mono ENNReal.ofReal_ne_top (volume_majorArcs_le N hstrict)
+    _ = 2 / paramQ N * (paramP N + 1) := ENNReal.toReal_ofReal (by
+        have hQ1 : (1 : ℝ) < paramQ N := paramQ_gt_one N (le_of_lt hstrict)
+        have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+        positivity)
+
 end Goldbach
