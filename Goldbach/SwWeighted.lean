@@ -1976,4 +1976,64 @@ lemma inv_mul_le_distToInteger_majorArc_shift (N q a m b : ℕ)
   have hsp : B = A - B := by rw [hA, hB]; exact hsplit
   linarith [hc, hΔ', hxarc, hsum, hsp]
 
+/-! ## Step 4q: uniqueness of the pole arc -/
+
+/-- **Uniqueness of the integer representation.**  If two reduced fractions `a/q`, `a'/q'`
+(with `0 ≤ a < q`, `0 ≤ a' < q'`) shifted by the same rational `b/m` are both integers, then
+they are equal: `q = q'` and `a = a'`.  (In particular at most one major arc centre of the form
+`a/q + b/m` can be an integer, i.e. there is at most one *pole arc*.) -/
+lemma add_rat_int_unique (m b : ℕ) (hm : 1 ≤ m) {q a q' a' : ℕ} {n n' : ℤ}
+    (hq : 1 ≤ q) (hq' : 1 ≤ q') (haq : a < q) (ha'q' : a' < q')
+    (hcop : Nat.Coprime a q) (hcop' : Nat.Coprime a' q')
+    (h : (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) = (n : ℝ))
+    (h' : (a' : ℝ) / (q' : ℝ) + (b : ℝ) / (m : ℝ) = (n' : ℝ)) :
+    q = q' ∧ a = a' := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hq'R : (0 : ℝ) < (q' : ℝ) := by exact_mod_cast hq'
+  have haq0 : 0 ≤ (a : ℝ) / (q : ℝ) := by positivity
+  have haq1 : (a : ℝ) / (q : ℝ) < 1 := by
+    rw [div_lt_one hqR]; exact_mod_cast haq
+  have ha'q'0 : 0 ≤ (a' : ℝ) / (q' : ℝ) := by positivity
+  have ha'q'1 : (a' : ℝ) / (q' : ℝ) < 1 := by
+    rw [div_lt_one hq'R]; exact_mod_cast ha'q'
+  -- `n - n' = a/q - a'/q'` lies in `(-1,1)`
+  have hnsub : (n : ℝ) - (n' : ℝ) = (a : ℝ) / (q : ℝ) - (a' : ℝ) / (q' : ℝ) := by
+    linarith [h, h']
+  have hbound : |(n : ℝ) - (n' : ℝ)| < 1 := by
+    rw [hnsub, abs_lt]
+    constructor <;> linarith
+  have hnn : n = n' := by
+    have h1 : |((n - n' : ℤ) : ℝ)| < 1 := by
+      push_cast
+      simpa using hbound
+    have h2 : |(n - n' : ℤ)| < (1 : ℤ) := by
+      rw [← Int.cast_abs, ← Int.cast_one] at h1
+      exact_mod_cast h1
+    have h3 := (abs_lt.mp h2).1
+    have h4 := (abs_lt.mp h2).2
+    omega
+  -- equal fractions, hence cross-multiplication
+  have haq_eq : (a : ℝ) / (q : ℝ) = (a' : ℝ) / (q' : ℝ) := by
+    have h0 : (a : ℝ) / (q : ℝ) - (a' : ℝ) / (q' : ℝ) = 0 := by
+      rw [← hnsub, hnn]; simp
+    linarith
+  have hcrossR : (a : ℝ) * (q' : ℝ) = (a' : ℝ) * (q : ℝ) := by
+    rw [div_eq_div_iff (ne_of_gt hqR) (ne_of_gt hq'R)] at haq_eq
+    exact haq_eq
+  have hcross : a * q' = a' * q := by exact_mod_cast hcrossR
+  -- coprimality forces `q ∣ q'` and `q' ∣ q`
+  have hdvd : q ∣ q' := by
+    have hmul : q ∣ a * q' := by
+      rw [hcross]; exact dvd_mul_left q a'
+    exact (hcop.symm).dvd_of_dvd_mul_left hmul
+  have hdvd' : q' ∣ q := by
+    have hmul : q' ∣ a' * q := by
+      rw [← hcross]; exact dvd_mul_left q' a
+    exact (hcop'.symm).dvd_of_dvd_mul_left hmul
+  have hqq' : q = q' := Nat.dvd_antisymm hdvd hdvd'
+  refine ⟨hqq', ?_⟩
+  rw [hqq'] at hcross
+  exact Nat.mul_right_cancel (by omega : 0 < q') hcross
+
+
 end Goldbach

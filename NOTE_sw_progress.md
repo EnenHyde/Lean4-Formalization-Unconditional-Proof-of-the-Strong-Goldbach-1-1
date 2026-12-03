@@ -110,6 +110,18 @@ the `N`-asymptotics used for the main theorem are taken along **even** `N` (and 
     (applied to `α+b/m` and `centre−(α+b/m)`, using `distToInteger_neg`), while
     `Δ_q ≤ 1/(2qm)` because `Q ≥ 2m`.  Combined with item 15 this gives
     `|∫_{M(q,a)} D_N(α+b/m) dα| ≤ 4qm/(2N+1)` for every non-pole arc.
+19. **Uniqueness of the pole arc** (round 26) `add_rat_int_unique`: if two reduced fractions
+    `a/q`, `a'/q'` (`0 ≤ a < q`, `0 ≤ a' < q'`, coprime) shifted by the same `b/m` are both
+    integers, then `q = q'` and `a = a'`; hence *at most one* major-arc centre `a/q + b/m` is an
+    integer, i.e. there is at most one pole arc.  Proof: `a/q, a'/q' ∈ [0,1)` gives
+    `|n − n'| = |a/q − a'/q'| < 1`, so `n = n'`; then `a/q = a'/q'`, cross-multiplication
+    `a q' = a' q` and coprimality give `q ∣ q'` and `q' ∣ q`, hence `q = q'`, `a = a'`.
+    *Next*: define the pole arc explicitly with the gcd form
+    `poleDen m b = m / gcd(b,m)`, `poleNum m b = poleDen m b − b / gcd(b,m)` (the line
+    `1 − b/m = poleNum/poleDen`; the `Rat.num.natAbs` version hit cast friction and was
+    withdrawn this round), then prove
+    `(∃ n, a/q + b/m = n) ↔ (q,a) = (poleDen m b, poleNum m b)`, the position of the pole arc
+    endpoints `p ± Δ_{q₀}` inside `I`, and the two pole-piece bounds with `Q_eff = q₀ Q`.
 
 
 ## Next steps (paper §17.4 route, in progress)
