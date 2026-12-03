@@ -4219,5 +4219,9 @@ lemma sin_two_pi_int_one_sub (k : ℤ) (x : ℝ) :
 lemma sin_two_pi_int_neg (k : ℤ) (x : ℝ) :
     Real.sin (-(2 * Real.pi * ((k : ℝ) * x))) = - Real.sin (2 * Real.pi * ((k : ℝ) * x)) :=
   Real.sin_neg _
+/-- `distToInteger (x - 1) = distToInteger x` (periodicity of the distance, integer shift form). -/
+lemma distToInteger_sub_one (x : ℝ) : distToInteger (x - 1) = distToInteger x := by
+  rw [show x - (1 : ℝ) = x + ((-1 : ℤ) : ℝ) by push_cast; ring]
+  exact distToInteger_add_int x (-1)
 
 end Goldbach
