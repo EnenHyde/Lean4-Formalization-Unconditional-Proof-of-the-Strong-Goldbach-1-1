@@ -331,6 +331,17 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Remaining: assemble `∫_𝔪 D_N'` from the decomposition (item 23 + `∫_0^1 D_N' = 0`), sum the arc
     bounds (`2m·Σ q² + q₀Q ≤ 18mQ`), then the weighted class-sum identity and `V_m ≪ mQ`.
 
+33. **Decomposition of `∫_𝔪 D_N'`** (round 41, proved)
+    * `integral_Icc_inv_paramQ_dirichletKernelDeriv_eq_neg_oneArc`: the window integral of `D_N'` is
+      the negative of the denominator-`1` arc integral
+      (`M(1,0) = [0,Δ₁]∪[1−Δ₁,1]` and `∫_0^1 D_N' = 0`; both `Δ₁ < 1/2` disjointness and
+      interval additivity used);
+    * **`integral_minorArcs_dirichletKernelDeriv_eq`**:
+      `∫_𝔪 D_N'(·+c) = −( ∫_{M(1,0)} + ∫_{pole arc} + Σ_{q≥2, other} ∫_{M} )`
+      (items 23 + window identity + generic pole extraction item 32).
+    Remaining for the `V`-term: bound the three pieces (`2m`, `q₀Q`, `Σ 2qm ≤ 16mP³`), giving
+    `‖∫_𝔪 D_N'‖ ≤ 18mQ`; then the weighted class-sum identity and `V_m ≪ mQ`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
