@@ -589,6 +589,25 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     Finally combine with `Sw_eq_double_sum` + `sum_filter_dvd_eq_Tterm` for `|Sw_N| = o(N/L)` (Prop 17.9),
     translate to `Sw_weighted_kappa_sum_axiom`'s exact form, and replace the axiom in `Chapter20b`.
 
+50. **Import graph confirmed + tail needs genuine cancellation** (round 98)
+    * **Import graph** (`Chapter20b_TypeITargets.lean` imports `Chapter21_Synthesis`; Ch21 imports
+      `Chapter7/14/17/20_FivePiece`, NOT Ch20b).  Since `SwWeighted` imports Ch21 and does not import
+      Ch20b, the order `Ch21 → SwWeighted → Ch20b` is acyclic — **Ch20b can import `SwWeighted` and
+      replace `Sw_weighted_kappa_sum_axiom` by the proved theorem** (no cycle).
+    * **Tail `2d > P` cannot be closed by pointwise `|κ|` bounds**: the package has
+      `abs_kappa_le_two_P_div_Q` (`SwWeighted.lean:1142`: `|κ(k)| ≤ 2(P+1)/Q` for `k ≠ 0`) and
+      `abs_kappa_le_one'` (Ch21:4210), but using them gives, for `d` near `N/2`,
+      `(1/φ₂(d))·|T_{2d}| ≈ 2d·2P²/N` whose sum over `d ∈ (N/2, N]` is `≈ 1.5P²N`,
+      hence tail `/L² ≫ N/L`.  **The paper's cancellation (kappa Ramanujan expansion +
+      sawtooth `Σ sin(mx)/m = (π−x)/2`) is genuinely needed**, i.e. manuscript lines 2249–2261:
+    * use `kappa_ramanujan_expansion` (Ch17:1653): `κ(k) = −(1/(πk))Σ_{q≤P} c_q(k) sin(2πkP/(qN))`;
+    * interchange the `k`-class sum with `q`, giving sums of `sin(θ_q k)/k·(N+k)` over `k ≡ −N (2d)`,
+      evaluated by the sawtooth identity; the resulting arc-endpoint `b`-sum is absorbed by
+      `Σ_{q≤P} c_q(N)/q` and `Σ_{q≤P} q c_q(N)` (effective Mertens `pnt_effective`);
+    * target `Σ_{k≡−N(2d)} κ(k)(N+k) ≪ N·1_{2d|N} + N L^{O(1)}/d` for `2d > P`.
+    This is the remaining mathematical work for the `Sw` target; everything else (Lemma 17.9a,
+    double-sum form, main term) is proved and committed.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
