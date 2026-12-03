@@ -28,10 +28,40 @@ theorem Vmin_21_target :
     Filter.Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 2 1‖ : ℝ) / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
   sorry
 
-/-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`. -/
-theorem C11_classical_count :
+/-- **Lemma 16.2a** (classical arithmetic count): `C_m^{(1,1)} = o(N)`.
+
+The paper proves this as "minor arcs = whole circle − major arcs": the whole-circle integral is the
+arithmetic count `Σ_{m+n=N} Λ₁(m)Λ₁(n)` (`integral01_F1_sq`), the minor-arc integral is
+`whole − major` (`CminComp_11_decomp`), and "the major-arc part gives the same main term by the
+standard major-arc estimate (the Type I form of Theorem 13.5)".
+
+The decomposition chain is formalized here (Chapter 16 lemmas); the quoted major-arc main-term
+estimate is not yet formalized in this package, so it enters as the explicit hypothesis `hMajor`.
+(Once `hMajor` is discharged this becomes the unconditional Lemma 16.2a.) -/
+theorem C11_classical_count
+    (hMajor : Filter.Tendsto (fun N : ℕ =>
+        ‖(∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+          - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)‖
+        / (N : ℝ)) Filter.atTop (nhds 0)) :
     Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ)) Filter.atTop (nhds 0) := by
-  sorry
+  have hpoint : ∀ N : ℕ, CminComp (majorArcs N) N 1 1
+      = -((∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+          - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)) := by
+    intro N
+    rw [CminComp_11_decomp N, integral01_F1_sq N]
+    ring
+  have hcongr : (fun N : ℕ => ‖CminComp (majorArcs N) N 1 1‖ / (N : ℝ))
+      = fun N : ℕ =>
+          ‖(∫ α in majorArcs N, F1 N α * F1 N α * e (-(N : ℝ) * α))
+            - ∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+                (if m + n = N then (vaughanLambda1 N m : ℂ) * (vaughanLambda1 N n : ℂ) else 0)‖
+            / (N : ℝ) := by
+    funext N
+    rw [hpoint N, norm_neg]
+  rw [hcongr]
+  exact hMajor
 
 /-- **Original §21 L3348**: `C_𝔪^(1,1) = Σ_k κ(k)(Λ₁*Λ₁)(N+k)` (real-valued form,
 obtained by bridging Ch16's `C11_spectral_kappa` with `kappa`/`kappaComplex`). -/

@@ -52,3 +52,27 @@ convention as Chapter 18.
 * The paper's numerical verification (§20.5) is not formalized.
 * Remaining `sorry`s in the synthesis block are now in Chapters 19/20b/21/22 (18 total), not in
   Chapter 20.
+
+
+## Chapter 16 progress: Lemma 16.2a (`C^{(1,1)}_𝔪 = o(N)`)
+
+`C11_classical_count` (Lemma 16.2a of the paper, §16.2) is now **proved conditionally**, following
+the paper's own proof:
+
+* the minor-arc integral equals `whole circle − major arcs`
+  (Chapter 16, `CminComp_11_decomp`);
+* the whole-circle integral equals the arithmetic count
+  `Σ_{m+n=N} Λ₁(m)Λ₁(n)` (Chapter 16, `integral01_F1_sq`);
+* hence `C^{(1,1)}_𝔪 = −((major-arc integral) − (arithmetic count))`, and the paper's assertion
+  that "the major-arc part gives the same main term by the standard major-arc estimate (the Type I
+  form of Theorem 13.5)" becomes the explicit hypothesis
+
+  ```
+  hMajor : ‖(∫_𝔐 F₁²e(−Nα)) − Σ_{m+n=N} Λ₁(m)Λ₁(n)‖ / N → 0 .
+  ```
+
+  That estimate is not yet formalized in this package (the Chapter 16 file contains the
+  decomposition machinery — `integral_F1_sq_majorArc_decomp`, `majorArc_integral_decomp`,
+  `F1sq_single_arc`, `F1_on_single_arc`, … — but not the final main-term evaluation).
+
+Once `hMajor` is discharged, `C11_classical_count` becomes unconditional (Lemma 16.2a).

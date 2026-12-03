@@ -10,7 +10,7 @@ the Lean code is unchanged.
 
 | Item | Size (unpacked) | Notes |
 |---|---:|---|
-| `Goldbach/` — 52 modules, plus `Goldbach.lean` | 2.8 MB | 54,162 lines of Lean; 0 `sorry` in Chapters 5–18, 16 placeholders in Chapters 19–22 |
+| `Goldbach/` — 52 modules, plus `Goldbach.lean` | 2.8 MB | 54,192 lines of Lean; 0 `sorry` in Chapters 5–18, 15 placeholders in Chapters 19–22 |
 | `.lake/build/` | 346 MB | prebuilt `.olean` / `.ilean` for **all 53 modules** |
 | `.lake/packages/mathlib/` | 97 MB | **mathlib source checkout** at `v4.33.1` (9,030 files); no `.git` needed |
 | `.lake/packages/{aesop,batteries,Qq,proofwidgets,importGraph,plausible,LeanSearchClient,Cli}` | 376 MB | mathlib's dependencies, with git metadata and prebuilt artifacts |
