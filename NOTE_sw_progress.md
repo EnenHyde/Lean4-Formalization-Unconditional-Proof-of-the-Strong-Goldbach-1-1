@@ -252,6 +252,21 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
     once the pole term is extracted from the double sum (next step), and then the U-term bound
     `‖∫_𝔪 D_N(α+b/m)‖ ≤ 36 mQ/(2N+1)` of item 25.
 
+27. **Pole-term extraction and the `U`-term bound `mQ/N`** (round 35, proved)
+    * `sum_majorArc_eq_pole_add`: the arc double sum equals the pole-arc integral plus the same sum
+      with the pole arc replaced by `0` (`Finset.sum_ite_eq'`, `q₀ ∈` the `q ≥ 2` family,
+      `poleNum ∈` its `a`-family); proved branch-wise over `q`, no `subst` (which would discard `q`).
+    * **`norm_integral_minorArcs_dirichletKernel_shift_le`** (the U-term bound):
+      for `2P² ≤ N`, `2 ≤ P`, `P⁴ ≤ N`, `1 ≤ b < m`, `m ≤ P`,
+      `‖∫_𝔪 D_N(α+b/m) dα‖ ≤ 36·m·Q/(2N+1)`.
+      Proof: decomposition of item 23, window split at the pole (item 26), the exact pole-arc
+      cancellation `∫_{p−Δ}^{p+Δ} = ∫_{M(q₀,poleNum)}` (item 26), the pole extraction
+      above, then `‖I₁ + I₂ − S‖ ≤ ‖I₁‖ + ‖I₂‖ + ‖S‖` with the two pole-free bounds
+      (items 20/21 → `2q₀Q/(2N+1)` each), `‖S‖ ≤ 32mP³/(2N+1)` (item 25) and
+      `q₀ ≤ m`, `P³ ≤ Q`.
+    This is exactly the `N·S_N^{(m)} ≪ mQ` bound of the manuscript's Lemma 17.9a for the
+    `N`-weighted part, in the case that the pole is a major-arc centre.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
