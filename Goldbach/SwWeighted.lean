@@ -20,6 +20,7 @@ is proved here.
 
 import Goldbach.Chapter17_Ramanujan
 import Goldbach.Chapter18_PoleCancellation
+import Goldbach.Chapter16b_MajorArcDecomp
 
 open scoped BigOperators
 open Complex Classical
@@ -2353,5 +2354,110 @@ lemma intervalIntegral_dirichletKernel_shift_one (N : ℕ) (c : ℝ) :
     exact h
   rw [hshift, hper.intervalIntegral_add_eq c 0, zero_add]
   exact dirichletKernel_integral N
+/-- **Minor-arc decomposition with the denominator-`1` arc absorbed.**
+For a continuous `1`-periodic `f`:
+`∫_𝔪 f = ∫_{1/Q}^{1−1/Q} f − Σ_{q≤P, q≥2} Σ_{(a,q)=1} ∫_{M(q,a)} f`.
+
+The denominator-`1` arc is `M(1,0) = [0,1/Q] ∪ [1−1/Q,1]`, the complement of the window
+`[1/Q,1−1/Q]` inside `[0,1]`, so its integral cancels against the full-window integral.  This is
+the first step of the arc-by-arc `U`-term decomposition of Lemma 17.9a. -/
+lemma integral_minorArcs_eq_Icc_inv_paramQ_sub_sum (N : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hP2 : 2 ≤ paramP N) (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
+    {f : ℝ → ℂ} (hf : Continuous f) (hper : ∀ x : ℝ, f (x + 1) = f x) :
+    ∫ α in minorArcs N, f α =
+      (∫ α in (1 / paramQ N)..(1 - 1 / paramQ N), f α) -
+        ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+              (fun q => 2 ≤ q),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ∫ α in majorArc N q a, f α := by
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : (0 : ℝ) < paramP N := by linarith
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQ2 : 2 < paramQ N := by linarith
+  have hQpos : 0 < paramQ N := by linarith
+  have hstrict : 2 * paramP N * paramP N < (N : ℝ) := by
+    have hP2sq : (2 : ℝ) < paramP N * paramP N := by nlinarith [hP2, hPpos]
+    have hsq : 2 * paramP N * paramP N < (paramP N) ^ 4 := by
+      have h1 : 2 * paramP N * paramP N = 2 * (paramP N * paramP N) := by ring
+      have h2 : (paramP N) ^ 4 = (paramP N * paramP N) * (paramP N * paramP N) := by ring
+      have h3 : 2 * (paramP N * paramP N) < (paramP N * paramP N) * (paramP N * paramP N) := by
+        have hpos : (0 : ℝ) < paramP N * paramP N := by positivity
+        nlinarith [hP2sq, hpos]
+      rw [h1, h2]
+      exact h3
+    exact lt_of_lt_of_le hsq hP4
+  have hΔpos : 0 < paramDelta N 1 := paramDelta_one_pos N hN
+  have hΔhalf : paramDelta N 1 < 1 / 2 := paramDelta_one_lt_half N hN hstrict
+  have hΔeq : paramDelta N 1 = 1 / paramQ N := paramDelta_one_eq N
+  have hInt : ∀ a b : ℝ, IntervalIntegrable f MeasureTheory.volume a b :=
+    fun a b => hf.intervalIntegrable a b
+  let Qf : Finset ℕ := (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)
+  let Af : ℕ → Finset ℕ := fun q => (Finset.range q).filter (fun a => Nat.Coprime a q)
+  -- the denominator-`1` entry belongs to the sum
+  have hQ1 : 1 ∈ Qf := by
+    have hfloor : 1 ≤ Nat.floor (paramP N) := by
+      apply Nat.le_floor
+      simpa using hP1
+    simp only [Qf, Finset.mem_filter, Finset.mem_range]
+    exact ⟨Nat.lt_succ_of_le hfloor, by norm_num⟩
+  -- Step 1: the general minor-arc decomposition
+  have h1 : ∫ α in minorArcs N, f α =
+      (∫ α in Set.Icc (0 : ℝ) 1, f α) - ∑ q ∈ Qf, ∑ a ∈ Af q, ∫ α in majorArc N q a, f α :=
+    integral_minorArcs_eq_Icc_sub_sum N hf hN
+  have hIcc01 : (∫ α in Set.Icc (0 : ℝ) 1, f α) = ∫ α in (0 : ℝ)..1, f α :=
+    (interval_integral_eq_setIntegral_Icc' 0 1 (by norm_num) f).symm
+  -- Step 2: split the `q = 1` term off
+  have hsum_split : (∑ q ∈ Qf, ∑ a ∈ Af q, ∫ α in majorArc N q a, f α)
+      = (∫ α in majorArc N 1 0, f α)
+        + ∑ q ∈ Qf.filter (fun q => 2 ≤ q), ∑ a ∈ Af q, ∫ α in majorArc N q a, f α := by
+    rw [← Finset.add_sum_erase Qf (fun q => ∑ a ∈ Af q, ∫ α in majorArc N q a, f α) hQ1]
+    congr 1
+    · have hA1 : Af 1 = {0} := by
+        ext a
+        simp only [Af, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+        constructor
+        · rintro ⟨ha, -⟩
+          omega
+        · intro h
+          rw [h]
+          exact ⟨by norm_num, Nat.coprime_one_right 0⟩
+      rw [hA1, Finset.sum_singleton]
+    · congr 1
+      ext q
+      simp only [Qf, Finset.mem_erase, Finset.mem_filter, Finset.mem_range]
+      omega
+  -- Step 3: the integral over the denominator-`1` arc
+  have hmaj1 : (∫ α in majorArc N 1 0, f α)
+      = (∫ α in (1 - paramDelta N 1)..1, f α) + ∫ α in (0 : ℝ)..(paramDelta N 1), f α := by
+    rw [integral_majorArc_one_zero_general N hN hstrict f hf hper]
+    rw [← interval_integral_eq_setIntegral_Icc' (-(paramDelta N 1)) (paramDelta N 1)
+      (by linarith) f]
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hInt (-(paramDelta N 1)) 0) (hInt 0 (paramDelta N 1))]
+    congr 1
+    have h := (integral_translate_periodic f hper (-(paramDelta N 1)) 0).symm
+    simpa only [sub_eq_add_neg, add_comm, zero_add] using h
+  -- Step 4: split `∫_0^1` at the window boundary
+  have hAdj1 : (∫ α in (0 : ℝ)..1, f α)
+      = (∫ α in (0 : ℝ)..(1 - paramDelta N 1), f α)
+        + ∫ α in (1 - paramDelta N 1)..1, f α :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hInt 0 (1 - paramDelta N 1)) (hInt (1 - paramDelta N 1) 1)).symm
+  have hAdj2 : (∫ α in (0 : ℝ)..(1 - paramDelta N 1), f α)
+      = (∫ α in (0 : ℝ)..(paramDelta N 1), f α)
+        + ∫ α in (paramDelta N 1)..(1 - paramDelta N 1), f α :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hInt 0 (paramDelta N 1)) (hInt (paramDelta N 1) (1 - paramDelta N 1))).symm
+  show (∫ α in minorArcs N, f α) =
+      (∫ α in (1 / paramQ N)..(1 - 1 / paramQ N), f α) -
+        ∑ q ∈ Qf.filter (fun q => 2 ≤ q), ∑ a ∈ Af q, ∫ α in majorArc N q a, f α
+  rw [h1, hIcc01, hsum_split, hmaj1, ← hΔeq, hAdj1, hAdj2]
+  ring
 
 end Goldbach

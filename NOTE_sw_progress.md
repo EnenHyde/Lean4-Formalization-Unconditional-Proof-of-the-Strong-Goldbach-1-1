@@ -199,6 +199,39 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
   item 18 (`1/(2qm)` distance) needs the relaxed hypothesis `m ≤ 2P` (which follows from
   `Q ≥ 4P`, available from `(paramP N)^4 ≤ N`).
 
+23. **Minor-arc decomposition with the denominator-`1` arc absorbed** (round 31, proved)
+    `integral_minorArcs_eq_Icc_inv_paramQ_sub_sum`: for continuous `1`-periodic `f`,
+    `∫_𝔪 f = ∫_{1/Q}^{1−1/Q} f − Σ_{q≤P, q≥2} Σ_{(a,q)=1} ∫_{M(q,a)} f`.
+    Proof: `integral_minorArcs_eq_Icc_sub_sum` gives `∫_𝔪 f = ∫_{[0,1]} f − Σ_all`;
+    split the `q = 1` term off the finite sum (`Finset.add_sum_erase`, `Af 1 = {0}`), convert
+    `∫_{M(1,0)} f = ∫_{1−Δ₁}^{1} f + ∫_0^{Δ₁} f` via `integral_majorArc_one_zero_general` and
+    1-periodicity (`integral_translate_periodic`), and use interval additivity
+    `∫_0^1 = ∫_0^{Δ₁} + ∫_{Δ₁}^{1−Δ₁} + ∫_{1−Δ₁}^1`.
+    Consequence for Lemma 17.9a: the pole arc `M(q₀,a₀) = [p−Δ,p+Δ]` lies inside the window, so
+    `∫_𝔪 f = (∫_{1/Q}^{p−Δ} + ∫_{p+Δ}^{1−1/Q}) f − Σ_{other arcs} ∫ f` — the exact
+    decomposition whose pieces are bounded by items 15/18/20/21.
+
+## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
+
+`#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
+
+* **load-bearing non-classical (5)**: `Vmin_major_arc`, `Vmin_31_perron_axiom`,
+  `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`;
+* **load-bearing classical (5)**: `pnt_effective`, `pnt_third_order`, `siegel_walfisz`,
+  `sum_log_sq_primes`, `vinogradov_korobov_L_bound`;
+* **off the chain (3)**: `Sw_weighted_kappa_sum_axiom`, `C33_o_of_N`, `C13_o_of_N` — their
+  wrapper theorems `Sw_weighted_kappa_sum`, `C33_bound`, `C13_bound` are referenced nowhere
+  (`C33_o_of_N`/`C13_o_of_N` are component estimates *subsumed* by the total `Cmin_o_of_N`;
+  `Sw_weighted_kappa_sum` is an ingredient of the paper's own proof route for
+  `Vmin_11`, not of the current interface).
+  Also `totient_sum_estimate` and `perron_representation_axiom` are not on the chain.
+
+So eliminating the **5 load-bearing** axioms is what cleans `strong_goldbach_conjecture`; the
+other 3 matter only for a fully paper-faithful zero-non-classical interface.  The final assembly
+uses the targets only through fixed-fraction smallness margins (`c/16`, `1/4`), so no asymptotic
+statement can be weakened — the axioms' `o(·)` form is already the exact strength needed.
+
+
 
 
 ## Next steps (paper §17.4 route, in progress)
