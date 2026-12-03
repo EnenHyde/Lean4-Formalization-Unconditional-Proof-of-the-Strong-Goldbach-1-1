@@ -5468,4 +5468,81 @@ lemma sw_mid_d_le : ∃ C : ℝ, ∀ N : ℕ,
           ((N : ℝ) + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) := hsum
     _ ≤ 100 * (N : ℝ) * (paramP N) ^ 2 := hbound
 
+/-- **Full main-term bound** (`d ≤ P`): at most `C·N·P²`. -/
+lemma sw_main_complete_le : ∃ C : ℝ, ∀ N : ℕ,
+    2 * paramP N * paramP N < (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) →
+    ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C * (N : ℝ) * (paramP N) ^ 2 := by
+  obtain ⟨C0, hC0⟩ := sw_main_d_le
+  obtain ⟨C1, hC1⟩ := sw_mid_d_le
+  refine ⟨(C0 + C1 + 100), fun N hstrict hP2 hP4 => ?_⟩
+  classical
+  have hNle : 2 * paramP N * paramP N ≤ (N : ℝ) := le_of_lt hstrict
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  set F : Finset ℕ := ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+      (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N) with hF
+  set Cmain : Finset ℕ := ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+      (fun d => ((2 * d : ℕ) : ℝ) ≤ paramP N) with hCmain
+  set Cmid : Finset ℕ := (((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+      (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N)).filter
+      (fun d => paramP N < ((2 * d : ℕ) : ℝ)) with hCmid
+  have hF1 : F.filter (fun d => ((2 * d : ℕ) : ℝ) ≤ paramP N) = Cmain := by
+    ext d
+    simp only [hF, hCmain, Finset.mem_filter]
+    constructor
+    · intro h
+      exact ⟨h.1.1, h.2⟩
+    · intro h
+      exact ⟨⟨h.1, le_trans h.2 (by linarith) ⟩, h.2⟩
+  have hF2 : F.filter (fun d => ¬ ((2 * d : ℕ) : ℝ) ≤ paramP N) = Cmid := by
+    ext d
+    simp only [hF, hCmid, Finset.mem_filter, not_le]
+  have hsplit : (∑ d ∈ F, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)))
+      = (∑ d ∈ Cmain, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)))
+        + ∑ d ∈ Cmid, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)) := by
+    rw [← Finset.sum_filter_add_sum_filter_not F
+      (fun d => ((2 * d : ℕ) : ℝ) ≤ paramP N)]
+    rw [hF1, hF2]
+  have hA := hC0 N hNle hP2 hP4
+  have hB := hC1 N hstrict hP2
+  have hC0nonneg : (0 : ℝ) ≤ C0 := by
+    have habs : (0 : ℝ) ≤ ‖∑ d ∈ Cmain,
+        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ := norm_nonneg _
+    have hle : (0 : ℝ) ≤ C0 * (N : ℝ) * paramP N := le_trans habs hA
+    have hNpos : (0 : ℝ) < (N : ℝ) := by
+      have h2 : (0 : ℝ) < 2 * paramP N * paramP N := by positivity
+      linarith
+    have hNP : (0 : ℝ) < (N : ℝ) * paramP N := by positivity
+    nlinarith [hle, hNP]
+  have hC1nonneg : (0 : ℝ) ≤ C1 := by
+    have habs : (0 : ℝ) ≤ ‖∑ d ∈ Cmid,
+        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ := norm_nonneg _
+    have hle : (0 : ℝ) ≤ C1 * (N : ℝ) * (paramP N) ^ 2 := le_trans habs hB
+    have hNpos : (0 : ℝ) < (N : ℝ) := by
+      have h2 : (0 : ℝ) < 2 * paramP N * paramP N := by positivity
+      linarith
+    have hNP : (0 : ℝ) < (paramP N) ^ 2 := by positivity
+    have hN2 : (0 : ℝ) < (N : ℝ) * (paramP N) ^ 2 := by positivity
+    nlinarith [hle, hN2]
+  rw [hsplit]
+  calc ‖(∑ d ∈ Cmain, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)))
+        + ∑ d ∈ Cmid, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ ‖∑ d ∈ Cmain, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        + ‖∑ d ∈ Cmid, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ :=
+        norm_add_le _ _
+    _ ≤ C0 * (N : ℝ) * paramP N + C1 * (N : ℝ) * (paramP N) ^ 2 := by linarith [hA, hB]
+    _ ≤ (C0 + C1 + 100) * (N : ℝ) * (paramP N) ^ 2 := by
+        have hNpos : (0 : ℝ) < (N : ℝ) := by
+          have h2 : (0 : ℝ) < 2 * paramP N * paramP N := by positivity
+          linarith
+        have hPN2 : paramP N ≤ (paramP N) ^ 2 := by nlinarith [hP1, hPpos]
+        have hnonneg : (0 : ℝ) ≤ C0 * (N : ℝ) := by nlinarith [hC0nonneg, hNpos]
+        have h1 : C0 * (N : ℝ) * paramP N ≤ C0 * (N : ℝ) * (paramP N) ^ 2 :=
+          mul_le_mul_of_nonneg_left hPN2 hnonneg
+        nlinarith [h1, hNpos, hPpos, hC1nonneg]
+
 end Goldbach
