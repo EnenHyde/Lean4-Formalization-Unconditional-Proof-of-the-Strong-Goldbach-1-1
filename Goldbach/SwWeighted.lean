@@ -4224,4 +4224,8 @@ lemma distToInteger_sub_one (x : ℝ) : distToInteger (x - 1) = distToInteger x 
   rw [show x - (1 : ℝ) = x + ((-1 : ℤ) : ℝ) by push_cast; ring]
   exact distToInteger_add_int x (-1)
 
+/-- `distToInteger (x + 1) = distToInteger x`. -/
+lemma distToInteger_add_one (x : ℝ) : distToInteger (x + 1) = distToInteger x :=
+  simpa using distToInteger_add_int x 1
+
 end Goldbach
