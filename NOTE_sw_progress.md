@@ -447,6 +447,20 @@ constant `1 = ∫_0^1 D_N(α+c)dα` of item 22 is exactly cancelled by the pole 
        `sin_two_pi_int_one_sub` this gives `∫_𝔪 sin(2πkx) = 0`, hence the `κ`-bridge
        `kappaComplex N k = (kappa N k : ℂ)` (item 39) and the V-term bound of item 46.
 
+42. **API checklist for the final substitution step** (round 65)
+    * measure preservation: `measurePreserving_add_right volume 1`
+      (`MeasureTheory/Group/Prod.lean:467` usage) and `Measure.measurePreserving_neg volume`
+      (`Integral/IntegralEqImproper.lean:944` usage); composition of measure-preserving maps via
+      `MeasurePreserving.comp`; then `fun x : ℝ => 1 - x = (fun y => y + 1) ∘ (fun x => -x)`;
+    * set-integral substitution: `MeasurePreserving.integral_comp`
+      (`Integral/Bochner/Basic.lean:1077`):
+      `MeasurePreserving f μ ν → MeasurableEmbedding f → ∫ x, g (f x) ∂μ = ∫ y, g y ∂ν`;
+      `MeasurableEmbedding (fun x : ℝ => 1 - x)` should follow from the homeomorphism
+      `x ↦ 1 - x` (`Homeomorph.measurableEmbedding`), or from continuity + injectivity;
+    * combine with `minorArcs_reflect` (item 41) and `sin_two_pi_int_one_sub` (item 40) to get
+      `∫_𝔪 sin(2πkα) = 0` (`h1 = h2`, `h2 = -h1` ⇒ `h1 = 0`), then the `κ`-bridge
+      `kappaComplex N k = (kappa N k : ℂ)`.
+
 ## Audit note (round 31): which interface axioms are load-bearing for the main theorem?
 
 `#print axioms strong_goldbach_conjecture` (scratch file `D:\_work\AxiomsAudit.lean`) reports:
