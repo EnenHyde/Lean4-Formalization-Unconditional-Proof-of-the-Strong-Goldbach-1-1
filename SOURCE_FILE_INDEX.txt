@@ -56,6 +56,7 @@ Source file index — English edition, Chapters 1–22
     559  Goldbach/Literature.lean
      43  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
-     54  Goldbach.lean
+    246  Goldbach/ZetaZeros.lean
+     55  Goldbach.lean
   -------  ----
-  55912  total (55 Lean files)
+  56159  total (56 Lean files)

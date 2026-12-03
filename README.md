@@ -217,7 +217,7 @@ the five-piece decomposition itself:
 
 ## What the current build establishes
 
-All 55 Lean modules in this snapshot type-check, and the whole chain from the
+All 56 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **The package
 contains no `sorry`.** The analytic steps that are not yet formalized are
@@ -230,8 +230,8 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 
 | | |
 |---|---|
-| Modules | 55 (54 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
-| Lines of Lean | 55,912 |
+| Modules | 56 (55 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
+| Lines of Lean | 56,159 |
 | `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
 | Custom `axiom`s | 16, of which 8 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
@@ -327,7 +327,7 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 72/72 files match SHA256_MANIFEST.txt
+OK: 74/74 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
@@ -352,7 +352,23 @@ the former **Dirichlet–Dini axiom** are now all **proved** — in Chapter 10, 
 | 6 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
 | 7 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
 | 8 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
-### Interface axioms (documented, not proved)
+### Axiom-elimination progress (Chapters 18–22)
+
+The elimination of the post-Chapter-17 interface axioms has started with the purely mathematical
+one: the new module **`Goldbach/ZetaZeros.lean`** (no axiom, no `sorry`) proves, from mathlib's
+functional equation and non-vanishing of `ζ` for `Re ≥ 1`,
+
+* `riemannZeta_eq_zero_trivial_or_strip`: every zero of `ζ` is either a trivial zero
+  `-2, -4, ...` or lies in the open critical strip `0 < Re s < 1`;
+* the Finset version `finset_riemannZeta_zeros_in_strip`.
+
+This is exactly the mathematical content of the axiom `zeta_zeros_critical_strip`; the axiom itself
+can be deleted once the opaque `zetaZeros` data is replaced by an explicit N-dependent finite
+truncation of the actual zeros (86 use sites; next step).  See `NOTE_zeta_zeros_progress.md`.
+Still open (in decreasing order of readiness): `Vmin_31_perron_axiom`, `Vmin_11_o_of_NL`,
+`Vmin_21_o_of_NL`, `Sw_weighted_kappa_sum_axiom`, `C33_o_of_N`, `Cmin_o_of_N`, `C13_o_of_N`.
+
+## Interface axioms (documented, not proved)
 
 These eight axioms package the analytic steps of the paper that are not yet formalized here; they
 follow the same honesty convention as `perron_representation_axiom`. See
@@ -397,6 +413,7 @@ PREBUILT.md                what the prebuilt artifacts and bundled mathlib are
 SHA256_MANIFEST.txt        SHA-256 of every source and configuration file
 FIDELITY.md                paper result → Lean declaration index (status per item)
 AUDIT_ASSUMPTIONS.md       audit of every axiom/hypothesis and the theorem's scope
+NOTE_zeta_zeros_progress.md  progress on eliminating the Ch18–22 axioms (ζ-zero classification)
 NOTE_zero_sorry_interface.md  0-sorry synthesis: interface axioms and their justification
 NOTE_issue1_fix.md         issue 1: the false Dirichlet–Dini axiom removed (17 → 16)
 SOURCE_FILE_INDEX.txt      line and byte counts of every module

@@ -66,7 +66,7 @@ not claimed.**
 
 | Axiom | Statement | Provable? |
 |---|---|---|
-| `zeta_zeros_critical_strip` (Ch19:403) | `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` | classical (Hadamard–de la Vallée Poussin). In this package `zetaZeros` is a finite opaque set (data), so the fact is stated as an axiom; it *could* be proved after defining `zetaZeros` from the actual Riemann ζ-function zeros (mathlib has `riemannZeta`). |
+| `zeta_zeros_critical_strip` (Ch19:403) | `∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1` | **its mathematical content is now proved** in the new module `Goldbach/ZetaZeros.lean` (`riemannZeta_eq_zero_trivial_or_strip`, from mathlib's functional equation and non-vanishing); the axiom can be deleted after replacing the opaque `zetaZeros` data by an explicit N-dependent truncation of the actual zeros (86 use sites; next step). |
 
 ### 2c. Paper results packaged as interface axioms (8)
 
