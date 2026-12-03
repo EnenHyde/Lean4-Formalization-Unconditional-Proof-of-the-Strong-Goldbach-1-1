@@ -34,7 +34,7 @@ Source file index — English edition, Chapters 1–22
     434  Goldbach/Chapter19_ZeroResidual.lean
     637  Goldbach/Chapter20_FivePiece.lean
    2203  Goldbach/Chapter20b_TypeITargets.lean
-   4550  Goldbach/Chapter21_Synthesis.lean
+   4551  Goldbach/Chapter21_Synthesis.lean
     216  Goldbach/Chapter22_FinalAssembly.lean
    1191  Goldbach/Chapter5_WeightedSubstitution.lean
     425  Goldbach/Chapter6_MainTermIdentity.lean
@@ -53,7 +53,7 @@ Source file index — English edition, Chapters 1–22
     567  Goldbach/Chapter9i_Exceptional.lean
     504  Goldbach/Definitions.lean
     558  Goldbach/Literature.lean
-     19  Goldbach/Main.lean
+     22  Goldbach/Main.lean
      52  Goldbach.lean
   -------  ----
-  54576  total (53 Lean files)
+  54580  total (53 Lean files)

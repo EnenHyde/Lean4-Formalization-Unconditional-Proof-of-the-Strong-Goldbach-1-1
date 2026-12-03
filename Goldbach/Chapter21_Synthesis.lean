@@ -4388,10 +4388,11 @@ theorem kappa_total_sum_bound : ∃ C : ℝ, ∀ N : ℕ, |symPartialSum N (fun 
     linarith [h1, h2]
 
 
-/-- Theorem 21.3 (Strong Goldbach, unconditional): `R(N) > 0` for every even `N ≥ N₀`. -/
-theorem strong_goldbach_main :
-    ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → Even N → 0 < goldbachReps N := by
-  sorry
+/- **Theorem 21.3** (Strong Goldbach): `R(N) > 0` for every even `N ≥ N₀`.
+
+The statement — and its final-assembly proof — live in `Goldbach/Chapter22_FinalAssembly.lean`
+(`strong_goldbach_main_assembly`), which necessarily comes after this file because the assembly uses
+the Chapter 20b targets.  The duplicated statement is therefore not repeated here. -/
 
 
 /-- Proposition 21.5a (fluctuation-term bound): `|Σ_k κ(k) Σ_{a≤x−1}(Λ₁(a)−1)(x−a)^{ρ−1}| ≪ (2N)^{max(β,1/2)} P L^{O(1)}`. -/
