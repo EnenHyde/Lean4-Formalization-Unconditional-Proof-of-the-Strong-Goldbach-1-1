@@ -4351,4 +4351,36 @@ lemma minorArcs_reflect (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
   · rintro ⟨⟨h0, h1⟩, hnm⟩
     exact ⟨⟨by linarith, by linarith⟩, fun hmem => hnm (hiff.mp hmem)⟩
 
+/-- `kappa N k` is the real part of the complex minor-arc integral of `e(kα)`. -/
+lemma kappa_eq_re_integral (N : ℕ) (k : ℤ) :
+    kappa N k = (∫ α in minorArcs N, e ((k : ℝ) * α)).re := by
+  have hsub : minorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1.1, hx.1.2⟩
+  have hcont : Continuous (fun α : ℝ => e ((k : ℝ) * α)) := by
+    unfold e
+    fun_prop
+  have hint : MeasureTheory.IntegrableOn (fun α : ℝ => e ((k : ℝ) * α)) (minorArcs N) :=
+    (hcont.integrableOn_Icc).mono_set hsub
+  unfold kappa
+  simpa using Complex.reCLM.integral_comp_comm hint
+
+/-- The `V`-term of Lemma 17.9a: `V_m(a) = Σ_{|k|≤N, k≡a(q)} k·κ(k)`. -/
+noncomputable def Vterm (N q : ℕ) (a : ℤ) : ℝ :=
+  ∑ j ∈ Finset.range (2 * N + 1),
+    if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+      then ((((j : ℤ) - (N : ℤ) : ℝ))) * kappa N ((j : ℤ) - (N : ℤ)) else 0
+
+/-- `V_m(a)` is the real part of the weighted class integral (so no `κ`-bridge is needed). -/
+lemma Vterm_eq_re_classWeightedIntegral (N q : ℕ) (a : ℤ) :
+    Vterm N q a = (classWeightedIntegral N q a).re := by
+  unfold Vterm classWeightedIntegral
+  rw [Complex.re_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+  · simp only [h, if_true]
+    rw [kappa_eq_re_integral, Complex.mul_re]
+    simp
+  · simp only [h, if_false]
+    simp
+
 end Goldbach
