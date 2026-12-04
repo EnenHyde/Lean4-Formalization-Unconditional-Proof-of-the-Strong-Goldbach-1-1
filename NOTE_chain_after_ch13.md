@@ -174,3 +174,40 @@ the remaining range m > Q/2 needs the paper's separate treatment (poles near the
 Error log round 8: 1 failed build (the first generalisation of pole_right_distToInteger_ge
 kept the derived hQ2m line while the hypothesis was removed -> linarith failure;
 fixed by re-adding hQ2m as an explicit hypothesis and deleting the derived line).
+
+## 8. Round 12: reassessment after the generalised shift-kernel bounds (important)
+
+Rounds 8-11 generalised the paper's Lemma-17.9a shifted-kernel machinery from `m <= P` to
+`2m <= Q` (pole distance, pole-piece integrals, major-arc per-arc bound, pole-arc split, and the
+full minor-arc shifted-kernel bound, all with the extra *near-pole* condition
+`poleDen m b <= P`).  These are genuinely needed ingredients.  However, a magnitude check of the
+tail shows that **absolute-value bounds on the shifted integrals cannot give the paper's inner
+bound** `|T| << N*1_{m|N} + N L^{O(1)}/m` for `m = 2d`, `d > P`:
+
+  per-b bound:  |Int_m D_N(alpha + b/m)| <= 36 m Q/(2N+1)   (near case)
+  hence        |U| <= (1/m) * sum_b |...| <= 36 m Q/(2N+1) ~ m/P,
+  required     |U| << L^{O(1)}/m  with m = 2d > 2P  --  fails by a factor ~ m^2/P.
+
+So the paper's sentence (L2253) "the arc-endpoint b-sum is absorbed through the Ramanujan sums
+sum_{q<=P} c_q(N)/q and sum_{q<=P} q c_q(N)" must be doing real cancellation in the **b-sum before
+taking absolute values**, not just per-b absolute estimates.  Concretely the sum
+  S = (1/m) sum_{b<m} e(Nb/m) Int_m D_N(alpha + b/m)
+is (`Fourier` of D_N) exactly the unweighted class sum `U = sum_{k = a (m)} kappa(k)`; the paper
+handles it via the *arc-endpoint expansion of 1/sin*: on an arc endpoint `a/q +- Delta_q` the
+function `b -> 1/sin(pi(a/q +- Delta_q + b/m))` has poles at the solutions of
+`b/m = -a/q (mod 1)`, whose residues produce the Ramanujan sums `c_q(N)` for `q <= P`
+(together with the Mertens bound for the derivative part).  This is the remaining analytical core.
+
+Plan adjustment (still faithful to the paper's own L2253 route):
+  R-a. prove the endpoint Fourier/partial-fraction identity for `sin(pi(...))^{-1}` restricted to
+       `b mod m` (finite sum): expand `1/sin` at its pole, sum `e(Nb/m)` over b -> Ramanujan sums;
+  R-b. use the existing Ch21 Ramanujan toolkit (`ramanujanSum_eq_sum_divisors`,
+       `sum_range_filter_dvd_eq_N`, `sum_kappa_inner_eq`, `kappa_total_sum_bound`) to bound
+       `U` and `V` in terms of `sum_{q<=P} c_q(N)/q` and `sum_{q<=P} q c_q(N)`;
+  R-c. Mertens bound for the `q c_q(N)` sum (check whether the package has
+       `sum_{m<=M} m mu(m) << M^2 exp(-c sqrt(log M))`; if not, derive it from `pnt_effective`/
+       Appendix-D style lemmas already formalised in Ch15/Ch16b).
+The generalised shift-kernel lemmas of rounds 8-11 stay as the "distant-arc" ingredient of R-a/R-b.
+
+Error log round 12: 0 Lean errors (no code change); 1 literature-level correction of the plan
+(the shifted-kernel absolute bounds alone are insufficient for the tail).
