@@ -4019,3 +4019,8 @@ BACKUP r161: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r161-20261205.zip` (229.2 MB; s
 
 Now `V31` is EXACTLY the Abel-transformed cumulative Perron sum; next: insert the PR truncation `2 pi i * convCum(M) ~ sum_p D31Coeff * perronVert(M/(m+n))` (r-error `O(1/T)`) and compare termwise with the `R1` residue side.
 
+
+## 142. Round 165 (half-integer form of convCum)
+
+`convCum_eq_half` (`1 <= M`): `convCum N M = sum_{p in D31Idx N} (if (m+n : R) < M - 1/2 then D31Coeff p else 0)`. This is the NON-ENDPOINT form needed for the Perron inversion `D31_perron_truncation` (which requires `M/(m+n) != 1` for every index): using the half-integer parameter `y = M - 1/2` the threshold `m+n < M` is faithfully represented and no index equals `y`. Condition equivalence proved by integer/real cast monotonicity (`exact_mod_cast` + `Nat.cast_sub`).
+

@@ -652,3 +652,31 @@ lemma V31_eq_abel (N : ℕ) (hN : 2 ≤ N) :
   rw [show (kappa N (((2 * N : ℕ) : ℤ) - (N : ℤ)) : ℂ) = (kappa N (N : ℤ) : ℂ) from by
     rw [harg]]
   ring
+
+open Goldbach
+
+/-- Half-integer form of `convCum` (non-endpoint form suitable for the Perron inversion). -/
+lemma convCum_eq_half (N M : ℕ) (hM1 : 1 ≤ M) :
+    convCum N M = ∑ p ∈ D31Idx N,
+      (if ((p.1 + p.2 : ℕ) : ℝ) < (M : ℝ) - 1 / 2 then D31Coeff N p else 0) := by
+  unfold convCum
+  apply Finset.sum_congr rfl
+  intro p hp
+  have hcond : ((p.1 + p.2 : ℕ) : ℝ) < (M : ℝ) - 1 / 2 ↔ p.1 + p.2 < M := by
+    constructor
+    · intro h
+      by_contra hM
+      push_neg at hM
+      have hcast : (M : ℝ) ≤ ((p.1 + p.2 : ℕ) : ℝ) := by exact_mod_cast hM
+      linarith
+    · intro h
+      have hcast : ((p.1 + p.2 : ℕ) : ℝ) ≤ (M : ℝ) - 1 := by
+        have hle : p.1 + p.2 ≤ M - 1 := by omega
+        have hcastM : ((M : ℕ) : ℝ) - 1 = ((M - 1 : ℕ) : ℝ) := by
+          rw [← Nat.cast_one, ← Nat.cast_sub hM1]
+        rw [hcastM]
+        exact_mod_cast hle
+      linarith
+  by_cases h : p.1 + p.2 < M
+  · rw [if_pos h, if_pos (hcond.mpr h)]
+  · rw [if_neg h, if_neg (fun hc => h (hcond.mp hc))]
