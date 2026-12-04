@@ -1258,3 +1258,13 @@ green 8752 jobs): `tendsto_loglog_pow_div_log`, `tendsto_log_pow_seven_div_sqrt`
 
 Item 103 (round 103). Package-level `phi2_nonneg` added (build green 8752). `sw_tailLarge_tendsto_zero` final assembly now reduced to the `hbound` calc orientation (see section 96). Next: finish and insert it, then L5-middle. Next backup round 107.
 
+
+Item 107 (round 107). BACKUP r107 created (224.3 MB,
+sha256 C9DA38EE956CBD06E33FFAE7460BE444B88ADBFA1907E74E0F35AD235A7CF835, staging 18,096 files /
+997.4 MB, 19,827 zip entries; script `backup_r107.ps1`). Lean: `sw_tailLarge_tendsto_zero`
+INSERTED into `Goldbach/SwWeighted.lean` (+114 lines): build green 8752 jobs, FULL `lake build`
+green 8763 jobs. So L1/L2/L3/L4/L5-large/L6-a are all COMPLETE. Error log (main root causes:
+rpow argument order, `logN` opaque under `field_simp`, const_mul `nhds (a*0)`,
+`div_le_iff₀` orientation) in section 97. Remaining: L5-middle (`P<d<=D0` via
+`Tterm_sharp_le` + q-d interchange), L6-b final Tendsto, L7 (14 -> 13 axioms).
+Next backup round 116; next full-build round 140.

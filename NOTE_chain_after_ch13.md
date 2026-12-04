@@ -3518,3 +3518,46 @@ Next: finish/inject `sw_tailLarge_tendsto_zero`, promote `phi2_nonneg`, then L5-
 the correct chain is `dlog^K + P^2 L^6/N + 1/L <= dlog^K + L^6/sqrt N + 1/L` (using `P^2 <= sqrt N`),
 and one stray extra tactic at line 99. Fix next round.
 
+
+## 97. Round 107 (BACKUP r107; L5-large COMPLETE incl. its Tendsto)
+
+BACKUP r107: NEW archive `goldbach-ch122-Ch1-22-WIP-Prop17.9-r107-20261204.zip`
+(235,240,560 bytes = 224.3 MB; staging 18,096 files / 997.4 MB; 19,827 zip entries;
+sha256 C9DA38EE956CBD06E33FFAE7460BE444B88ADBFA1907E74E0F35AD235A7CF835), unpacked copy refreshed,
+README-BACKUP.md updated (repo commit at backup time 5b2f72c). Script `D:\_work\backup_r107.ps1`,
+stage `D:\_backup_staging_r107`.
+
+Lean: `sw_tailLarge_tendsto_zero` inserted into `Goldbach/SwWeighted.lean` (+114 lines):
+`(2C2/L^2) * sum_{d in tailLargeIdx} (1/phi2 d)|T_{2d}(-N)| / (N/L) -> 0`.
+Build green 8752 jobs; FULL `lake build` green **8763 jobs**.
+Proof skeleton (final successful form): from `sw_tailLarge_le`:
+`S/N <= C(dlog^K + P^2 L^7/N + 1)`; algebraic identity
+`(2twin/L^2) S/(N/L) = 2 twin (S/N) (1/L)` (`field_simp`); then
+`P^2 L^6/N <= L^6/sqrt N` (from `P^2 <= sqrt N`); conclude
+`ratio <= 2 C twin (dlog^K/L + L^6/sqrt N + 1/L) =: G`, and `G -> 0` via
+`(tendsto_loglog_pow_div_log K).add tendsto_log_pow_six_div_sqrt).add tendsto_inv_logN`
+times the constant (`simpa only [Pi.add_apply, add_zero, one_div]` and
+`simpa only [Pi.mul_apply, mul_assoc, mul_zero]`), then squeeze.
+
+Thus **L1, L2, L3, L4, L5-large (pointwise + summation + limit), L6-a are COMPLETE**.
+
+Error log rounds 101-107 (tendsto part): ~15 errors / ~8 compile rounds, main root causes:
+1. `Real.rpow_pos_of_pos {x} (hx : 0 < x) (y)` explicit-argument order, and the squeeze's
+   conclusion function is `(log x)^K / x` (denominator `x`, not `x^(1/2)`).
+2. `x^(1/2) <= x` for `x >= 1`: `Real.rpow_le_rpow_of_exponent_le hx`.
+3. `Tendsto.const_mul` yields `nhds (a * 0)`: use `by simpa ... using h.const_mul a` with
+   `mul_zero`/`add_zero`.
+4. Addition associativity: `A + (B + C)` vs `(A + B) + C` -- build with
+   `(hA.add hB).add hC`.
+5. `field_simp` turns `sqrt N * sqrt N` into `sqrt N ^ 2`: use `Real.sq_sqrt`.
+6. **`logN` is a def**: after `field_simp` the goal contains `logN N` on one side and
+   `Real.log N` on the other -- `ring` cannot see through it; add `simp only [logN]`
+   before `ring` (`try ring` after `simp` to tolerate `field_simp` closing the goal).
+7. `div_le_iff₀` turns `A/B <= G` into `A <= G*B`: prove the chain for `A/B` with
+   `div_le_div_of_nonneg_right` instead, or redo the algebra for the multiplied form.
+8. Nonnegativity of `2*C*twinPrimeConst`: `mul_pos (mul_pos (by norm_num) hCpos) htwin`
+   (`positivity`/`nlinarith` do not use the positivity hypotheses reliably).
+
+Remaining for the SW axiom: **L5-middle** (`P < d <= D0` via `Tterm_sharp_le` + the
+`q`-`d` interchange), then **L6-b** (final `Tendsto` assembly of main part + large tail +
+middle tail), then **L7** (Ch20b axiom -> theorem, 14 -> 13 axioms).

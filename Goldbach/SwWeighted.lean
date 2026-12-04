@@ -14690,4 +14690,153 @@ lemma phi2_nonneg (d : ℕ) : 0 ≤ phi2 d := by
   have h2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp2
   linarith
 
+
+
+open Filter
+open scoped Topology
+
+set_option maxHeartbeats 1000000 in
+lemma sw_tailLarge_tendsto_zero :
+    Tendsto (fun N : ℕ =>
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  obtain ⟨C, hCpos, K, hle⟩ := sw_tailLarge_le
+  have htwin : 0 < twinPrimeConst := twin_prime_constant_pos
+  have hdlog := tendsto_loglog_pow_div_log K
+  have hsix := tendsto_log_pow_six_div_sqrt
+  have hinv := tendsto_inv_logN
+  have hG : Tendsto (fun N : ℕ => 2 * C * twinPrimeConst *
+      ((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N
+        + (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ)
+        + 1 / logN N)) atTop (nhds 0) := by
+    have hsum : Tendsto (fun N : ℕ =>
+        (Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N
+          + (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ)
+          + 1 / logN N) atTop (nhds 0) := by
+      have h1 := (hdlog.add hsix).add hinv
+      simpa only [Pi.add_apply, add_zero, one_div] using h1
+    have h2 := hsum.const_mul (2 * C * twinPrimeConst)
+    simpa only [Pi.mul_apply, mul_assoc, mul_zero] using h2
+  have hP4ev : ∀ᶠ N : ℕ in atTop, (paramP N) ^ 4 ≤ (N : ℝ) :=
+    Goldbach.EvenMoment.eventually_paramP_pow4_le'
+  have hnn : ∀ᶠ N : ℕ in atTop, 0 ≤
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+        / ((N : ℝ) / logN N) := by
+    filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hcoef : 0 < 2 * twinPrimeConst / (logN N) ^ 2 :=
+      div_pos (by linarith) (pow_pos hLpos 2)
+    have hsum : 0 ≤ ∑ d ∈ tailLargeIdx N,
+        (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))| :=
+      Finset.sum_nonneg (fun d _ =>
+        mul_nonneg (by rw [one_div]; exact inv_nonneg.mpr (phi2_nonneg d)) (abs_nonneg _))
+    have hden : 0 < (N : ℝ) / logN N := by positivity
+    exact div_nonneg (mul_nonneg hcoef.le hsum) hden.le
+  have hbound : ∀ᶠ N : ℕ in atTop,
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+        / ((N : ℝ) / logN N)
+      ≤ 2 * C * twinPrimeConst *
+          ((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N
+            + (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ)
+            + 1 / logN N) := by
+    filter_upwards [Filter.eventually_ge_atTop 3, hle, hP4ev] with N hN hb hP4
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hPpos : (0 : ℝ) < paramP N := paramP_pos N
+    have hP2le : (paramP N) ^ 2 ≤ Real.sqrt (N : ℝ) := by
+      have hP2nn : (0 : ℝ) ≤ (paramP N) ^ 2 := sq_nonneg _
+      have h : Real.sqrt ((paramP N) ^ 2 * (paramP N) ^ 2) ≤ Real.sqrt (N : ℝ) :=
+        Real.sqrt_le_sqrt (by nlinarith [hP4])
+      rwa [show (paramP N) ^ 2 * (paramP N) ^ 2 = ((paramP N) ^ 2) ^ 2 by ring,
+        Real.sqrt_sq hP2nn] at h
+    have hSle : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+        ≤ C * ((N : ℝ) * (Real.log (Real.log (N : ℝ)) + 2) ^ K
+            + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 + (N : ℝ)) := hb
+    have hratio : (2 * twinPrimeConst / (logN N) ^ 2) *
+          (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+          / ((N : ℝ) / logN N)
+        = 2 * twinPrimeConst *
+            ((∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+              / (N : ℝ)) * (1 / logN N) := by
+      field_simp
+    have hSdiv : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+          / (N : ℝ)
+        ≤ C * ((Real.log (Real.log (N : ℝ)) + 2) ^ K
+            + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 / (N : ℝ) + 1) := by
+      have h1 : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+            / (N : ℝ)
+          ≤ (C * ((N : ℝ) * (Real.log (Real.log (N : ℝ)) + 2) ^ K
+              + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 + (N : ℝ))) / (N : ℝ) :=
+        div_le_div_of_nonneg_right hSle hNpos.le
+      have h2 : (C * ((N : ℝ) * (Real.log (Real.log (N : ℝ)) + 2) ^ K
+              + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 + (N : ℝ))) / (N : ℝ)
+          = C * ((Real.log (Real.log (N : ℝ)) + 2) ^ K
+              + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 / (N : ℝ) + 1) := by
+        field_simp
+        try ring
+      rw [h2] at h1
+      exact h1
+    have hcoefnn : (0 : ℝ) ≤ 2 * twinPrimeConst := by linarith
+    have h1 : 2 * twinPrimeConst *
+          ((∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+            / (N : ℝ)) * (1 / logN N)
+        ≤ 2 * twinPrimeConst * (C * ((Real.log (Real.log (N : ℝ)) + 2) ^ K
+              + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 / (N : ℝ) + 1)) * (1 / logN N) := by
+      have hstep : (0 : ℝ) ≤ 1 / logN N := by positivity
+      refine mul_le_mul_of_nonneg_right ?_ hstep
+      exact mul_le_mul_of_nonneg_left hSdiv hcoefnn
+    have h2 : 2 * twinPrimeConst * (C * ((Real.log (Real.log (N : ℝ)) + 2) ^ K
+              + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 / (N : ℝ) + 1)) * (1 / logN N)
+        = 2 * C * twinPrimeConst * (((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N)
+            + ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 6 * (1 / (N : ℝ)))
+            + (1 / logN N)) := by
+      field_simp
+      simp only [logN]
+      try ring
+    have hP2L6 : (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 6 * (1 / (N : ℝ))
+        ≤ (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ) := by
+      have hs : (0 : ℝ) < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr hNpos
+      have h1 : (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 6
+          ≤ Real.sqrt (N : ℝ) * (Real.log (N : ℝ)) ^ 6 :=
+        mul_le_mul_of_nonneg_right hP2le (by positivity)
+      calc (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 6 * (1 / (N : ℝ))
+          ≤ (Real.sqrt (N : ℝ) * (Real.log (N : ℝ)) ^ 6) * (1 / (N : ℝ)) :=
+            mul_le_mul_of_nonneg_right h1 (by positivity)
+        _ = (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ) := by
+            field_simp
+            rw [Real.sq_sqrt (le_of_lt hNpos)]
+            ring
+    have h3 : 2 * C * twinPrimeConst *
+          (((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N)
+            + ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 6 * (1 / (N : ℝ)))
+            + (1 / logN N))
+        ≤ 2 * C * twinPrimeConst *
+          (((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N)
+            + ((Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ))
+            + (1 / logN N)) := by
+      apply mul_le_mul_of_nonneg_left _ (by exact le_of_lt (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) hCpos) htwin))
+      linarith [hP2L6]
+    calc (2 * twinPrimeConst / (logN N) ^ 2) *
+          (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+          / ((N : ℝ) / logN N)
+        = 2 * twinPrimeConst *
+            ((∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+              / (N : ℝ)) * (1 / logN N) := hratio
+      _ ≤ 2 * twinPrimeConst * (C * ((Real.log (Real.log (N : ℝ)) + 2) ^ K
+              + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 / (N : ℝ) + 1)) * (1 / logN N) := h1
+      _ = 2 * C * twinPrimeConst * (((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N)
+            + ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 6 * (1 / (N : ℝ)))
+            + (1 / logN N)) := h2
+      _ ≤ 2 * C * twinPrimeConst * (((Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N)
+            + ((Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ))
+            + (1 / logN N)) := h3
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hG ?_ ?_
+  · exact hnn
+  · exact hbound
+
+
 end Goldbach
