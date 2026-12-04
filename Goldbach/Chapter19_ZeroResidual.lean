@@ -392,6 +392,183 @@ theorem R1_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1) :
     rw [this]
     exact tendsto_const_nhds
 
+/-- **s=1 residue cancellation** (paper eq (18.5), second line): the simple-pole residue of
+`D̃₃₁·Φ` at `s=1` is `g₀·Φ(1)`, and `‖g₀·Φ(1)‖/(N/L²) → 0`, i.e. `o(N/L²)`.
+
+This is the `s=1` companion of Ch18's `residue_cancellation` (the `s=2` case).  At `s=1` the
+Lemma 19.1 factor `(2N)^{Re s-1}` collapses to `1`, so `residuePhi_norm_le_P` gives
+`‖Φ(1)‖ ≤ 1+P(2/π)(1+log(N+1))² ≤ 2P(1+log(N+1))²` (`one_add_PhiConst_le`); multiplying by the
+fixed `|g₀|` and `L²/N` and using `(1+log(N+1))² ≤ 9L²`, `N⁻¹ = e^{-log N} ≤ e^{-√log N}` reduces
+the bound to `18|g₀|·P·(log N)⁴·e^{-√log N} → 0`.  A verified sub-piece of the Perron/residue
+chain; the full `Vmin_31_perron_axiom` (truncated Perron + contour residue theorem) is retained. -/
+theorem residue_cancellation_at_one :
+    Tendsto (fun N : ℕ => ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) := by
+  have hbase0 : Tendsto (fun N : ℕ => paramP N ^ (1 : ℝ) * (Real.log (N : ℝ)) ^ (4 : ℝ)
+      * Real.exp (-1 * Real.sqrt (Real.log (N : ℝ)))) atTop (nhds 0) :=
+    Goldbach.CrossTerm.tendsto_P_pow_mul_poly_exp_neg_sqrt 1 4 1
+      (by norm_num) (by norm_num) (by norm_num)
+  have hbase : Tendsto (fun N : ℕ => paramP N * (Real.log (N : ℝ)) ^ 4
+      * Real.exp (-Real.sqrt (Real.log (N : ℝ)))) atTop (nhds 0) := by
+    simpa [Real.rpow_one, Real.rpow_natCast, neg_one_mul] using hbase0
+  have hg : Tendsto (fun N : ℕ => (18 * |g0|) * (paramP N * (Real.log (N : ℝ)) ^ 4
+      * Real.exp (-Real.sqrt (Real.log (N : ℝ))))) atTop (nhds 0) := by
+    simpa using hbase.const_mul (18 * |g0|)
+  refine squeeze_zero_norm' ?_ hg
+  filter_upwards [eventually_gt_atTop (2 : ℕ), paramP_sq_le_eventually] with N hN hP
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : (0 : ℝ) < Real.log (N : ℝ) :=
+    Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hL1 : (1 : ℝ) ≤ Real.log (N : ℝ) := by
+    have h2 : Real.log (3 : ℝ) ≤ Real.log (N : ℝ) :=
+      Real.log_le_log (by norm_num : (0:ℝ) < 3) (by exact_mod_cast (by omega : 3 ≤ N))
+    linarith [Real.log_three_gt_d9]
+  have hs1 : (1 : ℂ).re = 1 := by simp
+  have hPhi : ‖residuePhi N 1‖
+      ≤ 2 * paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+    have h1 := residuePhi_norm_le_P N 1 (by simp) hP
+    have h2 : (2 * (N : ℝ)) ^ ((1 : ℂ).re - 1) = 1 := by
+      rw [hs1, show (1 : ℝ) - 1 = 0 by norm_num, Real.rpow_zero]
+    rw [h2, one_mul] at h1
+    exact h1.trans (one_add_PhiConst_le N (by omega))
+  have hnorm : ‖(g0 : ℂ) * residuePhi N 1‖ = |g0| * ‖residuePhi N 1‖ := by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have hgle : ‖(g0 : ℂ) * residuePhi N 1‖
+      ≤ |g0| * (2 * paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+    rw [hnorm]; exact mul_le_mul_of_nonneg_left hPhi (abs_nonneg _)
+  have hlogN1 : Real.log ((N + 1 : ℕ) : ℝ) ≤ 2 * Real.log (N : ℝ) := by
+    have h1 : ((N + 1 : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+      rw [Nat.cast_add, Nat.cast_one]
+      have : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+      linarith
+    have hpos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
+    have h2 : Real.log ((N + 1 : ℕ) : ℝ) ≤ Real.log (2 * (N : ℝ)) :=
+      Real.log_le_log hpos h1
+    have h3 : Real.log (2 * (N : ℝ)) = Real.log 2 + Real.log (N : ℝ) :=
+      Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (ne_of_gt hNpos)
+    have h4 : Real.log 2 ≤ Real.log (N : ℝ) :=
+      Real.log_le_log (by norm_num : (0:ℝ) < 2) (by exact_mod_cast (by omega : 2 ≤ N))
+    linarith
+  have hsq : (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ 9 * (Real.log (N : ℝ)) ^ 2 := by
+    have h1 : (1 : ℝ) + Real.log ((N + 1 : ℕ) : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    have h2 : (0 : ℝ) ≤ 1 + Real.log ((N + 1 : ℕ) : ℝ) := by
+      have : (0:ℝ) ≤ Real.log ((N+1 : ℕ) : ℝ) :=
+        Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N + 1))
+      linarith
+    have h3 : (0 : ℝ) ≤ 3 * Real.log (N : ℝ) := by linarith
+    calc (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 ≤ (3 * Real.log (N : ℝ)) ^ 2 := by
+          apply sq_le_sq.mpr
+          rw [abs_of_nonneg h2, abs_of_nonneg h3]
+          exact h1
+      _ = 9 * (Real.log (N : ℝ)) ^ 2 := by ring
+  have hsqrt_le : Real.sqrt (Real.log (N : ℝ)) ≤ Real.log (N : ℝ) := by
+    have h1 : Real.log (N : ℝ) ≤ (Real.log (N : ℝ)) ^ 2 := by nlinarith [hL1, hLpos]
+    have h2 := Real.sqrt_le_sqrt h1
+    rwa [Real.sqrt_sq hLpos.le] at h2
+  have hexp_le : Real.exp (-Real.log (N : ℝ))
+      ≤ Real.exp (-Real.sqrt (Real.log (N : ℝ))) := by
+    apply Real.exp_le_exp.mpr; linarith
+  have hinv : (N : ℝ)⁻¹ = Real.exp (-Real.log (N : ℝ)) := by
+    rw [Real.exp_neg, Real.exp_log hNpos]
+  have hmp : ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2)
+      = ‖(g0 : ℂ) * residuePhi N 1‖ * (Real.log (N : ℝ)) ^ 2 * (N : ℝ)⁻¹ := by
+    unfold logN
+    rw [div_div_eq_mul_div, div_eq_mul_inv]
+  have hnonneg : (0 : ℝ) ≤ ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2) :=
+    div_nonneg (norm_nonneg _) (div_nonneg hNpos.le (sq_nonneg _))
+  rw [Real.norm_eq_abs, abs_of_nonneg hnonneg, hmp]
+  calc ‖(g0 : ℂ) * residuePhi N 1‖ * (Real.log (N : ℝ)) ^ 2 * (N : ℝ)⁻¹
+      ≤ (|g0| * (2 * paramP N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2))
+          * (Real.log (N : ℝ)) ^ 2 * (N : ℝ)⁻¹ := by
+        apply mul_le_mul_of_nonneg_right _ (inv_nonneg.mpr hNpos.le)
+        exact mul_le_mul_of_nonneg_right hgle (sq_nonneg _)
+    _ = (2 * |g0|) * (paramP N * ((1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2
+          * (Real.log (N : ℝ)) ^ 2)) * Real.exp (-Real.log (N : ℝ)) := by
+        rw [hinv]; ring
+    _ ≤ (2 * |g0|) * (paramP N * ((9 * (Real.log (N : ℝ)) ^ 2)
+          * (Real.log (N : ℝ)) ^ 2)) * Real.exp (-Real.sqrt (Real.log (N : ℝ))) := by
+        exact mul_le_mul
+          (mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left
+              (mul_le_mul_of_nonneg_right hsq (sq_nonneg _)) (paramP_pos N).le)
+            (by positivity))
+          hexp_le (Real.exp_pos _).le
+          (mul_nonneg (mul_nonneg (by norm_num) (abs_nonneg _))
+            (mul_nonneg (paramP_pos N).le
+              (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (sq_nonneg _))))
+    _ = (18 * |g0|) * (paramP N * (Real.log (N : ℝ)) ^ 4
+          * Real.exp (-Real.sqrt (Real.log (N : ℝ)))) := by ring
+
+/-- **Mean-value pole-data cancellation, consolidated** (paper §18.3, eq (18.5)): the sum of
+Ch18's regularized `s=2` value `tildeD31 N 2` and the genuine `s=1` simple-pole residue
+`g₀·Φ(1)` is `o(N/L²)`.  Both summands are already proved `o(N/L²)` (`residue_cancellation`,
+`residue_cancellation_at_one`); this combines them by the triangle inequality.
+
+Scope note (honest): `tildeD31 N 2` is the *regularized value* of the meromorphic approximation at
+`s=2` (its pole terms evaluate to `x/0 = 0`), the proxy used in Ch18 — **not** the literal simple-pole
+residue `-(M₁(U)+c₀/L)·Φ(2)`.  The latter needs the sharp finite-truncation bound `Φ(2) ≪ N/P`
+(Lemma 18.7a / Abel-regularized zeros), whereas this package only supplies the crude `Φ(2) ≪ N·P·L²`
+(`residuePhi_norm_le_P`) and `Σκ ≪ log Q` (`kappa_symPartialSum_le_log_general`); with those the
+`s=2` simple-pole residue is `O(N·P·L)`, not `o(N/L²)`.  That sharp bound is now proved in Ch18
+(`residuePhi_two_norm_le`, `residue_cancellation_at_two`); see
+`residue_cancellation_mean_value_genuine` below for the genuine-residue version of (18.5). -/
+theorem residue_cancellation_mean_value :
+    Tendsto (fun N : ℕ =>
+        ‖tildeD31 N 2 + (g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) := by
+  have h2 := residue_cancellation 0
+  have h1 := residue_cancellation_at_one
+  have hadd : Tendsto (fun N : ℕ =>
+      ‖tildeD31 N 2‖ / ((N : ℝ) / (logN N) ^ 2)
+        + ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2)) atTop (nhds 0) := by
+    simpa using h2.add h1
+  refine squeeze_zero_norm' ?_ hadd
+  filter_upwards [Filter.eventually_ge_atTop 3] with N hN3
+  have hL : 0 < logN N := logN_pos N (by omega)
+  have hden : 0 < (N : ℝ) / (logN N) ^ 2 := by positivity
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden.le)]
+  calc ‖tildeD31 N 2 + (g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2)
+      ≤ (‖tildeD31 N 2‖ + ‖(g0 : ℂ) * residuePhi N 1‖) / ((N : ℝ) / (logN N) ^ 2) :=
+        div_le_div_of_nonneg_right (norm_add_le _ _) hden.le
+    _ = ‖tildeD31 N 2‖ / ((N : ℝ) / (logN N) ^ 2)
+        + ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2) := by
+        rw [add_div]
+
+/-- **Genuine mean-value residue cancellation (paper eq (18.5)).**  The sum of the *literal*
+`s = 2` simple-pole residue `-(M₁(U)+c₀/L)·Φ(2)` (Ch18 `residue_cancellation_at_two`) and the
+`s = 1` simple-pole residue `g₀·Φ(1)` (`residue_cancellation_at_one`) is `o(N/L²)`.
+
+Unlike `residue_cancellation_mean_value` (which uses the regularized proxy `tildeD31 N 2`), this
+combines the two genuine simple-pole residues: the sharp transient `Φ(2) ≪ N/P`
+(Ch18 `residuePhi_two_norm_le`, Lemma 18.7a weighted form) is now available, so the `s = 2` residue
+`|M₁(U)+c₀/L|·|Φ(2)| ≪ N/P = o(N/L²)` is proved rather than proxied. -/
+theorem residue_cancellation_mean_value_genuine :
+    Tendsto (fun N : ℕ =>
+        ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+          + (g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2))
+      atTop (nhds 0) := by
+  have h2 := residue_cancellation_at_two
+  have h1 := residue_cancellation_at_one
+  have hadd : Tendsto (fun N : ℕ =>
+      ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2‖
+        / ((N : ℝ) / (logN N) ^ 2)
+      + ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2)) atTop (nhds 0) := by
+    simpa using h2.add h1
+  refine squeeze_zero_norm' ?_ hadd
+  filter_upwards [Filter.eventually_ge_atTop 3] with N hN3
+  have hL : 0 < logN N := logN_pos N (by omega)
+  have hden : 0 < (N : ℝ) / (logN N) ^ 2 := by positivity
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden.le)]
+  calc ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+        + (g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2)
+      ≤ (‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2‖
+          + ‖(g0 : ℂ) * residuePhi N 1‖) / ((N : ℝ) / (logN N) ^ 2) :=
+        div_le_div_of_nonneg_right (norm_add_le _ _) hden.le
+    _ = ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2‖
+        / ((N : ℝ) / (logN N) ^ 2)
+        + ‖(g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / (logN N) ^ 2) := by
+        rw [add_div]
+
 /-! ## Interface axioms for the remaining unfinished analysis
 
 The following are **documented interface axioms**.  They package paper results / classical inputs
@@ -405,6 +582,62 @@ strip, by the zero classification of `Goldbach.ZetaZeros`. -/
 theorem zeta_zeros_critical_strip : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1 := by
   intro ρ hρ
   exact Goldbach.zetaZerosUpTo_subset_strip zetaTruncRadius ρ hρ
+
+/-- **Total residue sum is `o(N/L)`** (the residue-theorem output side of the Perron chain).
+The sum of the genuine `s = 2` simple-pole residue `-(M₁(U)+c₀/L)·Φ(2)`, the `s = 1` simple-pole
+residue `g₀·Φ(1)`, and the zero-residue sum `R₁` is `o(N/L)`:
+`‖(M₁(U)+c₀/L)·Φ(2) + g₀·Φ(1) + R₁‖/(N/L) → 0`.
+
+This consolidates every *proved* residue bound: the `s = 2, 1` residues are `o(N/L²)`
+(`residue_cancellation_mean_value_genuine`), hence `o(N/L)` since `L ≥ 1`, and `R₁ = o(N/L)`
+(`R1_target`).  It is exactly the quantity the residue theorem produces when the truncated Perron
+integral (Theorem 18.5) is evaluated as the sum of residues.  The remaining gap to
+`Vmin_31_perron_axiom` is the contour machinery itself (truncated Perron formula + residue theorem +
+contour-truncation error), which is retained as the documented interface axiom. -/
+theorem total_residue_o_of_NL :
+    Tendsto (fun N : ℕ =>
+        ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+          + (g0 : ℂ) * residuePhi N 1 + R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have h21L : Tendsto (fun N : ℕ =>
+      ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+        + (g0 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    refine squeeze_zero_norm' ?_ residue_cancellation_mean_value_genuine
+    filter_upwards [Filter.eventually_ge_atTop 3] with N hN3
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hL1 : 1 ≤ logN N := by
+      unfold logN
+      have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN3
+      have h := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+      linarith [Real.log_three_gt_d9]
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hden1 : 0 < (N:ℝ) / logN N := by positivity
+    rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden1.le)]
+    have hw1 : ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+        + (g0 : ℂ) * residuePhi N 1‖ / ((N:ℝ) / logN N)
+        = ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+          + (g0 : ℂ) * residuePhi N 1‖ * logN N / (N:ℝ) := by rw [div_div_eq_mul_div]
+    have hw2 : ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+        + (g0 : ℂ) * residuePhi N 1‖ / ((N:ℝ) / (logN N)^2)
+        = ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+          + (g0 : ℂ) * residuePhi N 1‖ * (logN N)^2 / (N:ℝ) := by rw [div_div_eq_mul_div]
+    rw [hw1, hw2]
+    apply div_le_div_of_nonneg_right _ hNpos.le
+    apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+    nlinarith [hL1]
+  have hR1 := R1_target zeta_zeros_critical_strip
+  have hsum : Tendsto (fun N : ℕ =>
+      (‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+        + (g0 : ℂ) * residuePhi N 1‖ + ‖R1 N‖) / ((N:ℝ) / logN N)) atTop (nhds 0) := by
+    simpa [add_div] using h21L.add hR1
+  refine squeeze_zero_norm' ?_ hsum
+  filter_upwards [Filter.eventually_ge_atTop 3] with N hN3
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hden1 : 0 < (N:ℝ) / logN N := by positivity
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden1.le)]
+  apply div_le_div_of_nonneg_right _ hden1.le
+  exact norm_add_le _ _
 
 /-- Paper input (§18.2–§19.2): truncated Perron formula plus the residue theorem give
 `V^(3,1) = R₁ + o(N/L)`. -/
