@@ -2971,4 +2971,367 @@ lemma horizSeg_zeroLayer_phi_norm_le (N : ℕ) {T a b : ℝ} (hb : 1 ≤ b) (hN 
   exact horizSeg_phi_pole_sum_norm_le N zetaZeros
     (fun ρ => (zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) (fun ρ => 1 + ρ) T a b hb hN hT hab
 
+/-- **Simple-pole horizontal decay at arbitrary height**: if `w.im < h` and the numerator is
+bounded by `M` on the horizontal segment, then the `1/(s-w)` kernel contributes at most
+`M·(b-a)/(h-w.im)`.  Unlike `horizSeg_div_sub_norm_le`, this is stated for a general height `h`,
+so it applies to both the top and bottom truncation edges. -/
+lemma horizSeg_div_sub_norm_le_height (g : ℂ → ℂ) (w : ℂ) (M h a b : ℝ)
+    (hpos : w.im < h) (hab : a ≤ b) (hM : 0 ≤ M)
+    (hg : ∀ x ∈ uIcc a b, ‖g ((x : ℂ) + h * I)‖ ≤ M) :
+    ‖horizSeg (fun s => g s / (s - w)) h a b‖ ≤ M * (b - a) / (h - w.im) := by
+  have hden : 0 < h - w.im := by linarith
+  have hpoint : ∀ x ∈ uIcc a b,
+      ‖g ((x : ℂ) + h * I) / ((x : ℂ) + h * I - w)‖ ≤ M / (h - w.im) := by
+    intro x hx
+    have him : ((x : ℂ) + h * I - w).im = h - w.im := by simp
+    have habs : |h - w.im| ≤ ‖(x : ℂ) + h * I - w‖ := by
+      have := Complex.abs_im_le_norm ((x : ℂ) + h * I - w)
+      simpa [him] using this
+    have hnorm : h - w.im ≤ ‖(x : ℂ) + h * I - w‖ := by
+      rw [abs_of_pos hden] at habs
+      exact habs
+    calc
+      ‖g ((x : ℂ) + h * I) / ((x : ℂ) + h * I - w)‖
+          = ‖g ((x : ℂ) + h * I)‖ / ‖(x : ℂ) + h * I - w‖ := norm_div _ _
+      _ ≤ M / ‖(x : ℂ) + h * I - w‖ :=
+        div_le_div_of_nonneg_right (hg x hx) (norm_nonneg _)
+      _ ≤ M / (h - w.im) := div_le_div_of_nonneg_left hM hden hnorm
+  have hboundI : IntervalIntegrable (fun _ : ℝ => M / (h - w.im)) volume a b :=
+    continuous_const.intervalIntegrable a b
+  simp only [horizSeg]
+  calc
+    ‖∫ x : ℝ in a..b, g ((x : ℂ) + h * I) / ((x : ℂ) + h * I - w)‖
+        ≤ ∫ x : ℝ in a..b, M / (h - w.im) :=
+          intervalIntegral.norm_integral_le_of_norm_le hab
+            (Eventually.of_forall (fun x hx =>
+              hpoint x (by rw [Set.uIcc_of_le hab]; exact Set.Ioc_subset_Icc_self hx))) hboundI
+    _ = M * (b - a) / (h - w.im) := by
+      rw [intervalIntegral.integral_const, smul_eq_mul]
+      ring
+
+/-- **Double-pole horizontal decay**: the `1/(s-w)²` kernel contributes at most
+`M·(b-a)/(h-w.im)²`.  This is the second-order counterpart of the simple-pole engine and is the
+horizontal estimate needed for the `s=2` and `s=1` double-pole layers of `explicitPart`. -/
+lemma horizSeg_div_sub_sq_norm_le (g : ℂ → ℂ) (w : ℂ) (M h a b : ℝ)
+    (hpos : w.im < h) (hab : a ≤ b) (hM : 0 ≤ M)
+    (hg : ∀ x ∈ uIcc a b, ‖g ((x : ℂ) + h * I)‖ ≤ M) :
+    ‖horizSeg (fun s => g s / (s - w) ^ 2) h a b‖ ≤ M * (b - a) / (h - w.im) ^ 2 := by
+  have hden : 0 < h - w.im := by linarith
+  have hpoint : ∀ x ∈ uIcc a b,
+      ‖g ((x : ℂ) + h * I) / ((x : ℂ) + h * I - w) ^ 2‖ ≤ M / (h - w.im) ^ 2 := by
+    intro x hx
+    have him : ((x : ℂ) + h * I - w).im = h - w.im := by simp
+    have habs : |h - w.im| ≤ ‖(x : ℂ) + h * I - w‖ := by
+      have := Complex.abs_im_le_norm ((x : ℂ) + h * I - w)
+      simpa [him] using this
+    have hnorm : h - w.im ≤ ‖(x : ℂ) + h * I - w‖ := by
+      rw [abs_of_pos hden] at habs
+      exact habs
+    have hsq : (h - w.im) ^ 2 ≤ ‖(x : ℂ) + h * I - w‖ ^ 2 :=
+      pow_le_pow_left₀ hden.le hnorm 2
+    calc
+      ‖g ((x : ℂ) + h * I) / ((x : ℂ) + h * I - w) ^ 2‖
+          = ‖g ((x : ℂ) + h * I)‖ / ‖(x : ℂ) + h * I - w‖ ^ 2 := by
+            rw [norm_div, norm_pow]
+      _ ≤ M / ‖(x : ℂ) + h * I - w‖ ^ 2 :=
+        div_le_div_of_nonneg_right (hg x hx) (sq_nonneg _)
+      _ ≤ M / (h - w.im) ^ 2 := div_le_div_of_nonneg_left hM (sq_pos_of_pos hden) hsq
+  have hboundI : IntervalIntegrable (fun _ : ℝ => M / (h - w.im) ^ 2) volume a b :=
+    continuous_const.intervalIntegrable a b
+  simp only [horizSeg]
+  calc
+    ‖∫ x : ℝ in a..b, g ((x : ℂ) + h * I) / ((x : ℂ) + h * I - w) ^ 2‖
+        ≤ ∫ x : ℝ in a..b, M / (h - w.im) ^ 2 :=
+          intervalIntegral.norm_integral_le_of_norm_le hab
+            (Eventually.of_forall (fun x hx =>
+              hpoint x (by rw [Set.uIcc_of_le hab]; exact Set.Ioc_subset_Icc_self hx))) hboundI
+    _ = M * (b - a) / (h - w.im) ^ 2 := by
+      rw [intervalIntegral.integral_const, smul_eq_mul]
+      ring
+
+/-- **Double-pole horizontal decay for `c·Φ/(s-w)²`**, with the same explicit strip majorant as
+the simple-pole engine. -/
+lemma horizSeg_phi_double_pole_norm_le (N : ℕ) (c w : ℂ) (h a b : ℝ)
+    (hb : 1 ≤ b) (hN : 2 ≤ N) (hpos : w.im < h) (hab : a ≤ b) :
+    ‖horizSeg (fun s => c * residuePhi N s / (s - w) ^ 2) h a b‖
+      ≤ ‖c‖ * (2 * (N : ℝ)) ^ (b - 1)
+          * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)
+          * (b - a) / (h - w.im) ^ 2 := by
+  set K := ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| with hK
+  set M := ‖c‖ * (2 * (N : ℝ)) ^ (b - 1) * K with hM
+  have hMnn : 0 ≤ M :=
+    mul_nonneg (mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (by positivity) _))
+      (Finset.sum_nonneg (fun x _ => abs_nonneg _))
+  have hg : ∀ x ∈ uIcc a b, ‖c * residuePhi N ((x : ℂ) + h * I)‖ ≤ M := by
+    intro x hx
+    have hxb : x ≤ b := by rw [Set.uIcc_of_le hab] at hx; exact hx.2
+    have hre : ((x : ℂ) + h * I).re = x := by simp
+    have hPhi := residuePhi_norm_le_strip N ((x : ℂ) + h * I) b hb (by rw [hre]; exact hxb) hN
+    calc
+      ‖c * residuePhi N ((x : ℂ) + h * I)‖
+          = ‖c‖ * ‖residuePhi N ((x : ℂ) + h * I)‖ := norm_mul _ _
+      _ ≤ ‖c‖ * ((2 * (N : ℝ)) ^ (b - 1) * K) :=
+        mul_le_mul_of_nonneg_left hPhi (norm_nonneg _)
+      _ = M := by rw [hM]; ring
+  exact horizSeg_div_sub_sq_norm_le (fun s => c * residuePhi N s) w M h a b hpos hab hMnn hg
+
+/-- **Horizontal decay of the four explicit scalar layers** (Skeleton C completed for `s=2,1`):
+for any nonzero height `h`, the horizontal segment of `explicitPart·Φ` is bounded by
+`((‖c₁‖+‖g₀‖)/|h| + (‖c₂‖+‖c₄‖)/|h|²)·(2N)^(b-1)·Σ|κ|·(b-a)`,
+where `c₁,c₂,c₄` are exactly the four coefficients in `tildeD31_explicitPart`.  The proof uses one
+pointwise majorant for the whole four-term sum, so it applies verbatim to both truncation edges. -/
+lemma horizSeg_explicitPart_phi_norm_le (N : ℕ) {h a b : ℝ}
+    (hh : h ≠ 0) (hb : 1 ≤ b) (hN : 2 ≤ N) (hab : a ≤ b) :
+    ‖horizSeg (fun s => tildeD31_explicitPart N s * residuePhi N s) h a b‖
+      ≤ (((‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+          + (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+            + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2)
+          * (2 * (N : ℝ)) ^ (b - 1)
+          * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)) * (b - a) := by
+  set c1 : ℂ := -((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) with hc1
+  set c2 : ℂ := (M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ) with hc2
+  set c4 : ℂ := -(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ) with hc4
+  set K := ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k| with hK
+  set B0 := (2 * (N : ℝ)) ^ (b - 1) * K with hB0
+  set Bpt := ((‖c1‖ + ‖(g0 : ℂ)‖) / |h| + (‖c2‖ + ‖c4‖) / |h| ^ 2) * B0 with hBpt
+  have hB0nn : 0 ≤ B0 := by
+    unfold B0 K
+    positivity
+  have hPhi : ∀ x ∈ uIcc a b, ‖residuePhi N ((x : ℂ) + h * I)‖ ≤ B0 := by
+    intro x hx
+    have hxb : x ≤ b := by rw [Set.uIcc_of_le hab] at hx; exact hx.2
+    have hre : ((x : ℂ) + h * I).re = x := by simp
+    simpa only [hB0, hK] using
+      residuePhi_norm_le_strip N ((x : ℂ) + h * I) b hb (by rw [hre]; exact hxb) hN
+  have hpoint : ∀ x ∈ uIcc a b,
+      ‖tildeD31_explicitPart N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I)‖ ≤ Bpt := by
+    intro x hx
+    let s : ℂ := (x : ℂ) + h * I
+    have hs2 : |h| ≤ ‖s - 2‖ := by
+      have hi := Complex.abs_im_le_norm (s - 2)
+      have him : (s - 2).im = h := by simp [s]
+      simpa [him] using hi
+    have hs1 : |h| ≤ ‖s - 1‖ := by
+      have hi := Complex.abs_im_le_norm (s - 1)
+      have him : (s - 1).im = h := by simp [s]
+      simpa [him] using hi
+    have hs2sq : |h| ^ 2 ≤ ‖s - 2‖ ^ 2 := pow_le_pow_left₀ (abs_nonneg h) hs2 2
+    have hs1sq : |h| ^ 2 ≤ ‖s - 1‖ ^ 2 := pow_le_pow_left₀ (abs_nonneg h) hs1 2
+    have h1 : ‖c1 * residuePhi N s / (s - 2)‖ ≤ ‖c1‖ * B0 / |h| := by
+      calc
+        ‖c1 * residuePhi N s / (s - 2)‖ = ‖c1‖ * ‖residuePhi N s‖ / ‖s - 2‖ := by
+          rw [norm_div, norm_mul]
+        _ ≤ ‖c1‖ * B0 / ‖s - 2‖ :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hPhi x hx) (norm_nonneg _))
+            (norm_nonneg _)
+        _ ≤ ‖c1‖ * B0 / |h| :=
+          div_le_div_of_nonneg_left (mul_nonneg (norm_nonneg _) hB0nn) (abs_pos.mpr hh) hs2
+    have h2 : ‖c2 * residuePhi N s / (s - 2) ^ 2‖ ≤ ‖c2‖ * B0 / |h| ^ 2 := by
+      calc
+        ‖c2 * residuePhi N s / (s - 2) ^ 2‖ = ‖c2‖ * ‖residuePhi N s‖ / ‖s - 2‖ ^ 2 := by
+          rw [norm_div, norm_mul, norm_pow]
+        _ ≤ ‖c2‖ * B0 / ‖s - 2‖ ^ 2 :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hPhi x hx) (norm_nonneg _))
+            (sq_nonneg _)
+        _ ≤ ‖c2‖ * B0 / |h| ^ 2 :=
+          div_le_div_of_nonneg_left (mul_nonneg (norm_nonneg _) hB0nn) (sq_pos_of_pos (abs_pos.mpr hh)) hs2sq
+    have h3 : ‖(g0 : ℂ) * residuePhi N s / (s - 1)‖ ≤ ‖(g0 : ℂ)‖ * B0 / |h| := by
+      calc
+        ‖(g0 : ℂ) * residuePhi N s / (s - 1)‖ = ‖(g0 : ℂ)‖ * ‖residuePhi N s‖ / ‖s - 1‖ := by
+          rw [norm_div, norm_mul]
+        _ ≤ ‖(g0 : ℂ)‖ * B0 / ‖s - 1‖ :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hPhi x hx) (norm_nonneg _))
+            (norm_nonneg _)
+        _ ≤ ‖(g0 : ℂ)‖ * B0 / |h| :=
+          div_le_div_of_nonneg_left (mul_nonneg (norm_nonneg _) hB0nn) (abs_pos.mpr hh) hs1
+    have h4 : ‖c4 * residuePhi N s / (s - 1) ^ 2‖ ≤ ‖c4‖ * B0 / |h| ^ 2 := by
+      calc
+        ‖c4 * residuePhi N s / (s - 1) ^ 2‖ = ‖c4‖ * ‖residuePhi N s‖ / ‖s - 1‖ ^ 2 := by
+          rw [norm_div, norm_mul, norm_pow]
+        _ ≤ ‖c4‖ * B0 / ‖s - 1‖ ^ 2 :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hPhi x hx) (norm_nonneg _))
+            (sq_nonneg _)
+        _ ≤ ‖c4‖ * B0 / |h| ^ 2 :=
+          div_le_div_of_nonneg_left (mul_nonneg (norm_nonneg _) hB0nn) (sq_pos_of_pos (abs_pos.mpr hh)) hs1sq
+    change ‖tildeD31_explicitPart N s * residuePhi N s‖ ≤ Bpt
+    rw [tildeD31_explicitPart_mul_phi]
+    change ‖c1 * residuePhi N s / (s - 2) + c2 * residuePhi N s / (s - 2) ^ 2
+      + (g0 : ℂ) * residuePhi N s / (s - 1) + c4 * residuePhi N s / (s - 1) ^ 2‖ ≤ Bpt
+    calc
+      _ ≤ ‖c1 * residuePhi N s / (s - 2)‖ + ‖c2 * residuePhi N s / (s - 2) ^ 2‖
+          + ‖(g0 : ℂ) * residuePhi N s / (s - 1)‖ + ‖c4 * residuePhi N s / (s - 1) ^ 2‖ := by
+            have h12 := norm_add_le (c1 * residuePhi N s / (s - 2))
+              (c2 * residuePhi N s / (s - 2) ^ 2)
+            have h123 := norm_add_le (c1 * residuePhi N s / (s - 2) + c2 * residuePhi N s / (s - 2) ^ 2)
+              ((g0 : ℂ) * residuePhi N s / (s - 1))
+            have hAll := norm_add_le
+              (c1 * residuePhi N s / (s - 2) + c2 * residuePhi N s / (s - 2) ^ 2
+                + (g0 : ℂ) * residuePhi N s / (s - 1))
+              (c4 * residuePhi N s / (s - 1) ^ 2)
+            linarith
+      _ ≤ ‖c1‖ * B0 / |h| + ‖c2‖ * B0 / |h| ^ 2
+          + ‖(g0 : ℂ)‖ * B0 / |h| + ‖c4‖ * B0 / |h| ^ 2 :=
+            add_le_add (add_le_add (add_le_add h1 h2) h3) h4
+      _ = Bpt := by
+        rw [hBpt]
+        ring
+  have hboundI : IntervalIntegrable (fun _ : ℝ => Bpt) volume a b :=
+    continuous_const.intervalIntegrable a b
+  simp only [horizSeg]
+  calc
+    ‖∫ x : ℝ in a..b, tildeD31_explicitPart N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I)‖
+        ≤ ∫ x : ℝ in a..b, Bpt :=
+          intervalIntegral.norm_integral_le_of_norm_le hab
+            (Eventually.of_forall (fun x hx =>
+              hpoint x (by rw [Set.uIcc_of_le hab]; exact Set.Ioc_subset_Icc_self hx))) hboundI
+    _ = Bpt * (b - a) := by
+      rw [intervalIntegral.integral_const, smul_eq_mul]
+      ring
+    _ = (((‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+          + (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+            + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2)
+          * (2 * (N : ℝ)) ^ (b - 1)
+          * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)) * (b - a) := by
+      rw [hBpt, hB0, hK]
+      dsimp only [c1, c2, c4]
+      ring
+
+/-- Horizontal linearity for integrable functions. -/
+lemma horizSeg_add (f g : ℂ → ℂ) (h a b : ℝ)
+    (hf : IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + h * I)) volume a b)
+    (hg : IntervalIntegrable (fun x : ℝ => g ((x : ℂ) + h * I)) volume a b) :
+    horizSeg (fun s => f s + g s) h a b = horizSeg f h a b + horizSeg g h a b := by
+  simp only [horizSeg]
+  exact intervalIntegral.integral_add hf hg
+
+/-- A `Φ`-weighted pole kernel is continuous on a horizontal line that avoids the pole. -/
+lemma continuous_horizSeg_phi_pole (N : ℕ) (c w : ℂ) (k : ℕ) (h : ℝ) (hne : h ≠ w.im) :
+    Continuous (fun x : ℝ => c * residuePhi N ((x : ℂ) + h * I)
+      / (((x : ℂ) + h * I) - w) ^ k) := by
+  have hsw : ∀ x : ℝ, (x : ℂ) + h * I ≠ w := by
+    intro x hx
+    apply hne
+    have := congrArg Complex.im hx
+    simpa [eq_comm] using this
+  have hedge : Continuous (fun x : ℝ => (x : ℂ) + h * I) :=
+    Complex.continuous_ofReal.add continuous_const
+  apply Continuous.div
+  · exact continuous_const.mul ((differentiable_residuePhi N).continuous.comp hedge)
+  · exact (hedge.sub continuous_const).pow k
+  · intro x
+    exact pow_ne_zero k (sub_ne_zero.mpr (hsw x))
+
+set_option maxHeartbeats 800000 in
+/-- **Full horizontal decay of `tildeD31·Φ`** (Skeleton C, all three layers): on a horizontal
+line `Im s = h` above every zero and away from `s=1,2`, the explicit scalar layers, the `1+ρ`
+zero layer and the `ρ` layer each obey their proved `O(1/h)` / `O(1/h²)` bounds.  This is the
+pole-term-by-pole horizontal estimate of Theorem 19.5(i), assembled into one explicit bound. -/
+lemma horizSeg_tildeD31_phi_norm_le (N : ℕ) {h a b : ℝ}
+    (hh : h ≠ 0) (hb : 1 ≤ b) (hN : 2 ≤ N)
+    (hρ : ∀ ρ ∈ zetaZeros, ρ.im < h) (hab : a ≤ b) :
+    ‖horizSeg (fun s => tildeD31 N s * residuePhi N s) h a b‖
+      ≤ (((‖(-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))‖ + ‖(g0 : ℂ)‖) / |h|
+          + (‖(M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)‖
+            + ‖-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)‖) / |h| ^ 2)
+          * (2 * (N : ℝ)) ^ (b - 1)
+          * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)) * (b - a)
+        + (∑ ρ ∈ zetaZeros,
+            ‖((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ))‖ * (2 * (N : ℝ)) ^ (b - 1)
+              * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|) * (b - a) / (h - (1 + ρ).im))
+        + (∑ ρ ∈ zetaZeros,
+            ‖(-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ))‖ * (2 * (N : ℝ)) ^ (b - 1)
+              * (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|) * (b - a) / (h - ρ.im)) := by
+  have hIexp : IntervalIntegrable
+      (fun x : ℝ => tildeD31_explicitPart N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I))
+      volume a b := by
+    apply Continuous.intervalIntegrable
+    have hcong : (fun x : ℝ => tildeD31_explicitPart N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I))
+        = (fun x : ℝ =>
+          (-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)))
+            * residuePhi N ((x : ℂ) + h * I) / ((x : ℂ) + h * I - 2)
+          + ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ))
+            * residuePhi N ((x : ℂ) + h * I) / ((x : ℂ) + h * I - 2) ^ 2
+          + (g0 : ℂ) * residuePhi N ((x : ℂ) + h * I) / ((x : ℂ) + h * I - 1)
+          + (-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ))
+            * residuePhi N ((x : ℂ) + h * I) / ((x : ℂ) + h * I - 1) ^ 2) := by
+      funext x
+      exact tildeD31_explicitPart_mul_phi N ((x : ℂ) + h * I)
+    rw [hcong]
+    have hc := ((((continuous_horizSeg_phi_pole N
+        (-((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ))) 2 1 h (by simpa using hh)).add
+      (continuous_horizSeg_phi_pole N ((M1U (paramP N : ℝ) : ℂ) / (logN N : ℂ)) 2 2 h (by simpa using hh))).add
+      (continuous_horizSeg_phi_pole N (g0 : ℂ) 1 1 h (by simpa using hh))).add
+      (continuous_horizSeg_phi_pole N (-(constC3 : ℂ) * (M1U (paramP N : ℝ) : ℂ)) 1 2 h (by simpa using hh)))
+    convert hc using 1
+    ext x
+    simp only [Pi.add_apply, pow_one]
+  have hIzero : IntervalIntegrable
+      (fun x : ℝ => tildeD31_zeroLayer N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I))
+      volume a b := by
+    apply Continuous.intervalIntegrable
+    have hcong : (fun x : ℝ => tildeD31_zeroLayer N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I))
+        = (fun x : ℝ => ∑ ρ ∈ zetaZeros,
+          ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * residuePhi N ((x : ℂ) + h * I)
+            / ((x : ℂ) + h * I - (1 + ρ))) := by
+      funext x
+      exact tildeD31_zeroLayer_mul_phi N ((x : ℂ) + h * I)
+    rw [hcong]
+    apply continuous_finsetSum
+    intro ρ hρmem
+    have hlt : (1 + ρ).im < h := by simpa using hρ ρ hρmem
+    have hne : h ≠ (1 + ρ).im := sub_ne_zero.mp (ne_of_gt (sub_pos.mpr hlt))
+    simpa only [pow_one] using
+      (continuous_horizSeg_phi_pole N ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) (1 + ρ) 1 h
+        (by simpa using hne))
+  have hIrho : IntervalIntegrable
+      (fun x : ℝ => tildeD31_rhoLayer N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I))
+      volume a b := by
+    apply Continuous.intervalIntegrable
+    have hcong : (fun x : ℝ => tildeD31_rhoLayer N ((x : ℂ) + h * I) * residuePhi N ((x : ℂ) + h * I))
+        = (fun x : ℝ => ∑ ρ ∈ zetaZeros,
+          (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) * residuePhi N ((x : ℂ) + h * I)
+            / ((x : ℂ) + h * I - ρ)) := by
+      funext x
+      exact tildeD31_rhoLayer_mul_phi N ((x : ℂ) + h * I)
+    rw [hcong]
+    apply continuous_finsetSum
+    intro ρ hρmem
+    have hlt : ρ.im < h := hρ ρ hρmem
+    have hne : h ≠ ρ.im := sub_ne_zero.mp (ne_of_gt (sub_pos.mpr hlt))
+    simpa only [pow_one] using
+      (continuous_horizSeg_phi_pole N (-(constC3 : ℂ) * (zetaZeroMult ρ : ℂ)) ρ 1 h
+        (by simpa using hne))
+  have hEq : horizSeg (fun s => tildeD31 N s * residuePhi N s) h a b
+      = horizSeg (fun s => tildeD31_explicitPart N s * residuePhi N s) h a b
+        + horizSeg (fun s => tildeD31_zeroLayer N s * residuePhi N s) h a b
+        + horizSeg (fun s => tildeD31_rhoLayer N s * residuePhi N s) h a b := by
+    have hfun : (fun s => tildeD31 N s * residuePhi N s)
+        = (fun s => tildeD31_explicitPart N s * residuePhi N s
+          + tildeD31_zeroLayer N s * residuePhi N s
+          + tildeD31_rhoLayer N s * residuePhi N s) := by
+      funext s
+      rw [tildeD31_layer_decomp]
+      ring
+    rw [hfun, horizSeg_add _ _ h a b (hIexp.add hIzero) hIrho,
+      horizSeg_add _ _ h a b hIexp hIzero]
+  rw [hEq]
+  have htri :
+      ‖horizSeg (fun s => tildeD31_explicitPart N s * residuePhi N s) h a b
+        + horizSeg (fun s => tildeD31_zeroLayer N s * residuePhi N s) h a b
+        + horizSeg (fun s => tildeD31_rhoLayer N s * residuePhi N s) h a b‖
+      ≤ ‖horizSeg (fun s => tildeD31_explicitPart N s * residuePhi N s) h a b‖
+        + ‖horizSeg (fun s => tildeD31_zeroLayer N s * residuePhi N s) h a b‖
+        + ‖horizSeg (fun s => tildeD31_rhoLayer N s * residuePhi N s) h a b‖ := by
+    have h12 := norm_add_le (horizSeg (fun s => tildeD31_explicitPart N s * residuePhi N s) h a b)
+      (horizSeg (fun s => tildeD31_zeroLayer N s * residuePhi N s) h a b)
+    have hAll := norm_add_le
+      (horizSeg (fun s => tildeD31_explicitPart N s * residuePhi N s) h a b
+        + horizSeg (fun s => tildeD31_zeroLayer N s * residuePhi N s) h a b)
+      (horizSeg (fun s => tildeD31_rhoLayer N s * residuePhi N s) h a b)
+    linarith
+  exact htri.trans (add_le_add
+    (add_le_add (horizSeg_explicitPart_phi_norm_le N hh hb hN hab)
+      (horizSeg_zeroLayer_phi_norm_le N hb hN hρ hab))
+    (horizSeg_rhoLayer_phi_norm_le N hb hN hρ hab))
+
 end
