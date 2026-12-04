@@ -3974,3 +3974,10 @@ Lesson: for Nat subtraction rewrites use `Nat.eq_sub_of_add_eq`/`Nat.add_sub_of_
 
 `convCum_eq_total`: `convCum N (2N+1) = sum_{p in D31Idx N} D31Coeff N p` (every index has `m+n <= 2N < 2N+1`). Boundary/endpoint fact complementing the lower boundaries (r151/r153) for the Abel summation chain.
 
+
+## 135. Round 158 (rhoWeight vanishes off primes)
+
+`rhoWeight_eq_zero_of_not_prime`: `not n.Prime -> rhoWeight N n = 0` -- the zero-term case needed in the planned `rConv = convDiag` reindexing (composite indices contribute nothing).
+
+Plan for the reindexing (next rounds): prove `rConv_eq_convDiag` by (i) removing the zero terms `p >= M` (there `M - p = 0` and `vaughanLambda3 N 0 = 0`) from the `rConv` sum; (ii) `Finset.sum_bij` with `p |-> M - p` between `{p prime, p <= N, M - p <= N, M - p >= 1}` and the `m`-filtered set of `convDiag_eq_single_sum`; term match `weight(p) * Lambda3(M-p) = Lambda3(m) * rhoWeight(n)` with `m = M-p`, `n = p` (prime, so `rhoWeight = weight`).
+

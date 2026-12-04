@@ -422,3 +422,9 @@ lemma convCum_eq_total (N : ℕ) :
   have h1 := (Finset.mem_Icc.mp hp'.1).2
   have h2 := (Finset.mem_Icc.mp hp'.2).2
   rw [if_pos (by omega : p.1 + p.2 < 2 * N + 1)]
+
+open Goldbach
+
+lemma rhoWeight_eq_zero_of_not_prime (N n : ℕ) (h : ¬ n.Prime) : rhoWeight N n = 0 := by
+  unfold rhoWeight
+  simp [h]
