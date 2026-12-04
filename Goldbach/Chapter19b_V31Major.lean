@@ -896,3 +896,26 @@ theorem sum_log_sq_primes_abel (N : ℕ) :
         ring
   rw [hLHS, sum_range_abel_log (fun n => chebyshevTheta (n : ℝ))
     (chebyshevTheta_zero_small 0 (by omega)) N]
+
+open Goldbach
+
+/-- Exact evaluation of `sum_{n=0}^{M} n (log(n+1) - log n)`: it equals
+`M log(M+1) - log(M!)`. -/
+lemma sum_range_mul_log_sub (M : ℕ) :
+    (∑ n ∈ Finset.range (M + 1),
+        (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+      = (M : ℝ) * Real.log ((M : ℝ) + 1) - Real.log ((Nat.factorial M : ℕ) : ℝ) := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+      rw [Finset.sum_range_succ, ih, Nat.factorial_succ]
+      have hcast : (((M + 1 : ℕ) : ℝ)) = (M : ℝ) + 1 := by push_cast; ring
+      have hfac : (((M + 1) * (Nat.factorial M) : ℕ) : ℝ)
+          = ((M : ℝ) + 1) * ((Nat.factorial M : ℕ) : ℝ) := by
+        push_cast; ring
+      rw [hfac]
+      have hM : ((M : ℝ) + 1) ≠ 0 := by positivity
+      have hF : ((Nat.factorial M : ℕ) : ℝ) ≠ 0 := by positivity
+      rw [Real.log_mul hM hF]
+      rw [hcast]
+      ring

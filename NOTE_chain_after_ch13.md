@@ -4082,3 +4082,8 @@ These are the two inputs for the discrete Abel identity `sum_{p<=N} (log p)^2 = 
 
 Next: with `theta(n) = n + E(n)` (`chebyshevTheta_error_isBigO`), split the Abel sum into the main term `N + O(log N)` (Stirling) and the error `O(N (log N)^{-C})` (r171), then assemble the `sum_log_sq_primes` axiom replacement.
 
+
+## 151. Round 174 (exact main-term sum with factorials)
+
+`sum_range_mul_log_sub`: `sum_{n=0}^{M} n (log(n+1)-log n) = M log(M+1) - log(M!)` (induction; `Nat.factorial_succ`, `Real.log_mul`; argument normalization via `rw [hcast]` then `ring`). This is the exact main-term building block: with Stirling's `log M! = M log M - M + O(log M)` it gives `sum_{n<N} n (log(n+1)-log n) = N + O(log N)`, i.e. the `-N` of the `sum_log_sq_primes` asymptotic.
+
