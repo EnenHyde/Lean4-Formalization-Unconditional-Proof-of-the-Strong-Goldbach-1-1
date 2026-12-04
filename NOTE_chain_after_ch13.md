@@ -4036,3 +4036,10 @@ This is the PR truncation inserted at the half-integer point: `convCum` is now t
 
 `abs_kappa_le_one`: `|kappa N k| <= 1` for all integers `k`. Proof: `kappa = Re(kappaComplex)`; `||kappaComplex|| <= int_{minorArcs} ||e(k a)|| = volume.real(minorArcs) <= volume.real(Icc 0 1) = 1` (`norm_e_eq_one`, `setIntegral_const`, `measureReal_mono`); then `|Re z| <= ||z||` (`Complex.abs_re_le_norm`). Needed for the error terms `sum_M |kappa-difference| * error(M)` in the Abel form of `V31` (r164), where each weight is bounded by 2.
 
+
+## 145. Round 168 (kappa-difference bound)
+
+`abs_kappa_sub_le_two`: `|kappa(j-1) - kappa(j)| <= 2` (from `abs_kappa_le_one` r167 via triangle inequality). This bounds the Abel weights in `V31_eq_abel` (r164); hence the total truncation error in the Abel form is at most `2 * sum_M err(M) + err(2N+1)`.
+
+Alignment note (recorded for the next rounds): the perronVert sums obtained from r166 have arguments `(M - 1/2)/(m+n)`, while the `Phi`-weighted superposition `D31_phi_perronVert_sum` uses `(N+k)/(m+n)` with weights `kappa(k)/(N+k)`. Since the Abel form carries the DIFFERENCE weights `kappa(M-1-N) - kappa(M-N)`, one further identity (a discrete integration-by-parts between the two weighting schemes) is needed before the contour side can be identified with `R1`.
+

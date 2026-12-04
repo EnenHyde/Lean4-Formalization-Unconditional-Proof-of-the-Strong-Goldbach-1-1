@@ -750,3 +750,11 @@ lemma abs_kappa_le_one (N : ℕ) (k : ℤ) : |kappa N k| ≤ 1 := by
       _ ≤ 1 := h3
   calc |(kappaComplex N k).re| ≤ ‖kappaComplex N k‖ := Complex.abs_re_le_norm _
     _ ≤ 1 := hnorm
+
+open Goldbach MeasureTheory
+
+/-- Differences of consecutive `kappa` weights are bounded by two. -/
+lemma abs_kappa_sub_le_two (N : ℕ) (j : ℤ) : |kappa N (j - 1) - kappa N j| ≤ 2 := by
+  calc |kappa N (j - 1) - kappa N j| ≤ |kappa N (j - 1)| + |kappa N j| := abs_sub _ _
+    _ ≤ 1 + 1 := add_le_add (abs_kappa_le_one N (j - 1)) (abs_kappa_le_one N j)
+    _ = 2 := by norm_num
