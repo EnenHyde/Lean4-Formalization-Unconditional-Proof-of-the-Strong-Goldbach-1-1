@@ -325,3 +325,197 @@ lemma tendsto_B (T : Real) (hT : 0 < T) :
       Filter.atTop (nhds (∫ y in Set.Ioi (0:Real), y * Real.exp (-(y*T))/(1+y^2))) :=
   MeasureTheory.intervalIntegral_tendsto_integral_Ioi (a := (0:Real))
     (integrableOn_B T hT) Filter.tendsto_id
+
+/-- Bridge: for `M ≥ 0`, the left integral equals the `y`-integral. -/
+lemma bridge (T M : Real) (hT : 0 < T) (hM : 0 ≤ M) :
+    (∫ x in (0:Real)..T, Real.sin x * ((1 - Real.exp (-(M*x)))/x))
+      = ∫ y in (0:Real)..M, (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T))/(1+y^2) := by
+  rw [fubini_sin_exp T M (le_of_lt hT) hM]
+  apply intervalIntegral.integral_congr_ae
+  rw [Set.uIoc_of_le hM]
+  apply Filter.Eventually.of_forall
+  intro y hy
+  have hypos : (0:Real) < y := hy.1
+  have hcomm : (∫ x in (0:Real)..T, Real.sin x * Real.exp (-(x*y)))
+      = ∫ x in (0:Real)..T, Real.exp (-(y*x)) * Real.sin x := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    change Real.sin x * Real.exp (-(x*y)) = Real.exp (-(y*x)) * Real.sin x
+    rw [show -(x*y) = -(y*x) from by ring]
+    ring
+  rw [hcomm]
+  exact integral_exp_neg_mul_sin T y hypos
+
+/-- `A(T) = ∫_{y>0} e^{−yT}/(1+y²)`. -/
+noncomputable def Adir (T : Real) : Real := ∫ y in Set.Ioi (0:Real), Real.exp (-(y*T))/(1+y^2)
+
+/-- `B(T) = ∫_{y>0} y e^{−yT}/(1+y^2)`. -/
+noncomputable def Bdir (T : Real) : Real := ∫ y in Set.Ioi (0:Real), y * Real.exp (-(y*T))/(1+y^2)
+
+/-- The exact identity for the truncated Dirichlet integral. -/
+theorem integral_sin_div_eq (T : Real) (hT : 0 < T) :
+    (∫ x in (0:Real)..T, Real.sin x / x)
+      = Real.pi/2 - Real.cos T * Adir T - Real.sin T * Bdir T := by
+  have hleft := tendsto_left T (le_of_lt hT)
+  have h1 := tendsto_arctan_integral
+  have h2 := tendsto_A T hT
+  have h3 := tendsto_B T hT
+  have hlim1 : Filter.Tendsto
+      (fun M : Real => ∫ y in (0:Real)..M,
+        (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T))/(1+y^2))
+      Filter.atTop (nhds (Real.pi/2 - Real.cos T * Adir T - Real.sin T * Bdir T)) := by
+    have h := (h1.sub (h2.const_mul (Real.cos T))).sub (h3.const_mul (Real.sin T))
+    refine h.congr' ?_
+    apply Filter.Eventually.of_forall
+    intro M
+    exact (integral_split_M T M).symm
+  have hlim2 : Filter.Tendsto
+      (fun M : Real => ∫ y in (0:Real)..M,
+        (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T))/(1+y^2))
+      Filter.atTop (nhds (∫ x in (0:Real)..T, Real.sin x / x)) := by
+    refine hleft.congr' ?_
+    filter_upwards [Filter.eventually_ge_atTop (0:Real)] with M hM
+    exact bridge T M hT hM
+  exact (tendsto_nhds_unique hlim1 hlim2).symm
+
+lemma Adir_nonneg (T : Real) : 0 ≤ Adir T := by
+  unfold Adir
+  apply MeasureTheory.setIntegral_nonneg measurableSet_Ioi
+  intro y hy
+  have hden : (0:Real) < 1 + y^2 := by positivity
+  positivity
+
+lemma Bdir_nonneg (T : Real) : 0 ≤ Bdir T := by
+  unfold Bdir
+  apply MeasureTheory.setIntegral_nonneg measurableSet_Ioi
+  intro y hy
+  have hden : (0:Real) < 1 + y^2 := by positivity
+  have hexpnn : (0:Real) ≤ Real.exp (-(y*T)) := Real.exp_nonneg _
+  have hypos : (0:Real) < y := hy
+  positivity
+
+lemma exp_Ioi_eq (T : Real) (hT : 0 < T) :
+    (∫ y in Set.Ioi (0:Real), Real.exp (-(y*T))) = 1/T := by
+  have h := integral_exp_mul_Ioi (a := -T) (by linarith) 0
+  have hcongr : (∫ y in Set.Ioi (0:Real), Real.exp (-(y*T)))
+      = ∫ y in Set.Ioi (0:Real), Real.exp ((-T)*y) := by
+    apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
+    intro y _
+    change Real.exp (-(y*T)) = Real.exp ((-T)*y)
+    rw [show (-T)*y = -(y*T) from by ring]
+  rw [hcongr, h]
+  field_simp
+  norm_num
+
+lemma Adir_le (T : Real) (hT : 0 < T) : Adir T ≤ 1/T := by
+  unfold Adir
+  have hint1 : IntegrableOn (fun y : Real => Real.exp (-(y*T))/(1+y^2)) (Set.Ioi (0:Real)) volume :=
+    integrableOn_A T hT
+  have hexpint : IntegrableOn (fun y : Real => Real.exp (-(y*T))) (Set.Ioi (0:Real)) volume := by
+    have h := integrableOn_exp_mul_Ioi (a := -T) (by linarith) 0
+    refine h.congr_fun ?_ measurableSet_Ioi
+    intro y _
+    change Real.exp ((-T)*y) = Real.exp (-(y*T))
+    rw [show (-T)*y = -(y*T) from by ring]
+  have hmono := MeasureTheory.setIntegral_mono_on hint1 hexpint measurableSet_Ioi (fun y hy => ?_)
+  · calc (∫ y in Set.Ioi (0:Real), Real.exp (-(y*T))/(1+y^2))
+        ≤ ∫ y in Set.Ioi (0:Real), Real.exp (-(y*T)) := hmono
+      _ = 1/T := exp_Ioi_eq T hT
+  · have hden : (1:Real) ≤ 1 + y^2 := by nlinarith [sq_nonneg y]
+    have hexpnn : (0:Real) ≤ Real.exp (-(y*T)) := Real.exp_nonneg _
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [hexpnn, hden, mul_le_mul_of_nonneg_left hden hexpnn]
+
+lemma Bdir_le (T : Real) (hT : 0 < T) : Bdir T ≤ 1/(2*T) := by
+  unfold Bdir
+  have hint1 : IntegrableOn (fun y : Real => y * Real.exp (-(y*T))/(1+y^2)) (Set.Ioi (0:Real)) volume :=
+    integrableOn_B T hT
+  have hexpint : IntegrableOn (fun y : Real => Real.exp (-(y*T))) (Set.Ioi (0:Real)) volume := by
+    have h := integrableOn_exp_mul_Ioi (a := -T) (by linarith) 0
+    refine h.congr_fun ?_ measurableSet_Ioi
+    intro y _
+    change Real.exp ((-T)*y) = Real.exp (-(y*T))
+    rw [show (-T)*y = -(y*T) from by ring]
+  have hbase : IntegrableOn (fun y : Real => (1/2) * Real.exp (-(y*T))) (Set.Ioi (0:Real)) volume :=
+    hexpint.const_mul (1/2)
+  have hmono := MeasureTheory.setIntegral_mono_on hint1 hbase measurableSet_Ioi (fun y hy => ?_)
+  · calc (∫ y in Set.Ioi (0:Real), y * Real.exp (-(y*T))/(1+y^2))
+        ≤ ∫ y in Set.Ioi (0:Real), (1/2) * Real.exp (-(y*T)) := hmono
+      _ = (1/2) * (∫ y in Set.Ioi (0:Real), Real.exp (-(y*T))) := by
+          rw [MeasureTheory.integral_const_mul]
+      _ = 1/(2*T) := by rw [exp_Ioi_eq T hT]; field_simp
+  · have hypos : (0:Real) < y := hy
+    have hden : (0:Real) < 1 + y^2 := by positivity
+    have hexpnn : (0:Real) ≤ Real.exp (-(y*T)) := Real.exp_nonneg _
+    have key : y/(1+y^2) ≤ 1/2 := by
+      rw [div_le_iff₀ hden]
+      nlinarith [sq_nonneg (y-1)]
+    have hkey' : y ≤ (1/2)*(1+y^2) := by
+      rw [div_le_iff₀ hden] at key
+      linarith
+    rw [div_le_iff₀ hden]
+    nlinarith [mul_le_mul_of_nonneg_right hkey' hexpnn]
+
+lemma tendsto_Adir : Filter.Tendsto Adir Filter.atTop (nhds 0) := by
+  have hinv : Filter.Tendsto (fun T : Real => T⁻¹) Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero
+  refine squeeze_zero_norm' (a := fun T : Real => T⁻¹) ?_ ?_
+  · filter_upwards [Filter.eventually_gt_atTop (0:Real)] with T hT
+    rw [Real.norm_eq_abs, abs_of_nonneg (Adir_nonneg T)]
+    have h := Adir_le T hT
+    simpa [one_div] using h
+  · exact hinv
+
+lemma tendsto_Bdir : Filter.Tendsto Bdir Filter.atTop (nhds 0) := by
+  have hinv : Filter.Tendsto (fun T : Real => T⁻¹) Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero
+  have h2 := hinv.const_mul (1/2 : Real)
+  refine squeeze_zero_norm' (a := fun T : Real => (1/2) * T⁻¹) ?_ ?_
+  · filter_upwards [Filter.eventually_gt_atTop (0:Real)] with T hT
+    rw [Real.norm_eq_abs, abs_of_nonneg (Bdir_nonneg T)]
+    have h := Bdir_le T hT
+    have : (1:Real)/(2*T) = (1/2) * T⁻¹ := by field_simp
+    rw [this] at h
+    exact h
+  · simpa using h2
+
+/-- **Dirichlet integral**: `∫_0^T sin x / x dx → π/2`. -/
+theorem tendsto_dirichlet :
+    Filter.Tendsto (fun T : Real => ∫ x in (0:Real)..T, Real.sin x / x)
+      Filter.atTop (nhds (Real.pi/2)) := by
+  have hinv : Filter.Tendsto (fun T : Real => T⁻¹) Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero
+  have hcorr1 : Filter.Tendsto (fun T : Real => Real.cos T * Adir T) Filter.atTop (nhds 0) := by
+    refine squeeze_zero_norm' (a := fun T : Real => T⁻¹) ?_ ?_
+    · filter_upwards [Filter.eventually_gt_atTop (0:Real)] with T hT
+      have h := Adir_le T hT
+      have hcos : |Real.cos T| ≤ 1 := Real.abs_cos_le_one T
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Adir_nonneg T)]
+      calc |Real.cos T| * Adir T ≤ 1 * Adir T :=
+            mul_le_mul_of_nonneg_right hcos (Adir_nonneg T)
+        _ = Adir T := one_mul _
+        _ ≤ T⁻¹ := by simpa [one_div] using h
+    · exact hinv
+  have hcorr2 : Filter.Tendsto (fun T : Real => Real.sin T * Bdir T) Filter.atTop (nhds 0) := by
+    have h2 := hinv.const_mul (1/2 : Real)
+    refine squeeze_zero_norm' (a := fun T : Real => (1/2) * T⁻¹) ?_ ?_
+    · filter_upwards [Filter.eventually_gt_atTop (0:Real)] with T hT
+      have h := Bdir_le T hT
+      have this : (1:Real)/(2*T) = (1/2) * T⁻¹ := by field_simp
+      rw [this] at h
+      have hsin : |Real.sin T| ≤ 1 := Real.abs_sin_le_one T
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Bdir_nonneg T)]
+      calc |Real.sin T| * Bdir T ≤ 1 * Bdir T :=
+            mul_le_mul_of_nonneg_right hsin (Bdir_nonneg T)
+        _ = Bdir T := one_mul _
+        _ ≤ (1/2) * T⁻¹ := h
+    · simpa using h2
+  have hlim : Filter.Tendsto
+      (fun T : Real => Real.pi/2 - Real.cos T * Adir T - Real.sin T * Bdir T)
+      Filter.atTop (nhds (Real.pi/2)) := by
+    have h1 := (tendsto_const_nhds (x := (Real.pi/2 : Real))).sub hcorr1
+    have h2 := h1.sub hcorr2
+    simpa using h2
+  refine hlim.congr' ?_
+  filter_upwards [Filter.eventually_gt_atTop (0:Real)] with T hT
+  exact (integral_sin_div_eq T hT).symm

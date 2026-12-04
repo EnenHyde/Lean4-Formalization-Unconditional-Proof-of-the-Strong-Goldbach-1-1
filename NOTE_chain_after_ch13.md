@@ -741,3 +741,34 @@ Error log round 31: 3 Lean errors, fixed:
      `mul_le_mul_of_nonneg_left hden hexpnn`;
   3. for the `B`-bound, first extract `y ≤ (1/2)(1+y²)` from `y/(1+y²) ≤ 1/2`
      (`div_le_iff₀`), then multiply by `e^{−yT} ≥ 0`.
+
+## 28. Round 32: DIRICHLET INTEGRAL PROVED (from scratch, no Mathlib support)
+
+`Goldbach/Chapter12o_KernelIntegrals.lean` now contains the complete chain (build 8706 jobs,
+0 sorry / 0 new axioms):
+* `bridge (T M) (0<T) (0≤M)`:
+  `∫_0^T sin x(1−e^{−Mx})/x = ∫_0^M (1−e^{−yT}(cos T + y sin T))/(1+y²)`
+  (`fubini_sin_exp` + `integral_exp_neg_mul_sin` + `intervalIntegral.integral_congr_ae`;
+  `y = 0` is out of `uIoc 0 M` when `M ≥ 0`);
+* `Adir T = ∫_{y>0} e^{−yT}/(1+y²)`, `Bdir T = ∫_{y>0} y e^{−yT}/(1+y²)`;
+* `integral_sin_div_eq (T) (0<T)`:
+  `∫_0^T sin x/x = π/2 − cos T·Adir T − sin T·Bdir T`
+  (two `M→∞` limits + `tendsto_nhds_unique`);
+* `Adir_le`, `Bdir_le`: `Adir T ≤ 1/T`, `Bdir T ≤ 1/(2T)` (`setIntegral_mono_on` +
+  `exp_Ioi_eq : ∫_{y>0}e^{−yT} = 1/T` from `integral_exp_mul_Ioi`);
+* `tendsto_Adir`, `tendsto_Bdir`: `Adir, Bdir → 0` (squeeze);
+* **`tendsto_dirichlet`**:
+  `Tendsto (fun T ↦ ∫_0^T sin x/x) atTop (nhds (π/2))` — the Dirichlet integral.
+
+This is a genuinely new analytic input for the package (Mathlib has no Dirichlet integral and no
+`Si` function).  Next: kernel normalisation
+`∫_ℝ sin(2πΔx)/(πx) dx = 1` (two-sided version, via the substitution `u = 2πΔx`
+and the one-sided Dirichlet integral), then the concentration lemma for `∫_{−Δ}^{Δ} vΦ_j e`.
+
+Error log round 32: 5 Lean errors, all fixed:
+  1. `Rw` under a lambda: insert `change` to beta-reduce;
+  2. `Tendsto.congr'` direction: `h : f =ᶠ g` must match `Tendsto f → Tendsto g`;
+  3. `exp_Ioi_eq` final algebra: `field_simp` leaves `Real.exp (−(T*0)) = 1`, close with `norm_num`;
+  4. `nlinarith` for `Bdir_le` needs `y ≤ (1/2)(1+y²)` extracted first;
+  5. `squeeze_zero_norm'` needs the bound function explicitly (`(a := fun T ↦ T⁻¹)`), and
+     `Tendsto.sub` needs `tendsto_const_nhds (x := π/2)` explicitly.
