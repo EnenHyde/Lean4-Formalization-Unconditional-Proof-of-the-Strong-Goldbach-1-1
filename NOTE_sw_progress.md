@@ -1223,3 +1223,12 @@ Error log (9 errors / 3 compile rounds, 9 root causes) in section 91; the recurr
 Next: round 98 = backup round (new ~1G archive), then `sw_tailLarge_le` (summation with
 `sum_inv_phi2_dvd_le` + `sum_inv_mul_phi2_tailLarge_le`), the middle range `P < d <= D0` via
 `Tterm_sharp_le` + the `q`-interchange, the final `Tendsto`, and L7 (replace the Ch20b axiom).
+
+Item 98 (round 98). BACKUP r98 created: NEW archive
+`goldbach-ch122-Ch1-22-WIP-Prop17.9-r98-20261204.zip` (224.0 MB,
+sha256 0425D763E7BA85F7F641509AFCC432A85AE826381F4B9A38F0409C85B3421E2D, staging 18,090 files /
+996.4 MB, unpacked copy refreshed, README-BACKUP.md updated at commit 03fc0ff). Lean: started
+`_scratch98.lean` for `sw_tailLarge_le` (all pieces in place, 4 compile errors with identified
+fixes recorded in section 92); not yet inserted, so the package itself is unchanged this round.
+Next: round 99 finishes `sw_tailLarge_le` (then `sw_tailLarge_tendsto_zero`), then the middle
+range, final Tendsto, L7. Round 100 = full `lake build` verification round.

@@ -3398,3 +3398,32 @@ Error log round 97 (9 errors / 3 compile rounds, 9 root causes):
    `exact_mod_cast (by omega : 1 <= N)`.
 
 Status: 14 axioms -> 13 after L7. L1/L2/L3/L4/L6-a done; L5-large + L5-middle + L6-b remain.
+
+## 92. Round 98 (BACKUP r98; scratch for L5-large summation)
+
+Backup: created NEW archive `goldbach-ch122-Ch1-22-WIP-Prop17.9-r98-20261204.zip`
+(234,890,954 bytes = 224.0 MB; staging 18,090 files / 996.4 MB; 19,821 zip entries; sha256
+0425D763E7BA85F7F641509AFCC432A85AE826381F4B9A38F0409C85B3421E2D), unpacked copy refreshed,
+README-BACKUP.md updated (commit 03fc0ff). Script: `D:\_work\backup_r98.ps1`, stage
+`D:\_backup_staging_r98`.
+
+Lean (started, NOT yet inserted): `_scratch98.lean` proves the sum bound
+`sw_tailLarge_le : exists C K, eventually sum_{d in tailLargeIdx} (1/phi2 d)|T_{2d}(-N)|
+<= C (N (loglog N + 2)^K + P^2 (log N)^7 + N)`: pointwise `tailLargeIdx_pointwise_le`,
+then (A) the `1_{2d|N}` part via `sum_inv_phi2_dvd_le`, (B1) `sum 1/(d phi2 d)` via
+`sum_inv_mul_phi2_tailLarge_le`, (B2) `sum 1/phi2 d <= Ck (log N+2)^6 (1+log N)` via the
+pointwise `phi2_inv_pointwise_le_uniform` + `sum_Icc_inv_le_log`, then the numeric packaging
+`L2^6/D <= 1/P^2`. Compile state: 4 errors left (of the first compile), fixes identified:
+1. `Goldbach.MainTermSharp.eventually_two_paramP_sq_lt_N` is NOT in the import closure of
+   SwWeighted (Chapter12m is not imported) -- derive `2P^2 < N` in-body from
+   `2 <= P`, `P^4 <= N` with the pattern of SwWeighted.lean:2599-2609;
+2. at `div_le_div_iff₀ hDpos (by positivity)` the `positivity` cannot unfold `paramP`:
+   use `pow_pos hPpos 2`;
+3. `sum_inv_mul_phi2_tailLarge_le`'s RHS uses `(Real.log (N:ℝ) + 2)^6` (log *then* +2),
+   while `D` uses `Real.log ((N:ℝ)+2)`: convert with
+   `(log N + 2)^6 <= 729 * (log (N+2))^6` (`log N <= log(N+2)`, `2 <= 2 log(N+2)`)
+   and put the factor 729 into the constant;
+4. `hEqSecond`: the top-level `rw [Finset.mul_sum]` rewrites the *RHS* target; rewrite it as
+   a `calc` chain (`sum_congr` + `Finset.sum_add_distrib` + `Finset.mul_sum`) instead.
+Next round (99): apply these 4 fixes, compile `_scratch98.lean`, insert into SwWeighted.lean,
+build, notes/regen/verify/commit, then the middle range `P < d <= D0`.
