@@ -4166,3 +4166,10 @@ These are the absorption lemmas that let the O(log N) residual and the O(N e^{-c
 
 `natBigO_sum_log_sq_primes` (C > 0 arbitrary, target `N (log N)^{-C}`) drafted in scratch: combines thetaError_bound, r182 theta-error sum, r183 absorptions (log <= M L^{-C}, e^{-...} <= K L^{-C}), r178 residual. All constant/threshold plumbing in place; 2 tactic errors remain (a triangle-inequality block and a final linear-combination step with associativity); to be fixed next round, then the real-N version and axiom replacement.
 
+
+## 162. Round 185 (Nat-version of sum_log_sq_primes PROVED)
+
+**`natBigO_sum_log_sq_primes`**: for every `C > 0`,`natBigO (fun M => sum_{p<=M} (log p)^2 - (M log M - M)) (fun M => M (log M)^{-C})`. Proof: r184 decomposition `S_M - target = E_M log M + (M - sum n Delta) - sum (theta(n)-n) Delta`; bound the three pieces by r178 (residual `<= Kres log M`), thetaError_bound + r183 (`E_M log M`), r182 (theta-error sum), each absorbed into `M (log M)^{-C}` by r183; thresholds unified via `Nat.ceil`; triangle via `abs_sub_le Aexpr 0 Bexpr` with local abbreviations `Aexpr`/`Bexpr`.
+
+This is the full analytic content of the `sum_log_sq_primes` axiom (Nat form, arbitrary power error). Remaining: transfer to the real form used by the axiom (via `ceil`) and replace it.
+

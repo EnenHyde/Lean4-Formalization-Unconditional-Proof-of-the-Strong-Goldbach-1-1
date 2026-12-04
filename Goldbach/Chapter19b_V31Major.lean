@@ -1549,3 +1549,186 @@ lemma log_succ_sub_log_nonneg (n : ℕ) :
   · apply sub_nonneg.mpr
     apply Real.log_le_log (by exact_mod_cast hnpos)
     linarith [show (0:ℝ) < (n:ℝ) by exact_mod_cast hnpos]
+
+theorem natBigO_sum_log_sq_primes (C : ℝ) (hC : 0 < C) :
+    natBigO (fun M : ℕ =>
+        (∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)))
+      (fun M : ℕ => (M : ℝ) * (Real.log (M : ℝ)) ^ (-C)) := by
+  obtain ⟨C₀, c, hC₀, hc, x₀, hθ⟩ := thetaError_bound
+  obtain ⟨K₂, N₂, hK₂, hEsum⟩ := theta_error_sum_le C₀ c x₀ hC₀ hc hθ
+  obtain ⟨N₃, hlog⟩ := exists_log_le_mul_rpow_neg C hC
+  obtain ⟨K₄, N₄, hK₄, hexp⟩ := exists_exp_le_rpow_neg (c / 2) C (by linarith) hC
+  obtain ⟨K₅, N₅, hK₅, hexp5⟩ := exists_exp_le_rpow_neg c (C + 1) hc (by linarith)
+  set Kres : ℝ := 3 + |Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)| with hKres
+  have hKres0 : 0 ≤ Kres := by rw [hKres]; positivity
+  set N₂' : ℕ := Nat.ceil N₂ with hN₂'
+  set N₀ : ℕ := max (max N₂' N₃) (max N₄ (max N₅ (max (Nat.ceil x₀) 4))) with hN₀
+  have hN₂ : N₂' ≤ N₀ := le_trans (le_max_left N₂' N₃) (le_max_left _ _)
+  have hN₃ : N₃ ≤ N₀ := le_trans (le_max_right N₂' N₃) (le_max_left _ _)
+  have hN₄ : N₄ ≤ N₀ := le_trans (le_max_left N₄ _) (le_max_right _ _)
+  have hN₅ : N₅ ≤ N₀ := le_trans (le_trans (le_max_left N₅ _) (le_max_right N₄ _)) (le_max_right _ _)
+  have hNceil : Nat.ceil x₀ ≤ N₀ :=
+    le_trans (le_trans (le_trans (le_max_left (Nat.ceil x₀) 4) (le_max_right N₅ _))
+      (le_max_right N₄ _)) (le_max_right _ _)
+  have hN4 : 4 ≤ N₀ :=
+    le_trans (le_trans (le_trans (le_max_right (Nat.ceil x₀) 4) (le_max_right N₅ _))
+      (le_max_right N₄ _)) (le_max_right _ _)
+  unfold natBigO BigO
+  refine ⟨C₀ * K₅ + K₂ * K₄ + Kres + 1, (N₀ : ℝ) + 1, ?_, ?_⟩
+  · nlinarith [hC₀, hK₂, hK₄, hK₅, hKres0]
+  · intro x hx
+    set M : ℕ := Nat.floor x with hMdef
+    have hMge : N₀ ≤ M := by
+      rw [hMdef]
+      apply Nat.le_floor
+      have : (N₀ : ℝ) + 1 ≤ x := hx
+      push_cast
+      linarith
+    have hM₂ : N₂' ≤ M := le_trans hN₂ hMge
+    have hM₃ : N₃ ≤ M := le_trans hN₃ hMge
+    have hM₄ : N₄ ≤ M := le_trans hN₄ hMge
+    have hM₅ : N₅ ≤ M := le_trans hN₅ hMge
+    have hMceil : Nat.ceil x₀ ≤ M := le_trans hNceil hMge
+    have hM4 : 4 ≤ M := le_trans hN4 hMge
+    have hMpos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : 0 < M)
+    have hlogMpos : 0 < Real.log (M : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < M))
+    have hlogMnn : 0 ≤ Real.log (M : ℝ) := hlogMpos.le
+    set L : ℝ := Real.log (M : ℝ) with hL
+    set E : ℝ := Real.exp (-c * Real.sqrt L) with hE
+    -- pointwise bounds
+    have hres := main_residual_abs_le M hM4
+    have hx0M : x₀ ≤ (M : ℝ) := by
+      have h := Nat.le_ceil x₀
+      exact le_trans (le_trans h (by exact_mod_cast hMceil)) le_rfl
+    have hEM : |chebyshevTheta (M : ℝ) - (M : ℝ)| ≤ C₀ * (M : ℝ) * E := by
+      have h := hθ (M : ℝ) (by
+        have h1 : x₀ ≤ (Nat.ceil x₀ : ℝ) := Nat.le_ceil x₀
+        have h2 : ((Nat.ceil x₀ : ℕ) : ℝ) ≤ (M : ℝ) := by exact_mod_cast hMceil
+        linarith)
+      simpa [hL, hE] using h
+    have hE5 := hexp5 M hM₅
+    have hexp5' : E ≤ K₅ * L ^ (-(C + 1)) := by
+      simpa [hE, hL] using hE5
+    have hElog : |chebyshevTheta (M : ℝ) - (M : ℝ)| * Real.log (M : ℝ)
+        ≤ C₀ * K₅ * ((M : ℝ) * L ^ (-C)) := by
+      have h1 : |chebyshevTheta (M : ℝ) - (M : ℝ)| * Real.log (M : ℝ)
+          ≤ (C₀ * (M : ℝ) * E) * Real.log (M : ℝ) :=
+        mul_le_mul_of_nonneg_right hEM hlogMnn
+      have h2 : E * Real.log (M : ℝ) ≤ K₅ * L ^ (-C) := by
+        have hmul : E * Real.log (M : ℝ) ≤ (K₅ * L ^ (-(C + 1))) * L :=
+          mul_le_mul_of_nonneg_right hexp5' hlogMnn
+        have hrpow : L ^ (-(C + 1)) * L = L ^ (-C) := by
+          have h1 : L ^ (-(C + 1)) * L = L ^ (-(C + 1)) * L ^ (1:ℝ) := by rw [Real.rpow_one]
+          rw [h1, ← Real.rpow_add hlogMpos]
+          ring_nf
+        calc E * Real.log (M : ℝ) ≤ (K₅ * L ^ (-(C + 1))) * L := hmul
+          _ = K₅ * (L ^ (-(C + 1)) * L) := by ring
+          _ = K₅ * L ^ (-C) := by rw [hrpow]
+      calc |chebyshevTheta (M : ℝ) - (M : ℝ)| * Real.log (M : ℝ)
+          ≤ (C₀ * (M : ℝ) * E) * Real.log (M : ℝ) := h1
+        _ = C₀ * (M : ℝ) * (E * Real.log (M : ℝ)) := by ring
+        _ ≤ C₀ * (M : ℝ) * (K₅ * L ^ (-C)) := by
+            apply mul_le_mul_of_nonneg_left _ (by positivity)
+            exact h2
+        _ = C₀ * K₅ * ((M : ℝ) * L ^ (-C)) := by ring
+    have hlogAbs : Real.log (M : ℝ) ≤ (M : ℝ) * L ^ (-C) := by
+      simpa [hL] using hlog M hM₃
+    -- theta error sum bound
+    have hEsumM := hEsum M (by
+      have h1 : N₂ ≤ (N₂' : ℝ) := Nat.le_ceil N₂
+      have h2 : (N₂' : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM₂
+      linarith)
+    have hexpM := hexp M hM₄
+    have hu_bound : |∑ n ∈ Finset.range M,
+          (chebyshevTheta (n : ℝ) - (n : ℝ))
+            * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|
+        ≤ K₂ * K₄ * ((M : ℝ) * L ^ (-C)) := by
+      have h1 : |∑ n ∈ Finset.range M,
+            (chebyshevTheta (n : ℝ) - (n : ℝ))
+              * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|
+          ≤ ∑ n ∈ Finset.range M,
+              |(chebyshevTheta (n : ℝ) - (n : ℝ))
+                * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))| :=
+        Finset.abs_sum_le_sum_abs _ _
+      have h2 : (∑ n ∈ Finset.range M,
+              |(chebyshevTheta (n : ℝ) - (n : ℝ))
+                * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|)
+          = ∑ n ∈ Finset.range M,
+              |chebyshevTheta (n : ℝ) - (n : ℝ)|
+                * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) := by
+        apply Finset.sum_congr rfl
+        intro n _
+        rw [abs_mul, abs_of_nonneg (log_succ_sub_log_nonneg n)]
+      have h3 : (∑ n ∈ Finset.range M,
+              |chebyshevTheta (n : ℝ) - (n : ℝ)|
+                * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))) ≤ K₂ * (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt L) := by
+        rw [hL]
+        exact hEsumM
+      have h4 : Real.exp (-(c / 2) * Real.sqrt L) ≤ K₄ * L ^ (-C) := by
+        simpa [hL] using hexpM
+      have h5 : K₂ * (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt L)
+          ≤ K₂ * K₄ * ((M : ℝ) * L ^ (-C)) := by
+        have hpos : (0 : ℝ) ≤ K₂ * (M : ℝ) := by positivity
+        have := mul_le_mul_of_nonneg_left h4 (show (0:ℝ) ≤ K₂ * (M:ℝ) by positivity)
+        nlinarith [this]
+      linarith [h1, h2 ▸ h1, h3, h5]
+    set Aexpr : ℝ := (chebyshevTheta (M : ℝ) - (M : ℝ)) * Real.log (M : ℝ)
+      + ((M : ℝ) - ∑ n ∈ Finset.range M,
+          (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))) with hAexpr
+    set Bexpr : ℝ := ∑ n ∈ Finset.range M,
+      (chebyshevTheta (n : ℝ) - (n : ℝ))
+        * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) with hBexpr
+    have habsE : |(chebyshevTheta (M : ℝ) - (M : ℝ)) * Real.log (M : ℝ)|
+        ≤ C₀ * K₅ * ((M : ℝ) * L ^ (-C)) := by
+      rw [abs_mul, abs_of_nonneg hlogMnn]
+      exact hElog
+    have hres' : |(M : ℝ) - ∑ n ∈ Finset.range M,
+          (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|
+        ≤ Kres * Real.log (M : ℝ) := by
+      rw [hKres]; exact hres
+    have hresB : |(M : ℝ) - ∑ n ∈ Finset.range M,
+          (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|
+        ≤ Kres * ((M : ℝ) * L ^ (-C)) := by
+      have := mul_le_mul_of_nonneg_left hlogAbs hKres0
+      linarith [hres']
+    have hB : |Bexpr| ≤ K₂ * K₄ * ((M : ℝ) * L ^ (-C)) := by
+      rw [hBexpr]; exact hu_bound
+    have hEterm : |(chebyshevTheta (M : ℝ) - (M : ℝ)) * Real.log (M : ℝ)|
+        ≤ C₀ * K₅ * ((M : ℝ) * L ^ (-C)) := habsE
+    have hRterm : |(M : ℝ) - ∑ n ∈ Finset.range M,
+          (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|
+        ≤ Kres * ((M : ℝ) * L ^ (-C)) := hresB
+    have hA_bound : |Aexpr| ≤ C₀ * K₅ * ((M : ℝ) * L ^ (-C))
+        + Kres * ((M : ℝ) * L ^ (-C)) := by
+      rw [hAexpr]
+      have := abs_add_le ((chebyshevTheta (M : ℝ) - (M : ℝ)) * Real.log (M : ℝ))
+        ((M : ℝ) - ∑ n ∈ Finset.range M,
+          (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+      linarith [this, hEterm, hRterm]
+    have htri : |Aexpr - Bexpr| ≤ C₀ * K₅ * ((M : ℝ) * L ^ (-C))
+        + Kres * ((M : ℝ) * L ^ (-C)) + K₂ * K₄ * ((M : ℝ) * L ^ (-C)) := by
+      have h := abs_sub_le Aexpr 0 Bexpr
+      have h' : |Aexpr - Bexpr| ≤ |Aexpr| + |Bexpr| := by simpa using h
+      linarith [h', hA_bound, hB]
+    have htarget_pos : (0 : ℝ) ≤ (M : ℝ) * L ^ (-C) := by positivity
+    have htarget_abs : |(M : ℝ) * L ^ (-C)| = (M : ℝ) * L ^ (-C) := abs_of_nonneg htarget_pos
+    have hconst : C₀ * K₅ * ((M : ℝ) * L ^ (-C)) + Kres * ((M : ℝ) * L ^ (-C))
+        + K₂ * K₄ * ((M : ℝ) * L ^ (-C))
+        = (C₀ * K₅ + K₂ * K₄ + Kres) * ((M : ℝ) * L ^ (-C)) := by ring
+    have hstep : |Aexpr - Bexpr| ≤ (C₀ * K₅ + K₂ * K₄ + Kres) * ((M : ℝ) * L ^ (-C)) := by
+      rw [← hconst]
+      exact htri
+    have hle : (C₀ * K₅ + K₂ * K₄ + Kres) * ((M : ℝ) * L ^ (-C))
+        ≤ (C₀ * K₅ + K₂ * K₄ + Kres + 1) * ((M : ℝ) * L ^ (-C)) := by
+      have hpos : (0 : ℝ) ≤ (M : ℝ) * L ^ (-C) := htarget_pos
+      nlinarith [hpos]
+    have hgoal : |(∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))| = |Aexpr - Bexpr| := by
+      have hident := sum_log_sq_sub_target_eq M
+      have : (∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)) = Aexpr - Bexpr := by
+        rw [hident, hAexpr, hBexpr]
+      rw [this]
+    rw [hgoal, htarget_abs]
+    exact hstep.trans hle
