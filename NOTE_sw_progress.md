@@ -1120,3 +1120,10 @@ real), `ramanujanSumGeo_eq_ofReal_ramanujanSum`, `norm_ramanujanSumGeo_le_gcd`
 (`‖Σ_{(a,q)=1}e(ka/q)‖ <= gcd(q,|k|)`). Error log (21 errors / 3 rounds, 7 root causes) in
 section 78. Remaining: L3-c (`I_q` discrete estimate), L3-d (aligned assembly), L4, L5-2/3/4,
 L6, L7.
+
+Item 85 (round 83). L3-c prerequisites added to `Goldbach/SwWeighted.lean` (+87 lines, build green
+8752 jobs): `sum_range_inv_add_mul_le` (`Σ_{h<H} 1/(s+m(h+1)) <= (2/m)(1+log N)`) and
+`Iq_eq_sum_integrals` (`I_q = Σ_{j<J}(j+1)∫e((m(j+1)-N)β)`). Error log (13 errors / 5 rounds,
+6 root causes) in section 79. Plan for the L3-c discrete bound (sign split at i0=N/m+1, r=m i0-N,
+s=N-m(i0-1), target `‖I_q‖ <= 16 N log N/m²`) recorded in the same section. Remaining after L3-c:
+L3-d aligned assembly, L4, L5-2/3/4, L6, L7.

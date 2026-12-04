@@ -12343,4 +12343,99 @@ lemma norm_ramanujanSumGeo_le_gcd (q : ℕ) (k : ℤ) (hq : 2 ≤ q) :
   rw [Complex.norm_real, Real.norm_eq_abs]
   exact ramanujanSum_abs_le_gcd q (Int.natAbs k)
 
+
+/-! ## L3-c (prerequisites): harmonic bound on shifted progressions and the `I_q` expansion
+
+`sum_range_inv_add_mul_le` (`Σ 1/(s+m(h+1)) <= 2/m (1+log N)`),
+`Iq_eq_sum_integrals` (`I_q = Σ_{j<J} (j+1) ∫ e((m(j+1)-N)β)`).
+-/
+
+#check @sum_Icc_inv_le_log
+#check @sum_Icc_inv_sq_le_log
+#check @cexp_mul_geomWeight_eq_sum
+#check @norm_intervalIntegral_cexp_symm_le
+#check @Finset.sum_Ico_eq_sum_range
+
+/-- Harmonic bound for a shifted arithmetic progression:
+`Σ_{h<H} 1/(s + m(h+1)) ≤ 2/m · (1 + log N)` when `H ≤ N`. -/
+lemma sum_range_inv_add_mul_le (H m s N : ℕ) (hm : 0 < m) (hHN : H ≤ N) (hN1 : 1 ≤ N) :
+    (∑ h ∈ Finset.range H, (1 : ℝ) / ((s : ℝ) + (m : ℝ) * ((h : ℝ) + 1)))
+      ≤ (2 / (m : ℝ)) * (1 + Real.log (N : ℝ)) := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hbase : ∀ h ∈ Finset.range H,
+      (1 : ℝ) / ((s : ℝ) + (m : ℝ) * ((h : ℝ) + 1)) ≤ (1 / (m : ℝ)) * (1 / ((h : ℝ) + 1)) := by
+    intro h hh
+    have hden : (0 : ℝ) < (s : ℝ) + (m : ℝ) * ((h : ℝ) + 1) := by positivity
+    rw [show (1 / (m : ℝ)) * (1 / ((h : ℝ) + 1)) = 1 / ((m : ℝ) * ((h : ℝ) + 1)) from by
+      field_simp]
+    apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
+    have hs : (0 : ℝ) ≤ (s : ℝ) := Nat.cast_nonneg s
+    nlinarith
+  have hlogH : Real.log (H : ℝ) ≤ Real.log (N : ℝ) := by
+    rcases Nat.eq_zero_or_pos H with h0 | hpos
+    · subst h0
+      simp only [Nat.cast_zero, Real.log_zero]
+      exact Real.log_nonneg (by exact_mod_cast hN1)
+    · apply Real.log_le_log (by exact_mod_cast hpos)
+      exact_mod_cast hHN
+  have hsum : (∑ h ∈ Finset.range H, (1 : ℝ) / ((h : ℝ) + 1)) ≤ 1 + Real.log (H : ℝ) := by
+    rcases Nat.eq_zero_or_pos H with hH0 | hHpos
+    · subst hH0
+      simp only [Finset.range_zero, Finset.sum_empty]
+      norm_num [Real.log_zero]
+    · have hreind : (∑ h ∈ Finset.range H, (1 : ℝ) / ((h : ℝ) + 1))
+          = ∑ k ∈ Finset.Ico 1 (H + 1), (1 : ℝ) / (k : ℝ) := by
+        rw [Finset.sum_Ico_eq_sum_range (fun k : ℕ => (1 : ℝ) / (k : ℝ)) 1 (H + 1)]
+        have hge : H + 1 - 1 = H := by omega
+        rw [hge]
+        apply Finset.sum_congr rfl
+        intro h hh
+        congr 1
+        push_cast
+        ring
+      have hIcc : Finset.Ico 1 (H + 1) = Finset.Icc 1 H := by
+        ext k
+        rw [Finset.mem_Ico, Finset.mem_Icc]
+        omega
+      rw [hreind, hIcc]
+      exact sum_Icc_inv_le_log H
+  calc (∑ h ∈ Finset.range H, (1 : ℝ) / ((s : ℝ) + (m : ℝ) * ((h : ℝ) + 1)))
+      ≤ ∑ h ∈ Finset.range H, (1 / (m : ℝ)) * (1 / ((h : ℝ) + 1)) := Finset.sum_le_sum hbase
+    _ = (1 / (m : ℝ)) * (∑ h ∈ Finset.range H, (1 / ((h : ℝ) + 1))) := by rw [Finset.mul_sum]
+    _ ≤ (1 / (m : ℝ)) * (1 + Real.log (H : ℝ)) := by
+        apply mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ ≤ (2 / (m : ℝ)) * (1 + Real.log (N : ℝ)) := by
+        have hlog_le : (1 + Real.log (H : ℝ)) ≤ 2 * (1 + Real.log (N : ℝ)) := by
+          have hN0 : (0 : ℝ) ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN1)
+          linarith
+        calc (1 / (m : ℝ)) * (1 + Real.log (H : ℝ))
+            ≤ (1 / (m : ℝ)) * (2 * (1 + Real.log (N : ℝ))) :=
+              mul_le_mul_of_nonneg_left hlog_le (by positivity)
+          _ = (2 / (m : ℝ)) * (1 + Real.log (N : ℝ)) := by ring
+
+/-- The aligned-arc kernel integral as a sum of single-exponential integrals. -/
+lemma Iq_eq_sum_integrals (N m J : ℕ) (Δ : ℝ) :
+    (∫ β in (-Δ)..Δ, e (-((N : ℝ) * β)) * geomWeight J (e ((m : ℝ) * β)))
+      = ∑ j ∈ Finset.range J, (((j + 1 : ℕ) : ℂ)) *
+          ∫ β in (-Δ)..Δ, e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β) := by
+  have hpt : ∀ β : ℝ, e (-((N : ℝ) * β)) * geomWeight J (e ((m : ℝ) * β))
+      = ∑ j ∈ Finset.range J, (((j + 1 : ℕ) : ℂ)) *
+          e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β) :=
+    fun β => cexp_mul_geomWeight_eq_sum N m J β
+  simp only [hpt]
+  have hInt : ∀ j ∈ Finset.range J, IntervalIntegrable (fun β : ℝ => (((j + 1 : ℕ) : ℂ)) *
+      e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β))
+      MeasureTheory.volume (-Δ) Δ :=
+    fun j hj =>
+      (continuous_const.mul (e_continuous.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _
+  have hint : (∫ β in (-Δ)..Δ, ∑ j ∈ Finset.range J, (((j + 1 : ℕ) : ℂ)) *
+        e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β))
+      = ∑ j ∈ Finset.range J, ∫ β in (-Δ)..Δ, (((j + 1 : ℕ) : ℂ)) *
+        e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β) :=
+    intervalIntegral.integral_finsetSum hInt
+  rw [hint]
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [intervalIntegral.integral_const_mul]
+
 end Goldbach

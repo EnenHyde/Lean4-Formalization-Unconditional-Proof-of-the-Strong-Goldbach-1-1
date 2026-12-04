@@ -2780,3 +2780,49 @@ Error log round 82: 21 Lean errors over 3 compile rounds (11/7/3/0), 7 root caus
 
 Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-2 (easy), L5-1 COMPLETE. Remaining: the
 `I_q` discrete estimate (L3-c), the aligned-arc assembly (L3-d), L4, L5-2/3/4, L6, L7.
+## 79. Round 83: L3-c prerequisites -- harmonic bound for shifted progressions and the `I_q` expansion
+
+Two new declarations in `Goldbach/SwWeighted.lean` (+87 lines, build 8752 jobs green):
+
+* `sum_range_inv_add_mul_le (H m s N) (0<m) (H<=N) (1<=N) :
+   Σ_{h<H} 1/(s + m(h+1)) <= (2/m)(1 + log N)`.
+  Pointwise `s + m(h+1) >= m(h+1)` reduces it to `(1/m)·Σ_{h<H} 1/(h+1)`; the latter is
+  reindexed along the arithmetic progression as `Ico 1 (H+1)` (`Finset.sum_Ico_eq_sum_range`
+  + `H+1-1 = H`), then `Ico 1 (H+1) = Icc 1 H` (`ext` + `omega`), and Ch18's
+  `sum_Icc_inv_le_log` gives `<= 1 + log H <= 1 + log N`.
+  This is the harmonic estimate needed to sum `1/|m i - N|` over the two sign ranges in the
+  `I_q` bound (the indices with `m i > N` are `1/(r+m h)` and those with `m i < N` are
+  `1/(s+m h)`, exactly the shape of this lemma).
+* **`Iq_eq_sum_integrals (N m J) (Δ)`**:
+   `∫_{-Δ}^{Δ} e(-Nβ)·G_J(e(mβ)) dβ = Σ_{j<J} (j+1) · ∫_{-Δ}^{Δ} e((m(j+1)-N)β) dβ`
+  (pointwise via the round-77 `cexp_mul_geomWeight_eq_sum`, then
+  `intervalIntegral.integral_finsetSum` + `integral_const_mul`).
+
+Plan for the remaining part of L3-c (next round). Split the sum over `i = j+1` by the sign of
+`m i - N`: with `i0 = N/m + 1`, `r = m i0 - N ∈ [1,m]` and `s = N - m(i0-1) ∈ [0,m-1]`,
+  * `i >= i0`: `1/|mi-N| = 1/(r + m(i-i0))`, term `i/(π|k|) <= (2N/m)/(π(r+m h))`,
+    `Σ_h 1/(r+m h) <= (1/m)(1+log N)` by the new lemma (times a factor 2N/(πm));
+  * `i <= i0-1`: `1/|mi-N| = 1/(s + m(i0-1-i))`, same bound; the single index with `s = 0` and
+    `i = i0-1` is the `k = 0` case, contributing only `2Δ·(N/m) = 2P/(qm)`;
+  * `k = 0` term: `2Δ·N/m <= C·N·log N/m²` under `P·m <= q·N·log N` (which holds in the
+    application since `m <= 2P²L²` and `P³L² <= N`).
+Result target: `‖I_q‖ <= 16·N·log N/m²` uniformly in `q` (this is *stronger* than the former
+`C(NL/m² + P/(qm))` target and avoids tracking the `P/(qm)` term).
+
+Error log round 83: 13 Lean errors over 5 compile rounds (4/3/2/3/1/0), 6 root causes:
+  1. `Finset.sum_Icc_eq_sum_range` does not exist (only `Finset.sum_Ico_eq_sum_range`): for
+     `Σ_{h<H}1/(h+1) = Σ_{k∈Icc 1 H}1/k` use
+     `sum_Ico_eq_sum_range (fun k => 1/k) 1 (H+1)` + `H+1-1 = H` + `Ico 1 (H+1) = Icc 1 H`
+     (`ext` + `omega`);
+  2. an intermediate `sorry` made the rest of the proof report "No goals"/"rw pattern not found";
+     never leave `sorry` even temporarily (and the project forbids it);
+  3. `positivity` cannot prove `0 < (H:ℝ)` for `Real.log_le_log` when `H = 0` is possible: split
+     `Nat.eq_zero_or_pos H` and use `Real.log_zero` for the zero case;
+  4. `linarith` cannot handle the product `(1/m)·(1+log H)` (nonlinear in the atoms): factor it
+     out with `mul_le_mul_of_nonneg_left` and compare the factors;
+  5. a `calc` block placed inside a sub-branch whose goal is different gives "invalid calc step":
+     keep each branch's goal minimal and do the final multiplicative comparison outside;
+  6. `(0:ℝ) ≤ Real.log 0` needs `Real.log_zero` (`le_refl 0` is a `ℕ` statement).
+
+Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (prerequisites), L3-2 (easy), L5-1 COMPLETE.
+Remaining: L3-c discrete bound, L3-d aligned assembly, L4, L5-2/3/4, L6, L7.
