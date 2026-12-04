@@ -3561,3 +3561,36 @@ Error log rounds 101-107 (tendsto part): ~15 errors / ~8 compile rounds, main ro
 Remaining for the SW axiom: **L5-middle** (`P < d <= D0` via `Tterm_sharp_le` + the
 `q`-`d` interchange), then **L6-b** (final `Tendsto` assembly of main part + large tail +
 middle tail), then **L7** (Ch20b axiom -> theorem, 14 -> 13 axioms).
+
+## 98. Round 108 (L5-middle arithmetic core, part 1)
+
+Re-read the manuscript's Step 2/Step 3 before coding: the paper's tail bound (2255) is a *pointwise*
+class-sum bound which we already proved false (§71), so the middle range `P < d <= D0` is closed by
+the three-regime decomposition (middle via `Tterm_sharp_le`, large via
+`Tterm_two_mul_nonzero_le`). The middle bound needs `sum_{q<=P} gcd(q,N)/phi2(q)` and hence a
+bound on `2^(omega(N))`; the clean route is the classical product/factorial lower bound for
+`prod_{p | N} p`.
+
+Two new arithmetic lemmas in `Goldbach/SwWeighted.lean` (+~60 lines, build green 8752 jobs):
+
+* `prod_ge_factorial : forall n S, S.card = n -> (forall x in S, 2 <= x) -> (S.card + 1)! <= prod S`
+  (proved by strong induction on the cardinality, splitting off the maximum via pigeonhole:
+  `S subset Icc 2 (max S)` gives `card S <= max S - 1`).
+* `factorial_lower_pow (k) : ((k/4 : Nat) : R) ^ (k + 1 - k/4) <= ((k+1)! : R)`
+  (from `Nat.factorial_mul_pow_sub_le_factorial`).
+
+Next: `primeFactors_card_le : exists C > 0, eventually (N.primeFactors.card : R) <= C * L / log L`
+(from `N >= (k+1)! >= (k/4)^(3k/4)`, taking logs gives `(3k/4) log(k/4) <= L`; then
+`k <= 4L/logL` by a two-case argument), and then `2^k <= P^{1/2}` eventually for the middle range.
+
+Error log round 108: ~10 errors / 5 compile rounds, root causes:
+1. `induction n : S.card using Nat.strong_induction_on` shadows the case variable name; make the
+   cardinality equation a separate hypothesis (`forall n S, S.card = n -> ...`).
+2. `omega` needs `0 < S.card` (from `Finset.card_pos.mpr hne`) to prove
+   `(S.erase m).card < n` (it cannot infer `n >= 1`).
+3. `Finset.prod_erase` has a different signature than expected; use
+   `Finset.insert_erase` + `Finset.prod_insert (by simp)` with `conv_lhs => rw [<- Finset.insert_erase hmmem]`.
+4. `Finset.not_mem_erase` does not exist; use `by simp` for `m notin S.erase m`.
+5. `Nat.factorial_mul_pow_sub_le_factorial` and `Nat.le_mul_of_pos_left` give the lower bound;
+   `exact_mod_cast` upgrades `le_trans h2 h1` to the real inequality.
+6. `field_simp` may close the goal: trailing `ring` must be removed or guarded (again).

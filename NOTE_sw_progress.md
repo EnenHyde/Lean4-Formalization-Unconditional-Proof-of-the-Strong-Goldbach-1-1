@@ -1268,3 +1268,9 @@ rpow argument order, `logN` opaque under `field_simp`, const_mul `nhds (a*0)`,
 `div_le_iff₀` orientation) in section 97. Remaining: L5-middle (`P<d<=D0` via
 `Tterm_sharp_le` + q-d interchange), L6-b final Tendsto, L7 (14 -> 13 axioms).
 Next backup round 116; next full-build round 140.
+
+Item 108 (round 108). L5-middle arithmetic core part 1 in `Goldbach/SwWeighted.lean` (+~60 lines,
+build green 8752 jobs): `prod_ge_factorial` (product of a finite set of integers `>= 2` is at
+least `(card+1)!`) and `factorial_lower_pow`. Next: `primeFactors_card_le`, then the
+`2^omega <= P^(1/2)` consequence and the middle-range summation. Error log (induction naming,
+`Finset.prod_erase`/`insert_erase`, omega needing `card_pos`) in section 98.

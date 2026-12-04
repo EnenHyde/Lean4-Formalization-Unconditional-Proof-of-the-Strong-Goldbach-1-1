@@ -14839,4 +14839,77 @@ lemma sw_tailLarge_tendsto_zero :
   · exact hbound
 
 
+
+
+open Filter
+open scoped Topology
+
+/-- Any finite set of integers `≥ 2` has product at least `(card + 1)!`. -/
+lemma prod_ge_factorial : ∀ n : ℕ, ∀ S : Finset ℕ, S.card = n →
+    (∀ x ∈ S, 2 ≤ x) → (S.card + 1).factorial ≤ ∏ x ∈ S, x := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro S hcard h2
+    classical
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · have hn0 : n = 0 := by simpa using hcard.symm
+      subst hn0
+      simp
+    · set m := S.max' hne with hm
+      have hmmem : m ∈ S := Finset.max'_mem S hne
+      have hle : ∀ x ∈ S, x ≤ m := fun x hx => Finset.le_max' S x hx
+      have hm2 : 2 ≤ m := h2 m hmmem
+      have hpos : 0 < S.card := Finset.card_pos.mpr hne
+      have hcard_erase : (S.erase m).card = n - 1 := by
+        rw [Finset.card_erase_of_mem hmmem]
+        omega
+      have hlt : (S.erase m).card < n := by
+        rw [hcard_erase]
+        omega
+      have h2' : ∀ x ∈ S.erase m, 2 ≤ x := fun x hx => h2 x (Finset.mem_of_mem_erase hx)
+      have ih' := ih (S.erase m).card hlt (S.erase m) rfl h2'
+      have hsub : S ⊆ Finset.Icc 2 m := fun x hx => Finset.mem_Icc.mpr ⟨h2 x hx, hle x hx⟩
+      have hcardle : n ≤ m - 1 := by
+        have h1 : S.card ≤ (Finset.Icc 2 m).card := Finset.card_le_card hsub
+        have h2c : (Finset.Icc 2 m).card = m - 1 := by
+          rw [Nat.card_Icc]
+          omega
+        omega
+      have hmge : S.card + 1 ≤ m := by omega
+      have hfac : (S.card + 1).factorial = (S.card + 1) * S.card.factorial :=
+        Nat.factorial_succ _
+      have hn : (S.erase m).card + 1 = S.card := by
+        rw [hcard_erase]; omega
+      have hprod_eq : (∏ x ∈ S, x) = m * ∏ x ∈ S.erase m, x := by
+        conv_lhs => rw [← Finset.insert_erase hmmem]
+        rw [Finset.prod_insert (by simp)]
+      calc (S.card + 1).factorial = (S.card + 1) * S.card.factorial := hfac
+        _ ≤ m * S.card.factorial := by
+            apply Nat.mul_le_mul_right
+            exact hmge
+        _ ≤ m * (∏ x ∈ S.erase m, x) := by
+            apply Nat.mul_le_mul_left
+            have := ih'
+            rwa [hn] at this
+        _ = ∏ x ∈ S, x := by
+            rw [hprod_eq]
+            try ring
+
+
+
+
+open Filter
+open scoped Topology
+
+/-- Lower bound `(k/4)^(k+1-k/4) ≤ (k+1)!` from `n! * n^(m-n) ≤ m!`. -/
+lemma factorial_lower_pow (k : ℕ) :
+    ((k / 4 : ℕ) : ℝ) ^ (k + 1 - k / 4) ≤ ((Nat.factorial (k + 1) : ℕ) : ℝ) := by
+  have h1 : (k / 4).factorial * (k / 4) ^ (k + 1 - k / 4) ≤ (k + 1).factorial :=
+    Nat.factorial_mul_pow_sub_le_factorial (by omega : k / 4 ≤ k + 1)
+  have h2 : (k / 4) ^ (k + 1 - k / 4) ≤ (k / 4).factorial * (k / 4) ^ (k + 1 - k / 4) :=
+    Nat.le_mul_of_pos_left _ (Nat.factorial_pos _)
+  exact_mod_cast le_trans h2 h1
+
+
 end Goldbach
