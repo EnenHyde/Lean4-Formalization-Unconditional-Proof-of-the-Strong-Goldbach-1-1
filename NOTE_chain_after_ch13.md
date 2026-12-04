@@ -4054,3 +4054,10 @@ Consequence for strategy: to replace `Vmin_31_perron_axiom` by a theorem one mus
 
 Note: the structural work of r111-r168 (spectral representation, boundary terms, rConv=convDiag, Abel summation, convCum/perronVert truncation, half-integer form) remains valid infrastructure for whenever Lemma 17.10a-type analysis is formalized.
 
+
+## 147. Round 170 (BACKUP r170; strategy: classical axiom route)
+
+BACKUP r170: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r170-20261205.zip` (229.4 MB; staging 18,184 files / 1,026.0 MB; sha256 22222295FBA4033CC431A9371318513B2465F0D5A840E71B7086262C53464CBD). Snapshot: 85,302 lines, 0 sorry, 11 axioms, build 8767, verify 83/83, HEAD 6f3c7d0.
+
+Strategy (from NOTE 146): `Vmin_31` needs Lemma 17.10a (R(k) decomposition) -- largest remaining block. Meanwhile start closing CLASSICAL axioms, which are elementary PNT consequences and independent of the R(k)/major-arc machinery. Reconnaissance for `sum_log_sq_primes`: (i) `chebyshevTheta_error_isBigO` already gives `theta x - x = O(x (log x)^{-4})` from `pnt_effective`; (ii) discrete Abel for `sum_p (log p)^2` reduces to `theta(N) log N - sum_{m<N} theta(m)(log(m+1)-log m)`; (iii) main sum `sum m (log(m+1)-log m) = N + O(log N)` needs Stirling bounds (mathlib `Stirling.le_log_factorial_stirling` lower bound; upper via `log_stirlingSeq_formula` + monotonicity); (iv) error terms need `e^{-c sqrt log} = O((log)^{-C})` for ARBITRARY C (existing lemma only for C = 4): generalize the proof of `exp_neg_c_sqrt_log_isBigO` with integer exponent `n >= 2C`.
+
