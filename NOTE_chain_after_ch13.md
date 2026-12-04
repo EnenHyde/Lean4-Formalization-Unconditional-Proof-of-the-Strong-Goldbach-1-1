@@ -1545,3 +1545,47 @@ Error log round 59: 8 Lean errors, all mechanical:
 Tooling notes: keep using the write tool / Python for any file with non-ASCII (PowerShell
 text round-trips corrupt it), and always decode generator strings (no raw `r'''` for Lean code).
 
+## 54. Round 60: sharp Sw main term `<= C*N*(log N)^7` PROVED; full build 8763 jobs
+
+Round-60 checks: full `lake build` green (**8763 jobs**, the whole package, round-40 cadence);
+after the two new lemmas below, `lake build Goldbach.SwWeighted` green (8752 jobs).
+
+New lemmas in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms):
+
+* `sum_div_phi2_le_uniform` : `exists C > 0, forall X, sum_{d <= X, odd, squarefree} d/phi2(d)
+  <= C*(X+1)*(log(X+2))^6` (the constant is uniform in `X`; the old `sum_div_phi2_le X` obtained
+  a possibly `X`-dependent constant, which is not enough for the main-term estimate).
+* `sw_main_complete_le_sharp` : for `2P^2 <= N`, `2 <= P`, `P^4 <= N`,
+  `|sum_{2d <= 2P, d odd squarefree} (1/phi2(d)) T_{2d}(-N)| <= C*N*(log(2N+2))^7`.
+  Proof: Lemma 17.9a at `m = 2d <= 2P` (`abs_Tterm_le_2P`, log factor `log(2N+2)`) gives
+  `|T_{2d}| <= C log * 2d * Q`; each `2d <= 2P` also gives `2*(2d) <= 4P <= Q` (using
+  `P^3 <= Q` and `P >= 2`); dividing by `phi2(d)` and summing,
+  `<= 2*C log * Q * sum_{d<=P} d/phi2(d) <= 2*C*Cd log * Q(P+2) log^6(P+2)`;
+  now `Q(P+2) = N(1+2/P) <= 3N` and `log(P+3) <= log(2N+2)`, so the total is
+  `<= 6*C*Cd*N*(log(2N+2))^7`.
+
+This is the paper's Step-3 bound `(4C_2 N/L^2)(log L)^{O(1)}` for the main term
+(manuscript L2270-2274); combined with `sw_eq_Tterm_sum` it gives the main-term part of (17.12)
+in the form `Sw_main <= (2*C_2/L^2)*C*N*(log N)^7`, which is `o(N/L)` because `(log N)^7/L -> 0`.
+
+Remaining for the `Sw_weighted_kappa_sum_axiom`: the `d > P` **tail** (paper Step 2, L2237-2261).
+Required input (paper L2255): for `d > P`,
+`|sum_{|k|<=N, k = -N (d)} kappa(k)(N+k)| <= N*1_{d|N} + N*L^{O(1)}/d`,
+i.e. a version of Lemma 17.9a for moduli up to `N` (not only `m <= 2P`), where the shifted-kernel
+minor-arc integral must be controlled for `m > Q/2` as well.  Also needed: the divisor-type bounds
+`sum_{d|N} mu^2(d)/phi2(d) <= (log L)^{O(1)}` and
+`sum_{d>P} mu^2(d)/(d phi2(d)) <= (log P)^{O(1)}/P`.
+
+Error log round 60: 5 Lean errors:
+  1. over-parenthesized the double-filter sum binder in the new lemma statement
+     (`sum d in ((((...))))` -> mismatched parens); copied the shape from `sw_main_complete_le`;
+  2. `nlinarith` cannot prove `4P <= P^3` from `P >= 2` -> supply the explicit nonnegative product
+     `P*(P-2)*(P+2)`;
+  3. `(d:ℝ) <= 2P` from `2d <= 2P` failed because `linarith` treats `↑(2*d)` as an atom;
+     `push_cast at h` first;
+  4. `mul_le_mul` fourth argument is `0 <= b` (here `0 <= P+2`), not `0 <= L^6`;
+  5. `positivity` does not use hypotheses (`0 <= max CT 0`): build the products with `mul_nonneg`;
+  also an association mismatch `Cd*(X+1)*log^6` vs `Cd*((X+1)*log^6)` fixed with a `calc` + `ring`.
+Tooling note: patch scripts must use raw strings (`r'''...'''`) when the target generator file
+stores Lean text with `\uXXXX` escapes -- literal Unicode patterns do not match.
+

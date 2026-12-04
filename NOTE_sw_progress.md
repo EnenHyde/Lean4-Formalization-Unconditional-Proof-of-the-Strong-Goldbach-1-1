@@ -908,3 +908,9 @@ Item 59 (round 59). Lemma 17.9a for `m <= 2P` COMPLETE: `abs_Tterm_le_2P` gives
 `norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2`.  See
 NOTE_chain_after_ch13.md section 53.  Next: sharp Sw main term with `sum_div_phi2_le`,
 then the `d > P` tail.
+
+Item 60 (round 60). Sharp Sw main term DONE: `sum_div_phi2_le_uniform` and
+`sw_main_complete_le_sharp` give `|sum_{2d<=2P} phi2(d)^{-1} T_{2d}(-N)| <= C N (log N)^7`, i.e.
+the paper's Step-3 bound `(4C_2 N/L^2)(log L)^{O(1)}`; see NOTE_chain_after_ch13.md section 54.
+Full `lake build` check: 8763 jobs green.  Next: the `d > P` tail (paper Step 2), needing a
+Lemma-17.9a-type bound for moduli up to `N`.
