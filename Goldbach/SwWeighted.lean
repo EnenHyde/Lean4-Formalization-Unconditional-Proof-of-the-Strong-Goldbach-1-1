@@ -9793,4 +9793,133 @@ theorem sw_main_complete_le_linear : ∃ C : ℝ, ∀ N : ℕ,
     _ = 6 * max CT 0 * Cd * (N : ℝ) := by ring
 
 
+
+/-- For `d ≥ 1`: the non-`k = 0` part of `T_{2d}(-N)` is bounded by
+`4(P+1)P(N/d+1)` (from `|kappa(k)| ≤ 2(P+1)/Q` and the number of multiples). -/
+lemma Tterm_two_mul_nonzero_le (N d : ℕ) (hd : 1 ≤ d) (hP2 : 2 ≤ paramP N)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    |Tterm N (2 * d) (-(N : ℤ)) - (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)|
+      ≤ 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_gt_one N (le_of_lt hstrict)
+    linarith
+  have hQN : paramQ N = (N : ℝ) / paramP N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+  have hNpos : (0 : ℝ) < (N : ℝ) := by
+    have h2 : (0 : ℝ) < 2 * paramP N * paramP N := by positivity
+    linarith
+  -- rewrite the class condition in `ℕ` form
+  have hiff : ∀ j : ℕ, (((2 * d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ)))) ↔ (2 * d) ∣ j := by
+    intro j
+    have hz : ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) = (j : ℤ) := by ring
+    rw [hz]
+    constructor
+    · intro hh
+      exact_mod_cast hh
+    · intro hh
+      exact_mod_cast hh
+  have hT : Tterm N (2 * d) (-(N : ℤ))
+      = ∑ j ∈ Finset.range (2 * N + 1),
+          (if (2 * d) ∣ j
+            then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+              kappa N ((j : ℤ) - (N : ℤ)) else 0) := by
+    unfold Tterm
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : (2 * d) ∣ j
+    · rw [if_pos (hiff j |>.mpr h), if_pos h]
+    · rw [if_neg (fun hc => h (hiff j |>.mp hc)), if_neg h]
+  -- bound the erased sum
+  have hM : (0 : ℝ) ≤ 2 * (N : ℝ) * (2 / paramQ N * (paramP N + 1)) := by positivity
+  have hterm : ∀ j ∈ (Finset.range (2 * N + 1)).erase N,
+      ‖(if (2 * d) ∣ j
+        then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+          kappa N ((j : ℤ) - (N : ℤ)) else 0)‖
+        ≤ (if (2 * d) ∣ j then 2 * (N : ℝ) * (2 / paramQ N * (paramP N + 1)) else 0) := by
+    intro j hj
+    rw [Finset.mem_erase] at hj
+    by_cases hc : (2 * d) ∣ j
+    · rw [if_pos hc, if_pos hc, norm_mul]
+      have hkz : ((j : ℤ) - (N : ℤ)) ≠ 0 := by
+        intro h
+        apply hj.1
+        have : (j : ℤ) = (N : ℤ) := by linarith [h]
+        exact_mod_cast this
+      have hkap := abs_kappa_le_two_P_div_Q N ((j : ℤ) - (N : ℤ)) hkz hstrict
+      have hjk : ‖(((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))))‖ ≤ 2 * (N : ℝ) := by
+        rw [Real.norm_eq_abs]
+        have hjle : j ≤ 2 * N := by have := Finset.mem_range.mp hj.2; omega
+        have hkR : (((j : ℤ) - (N : ℤ) : ℝ)) = (j : ℝ) - (N : ℝ) := by
+          push_cast
+          ring
+        rw [hkR, abs_le]
+        constructor
+        · have : (0 : ℝ) ≤ (j : ℝ) := by positivity
+          linarith
+        · have : (j : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast hjle
+          linarith
+      exact mul_le_mul hjk hkap (norm_nonneg _) (by positivity)
+    · rw [if_neg hc, if_neg hc, norm_zero]
+  have hcard : ((((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j)).card : ℝ)
+      ≤ (N : ℝ) / (d : ℝ) + 1 := by
+    have hA : (((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j)).card
+        ≤ ((Finset.range (2 * N + 1)).filter (fun j => (2 * d) ∣ j)).card := by
+      apply Finset.card_le_card
+      intro j hj
+      rw [Finset.mem_filter] at hj
+      rw [Finset.mem_filter]
+      exact ⟨(Finset.mem_erase.mp hj.1).2, hj.2⟩
+    have hB : ((Finset.range (N / d + 1)).card) = N / d + 1 := Finset.card_range _
+    have hcast : ((N / d + 1 : ℕ) : ℝ) ≤ (N : ℝ) / (d : ℝ) + 1 := by
+      have h1 : ((N / d : ℕ) : ℝ) ≤ (N : ℝ) / (d : ℝ) := Nat.cast_div_le
+      push_cast
+      linarith
+    exact le_trans (by exact_mod_cast le_trans hA (card_multiples_two_mul_le N d hd)) hcast
+  have hsumfin : |∑ j ∈ (Finset.range (2 * N + 1)).erase N,
+      (if (2 * d) ∣ j
+        then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+          kappa N ((j : ℤ) - (N : ℤ)) else 0)|
+      ≤ 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by
+    calc ‖∑ j ∈ (Finset.range (2 * N + 1)).erase N,
+          (if (2 * d) ∣ j
+            then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+              kappa N ((j : ℤ) - (N : ℤ)) else 0)‖
+        ≤ ∑ j ∈ (Finset.range (2 * N + 1)).erase N,
+            (if (2 * d) ∣ j then 2 * (N : ℝ) * (2 / paramQ N * (paramP N + 1)) else 0) :=
+          le_trans (norm_sum_le _ _) (Finset.sum_le_sum hterm)
+      _ = ((((Finset.range (2 * N + 1)).erase N).filter (fun j => (2 * d) ∣ j)).card : ℝ)
+            * (2 * (N : ℝ) * (2 / paramQ N * (paramP N + 1))) := by
+          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ((N : ℝ) / (d : ℝ) + 1) * (2 * (N : ℝ) * (2 / paramQ N * (paramP N + 1))) := by
+          apply mul_le_mul_of_nonneg_right hcard hM
+      _ = 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by
+          rw [hQN]
+          field_simp
+          ring
+  have hNmem : N ∈ Finset.range (2 * N + 1) := by
+    rw [Finset.mem_range]
+    omega
+  have hsub : Tterm N (2 * d) (-(N : ℤ))
+        - (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)
+      = ∑ j ∈ (Finset.range (2 * N + 1)).erase N,
+          (if (2 * d) ∣ j
+            then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+              kappa N ((j : ℤ) - (N : ℤ)) else 0) := by
+    rw [hT, ← Finset.add_sum_erase (Finset.range (2 * N + 1))
+      (fun j => (if (2 * d) ∣ j
+        then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) *
+          kappa N ((j : ℤ) - (N : ℤ)) else 0)) hNmem]
+    by_cases hc : (2 * d) ∣ N
+    · rw [if_pos hc, if_pos hc]
+      have h1 : ((N : ℝ) + (((N : ℤ) - (N : ℤ) : ℝ))) = (N : ℝ) := by
+        push_cast
+        ring
+      have h2 : ((N : ℤ) - (N : ℤ)) = (0 : ℤ) := by ring
+      rw [h1, h2]
+      ring
+    · rw [if_neg hc, if_neg hc, sub_zero, zero_add]
+  rw [hsub]
+  exact hsumfin
+
 end Goldbach

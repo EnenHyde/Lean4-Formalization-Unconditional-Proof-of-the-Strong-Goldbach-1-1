@@ -943,3 +943,10 @@ Item 64 (round 64). The `m <= 2P` chain is now CONSTANT (no log N): combined ker
 `sw_main_complete_le_sharp` was removed.  r64 backup archived (972.5 MB staged / 220.9 MB zip,
 sha256 42C3BB...).  Remaining: the `d > P` tail (elementary route, section 55) and the Ch20b
 axiom replacement.
+
+Item 65 (round 65). Tail step 1 done: `Tterm_two_mul_nonzero_le`
+`|T_{2d}(-N) - 1_{2d|N} N kappa(0)| <= 4(P+1)P(N/d+1)`.  Remaining tail ingredients and their
+concrete constants are written down in NOTE_chain_after_ch13.md section 59
+(`sum_log_pow_six_div_sq_le` via `Real.log_le_rpow_div` + telescoping
+`d^(-3/2) <= 4(1/sqrt d - 1/sqrt(d+1))`; uniform divisor bound via
+`sum_divisors_phi2_eq_powerset` + `sum_inv_primeFactors_le_logloglog`).

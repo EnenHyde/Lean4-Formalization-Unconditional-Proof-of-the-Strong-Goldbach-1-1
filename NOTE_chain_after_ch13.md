@@ -1807,3 +1807,42 @@ Tooling: the backup script failed once because Windows PowerShell 5.1 reads BOM-
 as ANSI, mangling the Chinese manuscript path; fixed by keeping the path in a UTF-8 helper file and
 reading it via `[System.IO.File]::ReadAllText(..., UTF8)`.
 
+## 59. Round 65: tail step 1 -- non-`k=0` part of `T_{2d}(-N)` PROVED
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `Tterm_two_mul_nonzero_le (N d) (1 <= d) (2 <= P) (2P^2 < N)`:
+  `|T_{2d}(-N) - (if 2d | N then N*kappa(0) else 0)| <= 4(P+1)P(N/d+1)`.
+  Proof: rewrite `T` in `Nat`-form (`(2d) | j` with `j = N+k`), split off the `j = N` (`k = 0`)
+  term with `Finset.add_sum_erase`; the remaining sum has `k != 0`, so `|kappa(k)| <= 2(P+1)/Q`,
+  `|N + (j-N)| <= 2N`, and the number of multiples of `2d` in `[0,2N]` is `<= N/d+1`
+  (`card_multiples_two_mul_le`); the resulting bound is `4(P+1)P(N/d+1)`.
+
+This is the first ingredient of the `d > P` tail (the `k = 0` part is exactly the
+`N * 1_{2d|N}` term of the paper, manuscript line 2255).
+
+**Remaining tail ingredients** (next rounds), with the concrete constants worked out:
+1. `sum_log_pow_six_div_sq_le`: `exists C, forall X, sum_{d<X+1} (log(d+2))^6 / d^2 <= C`
+   (the `d = 0` term is `0` by convention).  Proof: `Real.log_le_rpow_div` with exponent `1/12`
+   gives `log(d+2) <= 12(d+2)^(1/12)`, hence `log^6(d+2) <= 12^6 sqrt(d+2) <= 12^6 sqrt(3 d)`
+   for `d >= 1`; and `d^(-3/2) <= 4*(1/sqrt d - 1/sqrt(d+1))` for `d >= 1`
+   (equivalent to `(3d-1)^2 >= d(d+1)`, i.e. `(8d-1)(d-1) >= 0`), so the `d^(-3/2)`-sum
+   telescopes to `<= 4`; hence the constant `12^6 * sqrt 3 * 4`.
+2. `sum_inv_phi2_dvd_le`: uniform divisor bound
+   `exists C, exists N0, forall N >= N0, sum_{d | N, d odd squarefree} 1/phi2(d) <= C*(log log log N + 1)^K`
+   (some absolute `K`).  Proof: `sum_divisors_phi2_eq_powerset` writes the divisor sum as
+   `prod_{p in singularPrimes N}(1 + 1/(p-2))`; for odd `p >= 3`, `1/(p-2) <= 3/p`, so
+   `prod <= exp(3 sum_{p|N} 1/p) <= exp(3*Cs*(log log log N + 1))` by
+   `sum_inv_primeFactors_le_logloglog`; take `K = Nat.ceil (3*Cs)` and compare real powers with
+   natural powers via `Real.rpow_le_rpow`/`Real.rpow_natCast`.
+3. `sum_div_phi2_tail_le` and the tail assembly:
+   `sum_{d>P, d odd squarefree} (1/phi2(d)) |T_{2d}(-N)|
+     <= N * (k=0 part, <= C (log L)^K) + 4(P+1)P [N sum_{d>P} 1/(d phi2(d)) + sum_{d>P} 1/phi2(d)]`,
+   with `sum_{d>P} 1/(d phi2(d)) <= C (pointwise bound + ingredient 1)` and
+   `sum_{d>P} 1/phi2(d) <= C (log N)^7`; total `<= C N (log L)^K + 4P^2 C (N + (log N)^7)`.
+   After the outer `2C_2/L^2`, all three terms are `o(N/L)`.
+
+Error log round 65: 1 Lean error: in the `hc = false` branch,
+`rw [if_neg hc, if_neg hc, sub_zero]` left `0 + erased = erased` unsolved; add `zero_add`.
+No tooling failures this round.
+
