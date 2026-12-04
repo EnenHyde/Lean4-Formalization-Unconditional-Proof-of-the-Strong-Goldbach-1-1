@@ -1199,3 +1199,9 @@ Note: the first build after insertion crashed with access violation 0xC0000005 (
 a retry succeeded. Error log (10 errors / 6 rounds, 8 root causes) in section 88.
 Next: L4 (sharp T_m bound from `Tterm_eq_geom_Icc_sub_arcs` + `nonaligned_arc_sum_le` +
 `aligned_arcs_sum_le`), then L5-2/3/4, L6, L7.
+
+Item 95 (round 94). L4 first half in `Goldbach/SwWeighted.lean` (build green 8752 jobs after one
+transient retry): `integral_Icc_geomWeight_eq` (whole-circle integral `= N/m` iff `m | N`) and
+`Tterm_eq_shift` (`T_m(-N) = N·1_{m|N} - m·Re(Σ_{all major arcs}∫)`). Error log (~17 errors /
+7 rounds, 8 root causes) in section 89. Next: final sharp T_m bound (glue `nonaligned_arc_sum_le`
++ `aligned_arcs_sum_le`), then L5-2/3/4, L6, L7.

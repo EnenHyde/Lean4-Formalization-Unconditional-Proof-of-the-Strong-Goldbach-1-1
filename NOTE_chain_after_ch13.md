@@ -3253,3 +3253,50 @@ with `Lean exited with code 3221225477` (0xC0000005, access violation — a tran
 stack/memory crash during kernel checking of the huge `aligned_arcs_sum_le` term). Re-running
 `lake build Goldbach.SwWeighted` immediately succeeded (8752 jobs). Lesson: an access-violation
 exit code is NOT a proof failure — retry the build once before investigating.
+## 89. Round 94: L4 (first half) -- the whole-circle integral and the shift identity
+
+Two new declarations in `Goldbach/SwWeighted.lean`:
+
+* `integral_Icc_geomWeight_eq (1 <= m) (1 <= N) :
+   ∫_{Set.Icc 0 1} e(-Nx)·G_{2N/m}(e(mx)) dx = (if m | N then ↑(N/m) else 0)`
+  (as a complex number). Proof: expand `G` pointwise (`cexp_mul_geomWeight_eq_sum`), swap the
+  finite sum with the interval integral, use `intervalIntegral_cexp_int`
+  (`∫_0^1 e(kx) = if k = 0 then 1 else 0`); the surviving `j` is unique with `j + 1 = N/m`
+  (exists iff `m | N`), and the value is `N/m`. **This is the exact main term `N·1_{m|N}`.**
+* **`Tterm_eq_shift (1 <= m) (2P² <= N) (1 <= N)`**:
+   `Tterm N m (-N) = (if m | N then ↑N else 0) - m·Re(Σ_{all major arcs} ∫ e(-Nα)G_{2N/m}(e(mα)))`.
+  Immediate from round-78 `Tterm_eq_geom_Icc_sub_arcs` and the new whole-circle evaluation
+  (`m·(N/m) = N` via `Nat.mul_div_cancel'`).
+
+With this, the sharp `T_m` bound reduces to bounding the major-arc sum from below:
+`|T_m| <= N·1_{m|N} + m·‖Σ_{aligned}‖ + m·‖Σ_{non-aligned}‖`, and on the next round the
+round-81 non-aligned bound (`4JP³/N`, SUM of norms) and the round-93 aligned bound
+(`64(N(L+4)/m²)Σgcd`) give the announced
+`|T_m| <= N·1_{m|N} + 8P³ + 64·(N(L+4)/m)·Σ_{q|m,q<=P}gcd(q,N)`.
+
+Error log round 94: ~17 Lean errors over 7 compile rounds, 8 root causes:
+  1. `Finset.sum_ite` does not match `c * (if p then 1 else 0)`: first rewrite termwise
+     `c * (if p then 1 else 0) = if p then c else 0` (by_cases + `mul_one`/`mul_zero`);
+  2. `1 <= N/m` needs `N > 0` and `m | N`: use `Nat.one_le_div_iff` and `Nat.le_of_dvd`;
+     the statement of the lemma had to be strengthened with the explicit hypothesis `1 <= N`
+     (the `N = 0` edge case makes the "filter = singleton" identity false);
+  3. to rewrite `N` into `m*(j+1)` use `← h1` (not `rw [h1]`); then `Nat.mul_div_left` for
+     `(j+1)*m/m = j+1` (the `_right` version has the other multiplication order);
+  4. `omega` cannot handle `m*(j+1) = N ⟹ j+1 = N/m`: prove the division identity separately
+     with `← h1, mul_comm, Nat.mul_div_left`, then `omega`;
+  5. after `Finset.sum_ite` the `if`s are gone: the remaining step is just the index cast
+     `(N/m-1+1) = N/m` (`Nat.sub_add_cancel`);
+  6. `0 < N` from `1 <= P` and `2P² < N` is nonlinear: first prove `P² >= 1` by
+     `mul_le_mul hP1 hP1`, then `nlinarith`;
+  7. an `if` on a `ℤ` divisibility condition prints with the `ℝ` coercion of its argument —
+     the `if_pos`/`if_neg` proofs must be stated at the *same* form (use the `ℤ` form
+     consistently, and avoid re-introducing the removed `if`s);
+  8. `((↑(N/m) : ℂ)).re = ↑(N/m)` is `Complex.ofReal_re`; then `m·↑(N/m) = ↑N` by
+     `← Nat.cast_mul` + `Nat.mul_div_cancel'`.
+
+Next round (95): the final sharp `T_m` bound (gluing the non-aligned and aligned estimates),
+then L5-2/3/4, L6, L7.
+Note (build robustness, second occurrence): the first `lake build` after insertion again ended
+with `Lean exited with code 3221225477` (access violation) and the immediate retry succeeded
+(8752 jobs). Pattern: inserting a very large lemma makes the first kernel check crash
+transiently; always retry the build once (as recorded in round 93).

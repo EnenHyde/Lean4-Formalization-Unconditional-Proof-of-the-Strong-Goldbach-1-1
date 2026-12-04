@@ -13650,4 +13650,124 @@ lemma aligned_arcs_sum_le (N m : ℕ) (hm : 2 ≤ m) (hN : 2 ≤ N)
   rw [← Finset.sum_mul]
   ring
 
+
+/-! ## L4 (first half): the whole-circle integral and the shift identity
+
+`integral_Icc_geomWeight_eq` (`∫_{[0,1]} e(-Nx)G_J(e(mx)) = N/m` iff `m | N`),
+`Tterm_eq_shift` (`T_m(-N) = N·1_{m|N} - m·Re(Σ_all major arcs ∫)`).
+-/
+
+set_option maxHeartbeats 800000 in
+/-- The whole-circle integral of the geometric kernel: `∫_{[0,1]} e(-Nx)·G_J(e(mx)) = N/m` when
+`m | N` and `0` otherwise. -/
+lemma integral_Icc_geomWeight_eq (N m : ℕ) (hm : 1 ≤ m) (hN : 1 ≤ N) :
+    (∫ x in Set.Icc (0 : ℝ) 1,
+        e (-((N : ℝ) * x)) * geomWeight (2 * N / m) (e ((m : ℝ) * x)))
+      = if m ∣ N then (((N / m : ℕ) : ℂ)) else 0 := by
+  have hNposN : 0 < N := hN
+  set J : ℕ := 2 * N / m with hJ
+  set F : ℝ → ℂ := fun x => e (-((N : ℝ) * x)) * geomWeight J (e ((m : ℝ) * x)) with hF
+  have hfun : ∀ x : ℝ, F x = ∑ j ∈ Finset.range J,
+      (((j + 1 : ℕ) : ℂ)) * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * x) := by
+    intro x
+    exact cexp_mul_geomWeight_eq_sum N m J x
+  have hIcc : (∫ x in Set.Icc (0 : ℝ) 1, F x) = ∫ x in (0:ℝ)..1, F x := by
+    rw [← interval_integral_eq_setIntegral_Icc' 0 1 (by norm_num) F]
+  rw [hIcc]
+  simp_rw [hfun]
+  rw [intervalIntegral.integral_finsetSum]
+  · -- each single-exponential integral
+    have hstep : ∀ j ∈ Finset.range J,
+        (∫ x in (0:ℝ)..1, (((j + 1 : ℕ) : ℂ)) *
+          e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * x))
+          = (((j + 1 : ℕ) : ℂ)) * (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 1 else 0) := by
+      intro j hj
+      rw [intervalIntegral.integral_const_mul, intervalIntegral_cexp_int]
+    rw [Finset.sum_congr rfl hstep]
+    have hstep2 : (∑ j ∈ Finset.range J, (((j + 1 : ℕ) : ℂ)) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then (1 : ℂ) else 0))
+        = ∑ j ∈ Finset.range J, (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0
+            then (((j + 1 : ℕ) : ℂ)) else 0) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      by_cases h : ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0
+      · rw [if_pos h, if_pos h, mul_one]
+      · rw [if_neg h, if_neg h, mul_zero]
+    rw [hstep2, Finset.sum_ite, Finset.sum_const_zero, add_zero]
+    by_cases hdvd : m ∣ N
+    · have hge1 : 1 ≤ N / m := by
+        rw [Nat.one_le_div_iff (by omega : 0 < m)]
+        exact Nat.le_of_dvd hNposN hdvd
+      rw [if_pos hdvd]
+      have hset : (Finset.range J).filter
+          (fun j => ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0)
+          = {N / m - 1} := by
+        ext j
+        rw [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+        constructor
+        · rintro ⟨hjJ, hj0⟩
+          have h1 : m * (j + 1) = N := by
+            have hc : ((m : ℤ) * ((j + 1 : ℕ) : ℤ) = (N : ℤ)) := by linarith
+            exact_mod_cast hc
+          have h2 : (j + 1) = N / m := by
+            rw [← h1, Nat.mul_comm m (j + 1), Nat.mul_div_left (j + 1) (by omega : 0 < m)]
+          omega
+        · rintro rfl
+          have hval : (N / m - 1 + 1 : ℕ) = N / m := Nat.sub_add_cancel hge1
+          constructor
+          · have hNm : N / m ≤ J := by
+              rw [hJ]
+              exact Nat.div_le_div_right (by omega)
+            omega
+          · have h1 : m * (N / m) = N := Nat.mul_div_cancel' hdvd
+            have h2 : m * (N / m - 1 + 1) = N := by rw [hval]; exact h1
+            have hc : ((m : ℤ) * ((N / m - 1 + 1 : ℕ) : ℤ) = (N : ℤ)) := by
+              exact_mod_cast h2
+            linarith
+      rw [hset, Finset.sum_singleton]
+      have hval : (N / m - 1 + 1 : ℕ) = N / m := Nat.sub_add_cancel hge1
+      have hk0 : ((m : ℤ) * ((N / m - 1 + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 := by
+        have h1 : m * (N / m) = N := Nat.mul_div_cancel' hdvd
+        have h2 : m * (N / m - 1 + 1) = N := by rw [hval]; exact h1
+        have hc : ((m : ℤ) * ((N / m - 1 + 1 : ℕ) : ℤ) = (N : ℤ)) := by
+          exact_mod_cast h2
+        linarith
+      rw [hval]
+    · rw [if_neg hdvd]
+      have hempty : (Finset.range J).filter
+          (fun j => ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0) = ∅ := by
+        rw [Finset.filter_eq_empty_iff]
+        intro j hj hcon
+        have h1 : m * (j + 1) = N := by
+          have hc : ((m : ℤ) * ((j + 1 : ℕ) : ℤ) = (N : ℤ)) := by linarith
+          exact_mod_cast hc
+        exact hdvd ⟨j + 1, h1.symm⟩
+      rw [hempty, Finset.sum_empty]
+  · -- interval integrability
+    intro j hj
+    exact ((continuous_const.mul (e_continuous.comp (continuous_const.mul continuous_id)))).intervalIntegrable _ _
+
+
+set_option maxHeartbeats 800000 in
+/-- `T_m(-N) = N·1_{m|N} - m·Re(Σ_{all major arcs} ∫ ...)`. -/
+lemma Tterm_eq_shift (N m : ℕ) (hm : 1 ≤ m) (hNle : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hN1 : 1 ≤ N) :
+    Tterm N m (-(N : ℤ))
+      = (if m ∣ N then (N : ℝ) else 0)
+        - (m : ℝ) * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ∫ α in majorArc N q a,
+                e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re := by
+  rw [Tterm_eq_geom_Icc_sub_arcs N m hm hNle]
+  rw [integral_Icc_geomWeight_eq N m hm hN1]
+  by_cases hdvd : m ∣ N
+  · rw [if_pos hdvd, if_pos hdvd]
+    have hval : (m : ℝ) * (((N / m : ℕ) : ℂ)).re = (N : ℝ) := by
+      have h1 : m * (N / m) = N := Nat.mul_div_cancel' hdvd
+      have h2 : ((N / m : ℕ) : ℂ).re = ((N / m : ℕ) : ℝ) := Complex.ofReal_re _
+      rw [h2, ← Nat.cast_mul, h1]
+    linarith
+  · rw [if_neg hdvd, if_neg hdvd]
+    simp
+
 end Goldbach
