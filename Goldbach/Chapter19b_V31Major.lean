@@ -50,3 +50,18 @@ lemma central_arc_integral_f31 (N : ℕ)
       (continuous_e.comp (continuous_const.mul continuous_id))
   · intro x
     exact f31_periodic N x
+
+open Goldbach
+
+/-- Splitting the major-arc index sum into the central arc `(1,0)` and the rest. -/
+lemma sum_majorArcIndex_split (N : ℕ) (hP : 1 ≤ Nat.floor (paramP N)) (g : ℕ × ℕ → ℂ) :
+    ∑ p ∈ majorArcIndex N, g p
+      = g (1, 0) + ∑ p ∈ (majorArcIndex N).filter (fun p => 1 ≤ p.2), g p := by
+  have hsplit := Finset.sum_filter_add_sum_filter_not (s := majorArcIndex N)
+    (p := fun p : ℕ × ℕ => 1 ≤ p.2) (f := g)
+  have hzero : (majorArcIndex N).filter (fun p : ℕ × ℕ => ¬ 1 ≤ p.2) = {(1, 0)} :=
+    majorArcIndex_filter_zero N hP
+  rw [hzero] at hsplit
+  simp only [Finset.sum_singleton] at hsplit
+  rw [← hsplit]
+  ring

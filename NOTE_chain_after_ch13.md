@@ -3848,3 +3848,8 @@ Created `Goldbach/Chapter19b_V31Major.lean` (imports `PerronD31` + `Chapter12n_V
 
 In `Chapter19b_V31Major`: `e_neg_mul_add_one` (`e (-(N*a)) = e (-(N*(a+1)))` via `e_add`/`e_int`), `f31_periodic` (1-periodicity of the (3,1) integrand), and `central_arc_integral_f31`: the central-arc integral equals `int_{Icc (-Delta_1) Delta_1} F3 E1 e` (via `integral_majorArc_one_zero_general`). Import `Chapter12n_Vmajor` added (for `E1_periodic`). Build green; next: combine central/non-central arcs into the full arc-sum identity and start the main-term `Vmain31`.
 
+
+## 114. Round 128 (major-arc index split: central arc vs the rest)
+
+`sum_majorArcIndex_split` (Chapter19b): `sum_{p in majorArcIndex N} g p = g (1,0) + sum_{p in majorArcIndex N, 1 <= p.2} g p` (`1 <= floor(paramP N)`), using `majorArcIndex_filter_zero`. This isolates the central arc `(1,0)` in the arc-sum, matching the separate interval forms proved in r124 (nontrivial arcs) and r127 (central arc).
+
