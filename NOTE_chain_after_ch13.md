@@ -3838,3 +3838,8 @@ major-arc analysis of `F3 * E1`. No new axioms, no sorry (11 axioms).
 
 BACKUP r125: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r125-20261205.zip` (228.6 MB; staging 18,136 files / 1,018.5 MB; sha256 6C7C94B25237FC322049E247353B96C41E817E0DB656D489788B1858482CABEA). Snapshot: 84,541 lines, 0 sorry, 11 axioms, build 8765, verify 82/82, HEAD 1a82064.
 
+
+## 112. Round 126 (new module `Chapter19b_V31Major`; `F3_periodic`)
+
+Created `Goldbach/Chapter19b_V31Major.lean` (imports `PerronD31` + `Chapter12n_VminMajor`) as the home of the component-level (3,1) major-arc analysis; first lemma `F3_periodic : F3 N (a+1) = F3 N a` (via `Goldbach.VminMajor.e_shift_nat`), needed for the central-arc integral form `integral_majorArc_one_zero_general`. Module registered in `Goldbach.lean`; build green (module 8753 jobs, full **8766** jobs).
+
