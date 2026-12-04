@@ -12539,4 +12539,74 @@ lemma card_small_k_le_two (N m J : ℕ) (hm : 0 < m) :
     simpa using h
   linarith
 
+
+/-! ## L3-c (small-`k` contribution to `I_q`)
+
+`sum_small_k_min_le`: the exceptional indices (`|m(j+1)-N| < m`, at most two of them)
+contribute at most `8 P/(q m)` to the sum defining `I_q`.
+-/
+
+/-- The contribution of the exceptional small-`|k|` indices (`<= 2` of them) to `I_q`. -/
+lemma sum_small_k_min_le (N m J q : ℕ) (hm : 0 < m) (hq : 0 < q) (hN : 0 < N)
+    (hJ : J = 2 * N / m) :
+    (∑ j ∈ (Finset.range J).filter (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ)),
+        ((j : ℝ) + 1) * (2 * paramDelta N q))
+      ≤ 8 * (paramP N) / ((q : ℝ) * (m : ℝ)) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hdelta : paramDelta N q = paramP N / ((q : ℝ) * (N : ℝ)) := by
+    unfold paramDelta paramQ arcScale paramP
+    field_simp
+  have hDelta_pos : (0 : ℝ) < paramDelta N q := paramDelta_pos N q hN hq
+  have hcard : ((Finset.range J).filter
+      (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ))).card ≤ 2 :=
+    card_small_k_le_two N m J hm
+  rcases Nat.eq_zero_or_pos J with hJ0 | hJpos
+  · subst hJ0
+    simp only [Finset.range_zero, Finset.filter_empty, Finset.sum_empty]
+    have hPpos : (0 : ℝ) < paramP N := paramP_pos N
+    have hnum : (0 : ℝ) ≤ 8 * paramP N := mul_nonneg (by norm_num) (le_of_lt hPpos)
+    exact div_nonneg hnum (mul_nonneg (le_of_lt hqR) (le_of_lt hmR))
+  · have hstep : (∑ j ∈ (Finset.range J).filter
+        (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ)),
+        ((j : ℝ) + 1) * (2 * paramDelta N q))
+        ≤ ∑ _j ∈ (Finset.range J).filter
+          (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ)),
+          ((J : ℝ) * (2 * paramDelta N q)) := by
+      apply Finset.sum_le_sum
+      intro j hj
+      rw [Finset.mem_filter, Finset.mem_range] at hj
+      obtain ⟨hjJ, -⟩ := hj
+      have hle : ((j : ℝ) + 1) ≤ (J : ℝ) := by
+        have : j + 1 ≤ J := by omega
+        exact_mod_cast this
+      exact mul_le_mul_of_nonneg_right hle (by positivity)
+    refine hstep.trans ?_
+    rw [Finset.sum_const, nsmul_eq_mul]
+    have hcardR : (((Finset.range J).filter
+        (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ))).card : ℝ) ≤ 2 := by
+      exact_mod_cast hcard
+    have hnn : (0 : ℝ) ≤ (J : ℝ) * (2 * paramDelta N q) := by positivity
+    have hbound : (((Finset.range J).filter
+        (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ))).card : ℝ)
+        * ((J : ℝ) * (2 * paramDelta N q)) ≤ 2 * ((J : ℝ) * (2 * paramDelta N q)) :=
+      mul_le_mul_of_nonneg_right hcardR hnn
+    refine hbound.trans ?_
+    have hJle : (J : ℝ) ≤ 2 * (N : ℝ) / (m : ℝ) := by
+      rw [hJ]
+      have h := (Nat.cast_div_le (m := 2 * N) (n := m) : ((2 * N / m : ℕ) : ℝ) ≤ ((2 * N : ℕ) : ℝ) / (m : ℝ))
+      have h2 : ((2 * N : ℕ) : ℝ) = 2 * (N : ℝ) := by push_cast; ring
+      rw [h2] at h
+      exact h
+    have hΔpos : (0 : ℝ) ≤ paramDelta N q := le_of_lt hDelta_pos
+    have h1 : 2 * ((J : ℝ) * (2 * paramDelta N q))
+        ≤ 2 * ((2 * (N : ℝ) / (m : ℝ)) * (2 * paramDelta N q)) := by
+      apply mul_le_mul_of_nonneg_left _ (by norm_num)
+      exact mul_le_mul_of_nonneg_right hJle (by positivity)
+    refine h1.trans (le_of_eq ?_)
+    rw [hdelta]
+    field_simp
+    ring
+
 end Goldbach

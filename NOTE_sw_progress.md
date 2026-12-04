@@ -1134,3 +1134,11 @@ Item 86 (round 84). L3-c termwise bound and small-`k` count added to `Goldbach/S
 `j+1 ∈ {N/m, N/m+1}`). Error log (26 errors / 6 rounds, 9 root causes) in section 80.
 Remaining for L3-c: the large-`k` harmonic sum over the filtered set and the final assembly
 (`‖I_q‖ <= C N log N/m²`); then L3-d, L4, L5-2/3/4, L6, L7.
+
+Item 87 (round 85). L3-c small-`k` contribution added to `Goldbach/SwWeighted.lean`
+(+62 lines, build green 8752 jobs): `sum_small_k_min_le`
+(`Σ_{|m(j+1)-N|<m} (j+1)·2Δ_q ≤ 8P/(qm)`, via `card_small_k_le_two` and
+`J = ⌊2N/m⌋ ≤ 2N/m`). The large-`|k|` filtered harmonic sum (`sum_large_*`, total target
+`‖I_q‖ ≤ 16 N (log N + 2)/m²`) is planned in section 81 (sign split `i ≤ N/m` / `i ≥ N/m+1` with
+`r = m - s`, `s = N mod m`). Error log (12 errors / 5 rounds, 5 root causes) in section 81.
+Remaining: L3-c large-group + assembly, L3-d, L4, L5-2/3/4, L6, L7.

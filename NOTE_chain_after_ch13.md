@@ -2878,3 +2878,46 @@ Error log round 84: 26 Lean errors over 6 compile rounds (9/5/5/4/2/1/0), 9 root
 
 Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (termwise + count + expansion + harmonic),
 L3-2 (easy), L5-1 COMPLETE. Remaining: L3-c assembly, L3-d, L4, L5-2/3/4, L6, L7.
+## 81. Round 85: L3-c small-`k` contribution (exceptional indices contribute `8P/(qm)`)
+
+New declaration in `Goldbach/SwWeighted.lean` (+62 lines, build 8752 jobs green):
+
+* **`sum_small_k_min_le (N m J q) (0<m) (0<q) (0<N) (J = 2N/m)`**:
+   `Σ_{j<J, |m(j+1)-N|<m} (j+1)·2Δ_q ≤ 8·P/(q·m)`.
+  Proof: `card_small_k_le_two` gives at most two terms; each `(j+1) ≤ J`; `J = ⌊2N/m⌋ ≤ 2N/m`
+  (`Nat.cast_div_le`, *not* an equality when `m ∤ 2N`); hence
+  `2·(J·2Δ_q) ≤ 2·(2N/m)·2(P/(qN)) = 8P/(qm)`.
+
+This is the first of the two contributions to the `I_q` estimate (the exceptional small-`|k|`
+indices). The remaining contribution (large `|k|`, where `1/(π|k|)` is used) is a filtered
+harmonic sum; plan (carried to the next round) --
+
+Let `i = j+1`, `Jlo = N/m`, `s = N - m(Jlo) ∈ [0,m-1]`, `r = m(Jlo+1) - N = m - s ∈ [1,m]`.
+For `i ≤ Jlo` (low): `|mi - N| = s + m(Jlo - i)`; the large condition `|mi-N| >= m` forces
+`h := Jlo - i >= 1`, and `i/|mi-N| = (Jlo-h)/(s+mh) ≤ Jlo/(mh) ≤ (N/m)/(m h)`.
+For `i >= Jlo+1` (high): `|mi-N| = r + m(i-Jlo-1)`; with `h = i-Jlo-1`,
+`i/|k| = (Jlo+1+h)/(r+mh) ≤ (Jlo+1)/(m h) + 1/m` (the `h = 0` term is only `<= (Jlo+1)/m`
+when it is large, i.e. `r = m`, and it is then `≤` the same form with `h = 1`).
+Both are `≤ (N/m²)(1+log N)` plus harmless `N/m²` terms by the round-83 harmonic lemma
+`sum_range_inv_add_mul_le`; total `‖I_q‖ ≤ 16·N·(log N + 2)/m²`.
+
+Error log round 85: 12 Lean errors over 5 compile rounds (6 in an abandoned first attempt at the
+large-sum lemma + 2/1/1/1/1 in the small-sum lemma), 5 root causes:
+  1. `Nat.sub_lt_of_pos_le` is not the right tool for `N - m*(N/m) < m`: use `omega` together with
+     the linear identity `Nat.div_add_mod N m : m*(N/m) + N%m = N` and `Nat.mod_lt`;
+  2. `positivity`/`div_nonneg` with the opaque `paramP` in a goal whose field type is not yet
+     determined gives "typeclass instance problem is stuck (`IsStrictOrderedRing ?m`)": supply the
+     nonnegativity facts explicitly (`mul_nonneg (by norm_num) (le_of_lt (paramP_pos N))`) and let
+     the goal fix the type;
+  3. `Nat.cast_div_le` needs its target type resolved: give a type ascription
+     `(Nat.cast_div_le (m := 2*N) (n := m) : ((2*N/m : ℕ) : ℝ) ≤ ((2*N : ℕ) : ℝ)/(m:ℝ))`
+     (argument names are `m`, `n`, not `a`, `b`), then `push_cast; ring` for `↑(2*N) = 2*↑N`;
+  4. `J = ⌊2N/m⌋` is an **inequality** `≤ 2N/m`, not an equality: the final step must be
+     an inequality (`Nat.cast_div_le`), not `field_simp; ring` on an equality;
+  5. in Lean `1/0 = 0`, which is convenient: resonant/zero terms of harmonic sums contribute `0`
+     and need no separate handling, whereas the genuine `k = 0` contribution must use the `2Δ`
+     bound (handled by the small-`k` grouping).
+
+Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (expansion + harmonic + termwise + count +
+small-`k` contribution), L3-2 (easy), L5-1 COMPLETE. Remaining: L3-c large-group filtered
+harmonic sum + assembly, L3-d, L4, L5-2/3/4, L6, L7.
