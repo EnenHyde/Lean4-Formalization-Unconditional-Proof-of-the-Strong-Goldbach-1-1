@@ -1224,3 +1224,34 @@ generating the blocks programmatically (wrong block-boundary markers → duplica
 ASCII `Nat` instead of `ℕ` in the search pattern; GBK console printing of `ℕ` crashed the
 generator so the scratch was not rewritten).  Lesson: extract blocks by next-declaration boundary
 and keep generator scripts ASCII-only when printing.
+## 45. Round 50: derivative-kernel `_of_Q2` chain COMPLETE (Lemma 17.9a at `2m≤Q`)
+
+Following round 49's 4 blocks, the remaining 5 blocks of the `dirichletKernelDeriv` `2m≤Q` chain
+are now proved in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `sum_majorArc_eq_pole_add_of_Q2'` - generic pole-extraction split for ANY arc-family `F`, with the
+  hypothesis `poleDen m b ≤ P` in place of `m ≤ P` (the old generic lemma's `m≤P` was only used
+  to derive `poleDen≤P`);
+* `norm_integral_majorArc_dirichletKernelDeriv_le_pole_of_Q2` - pole/non-pole combination;
+* `sum_norm_intervalIntegral_majorArc_deriv_le_of_Q2` - summed `q≥2` arc bound `≤ 16·m·P³`;
+* `integral_minorArcs_dirichletKernelDeriv_eq_of_Q2` - the minor-arc decomposition identity, with the
+  **new case `poleDen > P`** (pole arc absent from the major-arc family): the statement carries the pole
+  term as `if (poleDen m b : ℝ) ≤ paramP N then ∫_{poleArc} else 0`, and the proof splits on
+  `by_cases hqP`; in the absent case every `if (q = poleDen ∧ a = poleNum)` branch is proved False
+  (since `q ≤ P < poleDen`), so the sum equals the full arc sum;
+* `norm_integral_minorArcs_dirichletKernelDeriv_le_of_Q2` - the final bound
+  `‖∫_𝔪 D_N'(·+b/m)‖ ≤ 19·m·Q` for `1 ≤ b < m`, `2m ≤ Q` (was `m ≤ P`).
+
+Together with round 49's endpoint/major-arc/one-arc/window blocks, the derivative-kernel chain now
+matches the paper's Lemma 17.9a argument on the full range `2m ≤ Q`, which in particular covers
+`m = 2d ≤ 2P` used by the Sw main term.
+
+Next (round 51): Q2 versions of the unweighted class sum bound (`Uterm`) and the weighted class sum
+(`Vterm`), hence `abs_Tterm_le` for `m ≤ 2P`; then rewrite `sw_main_d_le`/`sw_mid_d_le` to
+`≤ C·N·L^{O(1)}` (using round 48's `sum_div_phi2_le`), then the `d>P` tail.
+
+Error log round 50: 3 coding errors, 0 after fixes:
+  1. Python *raw* string `r'''...'''` left `\uXXXX` sequences undecoded, so Lean saw literal backslashes
+     ('unexpected token'); fixed by using ordinary strings;
+  2. invalid pattern `obtain ⟨hq1, -hq2⟩` (stray `-`) -> `obtain ⟨hq1, _⟩`;
+  3. `exact_mod_cast le_trans h1 h2` mixed `ℕ`/`ℝ` inequalities; fixed by casting `h1` to `ℝ`
+     first (`h1'`) and using `le_trans h1' h2`.
