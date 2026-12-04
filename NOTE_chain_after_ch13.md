@@ -3993,3 +3993,10 @@ This closes the arithmetic-to-`c31Conv` identification: `rConv N (M-N) = sum_{m+
 
 `V31_eq_sum_convDiag` (Chapter19b): for `2 <= N`, `V31 N = sum_{j in Icc (2-N) N} kappa(j) * convDiag N ((N+j).toNat)`, obtained from `V31_eq_sum_Icc` (r139) and `rConv_eq_convDiag` (r159) with the `toNat` index normalisation (`(N + (K-N)).toNat = K`, `omega`). Now `V31` is a `kappa`-weighted sum of the SAME diagonal D31 coefficients defined by `convDiag`, which the r148/r150/r157 lemmas connect to the Perron cumulative sums.
 
+
+## 138. Round 161 (BACKUP r161; V31-R1 in convDiag form)
+
+BACKUP r161: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r161-20261205.zip` (229.2 MB; staging 18,175 files / 1,025.6 MB; sha256 23DD67885B5BF5A6747E2856F916601C87C67E6423291EF42729C23F02EF59DA). Snapshot: 85,076 lines, 0 sorry, 11 axioms, build 8767, verify 83/83, HEAD d827bcb.
+
+`V31_sub_R1_eq_sum_convDiag` (Chapter19b): `V31 N - R1 N = sum_{j in Icc (2-N) N} kappa(j) * (convDiag N ((N+j).toNat) - sum_rho (m_rho/(L rho))(N+j)^rho)`, i.e. the r139 termwise identity with `convDiag` (the Perron-connected diagonal coefficient) in place of `rConv`. Now every object in the difference is tied to the contour/Perron machinery.
+

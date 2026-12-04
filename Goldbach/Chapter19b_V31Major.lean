@@ -532,3 +532,32 @@ lemma V31_eq_sum_convDiag (N : ℕ) (hN : 2 ≤ N) :
     rw [hidx]
     exact h
   rw [hr]
+
+open Goldbach
+
+/-- r139 identity with `convDiag` in place of `rConv`: the `V31 - R1` difference as a
+`kappa`-weighted sum of `(diagonal coefficient - zero-density sum)`. -/
+lemma V31_sub_R1_eq_sum_convDiag (N : ℕ) (hN : 2 ≤ N) :
+    V31 N - R1 N = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * (convDiag N (((N : ℤ) + j).toNat)
+        - ∑ ρ ∈ zetaZeros,
+            ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * ((N : ℂ) + (j : ℂ)) ^ ρ) := by
+  rw [V31_sub_R1_eq_sum N hN]
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [Finset.mem_Icc] at hj
+  have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+  have hcast : ((((N : ℤ) + j).toNat : ℤ)) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+  have h2 : 2 ≤ ((N : ℤ) + j).toNat := by omega
+  have h := rConv_eq_convDiag N (((N : ℤ) + j).toNat) h2
+  have hj' : (((((N : ℤ) + j).toNat : ℤ) - (N : ℤ))) = j := by omega
+  have hr : rConv N j = convDiag N (((N : ℤ) + j).toNat) := by
+    rw [← hj']
+    have hidx : ((N : ℤ) + ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ))).toNat
+        = ((N : ℤ) + j).toNat := by
+      rw [show (N : ℤ) + ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ))
+          = (((N : ℤ) + j).toNat : ℤ) by ring]
+      omega
+    rw [hidx]
+    exact h
+  rw [hr]
