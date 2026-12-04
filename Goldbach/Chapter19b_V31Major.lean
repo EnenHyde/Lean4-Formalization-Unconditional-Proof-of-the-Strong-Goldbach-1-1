@@ -2,6 +2,7 @@ import Goldbach.PerronD31
 import Goldbach.Chapter12n_VminMajor
 import Goldbach.Chapter12n_Vmajor
 import Goldbach.Chapter20b_TypeITargets
+import Goldbach.AxerM1U
 
 /-!
 # Chapter 19b: component-level major-arc analysis of `V^(3,1)`
@@ -994,3 +995,107 @@ theorem natBigO_log_factorial_sub_main :
       Real.log_pos (by exact_mod_cast (by omega : 1 < Nat.floor x))
     rw [abs_of_pos hMpos]
     exact log_factorial_sub_main_le (Nat.floor x) hM3
+
+open Goldbach Filter
+
+/-- Block bound: `Σ_{k<M} e^{-c√log k} ≤ 2M e^{-(c/2)√log M}` eventually. -/
+lemma sum_exp_neg_bound (c : ℝ) (hc : 0 < c) :
+    ∀ᶠ M : ℕ in atTop,
+      (∑ k ∈ Finset.range M, Real.exp (-c * Real.sqrt (Real.log (k : ℝ))))
+        ≤ 2 * (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+  have hsqrttend : Tendsto (fun M : ℕ => Real.sqrt (Real.log (M : ℝ))) atTop atTop :=
+    Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  filter_upwards [axer_log_sqrt_ge_third, eventually_ge_atTop 64,
+    hsqrttend.eventually_ge_atTop c] with M hN₁ hM64 hbig
+  have hMpos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : 0 < M)
+  have hlogM : 0 ≤ Real.log (M : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ M))
+  have hexpnn : 0 ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := (Real.exp_pos _).le
+  set y : ℕ := Nat.sqrt M with hydef
+  have hyM : y ≤ M := Nat.sqrt_le_self M
+  have hy8 : 8 ≤ y := by
+    rw [hydef]
+    exact Nat.le_sqrt.mpr (by omega)
+  have hy1 : (1 : ℝ) ≤ (y : ℝ) := by exact_mod_cast (by omega : 1 ≤ y)
+  have hexp_le : ∀ k : ℕ, y ≤ k →
+      Real.exp (-c * Real.sqrt (Real.log (k : ℝ)))
+        ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+    intro k hk
+    have hkR : (y : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    have h1 : Real.exp (-c * Real.sqrt (Real.log (k : ℝ)))
+        ≤ Real.exp (-c * Real.sqrt (Real.log (y : ℝ))) :=
+      axer_exp_neg_sqrt_log_antitone c hc _ _ hy1 hkR
+    have hsq3 : (1 / 2 : ℝ) ≤ 1 / Real.sqrt 3 := by
+      have h3pos : (0:ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+      have h3le : Real.sqrt 3 ≤ 2 := by
+        nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num), Real.sqrt_nonneg (3:ℝ)]
+      exact one_div_le_one_div_of_le h3pos h3le
+    have h2 : Real.exp (-c * Real.sqrt (Real.log (y : ℝ)))
+        ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+      apply Real.exp_le_exp.mpr
+      have hlogy : Real.log (M : ℝ) / 3 ≤ Real.log (y : ℝ) := hN₁
+      have hsqrtle : Real.sqrt (Real.log (M : ℝ) / 3) ≤ Real.sqrt (Real.log (y : ℝ)) :=
+        Real.sqrt_le_sqrt hlogy
+      have hsqrt3 : Real.sqrt (Real.log (M : ℝ)) / Real.sqrt 3
+          = Real.sqrt (Real.log (M : ℝ) / 3) := by
+        exact (Real.sqrt_div' (Real.log (M : ℝ)) (by norm_num : (0:ℝ) ≤ 3)).symm
+      have hhalf : (1 / 2) * Real.sqrt (Real.log (M : ℝ)) ≤ Real.sqrt (Real.log (y : ℝ)) := by
+        calc (1 / 2) * Real.sqrt (Real.log (M : ℝ))
+            ≤ (1 / Real.sqrt 3) * Real.sqrt (Real.log (M : ℝ)) :=
+              mul_le_mul_of_nonneg_right hsq3 (Real.sqrt_nonneg _)
+          _ = Real.sqrt (Real.log (M : ℝ) / 3) := by rw [div_mul_eq_mul_div, one_mul]; exact hsqrt3
+          _ ≤ Real.sqrt (Real.log (y : ℝ)) := hsqrtle
+      have hm := mul_le_mul_of_nonneg_left hhalf hc.le
+      nlinarith [hm]
+    linarith [h1, h2]
+  have hsplit : (∑ k ∈ Finset.range M, Real.exp (-c * Real.sqrt (Real.log (k : ℝ))))
+      = (∑ k ∈ Finset.range y, Real.exp (-c * Real.sqrt (Real.log (k : ℝ))))
+        + (∑ k ∈ Finset.range (M - y), Real.exp (-c * Real.sqrt (Real.log ((y + k : ℕ) : ℝ)))) := by
+    conv_lhs => rw [show M = y + (M - y) from (Nat.add_sub_of_le hyM).symm]
+    rw [Finset.sum_range_add]
+  rw [hsplit]
+  have hfirst : (∑ k ∈ Finset.range y, Real.exp (-c * Real.sqrt (Real.log (k : ℝ)))) ≤ (y : ℝ) := by
+    calc (∑ k ∈ Finset.range y, Real.exp (-c * Real.sqrt (Real.log (k : ℝ))))
+        ≤ ∑ _k ∈ Finset.range y, (1 : ℝ) := by
+          apply Finset.sum_le_sum
+          intro k hk
+          rw [Real.exp_le_one_iff]
+          have hknn : (0 : ℝ) ≤ Real.sqrt (Real.log (k : ℝ)) := Real.sqrt_nonneg _
+          nlinarith [hc]
+      _ = (y : ℝ) := by simp
+  have hsecond : (∑ k ∈ Finset.range (M - y),
+      Real.exp (-c * Real.sqrt (Real.log ((y + k : ℕ) : ℝ))))
+      ≤ (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+    calc (∑ k ∈ Finset.range (M - y), Real.exp (-c * Real.sqrt (Real.log ((y + k : ℕ) : ℝ))))
+        ≤ ∑ _k ∈ Finset.range (M - y), Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+          apply Finset.sum_le_sum
+          intro k hk
+          exact hexp_le (y + k) (Nat.le_add_right y k)
+      _ = ((M - y : ℕ) : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by simp
+      _ ≤ (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+          apply mul_le_mul_of_nonneg_right _ hexpnn
+          exact_mod_cast Nat.sub_le M y
+  have hy_le : (y : ℝ) ≤ (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+    have hy_le_sqrt : (y : ℝ) ≤ Real.sqrt (M : ℝ) := Nat_sqrt_le_real_sqrt M
+    have hsqrt_eq : Real.sqrt (M : ℝ) = Real.exp (Real.log (M : ℝ) / 2) := by
+      rw [show Real.sqrt (M : ℝ) = (M : ℝ) ^ (1 / 2 : ℝ) from Real.sqrt_eq_rpow M]
+      rw [Real.rpow_def_of_pos hMpos]
+      congr 1
+      ring
+    have hM_eq : (M : ℝ) = Real.exp (Real.log (M : ℝ)) := (Real.exp_log hMpos).symm
+    have hexp_add : Real.exp (Real.log (M : ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ)))
+        = Real.exp (Real.log (M : ℝ) + (-(c / 2) * Real.sqrt (Real.log (M : ℝ)))) := by
+      rw [Real.exp_add]
+    have hlogineq : Real.log (M : ℝ) / 2
+        ≤ Real.log (M : ℝ) + (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+      have hm := mul_le_mul_of_nonneg_right hbig (Real.sqrt_nonneg (Real.log (M : ℝ)))
+      have hsq := Real.sq_sqrt hlogM
+      nlinarith [hm, hsq]
+    calc (y : ℝ) ≤ Real.sqrt (M : ℝ) := hy_le_sqrt
+      _ = Real.exp (Real.log (M : ℝ) / 2) := hsqrt_eq
+      _ ≤ Real.exp (Real.log (M : ℝ) + (-(c / 2) * Real.sqrt (Real.log (M : ℝ)))) :=
+          Real.exp_le_exp.mpr hlogineq
+      _ = (M : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (M : ℝ))) := by
+          rw [hM_eq]
+          simp only [Real.log_exp]
+          rw [← Real.exp_add]
+  nlinarith [hfirst, hsecond, hy_le]

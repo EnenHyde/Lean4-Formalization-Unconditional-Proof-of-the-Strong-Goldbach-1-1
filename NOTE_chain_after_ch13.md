@@ -4096,3 +4096,8 @@ Next: with `theta(n) = n + E(n)` (`chebyshevTheta_error_isBigO`), split the Abel
 
 With r174 this gives the main term `sum_{n<N} n (log(n+1)-log n) = N + O(log N)` needed for `sum_log_sq_primes`. Remaining: compute the theta-error part `sum_{n<N} (theta(n)-n)(log(n+1)-log n)` and assemble the axiom replacement.
 
+
+## 153. Round 176 (exponential-decay sum bound)
+
+`sum_exp_neg_bound (c) (hc)`: eventually `sum_{k<M} e^{-c sqrt(log k)} <= 2 M e^{-(c/2) sqrt(log M)}`. Proof by block decomposition at `y = sqrt M`: first block (k < y) has each term <= 1, giving <= sqrt M; second block (k in [y, M)) has each term <= e^{-(c/2)sqrt(log M)} by `axer_exp_neg_sqrt_log_antitone` + `axer_log_sqrt_ge_third` (log y >= log M / 3) + sqrt3 <= 2; then `sqrt M <= M e^{-(c/2)sqrt(log M)}` eventually (since `c <= sqrt(log M)`); total <= 2 M e^{-(c/2)sqrt(log M)}. Uses AxerM1U machinery (already transitively imported). This bounds the theta-error sum `sum _{n<N} |theta(n)-n| (log(n+1)-log n) <= C sum e^{-c sqrt(log n)} = O(N e^{-c' sqrt(log N)})`, which for every C is `O(N (log N)^{-C})` by r171.
+
