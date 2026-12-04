@@ -59,3 +59,41 @@ Session round 3 (Ch16 Type I duality insertion):
 
 HEAD after this round: `522b184` (Ch16 Type I duality objects, 8723 jobs green).
 Backup cadence: every 20 rounds; full build every 40 rounds.
+
+## 4. Round 5 findings: paper's (1,1) row needs scrutiny; Ch21 has reusable kappa machinery
+
+(a) The manuscript's (1,1) row of Theorem 21.2 (L3346-3365) claims
+    `(Lambda_1 * Lambda_1)(N+k) = N+k-1 + O((N+k) e^{-cL^{1/8}} L^{O(1)})`.
+    Checking the *restricted* convolution that the spectral identity actually uses
+    (`rConv11` of Ch16: pairs `m+n=N+k` with `m,n <= N`, so `Lambda_1` is the truncated
+    finite sum of `F_1`), the pair-count main term is
+      k <= 0:  N+k-1        (matches),
+      k >  0:  N-k+1        (differs from N+k-1 by 2(k-1)).
+    Also `Lambda_1 - 1` has large pointwise spikes (primes contribute log p), so the
+    error `O(M e^{-cL^{1/8}} L^c)` for the convolution is not justified by Lemma 15.7a alone.
+    => The paper's (1,1) row as printed is loose/incorrect at the level of the main term;
+       reproducing it requires a careful one-sided-moment analysis (`sum_{k>0} k kappa(k)`,
+       `sum_{k>0} kappa(k)`), which the numerics of the paper implicitly satisfy
+       (`sum_{k>0} k kappa(k) = -1/2 + o(1)` conjecturally from the paper's own numbers).
+    Consequence: C_m = o(N) (Theorem 21.2) cannot be closed by a naive transcription;
+    it needs this one-sided analysis (or the original Perron route for (1,1)).
+    NOTE: this is a real paper-level gap, to be documented in FIDELITY.md when addressed.
+
+(b) But: Chapter 21 already contains the *complete* Lemma 21.2b machinery
+    (`sum_kappa_pos_eq_ramanujan`, `ramanujanSum_eq_sum_divisors`,
+     `sum_range_filter_dvd_eq_N`, `sum_kappa_inner_eq`, `sum_kappa_pos_eq_sawtooth`,
+     `norm_sum_exp_geom_le` (geometric sum bound), plus `kappa_total_sum_bound`,
+     `symPartialSum_kappa_mul_sub_one`, `symPartialSum_odd_eq_zero`).
+    This is exactly the "Ramanujan expansion + class reindexing + sawtooth/geometric sum"
+    toolkit that the **Prop 17.9 tail** (`sum_{k = -N mod d} kappa(k)(N+k)` for `d > P`)
+    needs. => Reuse it for the Sw tail rather than rebuilding.
+
+(c) Reassessment of "simplest axiom to delete" after reading:
+    * `Sw_weighted_kappa_sum_axiom` (Prop 17.9) remains closest: only Step 2's d>P tail;
+      main term (d<=P) is fully proved in `SwWeighted.lean` (Lemma 17.9a machinery +
+      `sw_main_complete_le`), and the Ramanujan expansion of the tail class sum is proved
+      (`Tterm_ramanujan_expand`) together with the class reindexing
+      (`filter_multiples_two_mul_eq_image`).
+    * So P2 (paper's (1,1) row) is deferred; P3 (Perron toolbox) still the long-term block.
+    Order now: finish Sw (17.9) tail -> then Perron/residue box (unlocks V11/V21/V31) ->
+      then C components, then (3,3).
