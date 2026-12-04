@@ -8061,4 +8061,22 @@ lemma norm_dirichletKernel_le_succ (N : ℕ) (y : ℝ) :
           _ = ((2 * N + 1 : ℕ) : ℝ) := by simp
 
 
+/-- Away from the integers, `‖D_N(y)‖ ≤ 1/(2|y|)` on `|y| ≤ 1/2`. -/
+lemma norm_dirichletKernel_le_inv_two_abs (N : ℕ) {y : ℝ}
+    (hy : y ≠ 0) (hyh : |y| ≤ 1 / 2) :
+    ‖dirichletKernel N y‖ ≤ 1 / (2 * |y|) := by
+  have habs : 0 < |y| := abs_pos.mpr hy
+  have hdist : distToInteger y = |y| := by
+    by_cases hy0 : 0 ≤ y
+    · rw [abs_of_nonneg hy0]
+      exact distToInteger_eq_self y hy0 (by rwa [abs_of_nonneg hy0] at hyh)
+    · have hyneg : y < 0 := lt_of_not_ge hy0
+      have h1 : |y| = -y := abs_of_neg hyneg
+      rw [h1, ← distToInteger_neg y]
+      exact distToInteger_eq_self (-y) (by linarith) (by rwa [h1] at hyh)
+  have hposd : 0 < distToInteger y := by rw [hdist]; exact habs
+  have h := norm_dirichletKernel_le_inv_two_dist N hposd
+  simpa [hdist] using h
+
+
 end Goldbach

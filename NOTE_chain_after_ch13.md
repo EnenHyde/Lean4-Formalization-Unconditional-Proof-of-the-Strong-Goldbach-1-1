@@ -1391,3 +1391,17 @@ Error log round 54: 4 Lean errors (all syntax/cast friction, no mathematical err
   3. `congr 1` on `Complex.exp _ = Complex.exp _` produced a nonsense injectivity goal (exp is not
      injective) -- prove the arguments' equality separately instead;
   4. final `∑ 1 = 2N+1` needed an explicit `Finset.sum_congr` (bare `simp` left it unsolved).
+## 50. Round 55: two-sided pointwise kernel bound; backup (8-round cadence)
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `norm_dirichletKernel_le_inv_two_abs {y} (y≠0) (|y| ≤ 1/2)`: `‖D_N(y)‖ ≤ 1/(2|y|)`
+  (`distToInteger y = |y|` on `|y| ≤ 1/2`, then `norm_dirichletKernel_le_inv_two_dist`).
+  Together with round 54's `norm_dirichletKernel_le_succ` this gives the two pointwise inputs for
+  the near-pole bound `‖∫_{-Δ}^{Δ} D_N‖ ≤ 2 + log(2N)` (split at `y = ±1/(2N+1)`).
+
+User directive update: mathlib should be checked regularly (done in round 54, NOTE §49), and a
+backup every 8 rounds with a roughly 1 GB package, using a NEW file each time.
+
+Error log round 55: 3 Lean errors: `le_or_lt` is no longer the identifier (use `by_cases`);
+`neg_neg` rewrite failed on `distToInteger (-y)` (rewrote in the wrong direction, replaced by
+`distToInteger_neg` in the right orientation).
