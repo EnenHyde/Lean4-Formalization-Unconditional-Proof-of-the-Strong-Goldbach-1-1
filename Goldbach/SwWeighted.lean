@@ -14679,4 +14679,15 @@ lemma tendsto_inv_logN : Tendsto (fun N : ℕ => (logN N)⁻¹) atTop (nhds 0) :
 
 
 
+
+/-- `phi2 d` is always nonnegative: it is the product of the nonnegative factors `p - 2`. -/
+lemma phi2_nonneg (d : ℕ) : 0 ≤ phi2 d := by
+  unfold phi2
+  apply Finset.prod_nonneg
+  intro p hp
+  obtain ⟨hprime, -, -⟩ := Nat.mem_primeFactors.mp hp
+  have hp2 : 2 ≤ p := hprime.two_le
+  have h2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp2
+  linarith
+
 end Goldbach

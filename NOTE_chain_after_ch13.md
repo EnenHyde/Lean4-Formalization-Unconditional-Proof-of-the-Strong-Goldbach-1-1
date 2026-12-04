@@ -3508,3 +3508,13 @@ Error log round 102 (~8 errors / 5 compile rounds, 6 root causes) in section 94 
 `Real.sq_sqrt` instead of `Real.mul_self_sqrt` after `field_simp`; `0 <= 1/phi2 d` needs
 `phi2_nonneg` (still only a local `have` -- should be promoted to a package lemma).
 Next: finish/inject `sw_tailLarge_tendsto_zero`, promote `phi2_nonneg`, then L5-middle.
+
+## 96. Round 103 (package lemma `phi2_nonneg`; tendsto final assembly in progress)
+
+`phi2_nonneg (d) : 0 <= phi2 d` added to `Goldbach/SwWeighted.lean` as a package-level lemma
+(it was previously re-proved locally in `sw_tailLarge_le` and the tendsto scratch). Build green 8752 jobs.
+`sw_tailLarge_tendsto_zero` in `_scratch100b.lean` now has only the final `hbound` calc mismatch:
+`div_le_iff₀` turns the goal into `A <= G * (N/L)` while the draft proved `A * (N/L) <= ...`;
+the correct chain is `dlog^K + P^2 L^6/N + 1/L <= dlog^K + L^6/sqrt N + 1/L` (using `P^2 <= sqrt N`),
+and one stray extra tactic at line 99. Fix next round.
+

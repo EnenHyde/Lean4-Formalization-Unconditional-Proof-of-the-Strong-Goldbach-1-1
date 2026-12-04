@@ -1255,3 +1255,6 @@ green 8752 jobs): `tendsto_loglog_pow_div_log`, `tendsto_log_pow_seven_div_sqrt`
 `tendsto_inv_logN`. `sw_tailLarge_tendsto_zero` still has 1 unsolved goal in `_scratch100.lean`
 (final squeeze pairing); fixes identified (section 95). Next: finish it + insert, promote
 `phi2_nonneg` to a package lemma, then L5-middle. NOTE: next backup round is 107 (r98+9).
+
+Item 103 (round 103). Package-level `phi2_nonneg` added (build green 8752). `sw_tailLarge_tendsto_zero` final assembly now reduced to the `hbound` calc orientation (see section 96). Next: finish and insert it, then L5-middle. Next backup round 107.
+
