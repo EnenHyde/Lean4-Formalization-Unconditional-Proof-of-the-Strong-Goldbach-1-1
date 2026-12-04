@@ -1255,3 +1255,48 @@ Error log round 50: 3 coding errors, 0 after fixes:
   2. invalid pattern `obtain ⟨hq1, -hq2⟩` (stray `-`) -> `obtain ⟨hq1, _⟩`;
   3. `exact_mod_cast le_trans h1 h2` mixed `ℕ`/`ℝ` inequalities; fixed by casting `h1` to `ℝ`
      first (`h1'`) and using `le_trans h1' h2`.
+## 46. Round 51: OBSTRUCTION found for the `m>P` extension of Lemma 17.9a (plan corrected)
+
+Attempted: extend `abs_Tterm_le` from `m ≤ P` to `m ≤ 2P` (needed for the Sw main term at
+`m = 2d`, `d ≤ P`) by the same shifted-kernel/integral route as the `m ≤ P` case.
+
+**The per-`b` distance argument is FALSE for `m > P`.**  For `b` with reduced denominator
+`m' = poleDen m b > P`, the point `-b/m` is *not* a major-arc centre, and the distance from
+`-b/m` to the *interior* of the minor arcs can be zero: the singular point can itself lie in
+`𝔪` (e.g. `m = 2P`, `b = 1`: `-b/m ≡ 1 - 1/(2P)`, and for `Q > 2P` this point has distance
+`> Δ_P = 1/(PQ)` from every arc centre, hence lies in `𝔪`).  At such `α` the finite sum `D_N`
+is smooth (`= 2N+1` at `α+b/m ∈ ℤ`), but the sine-ratio representation used by
+`norm_intervalIntegral_dirichletKernel_shift_dist_le` (and by the whole `_of_Q2` chain) has an
+interior `0/0`, so that lemma's hypothesis `1/Q ≤ distToInteger` cannot be met.  Consequently the
+[round-51 plan 'Q2 versions of Uterm/Vterm then abs_Tterm_le for m≤2P'] does not go through in that form.
+
+**What the manuscript actually does** (Lemma 17.9a, L2276-2288): it splits
+`T_m(a) = N·S_N^{(m)} + Σ kκ(k)` with `S_N^{(m)} = (1/m)Σ_b e(-ab/m)∫_𝔪 D_N(α+b/m)dα`, and
+estimates `∫_𝔪 D_N(α+b/m)dα` by **one integration by parts 'as in Lemma 18.7a'**, using only the
+distance from the **boundary `∂𝔪`** to the shift (not from interior points): `m'≤P` gives
+`≥Δ_{m'}≥1/(mQ)`, while `m'>P` gives `≥1/(mP)≥1/(mQ)` (min distance between reduced fractions
+with denominators `≤max(P,m)`), and the 'distant arc endpoints contribute in total `≪ P²logP/N ≪ mQ/N`'.
+The second term is bounded via the translated derivative kernel with boundary values
+`|D_N| ≤ 1/|sin π(α+b/m)| ≪ mQ`.  So the correct tool for `m>P` is a **boundary-value IBP bound**
+with (i) the contribution of the near endpoints (where `dist(∂𝔪, -b/m)` can be small) handled by
+the `P²logP/N` sum over the arc family, and (ii) no interior-distance hypothesis.
+
+Status of the corresponding Lean assets:
+* the `m ≤ P` bound is fully proved (`abs_Tterm_le`, build 8752);
+* the full `_of_Q2` derivative-kernel chain (rounds 49-50) is proved but **only usable when the shift
+  is at distance `≥1/(mQ)` from all (shifted) integer points over the arc/window**, i.e. it covers the
+  `m'>P` case only if one additionally proves that the near-endpoint contributions sum to `O(P²logP)`
+  -- which is the missing boundary-IBP lemma;
+* the manuscript's Lemma 17.9a proof contains a genuine subtlety here (the sine-ratio IBP is not
+  literally valid when the shift point lies inside `𝔪`), which is presumably why the paper only
+  says 'one integration by parts (as in Lemma 18.7a)' and then quotes the endpoint sum.
+
+**Plan revision (round 52).**  Two options, to be chosen by the user or by tractability:
+(a) implement the boundary-IBP endpoint-sum bound (a Ch18-Lemma-18.7a-style lemma: for a finite
+    union of intervals whose endpoints avoid the shift by total `≪ P²logP/N`, bound the integral by
+    `≪ mQ`), then finish `abs_Tterm_le` for `m≤2P` and the Sw main term; or
+(b) pivot to `C13_o_of_N` (Prop 21.6), whose paper proof is short and whose main inputs are already
+    present (`C13_spectral_kappa`, `kappa_total_sum_bound`, `moment_zero_crossing_bound`, and the
+    `C11` chain in Chapter20b); the remaining sub-blocks are `C^(1,2)=o(N)` and the `hMajor` bridge.
+
+Error log round 51: 0 Lean errors (analysis round; no code changes to the package).
