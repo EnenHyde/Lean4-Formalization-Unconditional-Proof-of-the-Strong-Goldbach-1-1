@@ -1027,3 +1027,59 @@ Error log round 43: 4 Lean errors, all familiar instance/beta-redex traps:
      → supply `(μ := volume)` explicitly;
   4. `simpa [v] using h` fails on instance mismatch in `Continuous` → `exact h` works (the function
      forms are definitionally equal).
+## 40. Round 45: AUDIT against the manuscript - is the Lean chain faithful?
+
+Manual re-derivation of the manuscript chain (line numbers refer to
+`C:\Users\ASUS\Desktop\秦的手稿\An Unconditional Proof of the Strong Goldbach Conjecture 1+1.txt`):
+
+**Paper Lemma 9.2 (L1197-1202).** `v(β)=∫_0^N e(βt)dt`, `Φ_k(β)=∫_2^N log^k(N/t)e(βt)dt`;
+`|v(β)|≤1/(π|β|)`, `|Φ_k(β)|≤L^k/(π|β|)` for `|β|>1/N`, `Φ_k(0)=k!N+O(L^k)`.
+(IBP for `Φ_k`: boundary `t=N` kills `log^k(N/t)`; `∫_2^N log^{k-1}(N/t)/t dt = L^k/k`.)
+
+**Paper Lemma 10.9 (L1449-1463).** `vΦ_k = ∫_0^N∫_2^N log^k(N/t)e(β(u+t))dudt`, hence
+`∫_ℝ vΦ_k e(-Nβ)dβ = ∫_0^N∫_2^N log^k(N/t)δ(u+t-N)dudt = ∫_2^N log^k(N/t)dt`;
+with `s=log(N/t)`: `∫_2^N log(N/t)dt = N(1-(L'+1)e^{-L'}) = N-2(L'+1)` and
+`∫_2^N log²(N/t)dt = 2N-2(L'²+2L'+2)` (using `Ne^{-L'}=2`).
+
+**Paper Cor 10.10 (L1467-1471).** `∫_{-Δ_q}^{Δ_q}vΦ_k e = k!N(1+O(qQL^k/N))`, from the infinite
+value and the tail `|vΦ_k|≤L^k/(π²β²)`, `∫_{Δ_q}^∞ L^k/(π²β²)dβ = L^k/(π²Δ_q)=qQL^k/π²`.
+
+**Paper Thm 12.2 (L1607-1641).** (11.1)+(11.6): `F·E_S = (μ²/φ²)vΦ₁/L² + (μ/φ)vR_S + (μ/φ)E_FΦ₁/L² + E_FR_S`.
+Main term `K=(1/L²)Σ_q μ²c_q(-N)/φ² ∫ vΦ₁e` via Cor 10.10 k=1; `Σ_qμ²c_q/φ²=ᴖ(N)(1+O(loglogN/L^{1/4}))`
+(Lemma 10.4); the truncation factor `1+O(qQL/N)=1+O(qL/P)` needs the sign-preserving §12.4
+summation (`Σμ²c_q q/φ²=O(L^{O(1)})` suffices). `Err₁` is the `Φ₂/L³` part of `(μ/φ)vR_S`;
+`Err₂`/`Err₃` are the remaining `vR_S` and `E_FE_S` parts, bounded via `∫|v|≪L^{1/4}`.
+
+**My Lean chain, step by step (vs paper):**
+
+| Paper | Lean | Verdict |
+|---|---|---|
+| Def 9.1 `v,Φ_k` | `Chapter9: v, Phi` (identical defs) | MATCH |
+| ∫_2^N log^k exact values | `integral_log_ratio_main` (r33), `integral_log_sq_ratio_main` (r41): `N-2(L'+1)`, `2N-2(L'²+2L'+2)` | MATCH (exactly paper's `N(1-(L'+1)e^{-L'})`, `Ne^{-L'}=2`) |
+| Lemma 9.2 pointwise bounds | NOT formalized yet | MISSING |
+| Lemma 10.9 δ-cancellation | rigorous toolkit built: `integral_exp_kernel` (r36), `tendsto_sinc_two_sided` (r35), `abs_sinc_interval_sub_one_le` (r39); NOT yet assembled into the infinite-interval value | PARTIAL |
+| Cor 10.10 | not yet; would follow from Lemma 9.2 + Lemma 10.9 | MISSING |
+| (11.1),(11.4),(11.6),(11.7) | `Chapter11: F/S0/ES expansions, RS_decomposition` | MATCH |
+| (11.2),(11.8) `|E_F|` bounds | `Chapter11b-e: EF_bound`, `EF_bound_decay`, `EF_bound_SW` | MATCH (up to `B(N)` form) |
+| (11.9) `R_S` remainder bound | `RS_remainder` defined, no bound yet | MISSING |
+| Lemma 10.4 truncation | `Chapter10: singularSeriesTruncated` + BigO asymptotics; `Chapter12g: CoeffSum_eq_singularSeriesTruncated` | MATCH |
+| §12.4 conditional summation | `Chapter12m`: `FejerSumR_coprime_part_le`, `S_cop_uniform_bound`, gcd-part lemmas | AVAILABLE (needs adaptation for `V_ℳ` main term) |
+| `V_ℳ = Σ e(-Na/q)∫ F·E_S·e` | `Chapter12n: Vmin_majorArcs_decomp_arcs` | MATCH |
+
+**Deviation found and corrected.** In rounds 39-44 I planned to bypass Lemma 10.9/Cor 10.10 by evaluating the
+*truncated* integral directly from the sinc-kernel concentration (`O(L^{j+1}/Δ)` error instead of the
+paper's `O(L^j/Δ)`). That is mathematically sufficient for Thm 12.2 (the weighted sums stay `o(N/L²)`),
+but it proves a weaker statement than paper Cor 10.10 and is not the paper's chain. Decision: keep all kernel
+machinery, but use it only to make the paper's formal δ step rigorous:
+
+1. Fubini expansion (`Chapter12p`, in progress):
+   `∫_{-Δ}^{Δ} vΦ_k e(-Nβ)dβ = ∫_2^N log^k(N/t)[∫_{t-N}^{t}K_Δ]dt`, `K_Δ(s)=sin(2πΔs)/(πs)`;
+2. round-39 concentration: `|∫_{t-N}^t K_Δ - 1| ≤ 1/(π²Δ(N-t)) + 1/(π²Δt)`;
+   integrating against `log^k(N/t)` gives `O(L^{k+1}/Δ)→0`:
+   hence `lim_{Δ→∞}∫_{-Δ}^{Δ}vΦ_ke = ∫_2^N log^k = k!N+O(L^k)` (= paper Lemma 10.9, rigorous);
+3. Lemma 9.2 pointwise bounds + tail subtraction give exactly paper Cor 10.10;
+4. Thm 12.2 assembly with `Chapter11` expansions, `Chapter10` Lemma 10.4, and `Chapter12m` §12.4 toolbox.
+
+Next concrete Lean tasks (round 46+): (i) finish the Fubini lemma in `Chapter12p`; (ii) prove
+`norm_Phi_le : |Φ_k(β)| ≤ L^k/(π|β|)` for `|β|>1/N` by IBP (paper Lemma 9.2); (iii) `norm_v_le_inv`.
+Error log round 45: 0 Lean errors (audit round; no code changes to the package).
