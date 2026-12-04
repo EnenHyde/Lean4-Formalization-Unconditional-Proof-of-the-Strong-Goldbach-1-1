@@ -2149,3 +2149,53 @@ Error log round 72: 11 Lean error reports over five compile rounds, 5 root cause
   5. `set`-introduced local definitions must be unfolded with their own `with` names in the right
      direction, otherwise `simp only [def_name]` loops or misses.
 
+## 67. Round 73: strategic analysis of paper (2255) -- a large-`d` range issue and the range-splitting fix
+
+No new Lean declarations this round (analysis + planning round, 0 Lean errors).
+
+**What is left.**  After round 72, the only unproved input for the `S`-weighted sum is
+```
+  (2255)  |T_m(a)| <= N * 1_{m | a} + N * L^{O(1)} / m   for  m = 2d > 2P,
+```
+equivalently (by `Tterm_eq_delta_sub_majorArcClassIntegral`)
+`|Re(majorArcClassIntegral N m a)| <= N L^{O(1)}/m`.
+
+**Concern about (2255) for large `d`.**  For `d in (N/2, N]` the class `{j : (2d) | j, 0 <= j <= 2N}`
+has only the elements `j = 0` (weight `j = 0`) and `j = 2d`, so *exactly*
+`T_{2d}(-N) = 2d * kappa(2d - N)`, and the general bound `|kappa(k)| <= 2P^2/N` gives
+`|T_{2d}| <= 4P^2`.  The right side of (2255) is `N L^{O(1)}/d ~ L^{O(1)}` there, and
+`4P^2 = 4 e^{2 L^{1/4}}` is *not* bounded by any fixed power of `L = log N`; the same happens in the
+paper's odd-modulus form (`d > P`, terms `k = d-N`, `2d-N` have weights `d`, `2d`).  So (2255)
+as stated cannot hold uniformly for all `d > P`; in every place where it is *used* in the paper
+(=(2259)) it is applied to all `d > P`, so a rigorous replacement needs a range split.
+
+**Range-splitting fix (to be formalized in the next rounds).**  Split the tail at
+`d_0 := P^2 L^7` (note `d_0 << N/P = Q` because `P^3 << N/P` and `d_0/Q <= P^3 L^7/N <= L^7/P`):
+* **large range `d > d_0`**: use only the already-proved crude bound
+  `|T_{2d}(-N)| <= N * 1_{2d|N} + 4(P+1)P (N/d + 1)` (`Tterm_two_mul_nonzero_le`, round 65)
+  together with `1/(d phi2(d)) <= C log^6(d+2)/d^2` (`phi2_inv_pointwise_le_uniform`) and
+  `sum_{d|N} 1/phi2(d) <= C (log log N + 2)^{Kd}` (`sum_inv_phi2_dvd_le`):
+  ```
+  sum_{d > d_0} (1/phi2(d)) |T_{2d}(-N)|
+    <= N L^{Kd} + 4P^2 N * C L^6/d_0 + 4P^2 * C L^6 * log(N/d_0)
+    <= N L^{Kd} + 4 C N / L + 4 C L^6 sqrt(N) log N   = o(N L),
+  ```
+  since `P^2 <= sqrt N` (`P^4 <= N`); after the external `2C_2/L^2` this is `o(N/L)`.
+  This uses only lemmas already in the package.
+* **sharp range `P < d <= d_0`**: here `m = 2d <= 2P^2 L^7 << Q = N/P`, i.e. `2m <= Q` holds, so
+  the *whole* round-64 machinery for `2m <= Q` applies; the task is to sharpen its `U`/`V`
+  estimates (currently `|U_m| <= C m/P` and `|T_m| <= C m Q`) into `|T_m| <= N L^{O(1)}/m`.
+  The major-arc form of round 72 is the right starting point:
+  `T_m = N 1_{m|a} - Re(sum_{k = a (m)} (N+k) ∫_MA e(k alpha) dalpha)`, and for `m << Q` the
+  arc widths `Delta_q = 1/(qQ)` and the class `k = a (m)` can be handled with the arcs
+  `M(q,a')` and the Ramanujan sums `c_q(k)` (`sum_{a'} e(k a'/q) = c_q(k)`), using
+  `|c_q(k)| <= gcd(q,k)` (Ch17) and `sum_{q<=P} phi(q) <= P^2`.
+* Then
+  `Sw_tail <= (2C_2/L^2) * o(N L) = o(N/L)` and, with `sw_mainPart_tendsto_zero`, the whole
+  Proposition 17.9 follows.
+
+This round's decision therefore is: keep following the paper's structure (Step 1 divisor
+expansion, Step 2 tail, Step 3 main term) but with the range split above at the one point where
+(2255) is not uniform; no new axiom and no extra hypothesis on `N` is introduced (the split
+constant `d_0 = P^2 L^7` is explicit and satisfies `d_0 <= N` for large `N` by `P^4 <= N`).
+

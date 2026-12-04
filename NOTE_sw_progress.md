@@ -992,3 +992,9 @@ Item 72 (round 72). Paper (2251) reduction proved: `T_m(a) = N * 1_{q|a} - Re(ma
 (`majorArcClassIntegral` is the explicit major-arc class integral of `N D_N + D_N'/(2 pi i)`).
 Also `integral_minorArcs_dirichletKernelDeriv_neg_majorArcs` for ALL moduli (no pole analysis).
 Remaining analytic input: `|Re(majorArcClassIntegral N q a)| <= N L^{O(1)}/q` for `q = 2d > 2P`.
+
+Item 73 (round 73). Analysis round: paper (2255) is not uniform for large d (for d in (N/2,N],
+T_{2d}(-N) = 2d*kappa(2d-N) and |T|<=4P^2 while RHS ~ L^{O(1)}).  Fix: split the d>P tail at
+d0 = P^2 L^7; the large range d>d0 closes with round-65 crude bound (o(NL), no new input), and the
+sharp bound is only needed for P<d<=d0 where m=2d <= 2P^2 L^7 << Q=N/P (so 2m<=Q and the round-64
+machinery applies).  Next: formalize the split and sharpen U/V in the range 2m<=Q.
