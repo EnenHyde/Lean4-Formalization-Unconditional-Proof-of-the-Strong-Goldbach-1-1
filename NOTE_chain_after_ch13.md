@@ -344,3 +344,18 @@ Proof structure (all steps present):
 Remaining Lean failures (2): a `linarith` proving `1 < log d` (need to feed `hlog3`/`h1'`),
 and the small-case `nlinarith` in `hClarge` (`d^2 <= C`).
 Next round: fix these two, typecheck in scratch, then insert into SwWeighted and rebuild.
+
+## 14. Round 18: A7 pointwise bound PROVED (round-17 draft completed)
+
+Added to `Goldbach/SwWeighted.lean` (0 sorry, no new axioms):
+`phi2_inv_pointwise_le : forall d, Odd d -> Squarefree d ->
+   exists C>0, 1/(d*phi_2(d)) <= C*(log(d+2))^6 / d^2`.
+The round-17 draft needed only two fixes:
+  1. `1 < log d` is *strict*: Mertens only gives `1 <= log 3`, so prove `1 < log 3` from
+     `Real.exp_one_lt_three` via `Real.log_lt_log`, then combine with `log 3 <= log d`.
+  2. `hClarge : d^2 <= max N 1 ^2 + 2`: feed `hd2 : d^2 <= N^2`, `N <= max N 1` and
+     nonnegativity to `nlinarith` explicitly.
+Remaining for the A7 tail: `sum_{d>X}(log(d+2))^6/d^2 <= C*(log(X+2))^6/X`
+(elementary: compare termwise with `1/d^2` and use `sum_{d>X} 1/d^2 <= 2/X` type estimates).
+Then L2261's tail sum, then close the Sw tail (d>P class-sum bound remains the hard part).
+Error log round 18: 2 Lean errors (both fixed as above).
