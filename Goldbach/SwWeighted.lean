@@ -7971,4 +7971,21 @@ lemma norm_integral_minorArcs_dirichletKernelDeriv_le_of_Q2 (N m b : ℕ)
     _ ≤ 19 * (m : ℝ) * paramQ N := hstep
 
 
+/-- In the absent-pole case `poleDen m b > P`, no major-arc centre `a/q` with `q ≤ P`
+can satisfy `a/q + b/m ∈ ℤ`: the only such centre is the pole arc, which is absent. -/
+lemma majorArc_center_add_shift_ne_int_of_poleDen_gt (N m b q a : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m)
+    (hqP : paramP N < (poleDen m b : ℝ))
+    (hq : 2 ≤ q) (hqqP : (q : ℝ) ≤ paramP N)
+    (haq : a < q) (hcop : Nat.Coprime a q) :
+    ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ) := by
+  intro n hn
+  have hint : ∃ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) = (n : ℝ) :=
+    ⟨n, hn⟩
+  have hp := (majorArc_center_int_iff_pole m b hb hbm (q := q) (a := a) (by omega) haq hcop).mp hint
+  rw [hp.1] at hqqP
+  linarith
+
+
 end Goldbach

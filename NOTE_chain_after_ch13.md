@@ -1300,3 +1300,35 @@ Status of the corresponding Lean assets:
     `C11` chain in Chapter20b); the remaining sub-blocks are `C^(1,2)=o(N)` and the `hMajor` bridge.
 
 Error log round 51: 0 Lean errors (analysis round; no code changes to the package).
+## 47. Round 52: absent-pole lemma; the `m≤2P` route is revived (no interior-point obstruction)
+
+Refinement of round-51's obstruction: the missing ingredient was **already generic**:
+`inv_mul_le_distToInteger_add_rat` (SwWeighted:1872) proves `1/(qm) ≤ distToInteger(a/q + b/m)`
+with NO hypothesis `m ≤ P`, and its major-arc transport `inv_mul_le_distToInteger_majorArc_shift_of_Q2`
+(SwWeighted:1984) only needs `2m ≤ Q` plus the non-integrality `a/q + b/m ∉ ℤ`.  Hence:
+* the per-arc (non-pole) distance estimates are available for the whole range `2m ≤ Q`;
+* in the **absent-pole case `poleDen m b > P`** *every* arc of the family is non-pole, so the
+  non-integrality hypothesis holds automatically (new lemma below);
+* the interior point `-b/m ∈ 𝔪` is harmless because the decomposition
+  `∫_𝔪 D_N = ∫_{[1/Q,1-1/Q]} D_N - Σ_arcs ∫ D_N` is a set identity for the *smooth* finite sum `D_N`,
+  and the window is split at the pole point by `integral_Icc_inv_paramQ_split_at_pole_of_Q2` (L3477),
+  which does **not** require `poleDen ≤ P`.
+
+New lemma added to `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `majorArc_center_add_shift_ne_int_of_poleDen_gt`: if `poleDen m b > P` then for every arc centre
+  `a/q` (`2 ≤ q`, `q ≤ P`, `a < q`, `(a,q)=1`) one has `a/q + b/m ∉ ℤ` (the only integral centre
+  would be the pole arc by `majorArc_center_int_iff_pole`, which is absent).
+
+Revised route for `abs_Tterm_le` at `m ≤ 2P` (round 53):
+1. prove the **absent-pole version** of `norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2`
+   (drop `hqP : poleDen ≤ P`): window split at the pole point, left/middle/right pieces via the
+   existing `..._pole_left/right_le_of_Q2` and shifted-IBP bounds, arc sum via the Q2 per-arc bound
+   + the new non-integrality lemma (no pole term to isolate);
+2. likewise for `dirichletKernelDeriv` (the round 49-50 `_of_Q2` deriv chain already handles
+   pole/absent cases at the decomposition level);
+3. then `Uterm`/`Vterm`/`abs_Tterm_le` for `2m ≤ Q`, and the Sw main-term sharpening with
+   `sum_div_phi2_le` (round 48).
+
+Error log round 52: 0 Lean errors (new lemma compiled first try); one **transient Lean segfault**
+(exit code 3221225477) during the parallel `lake build`, fixed by simply re-running the build
+(the identical file then built with 8752 jobs).
