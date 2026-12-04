@@ -3823,3 +3823,8 @@ major-arc analysis of `F3 * E1`. No new axioms, no sorry (11 axioms).
 
 `VminComp_eq_integral_minor` appended to `PerronD31.lean`: `VminComp (majorArcs N) N 3 1 = int_{minorArcs N} F3 E1 e(-N a)` (definitional unfolding).
 
+
+## 109. Round 123 (major-arc decomposition of the (3,1) component)
+
+`majorArc_integral_decomp_f31` (PerronD31.lean): `int_{majorArcs N} F3 E1 e(-N a) = sum_{p in majorArcIndex N} int_{majorArc N p.1 p.2} F3 E1 e(-N a)`, by applying `Goldbach.MajorArcF.majorArc_integral_decomp_gen` (requires `2P^2 < N`) with continuity of `F3 E1 e(-N .)`. This opens the component-level major-arc analysis (next: port Ch12n main/remainder estimates to this arc sum).
+

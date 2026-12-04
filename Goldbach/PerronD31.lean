@@ -3118,3 +3118,15 @@ lemma VminComp_eq_integral_minor (N : ℕ) :
           vaughanF_component 3 N α * vaughanE_component 1 N α * e (-(N : ℝ) * α) := by
   unfold VminComp minorArcIntegral minorArcs
   rfl
+
+open Goldbach
+
+/-- Major-arc decomposition of the `(3,1)` component integral: sum over the individual arcs. -/
+lemma majorArc_integral_decomp_f31 (N : ℕ) (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    (∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α))
+      = ∑ p ∈ majorArcIndex N,
+          ∫ α in majorArc N p.1 p.2, F3 N α * E1 N α * e (-(N : ℝ) * α) := by
+  refine Goldbach.MajorArcF.majorArc_integral_decomp_gen N hstrict
+    (fun α : ℝ => F3 N α * E1 N α * e (-(N : ℝ) * α)) ?_
+  exact ((continuous_F3 N).mul (continuous_E1 N)).mul
+    (continuous_e.comp (continuous_const.mul continuous_id))
