@@ -1317,3 +1317,118 @@ lemma theta_err_term_le (n : ℕ) (hn : 1 ≤ n) :
       ≤ ((n : ℝ) * Real.log (n : ℝ) + 2 * (n : ℝ)) * (1 / (n : ℝ)) :=
         mul_le_mul hE hdl hdl_nn (by positivity)
     _ = Real.log (n : ℝ) + 2 := by field_simp
+
+open Goldbach Filter
+
+/-- Uniform pointwise bound for the θ-error term. -/
+lemma theta_err_term_uniform (C c x₀ : ℝ) (hC : 0 < C) (hc : 0 < c)
+    (hθ : ∀ t : ℝ, x₀ ≤ t →
+      |chebyshevTheta t - t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t))) :
+    ∃ C' : ℝ, 0 < C' ∧ ∀ n : ℕ,
+      |chebyshevTheta (n : ℝ) - (n : ℝ)| * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+        ≤ C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+  set X : ℝ := max x₀ 2 with hX
+  have hX2 : (0 : ℝ) < X := lt_of_lt_of_le (by norm_num) (le_max_right x₀ 2)
+  have hXx : x₀ ≤ X := le_max_left x₀ 2
+  have hX1 : (1 : ℝ) < X := lt_of_lt_of_le (by norm_num) (le_max_right x₀ 2)
+  have hlogXpos : 0 < Real.log X := Real.log_pos hX1
+  set C' : ℝ := C + ((Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X))) + 1 with hC'def
+  have hquotpos : 0 < (Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X)) :=
+    div_pos (by linarith) (Real.exp_pos _)
+  have hC'pos : 0 < C' := by rw [hC'def]; linarith
+  have hC'geC : C ≤ C' := by rw [hC'def]; linarith
+  have hC'geQ : (Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X)) ≤ C' := by
+    rw [hC'def]; linarith
+  refine ⟨C', hC'pos, ?_⟩
+  intro n
+  rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+  · subst hn0
+    have h0 : chebyshevTheta (((0 : ℕ) : ℝ)) = 0 := chebyshevTheta_zero_small 0 (by norm_num)
+    have h1 : Real.log ((((0 : ℕ) : ℝ)) + 1) - Real.log (((0 : ℕ) : ℝ)) = 0 := by norm_num
+    rw [h0, h1]
+    simp only [Nat.cast_zero, sub_zero, abs_zero, zero_mul, Real.log_zero, Real.sqrt_zero,
+      mul_zero, Real.exp_zero, mul_one]
+    linarith [hC'pos]
+  · have hn1 : 1 ≤ n := hnpos
+    have hnposR : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hnpos
+    by_cases hnx : (n : ℝ) ≤ X
+    · -- finite regime: use theta_err_term_le and monotonicity in log
+      have hterm := theta_err_term_le n hn1
+      have hlog_le : Real.log (n : ℝ) ≤ Real.log X := Real.log_le_log hnposR hnx
+      have h1 : |chebyshevTheta (n : ℝ) - (n : ℝ)|
+            * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) ≤ Real.log X + 2 := by linarith [hterm, hlog_le]
+      have hexp_ge : Real.exp (-c * Real.sqrt (Real.log X))
+          ≤ Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+        apply Real.exp_le_exp.mpr
+        have hsqrt : Real.sqrt (Real.log (n : ℝ)) ≤ Real.sqrt (Real.log X) :=
+          Real.sqrt_le_sqrt hlog_le
+        nlinarith [hc, hsqrt]
+      have h2 : Real.log X + 2 ≤ C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+        have hden : (0 : ℝ) < Real.exp (-c * Real.sqrt (Real.log X)) := Real.exp_pos _
+        have hmul : (Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X))
+            * Real.exp (-c * Real.sqrt (Real.log X)) = Real.log X + 2 := by
+          field_simp
+        have hmul2 : (Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X))
+            * Real.exp (-c * Real.sqrt (Real.log X))
+            ≤ C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+          calc (Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X))
+                * Real.exp (-c * Real.sqrt (Real.log X))
+              = Real.log X + 2 := hmul
+            _ = (Real.log X + 2) / Real.exp (-c * Real.sqrt (Real.log X))
+                * Real.exp (-c * Real.sqrt (Real.log X)) := hmul.symm
+            _ ≤ C' * Real.exp (-c * Real.sqrt (Real.log X)) :=
+                mul_le_mul_of_nonneg_right hC'geQ (Real.exp_pos _).le
+            _ ≤ C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) :=
+                mul_le_mul_of_nonneg_left hexp_ge hC'pos.le
+        linarith [hmul, hmul2]
+      linarith [h1, h2]
+    · -- exponential regime
+      push_neg at hnx
+      have hx0n : x₀ ≤ (n : ℝ) := le_trans hXx hnx.le
+      have hE := hθ (n : ℝ) hx0n
+      have hdl := log_succ_sub_log_le_inv n hn1
+      have hdl_nn : 0 ≤ Real.log ((n : ℝ) + 1) - Real.log (n : ℝ) := by
+        apply sub_nonneg.mpr
+        apply Real.log_le_log hnposR
+        linarith
+      have hstep : |chebyshevTheta (n : ℝ) - (n : ℝ)|
+          * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+          ≤ C * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+        calc |chebyshevTheta (n : ℝ) - (n : ℝ)|
+              * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+            ≤ (C * (n : ℝ) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))))
+              * (1 / (n : ℝ)) := mul_le_mul hE hdl hdl_nn (by positivity)
+          _ = C * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by field_simp
+      calc |chebyshevTheta (n : ℝ) - (n : ℝ)|
+            * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+          ≤ C * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := hstep
+        _ ≤ C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) :=
+            mul_le_mul_of_nonneg_right hC'geC (Real.exp_pos _).le
+/-- The θ-error sum is `O(N e^{-(c/2)√log N})`. -/
+lemma theta_error_sum_le (C c x₀ : ℝ) (hC : 0 < C) (hc : 0 < c)
+    (hθ : ∀ t : ℝ, x₀ ≤ t →
+      |chebyshevTheta t - t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t))) :
+    ∃ K N₀ : ℝ, 0 < K ∧ ∀ N : ℕ, N₀ ≤ (N : ℝ) →
+      (∑ n ∈ Finset.range N,
+        |chebyshevTheta (n : ℝ) - (n : ℝ)| * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+        ≤ K * (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by
+  obtain ⟨C', hC', hterm⟩ := theta_err_term_uniform C c x₀ hC hc hθ
+  obtain ⟨M₀, hM₀⟩ := Filter.eventually_atTop.mp (sum_exp_neg_bound c hc)
+  refine ⟨C' * 2, (M₀ : ℝ), by linarith [hC'], ?_⟩
+  intro N hN
+  have hNM : M₀ ≤ N := by exact_mod_cast hN
+  have hsum : (∑ n ∈ Finset.range N,
+        |chebyshevTheta (n : ℝ) - (n : ℝ)| * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+      ≤ ∑ n ∈ Finset.range N, C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) :=
+    Finset.sum_le_sum (fun n _ => hterm n)
+  have hsum2 : (∑ n ∈ Finset.range N, C' * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))))
+      = C' * ∑ n ∈ Finset.range N, Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+    rw [Finset.mul_sum]
+  have hbound := hM₀ N hNM
+  calc (∑ n ∈ Finset.range N,
+        |chebyshevTheta (n : ℝ) - (n : ℝ)| * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+      ≤ C' * ∑ n ∈ Finset.range N, Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) := by
+        rw [← hsum2]; exact hsum
+    _ ≤ C' * (2 * (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) :=
+        mul_le_mul_of_nonneg_left hbound (le_of_lt hC')
+    _ = C' * 2 * (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring

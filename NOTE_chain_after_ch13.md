@@ -4141,3 +4141,11 @@ Inserted into Chapter19b:
 
 `theta_error_sum_le` drafted (scratch): split at `T >= max(x0, 2)`, first block `<= T(log T+2)`, second `<= C * sum_{n<N} e^{-c sqrt log n} <= 2C N e^{-(c/2) sqrt log N}` (r176), final constant `T(logT+2)+2C+1` with `1 <= N e^{-(c/2)sqrt log N}`. Remaining tactic errors in the draft (6): K positivity `nlinarith`, one unsolved block goal, an `omega` cast step, two `linarith` assembly steps, and a `rw [Finset.mul_sum]` pattern; to be fixed next round.
 
+
+## 159. Round 182 (theta error sum bound -- complete)
+
+* `theta_err_term_uniform`: given `hθ` (theta error `<= C t e^{-c sqrt log t}` for `t >= x0`), there is `C' > 0` with `|theta(n)-n| (log(n+1)-log n) <= C' e^{-c sqrt log n}` for ALL n. Proof: split at `X = max x0 2`; finite regime uses r180 `theta_le_mul_log_add` and r181 `theta_err_term_le`; exponential regime uses `hθ` and r181 `log_succ_sub_log_le_inv`; constant `C' = C + (log X + 2)/e^{-c sqrt log X} + 1`.
+* `theta_error_sum_le`: `sum_{n<N}|theta(n)-n| Delta_n <= K N e^{-(c/2) sqrt log N}` eventually (from the uniform bound + r176 `sum_exp_neg_bound`).
+
+With r173 (Abel), r174 (exact sum), r175 (Stirling), r177/r178 (main residual), r180 (theta bound) and r182 (theta error sum), ALL analytic inputs for the `sum_log_sq_primes` axiom replacement are now available.
+
