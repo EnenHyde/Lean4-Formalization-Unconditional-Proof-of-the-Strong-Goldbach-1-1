@@ -327,3 +327,20 @@ Error log round 16 (scratch iteration, ~9 Lean errors, draft abandoned):
   5. `simp only [singularPrimes, Finset.mem_filter, Finset.mem_range]` yields `p < M+1` (not a
      membership), so `Finset.mem_range.mpr hpr` is needed afterwards.
   6. `prod_le_prod_of_subset_of_one_le`'s third argument expects `i ∈ t -> i ∉ s -> 1 <= f i`.
+
+## 13. Round 17: A7 pointwise bound (draft 95%, 2 linarith failures left)
+
+Draft saved at `D:\_work\a7_pointwise_draft_r17.lean` (NOT in the package; the package stayed green).
+Statement being proved:
+  `exists C>0, forall d, Odd d -> Squarefree d ->
+      1/(d*phi_2(d)) <= C * (log(d+2))^6 / d^2`.
+Proof structure (all steps present):
+  * `d = prod_{p|d} p` (`Nat.prod_primeFactors_of_squarefree`) and
+    `d/phi_2(d) = prod_{p|d} p/(p-2)` (`Finset.prod_div_distrib`);
+  * `p/(p-2) = 1 + 2/(p-2) <= exp(2/(p-2))` (`Real.add_one_le_exp`), product -> `exp(sum)`
+    (`Real.exp_sum`), and `sum_{p|d} 2/(p-2) <= 6 sum_{p|d} 1/p <= 6(C0 + log log d)`
+    (`mertens_second_nat`), so `d/phi_2(d) <= exp(6 C0) (log d)^6 <= exp(6 C0)(log(d+2))^6`;
+  * small `d < max N0 3` handled by `1/(d phi_2 d) <= 1` and a large constant.
+Remaining Lean failures (2): a `linarith` proving `1 < log d` (need to feed `hlog3`/`h1'`),
+and the small-case `nlinarith` in `hClarge` (`d^2 <= C`).
+Next round: fix these two, typecheck in scratch, then insert into SwWeighted and rebuild.
