@@ -10590,4 +10590,195 @@ lemma sum_range_e_orthogonality (m : ℕ) (a k : ℤ) :
       ring
     rw [hgeom, hnum, zero_div]
 
+
+lemma integral_majorArcs_class_cexp_eq (N q : ℕ) (hq : 0 < q) (a : ℤ) :
+    (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then ∫ α in majorArcs N, e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0)
+      = (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in majorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+  have hmeas : MeasurableSet (majorArcs N) := majorArcs_measurable N
+  have hsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1, hx.2.1⟩
+  -- integrability of the class summands
+  have hintL : ∀ j ∈ Finset.range (2 * N + 1), MeasureTheory.IntegrableOn
+      (fun α : ℝ => if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+        then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0) (majorArcs N) := by
+    intro j _
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · simp only [h, if_true]
+      have hcont : Continuous (fun α : ℝ => e (((j : ℤ) - (N : ℤ) : ℝ) * α)) := by
+        unfold e
+        fun_prop
+      exact (hcont.integrableOn_Icc).mono_set hsub
+    · simp only [h, if_false]
+      exact MeasureTheory.integrableOn_zero
+  -- integrability of the shifted Dirichlet kernels
+  have hintR : ∀ b ∈ Finset.range q, MeasureTheory.IntegrableOn
+      (fun α : ℝ => e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+        dirichletKernel N (α + (b : ℝ) / (q : ℝ))) (majorArcs N) := by
+    intro b _
+    have hcont : Continuous
+        (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (q : ℝ))) := by
+      exact (dirichletKernel_continuous N).comp (by fun_prop)
+    have hint : MeasureTheory.IntegrableOn
+        (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (q : ℝ))) (majorArcs N) :=
+      (hcont.integrableOn_Icc).mono_set hsub
+    exact hint.const_mul _
+  calc (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+          then ∫ α in majorArcs N, e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0)
+      = ∫ α in majorArcs N, ∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then e (((j : ℤ) - (N : ℤ) : ℝ) * α) else 0 := by
+        rw [MeasureTheory.integral_finsetSum (Finset.range (2 * N + 1)) hintL]
+        apply Finset.sum_congr rfl
+        intro j _
+        by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+        · simp [h]
+        · simp [h]
+    _ = ∫ α in majorArcs N, (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+        apply MeasureTheory.setIntegral_congr_fun hmeas
+        intro α _
+        exact class_sum_cexp_eq_shifted_kernel N q hq a α
+    _ = (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in majorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ)) := by
+        rw [MeasureTheory.integral_const_mul]
+        congr 1
+        rw [MeasureTheory.integral_finsetSum (Finset.range q) hintR]
+        apply Finset.sum_congr rfl
+        intro b _
+        rw [MeasureTheory.integral_const_mul]
+
+/-- `kappa` as the full-circle character minus the major-arc integral (set decomposition of the
+circle plus `volume_minorArcs`). -/
+lemma kappa_eq_delta_sub_majorArc (N : ℕ) (k : ℤ)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    kappa N k = (if k = 0 then (1 : ℝ) else 0)
+      - (∫ α in majorArcs N, e ((k : ℝ) * α)).re := by
+  have hsub_maj : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1, hx.2.1⟩
+  have hmeas_minor : MeasurableSet (minorArcs N) := by
+    rw [minorArcs]
+    exact measurableSet_Icc.diff (majorArcs_measurable N)
+  by_cases hk : k = 0
+  · subst hk
+    have hvol := volume_minorArcs N hstrict
+    have hmaj_le : MeasureTheory.volume (majorArcs N) ≤ 1 := by
+      have hI : MeasureTheory.volume (Set.Icc (0 : ℝ) 1) = 1 := by
+        rw [Real.volume_Icc]
+        norm_num
+      rw [← hI]
+      exact MeasureTheory.measure_mono hsub_maj
+    have htoReal : (MeasureTheory.volume (minorArcs N)).toReal
+        = 1 - (MeasureTheory.volume (majorArcs N)).toReal := by
+      rw [hvol, ENNReal.toReal_sub_of_le hmaj_le ENNReal.one_ne_top]
+      norm_num
+    have hL : kappa N 0 = (MeasureTheory.volume (minorArcs N)).toReal := by
+      unfold kappa
+      have hcongr : (fun α : ℝ => (e ((((0 : ℤ) : ℝ)) * α)).re) = (fun _ : ℝ => (1 : ℝ)) := by
+        funext α
+        simp [e]
+      rw [hcongr]
+      rw [MeasureTheory.integral_const]
+      simp [MeasureTheory.measureReal_def]
+    have hR : (∫ α in majorArcs N, e ((((0 : ℤ) : ℝ)) * α)).re
+        = (MeasureTheory.volume (majorArcs N)).toReal := by
+      have hcongr : (fun α : ℝ => e ((((0 : ℤ) : ℝ)) * α)) = (fun _ : ℝ => (1 : ℂ)) := by
+        funext α
+        simp [e]
+      rw [hcongr]
+      rw [MeasureTheory.integral_const]
+      simp [MeasureTheory.measureReal_def]
+    rw [hL, hR, htoReal]
+    simp
+  · have hcos := integral_minorArcs_eq_neg_majorArcs N k hk
+    have hL : kappa N k = ∫ α in minorArcs N, Real.cos (2 * Real.pi * ((k : ℝ) * α)) := by
+      unfold kappa
+      apply MeasureTheory.setIntegral_congr_fun hmeas_minor
+      intro α _
+      change (e ((k : ℝ) * α)).re = Real.cos (2 * Real.pi * ((k : ℝ) * α))
+      rw [e_re]
+    have hR : (∫ α in majorArcs N, e ((k : ℝ) * α)).re
+        = ∫ α in majorArcs N, Real.cos (2 * Real.pi * ((k : ℝ) * α)) := by
+      have hcont : Continuous (fun α : ℝ => e ((k : ℝ) * α)) := by
+        unfold e
+        fun_prop
+      have hint : MeasureTheory.IntegrableOn (fun α : ℝ => e ((k : ℝ) * α))
+          (majorArcs N) := hcont.integrableOn_Icc.mono_set hsub_maj
+      have h := Complex.reCLM.integral_comp_comm hint
+      simpa [e_re] using h.symm
+    have hcos' : (∫ α in minorArcs N, Real.cos (2 * Real.pi * ((k : ℝ) * α)))
+        = -∫ α in majorArcs N, Real.cos (2 * Real.pi * ((k : ℝ) * α)) := by
+      simpa only [mul_assoc] using hcos
+    rw [hL, hR, if_neg hk]
+    linarith
+
+/-- **`U`-term decomposition**: the whole-circle part gives `1_{q | a}`, the rest is the
+major-arc class integral. -/
+lemma Uterm_eq_delta_sub_majorArc (N q : ℕ) (hq : 0 < q) (a : ℤ)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    Uterm N q a = (if (q : ℤ) ∣ a then (1 : ℝ) else 0)
+      - ((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in majorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ))).re := by
+  unfold Uterm
+  have h1 : (∑ j ∈ Finset.range (2 * N + 1),
+        if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a) then kappa N ((j : ℤ) - (N : ℤ)) else 0)
+      = (∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then (if ((j : ℤ) - (N : ℤ)) = 0 then (1 : ℝ) else 0) else 0)
+        - (∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then (∫ α in majorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α)).re else 0) := by
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · rw [if_pos h, if_pos h, if_pos h]
+      have hk := kappa_eq_delta_sub_majorArc N ((j : ℤ) - (N : ℤ)) hstrict
+      rw [hk]
+      push_cast
+      ring
+    · rw [if_neg h, if_neg h, if_neg h]
+      ring
+  have hfirst : (∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then (if ((j : ℤ) - (N : ℤ)) = 0 then (1 : ℝ) else 0) else 0)
+      = (if (q : ℤ) ∣ a then (1 : ℝ) else 0) := by
+    rw [Finset.sum_eq_single N]
+    · have hz : ((N : ℤ) - (N : ℤ)) = 0 := by ring
+      rw [hz, if_pos rfl]
+      have hcond : ((q : ℤ) ∣ ((0 : ℤ) - a)) ↔ ((q : ℤ) ∣ a) := by
+        rw [zero_sub, Int.dvd_neg]
+      by_cases h : (q : ℤ) ∣ a
+      · rw [if_pos (hcond.mpr h), if_pos h]
+      · rw [if_neg (fun hc => h (hcond.mp hc)), if_neg h]
+    · intro j _ hjN
+      have hk0 : ((j : ℤ) - (N : ℤ)) ≠ 0 := by
+        intro h
+        apply hjN
+        have : (j : ℤ) = (N : ℤ) := by linarith
+        exact_mod_cast this
+      rw [if_neg hk0]
+      simp
+    · intro hmem
+      exact absurd (Finset.mem_range.mpr (by omega)) hmem
+  have hsecond : (∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then (∫ α in majorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α)).re else 0)
+      = ((∑ j ∈ Finset.range (2 * N + 1),
+          if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+            then ∫ α in majorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0)).re := by
+    rw [Complex.re_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+    · rw [if_pos h, if_pos h]
+    · rw [if_neg h, if_neg h]
+      simp
+  rw [h1, hfirst, hsecond, integral_majorArcs_class_cexp_eq N q hq a]
+
 end Goldbach

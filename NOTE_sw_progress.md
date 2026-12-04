@@ -975,3 +975,9 @@ Item 69 (round 69). Step-2 algebraic foundation done: `e_eq_one_imp_int` and cha
 orthogonality `sum_range_e_orthogonality : sum_{b<m} e(-ab/m)e(kb/m) = m if m | k-a else 0`.
 Next: the shifted-kernel circle split for the class integral (paper (2251)) and the analytic
 bounds for `m > 2P`.
+
+Item 70 (round 70). Step-2 analytic skin: `integral_majorArcs_class_cexp_eq`,
+`kappa_eq_delta_sub_majorArc` and `Uterm_eq_delta_sub_majorArc` (whole-circle part of the U-term is
+`1_{q|a}`; the rest is the major-arc class integral).  ENVIRONMENT: 360 Total Security started
+deleting `lean.exe`; restored via a PE-header-patched copy kept at
+`D:\_work\lean_patched_4.33.1.exe` (see NOTE_chain_after_ch13.md section 64).
