@@ -1242,3 +1242,10 @@ mismatch with `sum_inv_mul_phi2_tailLarge_le`, `set_option`/docstring ordering, 
 timeout of a monolithic final `nlinarith` (decompose additively). Next: `sw_tailLarge_tendsto_zero`
 (`(2C2/L^2) * tailLargeSum / (N/L) -> 0`), then L5-middle (`P < d <= D0` via `Tterm_sharp_le`
 + the q-d interchange), final Tendsto, L7. Round 100 = full `lake build` verification round.
+
+Item 100 (round 100). FULL-BUILD VERIFICATION round: `lake build` green, **8763 jobs** (whole
+package incl. `Goldbach.Main`). Package 78,700 lines, 0 sorry, 14 axioms. Also started
+`_scratch100.lean` for `sw_tailLarge_tendsto_zero` (with `tendsto_loglog_pow_div_log`,
+`tendsto_log_pow_seven_div_sqrt`, `tendsto_inv_logN`); 2 remaining errors on
+`Real.rpow_pos_of_pos` argument order (see section 94). Next: round 101 fixes and inserts it, then
+L5-middle, final Tendsto, L7 (14 -> 13 axioms).

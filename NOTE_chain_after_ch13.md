@@ -3473,3 +3473,21 @@ Error log round 99: ~20 errors / 7 compile rounds, 10 root causes:
 
 Status: 14 axioms, 0 sorry; L1/L2/L3/L4/L5-large/L6-a done. Remaining: `sw_tailLarge_tendsto_zero`,
 L5-middle (`P < d <= D0`), final Tendsto, L7. Round 100 is the full `lake build` verification round.
+
+## 94. Round 100 (FULL-BUILD VERIFICATION round; `sw_tailLarge_tendsto_zero` in progress)
+
+Full verification: `lake build` completed successfully with **8763 jobs** (whole package incl.
+`Goldbach.Main`; the module-level target was 8752 jobs, so 11 assembly jobs ran too).
+Package state: 60 modules / 61 files / 78,700 lines, 0 sorry, 14 axioms (7 classical + 7 targets).
+
+Started `_scratch100.lean` for `sw_tailLarge_tendsto_zero`
+(`(2C2/L^2) * tailLargeSum / (N/L) -> 0`), with the two log limits
+`tendsto_loglog_pow_div_log (K)` and `tendsto_log_pow_seven_div_sqrt` plus
+`tendsto_inv_logN`. Compile state: 2 errors, both in the auxiliary real-power argument:
+`Real.rpow_pos_of_pos`/`Real.rpow_nonneg` argument order (expected `0 < x` got `0 < x^{1/2}`);
+the fix is to state the intermediate fact `0 < x` first and pass it as the *first* argument
+(`Real.rpow_pos_of_pos hx (1/2)`), or avoid the lemma by using `Real.rpow_pos_of_pos` inside a
+`have`. All other components (majorant `2 C twin (dlog^K/L + L^6/sqrt N + 1/L)` and the squeeze)
+are in place; the proof structure is complete.
+Next round (101): fix these 2 errors, insert `sw_tailLarge_tendsto_zero`, build, then L5-middle
+(`P < d <= D0`) and the final Tendsto/L7.
