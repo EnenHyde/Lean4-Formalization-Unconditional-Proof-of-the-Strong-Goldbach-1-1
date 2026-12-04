@@ -2507,3 +2507,70 @@ Status: `SwWeighted.lean` now contains L1 + L2(part 1); next: L2a (arc-distance 
 i.e. `m <= Q/pi`), L2b (`‖G_J(e(m a))‖ <= 4J/‖1 - e(m a)‖` from `abs_sum_range_succ_mul_cexp_le`),
 L2c (total non-aligned contribution `<= 4 P^3`), then L3 (aligned arcs), L4 (sharp class-sum bound),
 L5 (tail split at `D_0`), L6 (final limit), L7 (delete `Sw_weighted_kappa_sum_axiom`).
+## 74. Round 78 (audit): component inventory for the 8 remaining SW-axiom groups (two independent passes)
+
+Two passes were run: (1) a grep pass over all 61 package sources; (2) a `#check` pass inside
+`import Goldbach.SwWeighted` (three batches) which also confirms Mathlib names in the actual
+environment. Result of the audit:
+
+EXISTS in the package (ready to use):
+* L2a: `distToInteger_le_iff_exists` (`distToInteger y <= D <-> exists n, |y - n| <= D`),
+  `distToInteger_le_abs_sub`, `distToInteger_le_abs`, `distToInteger_eq_self`,
+  `e_norm_sub_le` (`2 pi |x-y| <= 1 -> norm (e x - e y) <= 4 pi |x-y|`), `e_int`, `e_periodic`,
+  `e_add`, `e_nat_mul`, `Real.mul_le_sin` (Jordan: `2/pi * x <= sin x` for `0 <= x <= pi/2`),
+  `Real.abs_sin_le_abs`, `Real.abs_sin_le_one`.
+* L2b: `abs_sum_range_succ_mul_cexp_le` (`norm (sum_{j<J} (j+1) x^{j+1}) <= 4J/||1-x||`), and
+  `geomWeight J x` is *definitionally* this sum.
+* L2c: `volume_majorArc_pos` (`1 <= q, 1 <= a < q => volume (majorArc N q a) = ofReal (2 Delta_q)`),
+  `volume_majorArc_one_zero`, `majorArc_measurable`, `norm_setIntegral_le_of_norm_le_const`
+  (Mathlib), `eulerPhi`, `Nat.totient_le`.
+* L3: `ramanujanSum_abs_le_gcd` (`|c_q(m)| <= gcd(q,m)`), `ramanujanSum_abs_le`,
+  `sum_range_e_div_eq`, `intervalIntegral.integral_eq_sub_of_hasDerivAt`,
+  `intervalIntegral.integral_congr`, `intervalIntegral.integral_comp_sub_left`,
+  `sum_Icc_inv_le_log`, `sum_inv_sq_tail_le`, `sum_inv_sq_range_le`, `geom_sum_eq`.
+* L4: `divisorCount`, `Tterm_two_mul_nonzero_le`, `Tterm_two_mul_crude_le`.
+* L5: `tailIdx`, `sum_div_phi2_tail_le_of_pointwise`, `sum_inv_phi2_tailIdx_le`,
+  `sum_inv_phi2_dvd_le`, `sum_inv_primeFactors_le_logloglog_self`,
+  `prod_one_add_inv_le_card_add_one`, `Nat.sum_divisors`, `Nat.divisors`,
+  `ArithmeticFunction.sigma`.
+* L6: `SwTerm`, `SwTerm_sub`, `symPartialSum_sw_eq_range`, `Sw_eq_double_sum`,
+  `sum_filter_dvd_eq_Tterm`, `sw_mainPart_le`, `sw_mainPart_tendsto_zero`, `squeeze_zero_norm'`,
+  `Filter.Tendsto.div/mul/const_mul/norm`.
+* L7: import graph is acyclic for the planned rewire: `Chapter20b` imports `Chapter21_Synthesis`
+  and (to be added) `SwWeighted`; `SwWeighted` imports `Ch16b`, `Ch17`, `Ch18`, `Ch21` but NOT
+  `Ch20b`, so `import Goldbach.SwWeighted` inside `Chapter20b` creates no cycle.
+
+MISSING (must be proved; NOT in the package or Mathlib):
+* L2a-1 `norm_one_sub_e : norm (1 - e x) = 2 * |Real.sin (pi*x)|` (Mathlib has no `norm_cexp_sub_one`;
+  route: `normSq` + `cos_two_mul` + `exp_mul_I`, ~20 lines).
+* L2a-2 `distToInteger (m*a/q) >= 1/q` for `q ∤ m`, `(a,q)=1` (strict form of the distance lemma;
+  `distToInteger_lt_iff_exists` does NOT exist, so prove via the rounding representative, ~25 lines).
+* L2c-1 `sum_{q<=P} eulerPhi q <= P^2` (from `eulerPhi q <= q`, ~10 lines).
+* L3-1 `sum_{b<q, (b,q)=1} e(c b/q) = ramanujanSum q c` as complex numbers (~30 lines; the package
+  only has the all-residue orthogonality `sum_range_e_div_eq`).
+* L3-2 `int_{-D}^{D} e(k beta) d beta = sin(2 pi k D)/(pi k)` (FTC with `intervalIntegral.
+  integral_eq_sub_of_hasDerivAt`, ~20 lines).
+* L3-3 `|sum_{j<T} sin(j phi)| <= 1/|sin(phi/2)|` (no Mathlib `Finset.abs_sum_sin_le`; use
+  `geom_sum_eq` for the geometric sum, ~15 lines).
+* L5-1 `noncomputable def tailLargeIdx N` and `sum_inv_mul_phi2_tailLarge_le` -- **the round-76
+  note (section 70 / Item 76) announced these two but they are NOT in the file**: the grep pass
+  shows only `tailIdx` and `sum_inv_phi2_tailIdx_le` exist (the round-76 commit 6f99c1a landed
+  only one of the three announced declarations). They must be re-created (~40 lines).
+* L5-2 `prod_{p | N} (1 + 1/p) <= C * loglog N` (from `sum_inv_primeFactors_le_logloglog_self`
+  via `1+x <= exp x` and `Real.add_one_le_exp`; `prod_one_add_le_exp` exists in Ch12l but Ch12l
+  is not imported by SwWeighted, so state it locally ~15 lines).
+* L5-3 `sum_{q<=P} gcd(q,N)/q^2 <= C * sigma(N)/N <= C' * loglog N` (~30 lines, from
+  `Nat.sum_divisors` and the gcd identity).
+* L5-4 split `tailIdx` at `D_0 = P^2 (log N + 2)^6` into "middle" and "large" and the
+  corresponding two weighted sums (~50 lines arithmetic).
+* L6-1 split of `Sw_eq_double_sum`'s d-filter into `d <= P` (main, already bounded) and
+  `d > P` = `tailIdx` (~30 lines).
+* L7-1 bridge `SwTerm N k = kappa N k * RtildeSm N k` (should be `rfl`/`ring`, both are the same
+  formula `singularSeries (N+k) * (N+k) / L^2`; check after the import is added).
+
+Conclusion: of the 8 groups, ~75% of the analytic ingredients already exist in the package
+(including the two hardest bounds: `ramanujanSum_abs_le_gcd` and `abs_sum_range_succ_mul_cexp_le`,
+plus the exact arc measure `volume_majorArc_pos` and the crude class-sum bound
+`Tterm_two_mul_nonzero_le`); the new work is 11 lemma-blocks, all elementary in nature. One
+correction to the notes: Item 76/section 70 announced `tailLargeIdx` and
+`sum_inv_mul_phi2_tailLarge_le`, which in fact never landed; they are reconstructed as L5-1.

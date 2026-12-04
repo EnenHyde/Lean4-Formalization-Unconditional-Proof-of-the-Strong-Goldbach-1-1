@@ -1062,3 +1062,20 @@ Cauchy--Schwarz/kappa-moments (no divergence). Next: L2a arc-distance bound
 `norm (1 - e(m a)) >= 2/q` for major arcs with q not dividing m (needs 2 pi m Delta_q <= 2/q,
 i.e. m <= Q/pi), L2b `norm (G_J(e(m a))) <= 4J/norm(1 - e(m a))`, L2c total non-aligned
 contribution <= 4 P^3.
+
+Item 80 (round 78, audit). Component inventory for the 8 remaining SW groups, verified twice
+(grep over 61 sources + three #check batches inside `import Goldbach.SwWeighted`).
+Already available (package): distToInteger_le_iff_exists / e_norm_sub_le / Real.mul_le_sin /
+abs_sum_range_succ_mul_cexp_le / volume_majorArc_pos (exact arc measure) /
+norm_setIntegral_le_of_norm_le_const / ramanujanSum_abs_le_gcd / sum_range_e_div_eq /
+intervalIntegral.integral_eq_sub_of_hasDerivAt / sum_Icc_inv_le_log / sum_inv_sq_range_le /
+Tterm_two_mul_nonzero_le / sum_inv_phi2_dvd_le / sum_inv_primeFactors_le_logloglog_self /
+Sw_eq_double_sum / sw_mainPart_tendsto_zero / squeeze_zero_norm' and the Tendsto glue.
+Missing (11 elementary blocks, all new): norm_one_sub_e; distToInteger_rat_ge;
+sum eulerPhi <= P^2; complex Ramanujan a-sum = ramanujanSum; int_{-D}^{D} e(k b) =
+sin(2 pi k D)/(pi k); |sum sin(j phi)| <= 1/|sin(phi/2)|; **tailLargeIdx +
+sum_inv_mul_phi2_tailLarge_le (announced in round 76 but NOT in the file -- note corrected)**;
+prod (1+1/p) <= C loglog N; sum gcd(q,N)/q^2 <= C sigma(N)/N; tail split at D0; the d-filter
+split of Sw_eq_double_sum; and the SwTerm = kappa * RtildeSm bridge for the Ch20b rewire.
+Import graph checked: Chapter20b may import Goldbach.SwWeighted without a cycle
+(SwWeighted imports Ch16b/17/18/21 and not Ch20b).
