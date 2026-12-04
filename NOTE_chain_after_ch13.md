@@ -591,3 +591,29 @@ Planned pieces for M1 (rounds 27+):
 Error log round 26: 0 Lean errors (research round); 2 corrections of the plan:
   (i) naive IBP in `β` cannot produce Lemma 10.9's main term;
   (ii) the Dirichlet integral is absent from Mathlib, so piece A must be built from scratch.
+
+## 23. Round 27: first attempt at the Dirichlet integral (draft, saved outside the package)
+
+Draft `D:\_work\dirichlet_draft_r27.lean` (not in the package; the package stays green):
+* goal `Tendsto (fun T => ∫_0^T sin x/x) atTop (nhds (π/2))` via
+  `∫_0^T sin x/x = ∫_0^∞ (1 − e^{−yT}(cos T + y sin T))/(1+y²) dy`;
+* the inner formula `∫_0^T e^{−yx}sin x dx = (1 − e^{−yT}(cos T + y sin T))/(1+y²)`
+  is the one being proved first.
+
+Status: the *manual* `HasDerivAt` plumbing for the primitive
+`e^{−yx}(−y sin x − cos x)/(1+y²)` hit Lean-friction with `convert`/`sub`
+(instance-mismatch goals, `field_simp` "no progress"); the arithmetic equality itself is fine
+(verified separately).  Decision for round 28: avoid the derivative plumbing by using Mathlib's
+`integral_exp_mul_complex` (interval integral of `Complex.exp (c*x)`, `c = −y + i`) and taking
+the imaginary part, i.e. `∫ e^{−yx}sin x = Im[(e^{(−y+i)T}−1)/(−y+i)]`.
+
+Also identified for the limit step:
+  `A(T) = ∫_{y>0} e^{−yT}/(1+y²) dy ≤ 1/T`,
+  `B(T) = ∫_{y>0} y e^{−yT}/(1+y²) dy ≤ 1/T²`,
+  and `∫_{y>0} (1+y²)⁻¹ = π/2` is already Mathlib's `integral_Ioi_inv_one_add_sq`
+  (with `i = 0`, using `Real.arctan_zero`); Fubini on finite rectangles is
+  `MeasureTheory.intervalIntegral_intervalIntegral_swap` (Mathlib).
+
+Error log round 27: ~5 Lean errors in the draft (all in derivative plumbing: `convert` on
+`HasDerivAt.sub` produces instance-mismatch goals; `field_simp` "made no progress" on the
+primitive-algebra goal). The arithmetic identity was independently verified.
