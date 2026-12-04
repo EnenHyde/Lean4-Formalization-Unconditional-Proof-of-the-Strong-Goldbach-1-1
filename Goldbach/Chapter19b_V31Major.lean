@@ -126,3 +126,30 @@ lemma V31_eq_kappa_sum (N : ℕ) :
   apply Finset.sum_congr rfl
   intro k hk
   rw [kappaComplex_eq_kappa]
+
+open Goldbach
+
+/-- Index change: `sum_{k in range(2N+1)} f (k - N) = sum_{j in Icc (-N) N} f j`. -/
+lemma sum_range_sub_eq_sum_Icc (N : ℕ) (f : ℤ → ℂ) :
+    ∑ k ∈ Finset.range (2 * N + 1), f ((k : ℤ) - (N : ℤ))
+      = ∑ j ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), f j := by
+  have himg : Finset.Icc (-(N : ℤ)) (N : ℤ)
+      = (Finset.range (2 * N + 1)).image (fun k : ℕ => (k : ℤ) - (N : ℤ)) := by
+    ext j
+    simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
+    constructor
+    · intro hj
+      refine ⟨(j + (N : ℤ)).toNat, ?_, ?_⟩
+      · have h0 : 0 ≤ j + (N : ℤ) := by omega
+        have hcast : (((j + (N : ℤ)).toNat : ℤ)) = j + (N : ℤ) := Int.toNat_of_nonneg h0
+        have hle : j + (N : ℤ) ≤ 2 * (N : ℤ) := by omega
+        omega
+      · have h0 : 0 ≤ j + (N : ℤ) := by omega
+        have hcast : (((j + (N : ℤ)).toNat : ℤ)) = j + (N : ℤ) := Int.toNat_of_nonneg h0
+        omega
+    · rintro ⟨k, hk, rfl⟩
+      omega
+  rw [himg, Finset.sum_image]
+  intro k1 _ k2 _ h
+  have h' : (k1 : ℤ) = (k2 : ℤ) := by linarith
+  exact_mod_cast h'

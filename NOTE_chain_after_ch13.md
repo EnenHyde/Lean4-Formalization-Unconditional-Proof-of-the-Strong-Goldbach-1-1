@@ -3875,3 +3875,10 @@ New lemma `R1_eq_kappa_swapped` (Chapter19b): `R1 N = sum_{k in Icc (2-N) N} kap
 
 `V31_eq_kappa_sum` (Chapter19b): `V31 N = sum_{k in range(2N+1)} kappa(k-N) * rConv(k-N)`, obtained from `spectral_representation_complex` by replacing `kappaComplex` with the real `kappa` (via `kappaComplex_eq_kappa`, Ch20b; Chapter19b now imports `Chapter20b_TypeITargets`). Together with `R1_eq_kappa_swapped` (r134) both sides of `V31 - R1` are now k-outermost sums with the same `kappa` coefficients; remaining step: the index change `range(2N+1) -> Icc(2-N) N` and termwise difference bound.
 
+
+## 119. Round 136 (index change for the spectral sum)
+
+`sum_range_sub_eq_sum_Icc` (Chapter19b): `sum_{k in range(2N+1)} f (k-N) = sum_{j in Icc (-N) N} f j` (image + `Finset.sum_image`; injectivity closed by `linarith` on the ℤ-cast equation).
+
+IMPORTANT structural finding: the two sums in `V31 - R1` have DIFFERENT index ranges: `V31` sum runs over `j in Icc (-N) N` (basis `N+j`, i.e. `k = N+j in range(2N+1)`), while `R1_eq_kappa_swapped` runs over `k in Icc (2-N) N` (basis `N+k in [2,2N]`, from the `residuePhi` definition). So a direct termwise comparison needs the two extra spectral terms `j = -N` and `j = 1-N` (basis `N+j = 0, 1`) handled separately -- presumably through PR's residue/`residue_cancellation_at_two` boundary machinery. This is the next structural step.
+
