@@ -789,3 +789,29 @@ obtained by integration by parts from `u(t) = t`, `v(t) = log²(N/t)`:
 Then the kernel normalisation `∫_ℝ sin(2πΔx)/(πx) dx = 1` and the concentration lemma.
 
 Error log round 33: 0 Lean errors (the j = 1 main term was verified in the first attempt).
+
+## 30. Round 34: one-sided normalised sinc limits PROVED (kernel normalisation, one side)
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+* `tendsto_sin_mul_div (a) (0<a)`:
+  `Tendsto (fun A ↦ ∫_0^A sin(a x)/x) atTop (nhds (π/2))`
+  (substitution `u = a x` via `intervalIntegral.integral_comp_mul_left` + `tendsto_dirichlet.comp`);
+* `tendsto_sinc_half (D) (0<D)`:
+  `Tendsto (fun A ↦ ∫_0^A sin(2πD x)/(π x)) atTop (nhds (1/2))`
+  (rescale by `1/π` from `tendsto_sin_mul_div`).
+
+Still missing (round 35): the two-sided normalisation
+`Tendsto (fun A ↦ ∫_{−A}^A sin(2πD x)/(π x)) atTop (nhds 1)`.
+The draft attempt hit interval-integrability friction on the splitting `∫_{−A}^A = ∫_{−A}^0 + ∫_0^A`
+(the integrand `sin(c x)/(πx)` is discontinuous at 0 with Lean's `0/0 = 0` convention, so
+`ContinuousOn.intervalIntegrable` cannot be applied on intervals containing 0). Planned fix:
+use `MeasureTheory.IntervalIntegrable` via an a.e. replacement by the continuous extension
+`if x = 0 then c/π else sin(c x)/(πx)` (or `intervalIntegral.integral_congr_ae` with the point 0 excluded),
+then split, or prove the evenness identity with `intervalIntegral.integral_comp_sub_left` before splitting.
+
+Error log round 34: 4 Lean errors in the drafted one-sided proof, all fixed:
+  1. lambda-application beta-redex in `Tendsto.congr'` witness: insert `change` to expose the integrands;
+  2. scalar cancellation `a · (a⁻¹ · I) = I` must be given as an explicit `show`/`rw`
+     with `mul_inv_cancel₀` (not `field_simp`/`norm_num`);
+  3. `(fun A ↦ ...) A` beta-reduction again for `heq`;
+  4. `1/π · (π/2) = 1/2` needed `one_div` normalisation.

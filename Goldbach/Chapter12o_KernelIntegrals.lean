@@ -542,3 +542,55 @@ lemma integral_log_ratio_main (N : Nat) (hN : 2 ≤ N) :
   rw [integral_log, intervalIntegral.integral_const, smul_eq_mul]
   rw [Real.log_div (ne_of_gt hNpos) (by norm_num : (2:Real) ≠ 0)]
   ring
+
+/-- One-sided sine-integral with a scale: `∫_0^A sin(a x)/x dx → π/2` for `a > 0`. -/
+lemma tendsto_sin_mul_div (a : Real) (ha : 0 < a) :
+    Filter.Tendsto (fun A : Real => ∫ x in (0:Real)..A, Real.sin (a*x)/x)
+      Filter.atTop (nhds (Real.pi/2)) := by
+  have harg : Filter.Tendsto (fun A : Real => a*A) Filter.atTop Filter.atTop :=
+    Filter.Tendsto.const_mul_atTop ha Filter.tendsto_id
+  have hconv : Filter.Tendsto (fun A : Real => ∫ u in (0:Real)..(a*A), Real.sin u/u)
+      Filter.atTop (nhds (Real.pi/2)) :=
+    tendsto_dirichlet.comp harg
+  refine hconv.congr' ?_
+  apply Filter.Eventually.of_forall
+  intro A
+  have hsub := intervalIntegral.integral_comp_mul_left
+    (f := fun u : Real => Real.sin u/u) (a := (0:Real)) (b := A) (c := a) (ne_of_gt ha)
+  have h1 : (∫ x in (0:Real)..A, Real.sin (a*x)/x)
+      = ∫ x in (0:Real)..A, a * (Real.sin (a*x)/(a*x)) := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    by_cases hx0 : x = 0
+    · subst hx0
+      simp
+    · field_simp
+  change (∫ u in (0:Real)..(a*A), Real.sin u/u) = ∫ x in (0:Real)..A, Real.sin (a*x)/x
+  rw [h1, intervalIntegral.integral_const_mul, hsub, smul_eq_mul, mul_zero]
+  rw [show a * (a⁻¹ * (∫ x in (0:Real)..(a*A), Real.sin x/x))
+      = ∫ x in (0:Real)..(a*A), Real.sin x/x from by
+    rw [← mul_assoc, mul_inv_cancel₀ (ne_of_gt ha), one_mul]]
+
+/-- One-sided normalised sinc integral: `∫_0^A sin(2πΔx)/(πx) dx → 1/2`. -/
+lemma tendsto_sinc_half (D : Real) (hD : 0 < D) :
+    Filter.Tendsto (fun A : Real => ∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+      Filter.atTop (nhds (1/2)) := by
+  have ha : 0 < 2*Real.pi*D := by positivity
+  have h := (tendsto_sin_mul_div (2*Real.pi*D) ha).const_mul (1/Real.pi)
+  have heq : ∀ A : Real, (1/Real.pi) * (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/x)
+      = ∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x) := by
+    intro A
+    rw [← intervalIntegral.integral_const_mul]
+    apply intervalIntegral.integral_congr
+    intro x _
+    ring
+  have h' : Filter.Tendsto
+      (fun A : Real => (1/Real.pi) * (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/x))
+      Filter.atTop (nhds ((1/Real.pi) * (Real.pi/2))) := h
+  have h2 : Filter.Tendsto (fun A : Real => ∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+      Filter.atTop (nhds ((1/Real.pi) * (Real.pi/2))) := by
+    refine h'.congr' ?_
+    exact Filter.Eventually.of_forall (fun A => (heq A))
+  have hval : Real.pi⁻¹ * (Real.pi/2) = (1/2 : Real) := by
+    field_simp
+  simpa [one_div, hval] using h2
