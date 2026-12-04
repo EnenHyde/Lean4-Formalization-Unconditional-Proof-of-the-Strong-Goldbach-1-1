@@ -7988,4 +7988,52 @@ lemma majorArc_center_add_shift_ne_int_of_poleDen_gt (N m b q a : ℕ)
   linarith
 
 
+/-- The shifted Dirichlet-kernel integral over the pole interval equals the centred integral
+`∫_{(-Δ,Δ)} D_N`: shift by `b/m` lands on `1 ± Δ`, and `D_N` is `1`-periodic. -/
+lemma integral_pole_interval_dirichletKernel_shift_eq (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hb : 1 ≤ b) (hbm : b < m) :
+    (∫ α in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+              (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)),
+        dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+      = ∫ y in (-(paramDelta N (poleDen m b)))..(paramDelta N (poleDen m b)), dirichletKernel N y := by
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hm0 : 0 < m := by omega
+  have hq0 : 0 < poleDen m b := poleDen_pos m b hm0
+  have hΔpos : 0 < paramDelta N (poleDen m b) := paramDelta_pos N (poleDen m b) hNpos hq0
+  have hpadd : poleNum m b / (poleDen m b : ℝ) + (b : ℝ) / (m : ℝ) = 1 :=
+    poleNum_div_poleDen_add m b hb hbm
+  set p : ℝ := poleNum m b / (poleDen m b : ℝ) with hpdef
+  set Δ : ℝ := paramDelta N (poleDen m b) with hΔdef
+  have hab : p - Δ ≤ p + Δ := by linarith
+  -- Step 1: substitute `y = α + b/m`
+  have h1 : (∫ α in (p - Δ)..(p + Δ), dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+      = ∫ y in (p + (b : ℝ) / (m : ℝ) - Δ)..(p + (b : ℝ) / (m : ℝ) + Δ),
+          dirichletKernel N y := by
+    have hcomp : (∫ α in (p - Δ)..(p + Δ), dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        = ∫ y in ((p - Δ) + (b : ℝ) / (m : ℝ))..((p + Δ) + (b : ℝ) / (m : ℝ)),
+            dirichletKernel N y :=
+      intervalIntegral.integral_comp_add_right (a := p - Δ) (b := p + Δ)
+        (fun y : ℝ => dirichletKernel N y) ((b : ℝ) / (m : ℝ))
+    rw [hcomp]
+    congr 1 <;> ring
+  -- Step 2: the shifted interval is `1 ± Δ`
+  have h2 : (p + (b : ℝ) / (m : ℝ) - Δ) = 1 - Δ := by linarith
+  have h3 : (p + (b : ℝ) / (m : ℝ) + Δ) = 1 + Δ := by linarith
+  rw [h1, h2, h3]
+  -- Step 3: translate by `1` and use periodicity
+  have htrans : (∫ z in (-Δ)..Δ, dirichletKernel N (z + 1))
+      = ∫ y in (-Δ + 1)..(Δ + 1), dirichletKernel N y :=
+    intervalIntegral.integral_comp_add_right (a := -Δ) (b := Δ)
+      (fun y : ℝ => dirichletKernel N y) 1
+  have hends : (∫ y in (1 - Δ)..(1 + Δ), dirichletKernel N y)
+      = ∫ y in (-Δ + 1)..(Δ + 1), dirichletKernel N y := by
+    congr 1 <;> ring
+  rw [hends, ← htrans]
+  apply intervalIntegral.integral_congr
+  intro z _
+  exact dirichletKernel_add_one N z
+
+
 end Goldbach

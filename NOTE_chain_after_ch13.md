@@ -1332,3 +1332,31 @@ Revised route for `abs_Tterm_le` at `m ≤ 2P` (round 53):
 Error log round 52: 0 Lean errors (new lemma compiled first try); one **transient Lean segfault**
 (exit code 3221225477) during the parallel `lake build`, fixed by simply re-running the build
 (the identical file then built with 8752 jobs).
+## 48. Round 53: pole-interval reduction (absent-pole route, step 1)
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `integral_pole_interval_dirichletKernel_shift_eq`:
+  `∫_{p-Δ}^{p+Δ} D_N(α + b/m)dα = ∫_{-Δ}^{Δ} D_N(y)dy`, where `p = poleNum/poleDen`, `Δ = paramDelta`.
+  Proof: substitution `y = α + b/m` maps the interval to `1 ± Δ` (since `p + b/m = 1`),
+  then translate by `1` (`intervalIntegral.integral_comp_add_right`) and use `1`-periodicity
+  (`dirichletKernel_add_one`).
+
+Why: in the **absent-pole case** (`poleDen m b > P`) the decomposition
+`∫_𝔪 = ∫_window - Σ_arcs` leaves the *middle* piece `[p-Δ, p+Δ]` (containing the shift's removable
+singularity) to be bounded, unlike the `poleDen ≤ P` case where it cancels against the pole arc
+(`integral_pole_arc_eq_interval`).  The reduction above turns the middle piece into the single
+centred integral `∫_{-Δ}^{Δ} D_N`, which is `O(1)` (not `O(MΔ)`):
+`∫_0^Δ sin(Mπy)/sin(πy)dy = (1/π)∫_0^{MπΔ} sin u/u du + O(Δ²)`,
+the first term is the Dirichlet integral (bounded by the Ch18 lemma `integral_sin_div_le` plus the
+`[0,1]` part), the second is bounded pointwise by `π²y/12` (using `sin(πy) ≥ 2y` and
+`sin x ≥ x - x³/6`); in the absent case `2N ≥ q0·Q` gives `MΔ ≥ 1/2`.
+
+Next (round 54): (i) prove `‖∫_{-Δ}^{Δ} D_N‖ ≤ C` (C explicit, e.g. 5); (ii) assemble the
+absent-pole version of `norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2` (drop `hqP`), using
+`sum_majorArc_eq_pole_add_of_Q2'`-style absent split; (iii) same for the derivative kernel;
+(iv) then `Uterm/Vterm/Tterm` at `2m≤Q` and the Sw main term.
+
+Error log round 53: 3 Lean errors, all one pattern: `intervalIntegral.integral_comp_add_right`'s
+interval endpoints `a b` are implicit and cannot be inferred in a bare `have hcomp := ...`; fixed by
+supplying `(a := ...) (b := ...)` (this is the same 'supply implicit arguments explicitly' pattern seen
+with `intervalIntegral_tendsto...` earlier).
