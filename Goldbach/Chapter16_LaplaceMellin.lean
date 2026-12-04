@@ -1359,6 +1359,40 @@ theorem D33_laplace_mellin (N : ℕ) (s : ℂ) (hs : 2 < s.re) :
   rw [finite_laplace_mellin N (fun m => (vaughanLambda3 N m : ℂ)) (fun n => (vaughanLambda3 N n : ℂ)) s hs']
   congr 1
 
+/-- The Laplace sum `L₁(t) = Σ_{1≤n≤N} Λ₁(n) e^{−nt}` (Type I analogue of Definition 16.4). -/
+def L1t (N : ℕ) (t : ℝ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N, (vaughanLambda1 N n : ℂ) * Complex.exp (-((n : ℝ) * t))
+
+/-- The Laplace sum `L₂(t) = Σ_{1≤n≤N} Λ₂(n) e^{−nt}` (Type I (short sum) analogue of Definition 16.4). -/
+def L2t (N : ℕ) (t : ℝ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N, (vaughanLambda2 N n : ℂ) * Complex.exp (-((n : ℝ) * t))
+
+/-- `D_{1,1}(s) = Σ_{m,n≤N} Λ₁(m)ρ_n(m+n)^{-s}` (Type I analogue of Definition 16.4). -/
+def D11 (N : ℕ) (s : ℂ) : ℂ :=
+  ∑ p ∈ (Finset.Icc 1 N).product (Finset.Icc 1 N),
+    (vaughanLambda1 N p.1 : ℂ) * rhoWeight N p.2 * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)
+
+/-- `D_{2,1}(s) = Σ_{m,n≤N} Λ₂(m)ρ_n(m+n)^{-s}` (Type I (short sum) analogue of Definition 16.4). -/
+def D21 (N : ℕ) (s : ℂ) : ℂ :=
+  ∑ p ∈ (Finset.Icc 1 N).product (Finset.Icc 1 N),
+    (vaughanLambda2 N p.1 : ℂ) * rhoWeight N p.2 * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)
+
+/-- (16.5) for `(1,1)`: `D_{1,1}(s) = (1/Γ(s))∫₀^∞ t^{s−1}L₁(t)E₁(t)dt` (`Re s > 2`). -/
+theorem D11_laplace_mellin (N : ℕ) (s : ℂ) (hs : 2 < s.re) :
+    D11 N s = (1 / gammaFunc s) * mellinTransform (fun t => L1t N t * E1t N t) s := by
+  have hs' : 0 < s.re := by linarith
+  unfold D11
+  rw [finite_laplace_mellin N (fun m => (vaughanLambda1 N m : ℂ)) (rhoWeight N) s hs']
+  congr 1
+
+/-- (16.5) for `(2,1)`: `D_{2,1}(s) = (1/Γ(s))∫₀^∞ t^{s−1}L₂(t)E₁(t)dt` (`Re s > 2`). -/
+theorem D21_laplace_mellin (N : ℕ) (s : ℂ) (hs : 2 < s.re) :
+    D21 N s = (1 / gammaFunc s) * mellinTransform (fun t => L2t N t * E1t N t) s := by
+  have hs' : 0 < s.re := by linarith
+  unfold D21
+  rw [finite_laplace_mellin N (fun m => (vaughanLambda2 N m : ℂ)) (rhoWeight N) s hs']
+  congr 1
+
 /-! ## Major-arc decomposition tools (copied from Ch21) -/
 
 lemma paramQ_gt_one (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N:ℝ)) : 1 < paramQ N := by
