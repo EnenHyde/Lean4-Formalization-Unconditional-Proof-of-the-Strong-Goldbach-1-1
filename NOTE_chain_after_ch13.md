@@ -935,3 +935,28 @@ Error log round 39: 4 Lean errors, all about `calc`/`rewrite` bookkeeping:
   3. `Metric.mem_ball` is not a rewrite lemma: use `Real.dist_eq, sub_zero` directly;
   4. named integrals with `set IA := ...` before a long `calc` keep the absolute-value chain readable
      and make `linarith [bound1, bound2]` match the atoms.
+
+## 36. Round 40: FULL BUILD RE-VERIFIED + round-40 backup
+
+* Full `lake build` (all modules, `Goldbach` root): **Build completed successfully (8762 jobs)**
+  (verified this round; previous full check was round 20 at commit `a360e0a`).
+* `Goldbach.Chapter12o_KernelIntegrals`: 8706 jobs; `verify.ps1` OK: 78/78.
+* Package state: 58 modules / 59 files `Goldbach/`(+root), 8 non-classical axioms
+  (`Vmin_major_arc`, `Vmin_31_perron_axiom`, `C33_o_of_N`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`,
+  `Vmin_21_o_of_NL`, `Sw_weighted_kappa_sum_axiom`, `C13_o_of_N`) + 7 classical external axioms
+  (`perron_representation_axiom`, `vinogradov_korobov_L_bound`, `pnt_effective`, `pnt_third_order`,
+  `sum_log_sq_primes`, `totient_sum_estimate`, `siegel_walfisz`); 0 `sorry`.
+* Round-40 backup archive created in
+  `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20261203\`:
+  `goldbach-ch122-Ch1-22-WIP-Prop17.9-r150-20261204.zip` (new file, per rolling-backup rule);
+  the old `r140` zip was removed; `README-BACKUP.md` refreshed (snapshot commit below).
+* New analytic content since round 20 (all in `Goldbach/Chapter12o_KernelIntegrals.lean`,
+  0 sorry, 0 new axioms): the full Dirichlet-integral chain
+  (`tendsto_dirichlet`), its rescaling (`tendsto_sin_mul_div`, `tendsto_sinc_half`), the two-sided
+  kernel normalisation (`intervalIntegrable_sinc`, `tendsto_sinc_two_sided`), the beta-integral
+  kernel formula (`integral_exp_kernel`), the sine tail bound (`abs_intervalIntegral_sin_div_le`),
+  the sinc tail bound (`abs_intervalIntegral_sinc_tail`) and the interval concentration
+  (`abs_sinc_interval_sub_one_le`); plus the main-term integral (`integral_log_ratio_main`,
+  `integral_split_M`, `bridge`, `integral_sin_div_eq`, `Adir`/`Bdir`).
+
+Error log round 40: 0 Lean errors (verification/backup round only).
