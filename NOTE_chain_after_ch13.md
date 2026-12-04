@@ -359,3 +359,27 @@ Remaining for the A7 tail: `sum_{d>X}(log(d+2))^6/d^2 <= C*(log(X+2))^6/X`
 (elementary: compare termwise with `1/d^2` and use `sum_{d>X} 1/d^2 <= 2/X` type estimates).
 Then L2261's tail sum, then close the Sw tail (d>P class-sum bound remains the hard part).
 Error log round 18: 2 Lean errors (both fixed as above).
+
+## 15. Round 19: A7 tail simplification (no dyadic summation needed) + next steps
+
+Key simplification for the A7 tail `sum_{P<d<=N} 1/(d*phi_2(d))`:
+in the application we always have `d <= N`, hence `log(d+2) <= log(N+2) <= 2L` for `N >= 2`
+(`N+2 <= N^2`).  Therefore, from the round-18 pointwise bound,
+  `1/(d*phi_2(d)) <= C0 * (log(N+2))^6 / d^2 <= C0 * (2L)^6 / d^2`,
+and the remaining sum is telescoping:
+  `sum_{P<d<=N} 1/d^2 <= sum_{P<d} 1/((d-1)d) = 1/P - 1/N <= 1/P`
+(using `Finset.sum_range` telescoping with `1/((d-1)d) = 1/(d-1) - 1/d`).
+Hence `sum_{P<d<=N, odd squarefree} 1/(d*phi_2(d)) <= C * L^6 / P` — **no dyadic/integral
+comparison is needed**, contrary to the round-12/16 plan.
+
+One prerequisite: the round-18 lemma `phi2_inv_pointwise_le` has the constant *inside* the
+scope of `d` (`forall d, exists C`).  For the summation we need a **uniform** version
+`exists C>0, forall d, Odd d -> Squarefree d -> 1/(d phi_2(d)) <= C (log(d+2))^6/d^2`.
+The construction in the proof produces only the two branch constants
+`exp(6 C0)+1` and `max N 1^2+2` (both independent of `d`), so taking their maximum gives the
+uniform version; this is a mechanical restatement of the round-18 proof.
+
+Round 19 error log: 0 Lean errors (analysis/planning round; the simplification above replaces the
+previously planned dyadic-sum work).
+Next (round 20 = backup round): create the round-20 backup file, then implement the uniform
+pointwise lemma and the tail-sum lemma `sum_{P<d<=N} 1/(d phi_2(d)) <= C L^6/P`.
