@@ -4005,3 +4005,9 @@ BACKUP r161: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r161-20261205.zip` (229.2 MB; s
 
 `sum_Icc_shift_one`: `sum_{j in Icc (2-N) N} f j = sum_{i in Icc (3-N) (N+1)} f (i-1)` (`Finset.sum_bij` with `j |-> j+1`, integer bounds by `omega`). This is the index shift needed to combine the two halves of the Abel summation `sum_j kappa(j) [C(N+j+1) - C(N+j)]`; next: split off the `i = N+1` boundary term and use `convCum N 2 = 0` (r151) for the lower boundary, giving `V31 = sum_{i in Icc (3-N) N} (kappa(i-1)-kappa(i)) convCum(N+i) + kappa(N) convCum(2N+1)`.
 
+
+## 140. Round 163 (V31 as a Nat-indexed sum over Icc 2 (2N))
+
+`V31_eq_sum_convDiag_Icc`: `V31 N = sum_{M in Icc 2 (2N)} kappa(M-N) * convDiag N M` (`2 <= N`), via `sum_bij` with `j |-> (N+j).toNat` (inverse `M |-> M-N`; all casts via `Int.toNat_of_nonneg`). This puts `V31` in the standard Nat-indexed form needed for Abel summation with `convDiag = convCum(M+1) - convCum(M)`: 
+`  V31 = sum_{M=2}^{2N} kappa(M-N)(C(M+1)-C(M)) = sum_{M=3}^{2N} (kappa(M-1-N)-kappa(M-N)) C(M) + kappa(N) C(2N+1)`n(with `C(2)=0` by r151 and `C(2N+1) = total` by r157).
+

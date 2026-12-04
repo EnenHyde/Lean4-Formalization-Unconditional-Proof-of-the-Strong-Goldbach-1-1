@@ -581,3 +581,38 @@ lemma sum_Icc_shift_one (N : ℕ) (f : ℤ → ℂ) :
     · omega
   · intro j hj
     rw [show j + 1 - 1 = j by ring]
+
+open Goldbach
+
+/-- `V31` as a sum over `M in Icc 2 (2N)` of `kappa(M-N) * convDiag N M`. -/
+lemma V31_eq_sum_convDiag_Icc (N : ℕ) (hN : 2 ≤ N) :
+    V31 N = ∑ M ∈ Finset.Icc 2 (2 * N),
+      (kappa N ((M : ℤ) - (N : ℤ)) : ℂ) * convDiag N M := by
+  rw [V31_eq_sum_convDiag N hN]
+  refine Finset.sum_bij (fun j _ => ((N : ℤ) + j).toNat) ?_ ?_ ?_ ?_
+  · intro j hj
+    rw [Finset.mem_Icc] at hj ⊢
+    have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+    have hcast : ((((N : ℤ) + j).toNat : ℤ)) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+    omega
+  · intro j1 hj1 j2 hj2 h
+    rw [Finset.mem_Icc] at hj1 hj2
+    have h1 : (0 : ℤ) ≤ (N : ℤ) + j1 := by omega
+    have h2 : (0 : ℤ) ≤ (N : ℤ) + j2 := by omega
+    have c1 : ((((N : ℤ) + j1).toNat : ℤ)) = (N : ℤ) + j1 := Int.toNat_of_nonneg h1
+    have c2 : ((((N : ℤ) + j2).toNat : ℤ)) = (N : ℤ) + j2 := Int.toNat_of_nonneg h2
+    omega
+  · intro M hM
+    rw [Finset.mem_Icc] at hM
+    refine ⟨(M : ℤ) - (N : ℤ), ?_, ?_⟩
+    · rw [Finset.mem_Icc]; omega
+    · rw [show (N : ℤ) + ((M : ℤ) - (N : ℤ)) = (M : ℤ) by ring]
+      simp
+  · intro j hj
+    rw [Finset.mem_Icc] at hj
+    have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+    have hcast : ((((N : ℤ) + j).toNat : ℤ)) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+    show (kappa N j : ℂ) * convDiag N ((N : ℤ) + j).toNat
+        = (kappa N ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) : ℂ) * convDiag N ((N : ℤ) + j).toNat
+    have hidx : ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) = j := by omega
+    rw [hidx]
