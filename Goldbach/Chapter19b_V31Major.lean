@@ -409,3 +409,16 @@ lemma convDiag_eq_single_sum (N M : ℕ) :
   apply Finset.sum_congr rfl
   intro m hm
   exact inner_sum_ite N M m (fun n => D31Coeff N (m, n))
+
+open Goldbach
+
+/-- At `M = 2N+1` the cumulative sum contains every `D31` index. -/
+lemma convCum_eq_total (N : ℕ) :
+    convCum N (2 * N + 1) = ∑ p ∈ D31Idx N, D31Coeff N p := by
+  unfold convCum
+  apply Finset.sum_congr rfl
+  intro p hp
+  have hp' := Finset.mem_product.mp hp
+  have h1 := (Finset.mem_Icc.mp hp'.1).2
+  have h2 := (Finset.mem_Icc.mp hp'.2).2
+  rw [if_pos (by omega : p.1 + p.2 < 2 * N + 1)]
