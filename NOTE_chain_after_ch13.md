@@ -4124,3 +4124,10 @@ Status of `sum_log_sq_primes` replacement: all analytic pieces are ready except 
 2. Assemble the Nat-version: `S_N - (N log N - N) = [main residual O(log N)] + E_N log N - [theta error sum]`; all terms absorbed into `M (log M)^{-C}` via r171.
 3. Real version via `ceil` and replace the `sum_log_sq_primes` axiom (11 -> 10).
 
+
+## 157. Round 180 (FULL-BUILD inspection; theta upper bound)
+
+Scheduled every-40-round full check (r140 -> r180): `lake build` **8767 jobs green**; 11 axioms; 0 sorry; `verify.ps1` **83/83**; package 63 modules / 64 files / **85,764 lines**.
+
+New lemma `theta_le_mul_log_add`: `chebyshevTheta n <= n log n + n` (for all n), via `chebyshevTheta_natCast` + prime sum bound (each `log p <= log n`, number of primes `<= n` since `0` is not prime; `Finset.card_le_card` into `Icc 1 n`). Needed for the finite-block part of the theta-error sum estimate.
+

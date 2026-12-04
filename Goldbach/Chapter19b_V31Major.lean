@@ -1220,3 +1220,51 @@ lemma main_residual_abs_le (M : ℕ) (hM : 4 ≤ M) :
       ≤ (3 + A) * Real.log ((K : ℝ) + 1) := by
     nlinarith [hlog2K, hlogK1, hA0, hlogseq_abs]
   linarith [htri, hfinal]
+
+open Goldbach Filter
+
+/-- `θ(n) ≤ n log n + n`. -/
+lemma theta_le_mul_log_add (n : ℕ) :
+    chebyshevTheta (n : ℝ) ≤ (n : ℝ) * Real.log (n : ℝ) + (n : ℝ) := by
+  by_cases hn : n < 2
+  · have h0 : chebyshevTheta (n : ℝ) = 0 := chebyshevTheta_zero_small n hn
+    rw [h0]
+    rcases Nat.eq_zero_or_pos n with hz | hpos
+    · subst hz; norm_num
+    · have hn1 : n = 1 := by omega
+      subst hn1; norm_num
+  · push_neg at hn
+    have hn2 : 2 ≤ n := hn
+    have hnpos : (0:ℝ) < (n:ℝ) := by exact_mod_cast (by omega : 0 < n)
+    rw [chebyshevTheta_natCast]
+    have hbound : ∀ p ∈ (Finset.range (n+1)).filter (fun p => p.Prime), Real.log (p:ℝ) ≤ Real.log (n:ℝ) := by
+      intro p hp
+      obtain ⟨hpr, hpprime⟩ := Finset.mem_filter.mp hp
+      have hprime : Nat.Prime p := hpprime
+      rw [Finset.mem_range] at hpr
+      have hp_le : p ≤ n := by omega
+      have hp2 : 2 ≤ p := Nat.Prime.two_le hprime
+      have hp_pos : (0:ℝ) < (p:ℝ) := by exact_mod_cast (by omega : 0 < p)
+      exact Real.log_le_log hp_pos (by exact_mod_cast hp_le)
+    have hcard : ((Finset.range (n+1)).filter (fun p => p.Prime)).card ≤ n := by
+      have hsub : (Finset.range (n+1)).filter (fun p => p.Prime) ⊆ Finset.Icc 1 n := by
+        intro p hp
+        obtain ⟨hpr, hpprime⟩ := Finset.mem_filter.mp hp
+        have hprime : Nat.Prime p := hpprime
+        rw [Finset.mem_range] at hpr
+        have hp2 : 2 ≤ p := Nat.Prime.two_le hprime
+        have hp1 : 1 ≤ p := by omega
+        rw [Finset.mem_Icc]
+        exact ⟨hp1, by omega⟩
+      have hcard := Finset.card_le_card hsub
+      have hIcc : (Finset.Icc 1 n).card = n := by
+        rw [Nat.card_Icc]
+        omega
+      omega
+    calc (∑ p ∈ (Finset.range (n+1)).filter (fun p => p.Prime), Real.log (p:ℝ))
+        ≤ ∑ _p ∈ (Finset.range (n+1)).filter (fun p => p.Prime), Real.log (n:ℝ) := Finset.sum_le_sum hbound
+      _ = (((Finset.range (n+1)).filter (fun p => p.Prime)).card : ℝ) * Real.log (n:ℝ) := by simp
+      _ ≤ (n : ℝ) * Real.log (n:ℝ) := by
+          apply mul_le_mul_of_nonneg_right _ (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ n)))
+          exact_mod_cast hcard
+      _ ≤ (n : ℝ) * Real.log (n:ℝ) + (n:ℝ) := by linarith [show (0:ℝ) ≤ (n:ℝ) by positivity]
