@@ -496,3 +496,28 @@ Error log round 23: 2 Lean errors while testing the periodicity lemmas:
      `Goldbach.MajorArcF`;
   2. rewriting `-(ℕ)` into an integer cast for `e_add_int` does not match
      (`-(N:ℝ)` vs `↑(-(N:ℤ))`); fixed by using `← e_add` + `e_int`.
+
+## 20. Round 24: arc-translation lemmas for Theorem 12.2 + identified missing input
+
+Added to `Goldbach/Chapter12n_Vmajor.lean` (build 8726 jobs):
+* `FES_single_arc` (a ≥ 1): `∫_{majorArc q a} F·E_S·e(−Nα)
+    = e(−Na/q)·∫_{−Δ_q}^{Δ_q} F(a/q+β)E_S(a/q+β)e(−Nβ)dβ`
+  (mirror of Ch12b's `Fsq_single_arc`, using `majorArc_integral_eq_interval`);
+* `FES_majorArc_one_zero_decomp` (`a = 0`): reduces the wrapping arc `majorArc 1 0`
+  to `∫_{−Δ₁}^{Δ₁}` using `integral_majorArc_one_zero_general` and `FES_e_periodic`.
+
+Identified missing input for the "Err₂/Err₃" part of the proof: the package has the
+expansion *definitions* `RS`, `RS_remainder` (Chapter 11) and the error bound (11.8) for `E_F`
+(Chapter 11b-11e), but **no bound for the E_S major-arc remainder `RS`/`RS_remainder`**
+(paper (11.9)).  Options for the next rounds:
+  (a) formalise (11.9) (principal-character PNT error, Vinogradov-Korobov, non-coprime part;
+      the character-decomposition machinery is in Chapters 8-9, and the E_F analogue (11.8)
+      is already formalised in Ch11b-11e, so this is a parallel project);
+  (b) alternatively use `E_S = F/L − S₀` (Chapter 6 identity) and the identity
+      `V_ℳ = I_ℳ − C_ℳ/L` (already in the package), reducing Theorem 12.2 to the
+      major-arc estimates of `I_ℳ` (Theorem 12.3) and `C_ℳ` (Theorem 12.1, proved):
+      this still needs the `S₀` major-arc error `E_{S0}`, of the same difficulty as (11.9).
+Decision postponed to round 25 after checking how much of Chapter 9 (PNT error, VK,
+non-coprime part) is reusable for (11.9).
+
+Error log round 24: 0 Lean errors (both lemmas verified in the first scratch iteration).
