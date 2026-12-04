@@ -4011,3 +4011,11 @@ BACKUP r161: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r161-20261205.zip` (229.2 MB; s
 `V31_eq_sum_convDiag_Icc`: `V31 N = sum_{M in Icc 2 (2N)} kappa(M-N) * convDiag N M` (`2 <= N`), via `sum_bij` with `j |-> (N+j).toNat` (inverse `M |-> M-N`; all casts via `Int.toNat_of_nonneg`). This puts `V31` in the standard Nat-indexed form needed for Abel summation with `convDiag = convCum(M+1) - convCum(M)`: 
 `  V31 = sum_{M=2}^{2N} kappa(M-N)(C(M+1)-C(M)) = sum_{M=3}^{2N} (kappa(M-1-N)-kappa(M-N)) C(M) + kappa(N) C(2N+1)`n(with `C(2)=0` by r151 and `C(2N+1) = total` by r157).
 
+
+## 141. Round 164 (Abel summation: V31 in convCum form)
+
+* `sum_Icc_abel`: discrete summation by parts on `Icc m n` for difference sequences: `sum_{M=m}^{n} a M (C(M+1)-C M) = sum_M (a(M-1)-a M) C M + a n C(n+1) - a(m-1) C m` (induction on `n` via `Nat.le_induction`, `Finset.sum_Icc_succ_top`; only `C` cumulative; no bounds needed on `a`).
+* `V31_eq_abel`: `V31 N = sum_{M in Icc 2 (2N)} (kappa(M-1-N) - kappa(M-N)) convCum N M + kappa(N) convCum N (2N+1)` (r163 + r148 + sum_Icc_abel + `convCum N 2 = 0` (r151) + `2N-N = N`).
+
+Now `V31` is EXACTLY the Abel-transformed cumulative Perron sum; next: insert the PR truncation `2 pi i * convCum(M) ~ sum_p D31Coeff * perronVert(M/(m+n))` (r-error `O(1/T)`) and compare termwise with the `R1` residue side.
+

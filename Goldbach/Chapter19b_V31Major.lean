@@ -616,3 +616,39 @@ lemma V31_eq_sum_convDiag_Icc (N : ℕ) (hN : 2 ≤ N) :
         = (kappa N ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) : ℂ) * convDiag N ((N : ℤ) + j).toNat
     have hidx : ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) = j := by omega
     rw [hidx]
+
+open Goldbach
+
+/-- Discrete Abel (summation by parts) on `Icc m n` for a difference sequence. -/
+lemma sum_Icc_abel (m n : ℕ) (_hm : 1 ≤ m) (hmn : m ≤ n) (a C : ℕ → ℂ) :
+    (∑ M ∈ Finset.Icc m n, a M * (C (M + 1) - C M))
+      = (∑ M ∈ Finset.Icc m n, (a (M - 1) - a M) * C M)
+        + a n * C (n + 1) - a (m - 1) * C m := by
+  induction n, hmn using Nat.le_induction with
+  | base =>
+      rw [Finset.Icc_self]
+      simp only [Finset.sum_singleton]
+      ring
+  | succ n hmn ih =>
+      rw [Finset.sum_Icc_succ_top (by omega : m ≤ n + 1)]
+      rw [Finset.sum_Icc_succ_top (by omega : m ≤ n + 1)]
+      rw [ih]
+      simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel]
+      ring
+
+/-- `V31` in Abel-summed form over `Icc 2 (2N)` with `convCum`. -/
+lemma V31_eq_abel (N : ℕ) (hN : 2 ≤ N) :
+    V31 N = ∑ M ∈ Finset.Icc 2 (2 * N),
+        ((kappa N (((M - 1 : ℕ) : ℤ) - (N : ℤ)) : ℂ)
+          - (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) * convCum N M
+      + (kappa N (N : ℤ) : ℂ) * convCum N (2 * N + 1) := by
+  rw [V31_eq_sum_convDiag_Icc N hN]
+  simp only [convDiag_eq_sub]
+  rw [sum_Icc_abel 2 (2 * N) (by norm_num) (by omega)
+    (fun M => (kappa N ((M : ℤ) - (N : ℤ)) : ℂ)) (fun M => convCum N M)]
+  have hC2 : convCum N 2 = 0 := convCum_eq_zero_of_le_two N 2 (by norm_num)
+  rw [hC2]
+  have harg : ((2 * N : ℕ) : ℤ) - (N : ℤ) = (N : ℤ) := by push_cast; ring
+  rw [show (kappa N (((2 * N : ℕ) : ℤ) - (N : ℤ)) : ℂ) = (kappa N (N : ℤ) : ℂ) from by
+    rw [harg]]
+  ring
