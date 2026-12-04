@@ -4173,3 +4173,11 @@ These are the absorption lemmas that let the O(log N) residual and the O(N e^{-c
 
 This is the full analytic content of the `sum_log_sq_primes` axiom (Nat form, arbitrary power error). Remaining: transfer to the real form used by the axiom (via `ceil`) and replace it.
 
+
+## 163. Round 186 (Real-variable sum_log_sq_primes PROVED)
+
+* `abs_ceil_main_diff_le`: `|(M log M - M) - (X log X - X)| <= 4 log X` for `M = ceil X`, `X >= 4` (decomposition `(M-X) log M + X(log(M/X)) - (M-X)`; `M-X in [0,1)`, `log M <= 2 log X`, `X log(M/X) <= M-X`).
+* **`sum_log_sq_primes_real`**: the axiom's exact statement is now a THEOREM: for every `C > 0`, `BigO (fun N : R => sum_{p in range(ceil N + 1), prime} (log p)^2 - (N log N - N)) (fun N => N (log N)^{-C})`. Proof: from r185 natBigO applied at `M = ceil N` (floor of integer M is M), then the ceil-vs-real main-term difference is absorbed (`4 log N <= 4 N (log N)^{-C}` via r183), and `M (log M)^{-C} <= 2 N (log N)^{-C}`.
+
+Remaining for axiom deletion: because Chapter5 (which uses the axiom) is imported by later chapters including Chapter19b, the proof must live in an EARLY module. Next step: move the (self-contained, Literature+mathlib-only) lemma block into a new `Goldbach/SumLogSqPrimes.lean` importing only `Goldbach.Literature`, re-derive `thetaError_bound` from the `pnt_effective` axiom and the axer helper lemmas there, then remove the axiom from Literature and import the new module in Chapter5.
+

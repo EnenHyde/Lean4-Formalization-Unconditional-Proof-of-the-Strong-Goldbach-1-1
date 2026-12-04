@@ -1732,3 +1732,169 @@ theorem natBigO_sum_log_sq_primes (C : ℝ) (hC : 0 < C) :
       rw [this]
     rw [hgoal, htarget_abs]
     exact hstep.trans hle
+
+open Goldbach Filter
+
+/-- The main-term difference between `M = ceil X` and `X` is `O(log X)`. -/
+lemma abs_ceil_main_diff_le (X : ℝ) (hX : 4 ≤ X) :
+    |((Nat.ceil X : ℝ) * Real.log ((Nat.ceil X : ℝ)) - (Nat.ceil X : ℝ))
+        - (X * Real.log X - X)| ≤ 4 * Real.log X := by
+  set M : ℕ := Nat.ceil X with hMdef
+  have hXle : X ≤ (M : ℝ) := Nat.le_ceil X
+  have hMlt : (M : ℝ) < X + 1 := Nat.ceil_lt_add_one (by linarith : (0:ℝ) ≤ X)
+  have hXpos : (0 : ℝ) < X := by linarith
+  have hMpos : (0 : ℝ) < (M : ℝ) := lt_of_lt_of_le hXpos hXle
+  have hXM_nn : 0 ≤ (M : ℝ) - X := by linarith
+  have hXM_1 : (M : ℝ) - X ≤ 1 := by linarith
+  have hXM_abs : |(M : ℝ) - X| ≤ 1 := by rw [abs_of_nonneg hXM_nn]; exact hXM_1
+  have hX1 : (1 : ℝ) < X := by linarith
+  have hlogXpos : 0 < Real.log X := Real.log_pos hX1
+  have hlogX1 : 1 ≤ Real.log X := by
+    have h4 : (1 : ℝ) ≤ Real.log 4 := by
+      have hexp : Real.exp 1 ≤ (4:ℝ) := by linarith [Real.exp_one_lt_three]
+      have h := Real.log_le_log (Real.exp_pos 1) hexp
+      simpa [Real.log_exp] using h
+    have h4X : Real.log 4 ≤ Real.log X := Real.log_le_log (by norm_num) hX
+    linarith
+  -- log M ≤ 2 log X
+  have hM2X : (M : ℝ) ≤ 2 * X := by linarith
+  have hlogM2 : Real.log (M : ℝ) ≤ 2 * Real.log X := by
+    have h1 : Real.log (M : ℝ) ≤ Real.log (2 * X) :=
+      Real.log_le_log hMpos hM2X
+    have h2 : Real.log (2 * X) = Real.log 2 + Real.log X :=
+      Real.log_mul (by norm_num) hXpos.ne'
+    have hlog2le : Real.log 2 ≤ Real.log X := Real.log_le_log (by norm_num) (by linarith : (2:ℝ) ≤ X)
+    linarith
+  -- X (log M - log X) ≤ 1 and nonnegative
+  have hratio : Real.log (M : ℝ) - Real.log X = Real.log ((M : ℝ) / X) := by
+    rw [Real.log_div hMpos.ne' hXpos.ne']
+  have hratio_nn : 0 ≤ Real.log (M : ℝ) - Real.log X := by
+    apply sub_nonneg.mpr
+    exact Real.log_le_log hXpos hXle
+  have hratio_le : (X : ℝ) * (Real.log (M : ℝ) - Real.log X) ≤ 1 := by
+    have hlog_le : Real.log ((M : ℝ) / X) ≤ (M : ℝ) / X - 1 :=
+      Real.log_le_sub_one_of_pos (by positivity)
+    have hmul : X * Real.log ((M : ℝ) / X) ≤ X * ((M : ℝ) / X - 1) :=
+      mul_le_mul_of_nonneg_left hlog_le hXpos.le
+    have heq : X * ((M : ℝ) / X - 1) = (M : ℝ) - X := by field_simp
+    rw [hratio]
+    linarith [hmul, heq]
+  have hratio_abs : |X * (Real.log (M : ℝ) - Real.log X)| ≤ 1 := by
+    rw [abs_of_nonneg (mul_nonneg hXpos.le hratio_nn)]
+    exact hratio_le
+  -- decomposition
+  have hdecomp : (M : ℝ) * Real.log (M : ℝ) - (M : ℝ) - (X * Real.log X - X)
+      = ((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)
+        - ((M : ℝ) - X) := by ring
+  rw [hdecomp]
+  have hlogM_abs : |Real.log (M : ℝ)| ≤ 2 * Real.log X := by
+    rw [abs_of_pos (Real.log_pos (by linarith : (1:ℝ) < (M:ℝ)))]
+    exact hlogM2
+  calc |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)
+        - ((M : ℝ) - X)|
+      ≤ |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)|
+        + |((M : ℝ) - X)| := by
+        have h := abs_sub_le (((M : ℝ) - X) * Real.log (M : ℝ)
+          + X * (Real.log (M : ℝ) - Real.log X)) 0 ((M : ℝ) - X)
+        have h' : |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)
+            - ((M : ℝ) - X)|
+            ≤ |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)|
+              + |((M : ℝ) - X)| := by
+          calc |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)
+                - ((M : ℝ) - X)|
+              ≤ |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X) - 0|
+                + |0 - ((M : ℝ) - X)| := h
+            _ = |((M : ℝ) - X) * Real.log (M : ℝ) + X * (Real.log (M : ℝ) - Real.log X)|
+                + |((M : ℝ) - X)| := by simp [sub_zero, abs_sub_comm]
+        exact h'
+    _ ≤ (|((M : ℝ) - X) * Real.log (M : ℝ)| + |X * (Real.log (M : ℝ) - Real.log X)|)
+        + |((M : ℝ) - X)| := by
+        have h := abs_add_le (((M : ℝ) - X) * Real.log (M : ℝ))
+          (X * (Real.log (M : ℝ) - Real.log X))
+        linarith [h]
+    _ ≤ 4 * Real.log X := by
+        have h1 : |((M : ℝ) - X) * Real.log (M : ℝ)| ≤ 1 * (2 * Real.log X) := by
+          rw [abs_mul]
+          exact mul_le_mul hXM_abs hlogM_abs (abs_nonneg _) (by norm_num)
+        linarith [h1, hratio_abs, hXM_abs, hlogX1]
+/-- Real-variable form of `sum_log_sq_primes` (the axiom's statement). -/
+theorem sum_log_sq_primes_real (C : ℝ) (hC : 0 < C) :
+    BigO (fun N : ℝ =>
+        (∑ p ∈ (Finset.range (⌈N⌉₊ + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - (N * Real.log N - N))
+      (fun N => N * (Real.log N) ^ (-C)) := by
+  have hnat := natBigO_sum_log_sq_primes C hC
+  unfold natBigO at hnat
+  obtain ⟨K, x₀, hK, hbound⟩ := hnat
+  obtain ⟨x₁, hx₁⟩ := eventually_atTop.mp (eventually_log_le_mul_rpow_neg C hC)
+  refine ⟨2 * K + 4, max (max x₀ x₁) 4, by nlinarith, ?_⟩
+  intro X hX
+  have hXx₀ : x₀ ≤ X := le_trans (le_trans (le_max_left x₀ x₁) (le_max_left _ _)) hX
+  have hXx₁ : x₁ ≤ X := le_trans (le_trans (le_max_right x₀ x₁) (le_max_left _ _)) hX
+  have hX4 : 4 ≤ X := le_trans (le_max_right _ _) hX
+  have hXpos : (0 : ℝ) < X := by linarith
+  set M : ℕ := Nat.ceil X with hMdef
+  have hMX : X ≤ (M : ℝ) := Nat.le_ceil X
+  have hMpos : (0 : ℝ) < (M : ℝ) := lt_of_lt_of_le hXpos hMX
+  have hMge : x₀ ≤ (M : ℝ) := le_trans hXx₀ hMX
+  have hfM := hbound (M : ℝ) hMge
+  have hfM' : |(∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+        - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))|
+      ≤ K * ((M : ℝ) * (Real.log (M : ℝ)) ^ (-C)) := by
+    have hlogMpos' : 0 < Real.log (M : ℝ) := by
+      have h1 : Real.log X ≤ Real.log (M : ℝ) := Real.log_le_log hXpos hMX
+      have h2 : 0 < Real.log X := Real.log_pos (by linarith)
+      linarith
+    simpa [abs_of_pos (Real.rpow_pos_of_pos hlogMpos' (-C))] using hfM
+  have hceil : |((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)) - (X * Real.log X - X)|
+      ≤ 4 * Real.log X := abs_ceil_main_diff_le X hX4
+  -- ratio bounds: M <= 2X, log M >= log X
+  have hM2X : (M : ℝ) ≤ 2 * X := by
+    have hlt : (M : ℝ) < X + 1 := Nat.ceil_lt_add_one hXpos.le
+    linarith
+  have hlogMge : Real.log X ≤ Real.log (M : ℝ) := Real.log_le_log hXpos hMX
+  have hlogXpos : 0 < Real.log X := Real.log_pos (by linarith)
+  have hlogMpos : 0 < Real.log (M : ℝ) := lt_of_lt_of_le hlogXpos hlogMge
+  have hgMnn : 0 ≤ (M : ℝ) * (Real.log (M : ℝ)) ^ (-C) := by positivity
+  have hgMle : K * ((M : ℝ) * (Real.log (M : ℝ)) ^ (-C)) ≤ K * (2 * (X * (Real.log X) ^ (-C))) := by
+    have hrpow : (Real.log (M : ℝ)) ^ (-C) ≤ (Real.log X) ^ (-C) := by
+      apply Real.rpow_le_rpow_of_nonpos hlogXpos hlogMge
+      linarith
+    have hg : (M : ℝ) * (Real.log (M : ℝ)) ^ (-C) ≤ (M : ℝ) * (Real.log X) ^ (-C) :=
+      mul_le_mul_of_nonneg_left hrpow hMpos.le
+    have hg2 : (M : ℝ) * (Real.log X) ^ (-C) ≤ 2 * (X * (Real.log X) ^ (-C)) := by
+      rw [show 2 * (X * (Real.log X) ^ (-C)) = 2 * X * (Real.log X) ^ (-C) from by ring]
+      apply mul_le_mul_of_nonneg_right hM2X
+      positivity
+    nlinarith [hg, hg2, hK]
+  have hgXpos : 0 < X * (Real.log X) ^ (-C) := by positivity
+  have hlogX_le : Real.log X ≤ X * (Real.log X) ^ (-C) := hx₁ X hXx₁
+  have hhX : 4 * Real.log X ≤ 4 * (X * (Real.log X) ^ (-C)) := by
+    linarith [hlogX_le]
+  -- final triangle
+  have htri : |(∑ p ∈ (Finset.range (⌈X⌉₊ + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+        - (X * Real.log X - X)|
+      ≤ |(∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))|
+        + |((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)) - (X * Real.log X - X)| := by
+    have hceil_eq : ⌈X⌉₊ = M := hMdef.symm
+    rw [hceil_eq]
+    have hd : (∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - (X * Real.log X - X)
+        = ((∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+            - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)))
+          + (((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)) - (X * Real.log X - X)) := by ring
+    rw [hd]
+    exact abs_add_le _ _
+  have hgX_abs : |X * (Real.log X) ^ (-C)| = X * (Real.log X) ^ (-C) := abs_of_nonneg hgXpos.le
+  rw [hgX_abs]
+  have hsum : |(∑ p ∈ (Finset.range (⌈X⌉₊ + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+        - (X * Real.log X - X)|
+      ≤ (2 * K + 4) * (X * (Real.log X) ^ (-C)) := by
+    calc _ ≤ |(∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+          - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))|
+        + |((M : ℝ) * Real.log (M : ℝ) - (M : ℝ)) - (X * Real.log X - X)| := htri
+      _ ≤ K * ((M : ℝ) * (Real.log (M : ℝ)) ^ (-C)) + 4 * Real.log X := by linarith [hfM', hceil]
+      _ ≤ K * (2 * (X * (Real.log X) ^ (-C))) + 4 * (X * (Real.log X) ^ (-C)) := by linarith [hgMle, hhX]
+      _ = (2 * K + 4) * (X * (Real.log X) ^ (-C)) := by ring
+  exact hsum
