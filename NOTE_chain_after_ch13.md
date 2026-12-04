@@ -3858,3 +3858,8 @@ In `Chapter19b_V31Major`: `e_neg_mul_add_one` (`e (-(N*a)) = e (-(N*(a+1)))` via
 
 `major_arc_integral_f31_eq_intervals` (Chapter19b): combines `majorArc_integral_decomp_f31` (r123), `sum_majorArcIndex_split` (r128), `central_arc_integral_f31` (r127), `arc_integral_f31_eq_interval` (r124): the major-arc integral of `F3 E1 e(-N a)` equals the central-arc interval integral plus the sum over nontrivial arcs of their interval integrals (`2P^2 <= N` and strict version; `hP` from `paramP_ge_one`).
 
+
+## 116. Round 132 (component identifications)
+
+`vaughanF_component_three` and `vaughanE_component_one` (Chapter19b): `vaughanF_component 3 = F3` and `vaughanE_component 1 = E1` (definitional, `rfl`). These let the (3,1) component lemmas (stated with `F3`/`E1`) be used where the component API (`vaughanF_component`) is expected.
+

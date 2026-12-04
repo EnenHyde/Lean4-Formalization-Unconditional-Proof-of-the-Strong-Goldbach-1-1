@@ -92,3 +92,10 @@ lemma major_arc_integral_f31_eq_intervals (N : ℕ)
     rw [mem_majorArcIndex] at hpidx
     obtain ⟨hq, hqP, haq, hcop⟩ := hpidx
     exact arc_integral_f31_eq_interval N p.1 p.2 hN hq ha1 haq
+
+open Goldbach
+
+/-- The `(3,1)` component is the pair `(F3, E1)` definitionally. -/
+lemma vaughanF_component_three (N : ℕ) (α : ℝ) : vaughanF_component 3 N α = F3 N α := rfl
+
+lemma vaughanE_component_one (N : ℕ) (α : ℝ) : vaughanE_component 1 N α = E1 N α := rfl
