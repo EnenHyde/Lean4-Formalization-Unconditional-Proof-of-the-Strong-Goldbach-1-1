@@ -845,3 +845,49 @@ lemma abs_intervalIntegral_sin_div_le (a b : Real) (ha : 0 < a) (hab : a ≤ b) 
     _ = 2/a := by
         field_simp
         ring
+
+/-- Tail bound for the sinc kernel: `|∫_x^A sin(2πD s)/(π s) ds| ≤ 1/(π² D x)` for `0 < x ≤ A`. -/
+lemma abs_intervalIntegral_sinc_tail (D x A : Real) (hD : 0 < D) (hx : 0 < x) (hxA : x ≤ A) :
+    |∫ s in x..A, Real.sin (2*Real.pi*D*s)/(Real.pi*s)| ≤ 1/(Real.pi^2 * D * x) := by
+  have hpi : (0:Real) < Real.pi := Real.pi_pos
+  have hc : (0:Real) < 2*Real.pi*D := by positivity
+  have hcne : (2*Real.pi*D) ≠ 0 := ne_of_gt hc
+  -- substitution u = (2 pi D) s
+  have hsub := intervalIntegral.integral_comp_mul_left
+    (f := fun u : Real => Real.sin u / u) (a := x) (b := A) (c := 2*Real.pi*D) hcne
+  -- pointwise factor: sin(c s)/(π s) = (c/π) * (sin(c s)/(c s))
+  have hrewrite : (∫ s in x..A, Real.sin (2*Real.pi*D*s)/(Real.pi*s))
+      = ((2*Real.pi*D)/Real.pi) * (∫ s in x..A, Real.sin ((2*Real.pi*D)*s)/((2*Real.pi*D)*s)) := by
+    have hpt : ∀ s ∈ Set.uIcc x A,
+        Real.sin (2*Real.pi*D*s)/(Real.pi*s)
+          = ((2*Real.pi*D)/Real.pi) * (Real.sin ((2*Real.pi*D)*s)/((2*Real.pi*D)*s)) := by
+      intro s hs
+      rw [Set.uIcc_of_le hxA] at hs
+      have hspos : (0:Real) < s := by linarith [hs.1]
+      have hsne : s ≠ 0 := ne_of_gt hspos
+      have hpne : (Real.pi : Real) ≠ 0 := Real.pi_ne_zero
+      have hcne' : (2*Real.pi*D) ≠ 0 := hcne
+      field_simp
+    rw [show (∫ s in x..A, Real.sin (2*Real.pi*D*s)/(Real.pi*s))
+        = ∫ s in x..A, ((2*Real.pi*D)/Real.pi) * (Real.sin ((2*Real.pi*D)*s)/((2*Real.pi*D)*s)) from
+      intervalIntegral.integral_congr hpt]
+    rw [intervalIntegral.integral_const_mul]
+  -- evaluate via the sine-integral bound
+  have hcx : (0:Real) < (2*Real.pi*D)*x := mul_pos hc hx
+  have hcxA : (2*Real.pi*D)*x ≤ (2*Real.pi*D)*A :=
+    mul_le_mul_of_nonneg_left hxA (le_of_lt hc)
+  have hbound := abs_intervalIntegral_sin_div_le ((2*Real.pi*D)*x) ((2*Real.pi*D)*A) hcx hcxA
+  rw [hrewrite, hsub, smul_eq_mul]
+  -- the integrand simplifies: (c/π) * (c⁻¹ * I) = (1/π) * I
+  have hsimp : ((2*Real.pi*D)/Real.pi) * ((2*Real.pi*D)⁻¹
+      * (∫ u in (2*Real.pi*D)*x..(2*Real.pi*D)*A, Real.sin u/u))
+      = (1/Real.pi) * (∫ u in (2*Real.pi*D)*x..(2*Real.pi*D)*A, Real.sin u/u) := by
+    field_simp
+  rw [hsimp]
+  have hpne' : (0:Real) < 1/Real.pi := by positivity
+  rw [abs_mul, abs_of_pos hpne']
+  calc (1/Real.pi) * |∫ u in (2*Real.pi*D)*x..(2*Real.pi*D)*A, Real.sin u/u|
+      ≤ (1/Real.pi) * (2/((2*Real.pi*D)*x)) := by
+        apply mul_le_mul_of_nonneg_left hbound (by positivity)
+    _ = 1/(Real.pi^2 * D * x) := by
+        field_simp

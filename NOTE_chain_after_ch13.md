@@ -895,3 +895,22 @@ Error log round 37: ~9 Lean errors in the derivational proof, main lessons:
      the goal already uses `Set.Icc` (from `integral_mono_on`);
   4. `linarith` needs the point-free/vs-application forms unified (`simp only [Pi.neg_apply]`)
      before combining the IBP identity.
+
+## 34. Round 38: sinc-kernel tail bound PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+`abs_intervalIntegral_sinc_tail (D x A) (0<D) (0<x≤A)`:
+`|∫_x^A sin(2πD s)/(π s) ds| ≤ 1/(π² D x)`.
+Proof: substitution `u = 2πD s` (`intervalIntegral.integral_comp_mul_left`), pointwise factor
+`sin(c s)/(π s) = (c/π)·sin(c s)/(c s)` with `c = 2πD`, then round 37's
+`abs_intervalIntegral_sin_div_le`; final algebra `(1/π)·(2/(c x)) = 1/(π² D x)`.
+
+This completes the analytic toolkit for the sinc kernel `K_Δ`.  Next (round 39): the
+*interval* concentration estimate
+`∫_{t−N}^{t} K_Δ ds = 1 + O(1/(Δ t)) + O(1/(Δ(N−t)))`  (`0 < t < N`)
+via interval additivity + `tendsto_sinc_two_sided` (take the symmetric truncation `A → ∞`) and the
+two tails `(-A, t−N]`, `[t, A)`; the left tail uses evenness of `K_Δ`.
+
+Error log round 38: 2 Lean errors, both the familiar `field_simp` trap: `field_simp` already closes
+the goal, so the following `ring` fails with "No goals to be solved".  Lesson (recurring!):
+after `field_simp`, only add `ring` if the goal is still open.
