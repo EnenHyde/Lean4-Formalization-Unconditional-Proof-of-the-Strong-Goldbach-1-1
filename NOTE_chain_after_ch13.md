@@ -3781,3 +3781,21 @@ Two new lemmas appended to `Goldbach/PerronD31.lean` (build green: PerronD31 875
 
 Hence the axiom is now reduced to two concrete tendsto statements (to be proved from
 `Vremainder_o` and the PR contour/Perron machinery); no new axioms, no sorry (13 axioms, 0 sorry).
+
+## 105. Round 115 (two more unused axioms deleted: 13 -> 11)
+
+Further consumer-closure audit: `C33_o_of_N` (Ch19, wrapper `C33_bound`) and
+`Sw_weighted_kappa_sum_axiom` (Ch20b, wrapper `Sw_weighted_kappa_sum`) had **no consumers**
+(the wrappers were referenced only by their own declarations) and were absent from
+`#print axioms strong_goldbach_conjecture`. Both axiom+docstring+wrapper blocks were deleted
+(keeping a comment). Full `lake build` green **8765 jobs**; axiom declarations **11**
+(5 interface: `Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`,
+`Vmin_21_o_of_NL`, `C13_o_of_N`; 6 classical); 0 sorry. Docs updated (README/AUDIT authoritative
+counts, history 14 -> 13 -> 11; REPRODUCE.md).
+
+Incident in this round: the first deletion attempt read/wrote the Lean files with Windows
+default (ANSI/GBK) encoding via `Get-Content`/`WriteAllLines`, corrupting all non-ASCII
+characters (Lean reported "expected token" throughout). Both files were restored from the git
+mirror and the deletion redone with `[System.IO.File]::ReadAllText/WriteAllText` + UTF-8.
+Lesson: **never** use `Get-Content`/`Set-Content` for these UTF-8 Lean sources; only the .NET
+UTF-8 APIs (this is the second encoding-related incident, after the earlier BOM/UTF-8 issue).

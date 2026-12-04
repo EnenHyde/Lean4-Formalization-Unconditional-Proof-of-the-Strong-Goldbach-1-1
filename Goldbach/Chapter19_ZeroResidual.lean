@@ -644,9 +644,6 @@ theorem total_residue_o_of_NL :
 axiom Vmin_31_perron_axiom :
     Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N:ℝ)/logN N)) atTop (nhds 0)
 
-/-- Paper Theorem 19.7: `C^(3,3) = o(N)` (§19.5 nine-component analysis). -/
-axiom C33_o_of_N :
-    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0)
 
 /-- Paper Theorem 19.8: `C_𝔪 = o(N)` (§19.5 nine-component analysis). -/
 axiom Cmin_o_of_N :
@@ -684,11 +681,6 @@ theorem Vmin_31_target (hZ : ∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1)
       _ ≤ ‖VminComp (majorArcs N) N 3 1 - R1 N‖ + ‖R1 N‖ := norm_add_le _ _
   exact div_le_div_of_nonneg_right htri (le_of_lt hNpos)
 
-/-- Original Theorem 19.7: `C^(3,3) = o(N)` (bound for `C^(3,3)`, §19.5).
-(From the documented interface axiom `C33_o_of_N`.) -/
-theorem C33_bound :
-    Filter.Tendsto (fun N : ℕ => (‖CminComp (majorArcs N) N 3 3‖ : ℝ) / (N : ℝ)) Filter.atTop (nhds 0) :=
-  C33_o_of_N
 
 /-- Theorem 19.8 (C_m attains the target upper bound): C_m = o(N).
 (From the documented interface axiom `Cmin_o_of_N`.) -/

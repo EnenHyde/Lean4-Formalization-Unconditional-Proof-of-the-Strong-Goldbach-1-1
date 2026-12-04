@@ -1316,3 +1316,6 @@ Item 112 (round 112). `Vmin_31_perron_axiom` reduced (in `PerronD31.lean`) via
 `D31Conv - R1 = o(N/L)` and `int_{majorArcs} F3E1e(-Na) = o(N/L)`. Build green (8751/8765 jobs),
 0 sorry, 13 axioms. Next: discharge the major-arc statement via `Vremainder_o` and the conv
 statement via PR Perron truncation.
+
+Item 115 (round 115). Deleted `C33_o_of_N`(+`C33_bound`) and `Sw_weighted_kappa_sum_axiom`(+`Sw_weighted_kappa_sum`) -- both had zero consumers; axiom declarations 13 -> **11** (5 interface + 6 classical), 0 sorry, full build 8765 jobs. Docs updated; incident: ANSI Get-Content corrupted two Lean files, restored from repo and redone with .NET UTF-8 APIs.
+

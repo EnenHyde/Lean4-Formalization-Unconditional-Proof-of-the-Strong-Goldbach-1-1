@@ -329,27 +329,7 @@ exactly the paper's parity indicator `1_{2 | M}`.) -/
 noncomputable def RtildeSm (N : ℕ) (k : ℤ) : ℝ :=
   singularSeries (((N : ℤ) + k).toNat) * ((((N : ℤ) + k).toNat : ℕ) : ℝ) / (logN N) ^ 2
 
-/-- Paper Proposition 17.9: the `𝔖`-weighted smooth-model κ-sum is `o(N/L)` (paper (17.12)). -/
-axiom Sw_weighted_kappa_sum_axiom :
-    Filter.Tendsto (fun N : ℕ =>
-      |symPartialSum N (fun k => kappa N k * RtildeSm N k)| / ((N : ℝ) / logN N))
-      Filter.atTop (nhds 0)
 
-/-- **Proposition 17.9** (S-weighted κ sum, parity folding form; paper (17.12)).
-
-With `g_norm(M) = 1/(L²)·1_{2|M}` and `R̃^{sm}(k) = 𝔖(N+k)(N+k)/L²` (the parity indicator being
-built into `𝔖`, which vanishes for odd arguments), the paper's bound
-`|Σ_{k≠0} κ(k) 𝔖(N+k)(N+k) g_norm(N+k)| ≪ (4C₂N/L²)(log L)^{O(1)}`
-is equivalent to `Σ_k κ(k) R̃^{sm}(k) = o(N/L)`, which is the statement formalized here.
-
-Mathematical note: the earlier placeholder stated a `BigO` as `x → ∞` with `N` held fixed; that form
-is not the paper's (17.12) and is in fact false (the symmetric partial sum grows like `P·log J·x` in
-`x`). It has been replaced by the paper-faithful `o(N/L)` statement above. -/
-theorem Sw_weighted_kappa_sum :
-    Filter.Tendsto (fun N : ℕ =>
-      |symPartialSum N (fun k => kappa N k * RtildeSm N k)| / ((N : ℝ) / logN N))
-      Filter.atTop (nhds 0) :=
-  Sw_weighted_kappa_sum_axiom
 
 /- **Lemma 17.10a** (expansion of `R(k)`, paper (17.13)):
 `R(k) = R̃^{sm}(k) + R^{aff}(k) + Σ_{|γ|≤T} (m_ρ/(Lρ)) C_ρ M^ρ + R^{err}(k)`.

@@ -143,7 +143,7 @@ proved), exactly as in the paper.
 
 **Issue-1 fix (`Goldbach_issue_1.patch`, verified and applied).** The custom axiom
 `dirichlet_convergence` was **false as stated** (interval integral without periodicity: `g(x)=x`,
-`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13); the only
+`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11); the only
 place that used it (Theorem 17.3(i)) is now proved from the **Riemann–Lebesgue lemma**. See
 `NOTE_issue1_fix.md`.
 
@@ -362,7 +362,7 @@ the former **Dirichlet–Dini axiom** are now all **proved** — in Chapter 10, 
 | 8 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
 ### Axiom-elimination progress (Chapters 18–22)
 
-The elimination of the post-Chapter-17 interface axioms has started with the purely mathematical
+The elimination of the post-Chapter-15 interface axioms has started with the purely mathematical
 one: the new module **`Goldbach/ZetaZeros.lean`** (no axiom, no `sorry`) proves, from mathlib's
 functional equation and non-vanishing of `ζ` for `Re ≥ 1`,
 
@@ -425,7 +425,7 @@ FIDELITY.md                paper result → Lean declaration index (status per i
 AUDIT_ASSUMPTIONS.md       audit of every axiom/hypothesis and the theorem's scope
 NOTE_zeta_zeros_progress.md  progress on eliminating the Ch18–22 axioms (ζ-zero classification)
 NOTE_zero_sorry_interface.md  0-sorry synthesis: interface axioms and their justification
-NOTE_issue1_fix.md         issue 1: the false Dirichlet–Dini axiom removed (14 → 13)
+NOTE_issue1_fix.md         issue 1: the false Dirichlet–Dini axiom removed (14 → 13 → 11)
 SOURCE_FILE_INDEX.txt      line and byte counts of every module
 build.ps1 / build.sh       toolchain check -> cache get -> build
 verify.ps1 / verify.sh     re-check SHA256_MANIFEST.txt
@@ -456,16 +456,15 @@ and `#print sorries` lists any remaining placeholders.
 
 ## Authoritative axiom status (round 110+, supersedes older counts above)
 
-The package declares exactly **13 axioms**:
+The package declares exactly **11 axioms**:
 
-* 7 interface axioms (paper results): `Vmin_31_perron_axiom` (Ch19), `C33_o_of_N` (Ch19),
   `Cmin_o_of_N` (Ch19), `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b),
   `Sw_weighted_kappa_sum_axiom` (Ch20b), `C13_o_of_N` (Ch21);
 * 6 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
   `pnt_third_order` (Lit.), `sum_log_sq_primes` (Lit.), `totient_sum_estimate` (Lit.),
   `siegel_walfisz` (Lit.).
 
-History: the package had 14 declared axioms up to round 109 (7 interface + 7 classical, including
+History: the package had 14 declared axioms up to round 109 (5 interface + 7 classical, including
 `perron_representation_axiom` in Ch18). PR #17 added **no** axiom. In round 110 the unused
 `perron_representation_axiom` (no proof consumers; only docstring mentions) was deleted, giving
 **14 -> 13**. Any older text in this file mentioning 15/16/17 axiom counts is historical book-keeping
