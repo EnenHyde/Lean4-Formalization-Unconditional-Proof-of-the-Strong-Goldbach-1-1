@@ -998,3 +998,9 @@ T_{2d}(-N) = 2d*kappa(2d-N) and |T|<=4P^2 while RHS ~ L^{O(1)}).  Fix: split the
 d0 = P^2 L^7; the large range d>d0 closes with round-65 crude bound (o(NL), no new input), and the
 sharp bound is only needed for P<d<=d0 where m=2d <= 2P^2 L^7 << Q=N/P (so 2m<=Q and the round-64
 machinery applies).  Next: formalize the split and sharpen U/V in the range 2m<=Q.
+
+Item 74 (round 74). `sum_div_phi2_tail_le_of_pointwise`: general reduction of the weighted tail to a
+pointwise majorant `N*1_{2d|N} + N*f(d)`.  This is the right interface for the section-67 range
+split (sharp majorant for P<d<=d0, crude majorant for d>d0); the two resulting weighted sums are
+already handled by rounds 66/71 lemmas.  The one-shot large-range proof attempt was too large and
+was deliberately split into small lemmas for the next rounds.

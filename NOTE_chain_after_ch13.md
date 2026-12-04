@@ -2199,3 +2199,34 @@ expansion, Step 2 tail, Step 3 main term) but with the range split above at the 
 (2255) is not uniform; no new axiom and no extra hypothesis on `N` is introduced (the split
 constant `d_0 = P^2 L^7` is explicit and satisfies `d_0 <= N` for large `N` by `P^4 <= N`).
 
+## 68. Round 74: general tail reduction to pointwise majorants
+
+One new declaration in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `sum_div_phi2_tail_le_of_pointwise (N) (f : N -> R)`:
+  if every tail class sum satisfies the pointwise majorant
+  `|T_{2d}(-N)| <= N * 1_{2d|N} + N * f(d)` for `d in tailIdx N`, then
+  ```
+  sum_{d in tailIdx N} (1/phi2(d)) |T_{2d}(-N)|
+    <= N * sum_{d in tailIdx N} (1/phi2(d)) 1_{2d|N}
+       + N * sum_{d in tailIdx N} (1/phi2(d)) f(d).
+  ```
+  This decouples the analytic input (a pointwise majorant `f`, to be supplied by the range-split of
+  section 67) from the combinatorial tail summation; both remaining sums are the ones already
+  estimated in rounds 66 and 71:
+  - the first by `sum_inv_phi2_dvd_le` (<< (log L)^{O(1)});
+  - the second, for the two ranges, by the convergent/divergent weighted sums
+    `sum_{d>P} 1/(d phi2(d))` and `sum_{d>P} 1/phi2(d)`.
+
+Also in this round an attempt was made to formalize the full large-range bound
+(`sum_div_phi2_tail_large_le`, section 67) in one go; the resulting proof was several hundred lines
+of interacting estimates (log^6 truncation, `1/d^2`-tail versus `1/(D d)`-tail, the `1/D0` algebra
+for `D0 = P^2 (log N + 2)^7`), and it was not completed.  The lesson is that this should be split
+into small lemmas -- the pointwise majorant, the power/log truncation, the two sums -- which is
+exactly what `sum_div_phi2_tail_le_of_pointwise` now allows; the next rounds will prove those small
+lemmas one by one.
+
+Error log round 74: 1 Lean error (in the general reduction, a membership hypothesis was consumed by
+`rw` before being passed to the majorant hypothesis: save the original membership first).  The
+abandoned large-range attempt produced no committed code.
+

@@ -11108,4 +11108,42 @@ lemma Tterm_eq_delta_sub_majorArcClassIntegral (N q : ℕ) (hq : 0 < q) (a : ℤ
   rw [hneg, hsum]
   ring
 
+
+/-- **Tail reduction with an arbitrary pointwise majorant.**  If every class sum in the tail is
+bounded by `N * 1_{2d|N} + N * f(d)`, then the weighted tail is bounded by the same expression
+summed with the weights `1/phi2(d)`.  This decouples the analytic estimates (which provide the
+pointwise majorant `f`) from the (purely combinatorial) tail summation. -/
+lemma sum_div_phi2_tail_le_of_pointwise (N : ℕ) (f : ℕ → ℝ)
+    (hf : ∀ d ∈ tailIdx N,
+      |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+          + (N : ℝ) * f d) :
+    (∑ d ∈ tailIdx N, (1 / phi2 d) * |Tterm N (2 * d) (-(N : ℤ))|)
+      ≤ (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) *
+            (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+          + (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) * f d) := by
+  have hterm : ∀ d ∈ tailIdx N,
+      (1 / phi2 d) * |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (1 / phi2 d) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+          + (N : ℝ) * f d) := by
+    intro d hd
+    have hdmem : d ∈ tailIdx N := hd
+    rw [tailIdx, Finset.mem_filter] at hd
+    obtain ⟨hd0, -⟩ := hd
+    have hodd : Odd d := (Finset.mem_filter.mp hd0).2.1
+    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+    exact mul_le_mul_of_nonneg_left (hf d hdmem) (le_of_lt (div_pos one_pos hphi))
+  have hsum := Finset.sum_le_sum hterm
+  have hsplit : (∑ d ∈ tailIdx N, (1 / phi2 d) *
+        ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+          + (N : ℝ) * f d))
+      = (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) *
+            (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+          + (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) * f d) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro d _
+    ring
+  exact le_trans hsum (le_of_eq hsplit)
+
 end Goldbach
