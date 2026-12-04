@@ -304,3 +304,26 @@ lemma convDiag_eq_sub (N M : ℕ) : convDiag N M = convCum N (M + 1) - convCum N
       simp [h, hlt, hlt']
     · have hlt' : ¬ p.1 + p.2 < M + 1 := by omega
       simp [h, hlt, hlt']
+
+open Goldbach
+
+/-- Cumulative sums are sums of diagonal sums. -/
+lemma convCum_eq_sum_convDiag (N M : ℕ) :
+    convCum N M = ∑ L ∈ Finset.range M, convDiag N L := by
+  unfold convCum convDiag
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [Finset.sum_ite_eq]
+  simp
+
+/-- Diagonal sums vanish above `2N` (the `D31` index box). -/
+lemma convDiag_eq_zero_of_gt (N M : ℕ) (h : 2 * N < M) : convDiag N M = 0 := by
+  unfold convDiag
+  apply Finset.sum_eq_zero
+  intro p hp
+  have hp' := Finset.mem_product.mp hp
+  have h1 := (Finset.mem_Icc.mp hp'.1).2
+  have h2 := (Finset.mem_Icc.mp hp'.2).2
+  have hne : p.1 + p.2 ≠ M := by omega
+  simp [hne]

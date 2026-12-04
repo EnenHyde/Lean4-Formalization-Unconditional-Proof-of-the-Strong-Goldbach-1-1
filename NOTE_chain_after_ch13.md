@@ -3933,3 +3933,8 @@ Contour-object inventory (PerronD31/PerronContour): `vertSeg f c T = I * int_{-T
 
 In Chapter19b: `convCum N M = sum_{p in D31Idx N, m+n < M} D31Coeff`, `convDiag N M = sum_{p in D31Idx N, m+n = M} D31Coeff` and `convDiag_eq_sub`: `convDiag N M = convCum N (M+1) - convCum N M`. This is the Abel/difference step needed to pass from the Perron-side cumulative sums (`D31_perron_truncation`: `2 pi i * convCum N M`) to the diagonal coefficients `c_M` appearing in `V31 = sum_j kappa(j) c_{N+j}`. Next: identify `convDiag N M` with `rConv N (M-N)` (support/reindexing) and do the Abel summation against `kappa`.
 
+
+## 128. Round 150 (cumulative = sum of diagonals; support bound)
+
+In Chapter19b: `convCum_eq_sum_convDiag`: `convCum N M = sum_{L in range M} convDiag N L` (`Finset.sum_comm` + `Finset.sum_ite_eq` + `simp`); `convDiag_eq_zero_of_gt`: `2N < M` implies `convDiag N M = 0` (index-box bound). Together with r148 (`convDiag = convCum succ - convCum`) this gives the two-way conversion between cumulative and diagonal D31 sums needed for the Abel summation against `kappa`.
+
