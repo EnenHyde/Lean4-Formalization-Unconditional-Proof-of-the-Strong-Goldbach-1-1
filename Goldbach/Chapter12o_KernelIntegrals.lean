@@ -667,3 +667,67 @@ lemma tendsto_sinc_two_sided (D : Real) (hD : 0 < D) :
   rw [hfin] at htwo
   refine htwo.congr' ?_
   exact Filter.Eventually.of_forall (fun A => (hsplit A).symm)
+
+/-- The beta-integral of the exponential: `∫_{−Δ}^{Δ} e(βs)dβ = sin(2πΔs)/(πs)` for `s ≠ 0`. -/
+lemma integral_exp_kernel (D s : Real) (hs : s ≠ 0) :
+    (∫ β in (-D)..D, Complex.exp (2*Real.pi*Complex.I*s*(β:Complex)))
+      = ((Real.sin (2*Real.pi*D*s)/(Real.pi*s) : Real) : Complex) := by
+  have hpi : (0:Real) < Real.pi := Real.pi_pos
+  set c : Complex := ((2*Real.pi*s : Real) : Complex) * Complex.I with hc_def
+  have hc : c ≠ 0 := by
+    intro h
+    have him : c.im = 2*Real.pi*s := by simp [hc_def]
+    rw [h] at him
+    simp at him
+    exact hs him
+  have hcongr : (∫ β in (-D)..D, Complex.exp (2*Real.pi*Complex.I*s*(β:Complex)))
+      = ∫ β in (-D)..D, Complex.exp (c * (β:Complex)) := by
+    apply intervalIntegral.integral_congr
+    intro β _
+    congr 1
+    simp only [hc_def]
+    push_cast
+    ring
+  rw [hcongr]
+  rw [integral_exp_mul_complex (a := (-D)) (b := D) (c := c) hc]
+  have h1 : c * (D:Complex) = (((2*Real.pi*s*D : Real)) : Complex) * Complex.I := by
+    simp only [hc_def]
+    push_cast
+    ring
+  have hD : ((-D : Real) : Complex) = -(D : Complex) := by push_cast; ring
+  have h2 : c * (-(D:Complex)) = (((-(2*Real.pi*s*D) : Real)) : Complex) * Complex.I := by
+    simp only [hc_def]
+    push_cast
+    ring
+  rw [hD, h1, h2]
+  have he1 : Complex.exp ((((2*Real.pi*s*D : Real)) : Complex) * Complex.I)
+      = ((Real.cos (2*Real.pi*s*D) : Real) : Complex)
+        + ((Real.sin (2*Real.pi*s*D) : Real) : Complex) * Complex.I :=
+    Complex.exp_ofReal_mul_I _
+  have he2 : Complex.exp ((((-(2*Real.pi*s*D) : Real)) : Complex) * Complex.I)
+      = ((Real.cos (-(2*Real.pi*s*D)) : Real) : Complex)
+        + ((Real.sin (-(2*Real.pi*s*D)) : Real) : Complex) * Complex.I :=
+    Complex.exp_ofReal_mul_I _
+  rw [he1, he2]
+  have hcos : Real.cos (-(2*Real.pi*s*D)) = Real.cos (2*Real.pi*s*D) := Real.cos_neg _
+  have hsin : Real.sin (-(2*Real.pi*s*D)) = -Real.sin (2*Real.pi*s*D) := Real.sin_neg _
+  rw [hcos, hsin]
+  set θ : Real := 2*Real.pi*s*D with hθ
+  have hnum : ((↑(Real.cos θ) + ↑(Real.sin θ)*Complex.I)
+      - (↑(Real.cos θ) + ↑(-Real.sin θ)*Complex.I))
+      = ((2:Complex) * ↑(Real.sin θ)) * Complex.I := by
+    push_cast
+    ring
+  rw [hnum]
+  rw [show c = ((2*Real.pi*s : Real):Complex) * Complex.I from hc_def.symm]
+  have hI : Complex.I ≠ 0 := Complex.I_ne_zero
+  have hb : ((2:Complex) * ↑(Real.sin θ)) * Complex.I / ((((2*Real.pi*s : Real)):Complex) * Complex.I)
+      = ((2:Complex) * ↑(Real.sin θ)) / (((2*Real.pi*s : Real)):Complex) := by
+    field_simp
+  rw [hb]
+  rw [show (2:Complex) * ↑(Real.sin θ) = ↑(2 * Real.sin θ) from by push_cast; ring]
+  rw [← Complex.ofReal_div]
+  rw [hθ]
+  have harg : 2*Real.pi*s*D = 2*Real.pi*D*s := by ring
+  rw [harg]
+  field_simp

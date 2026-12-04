@@ -839,3 +839,33 @@ Next (round 36): the concentration lemma for `∫_{−Δ}^{Δ} vΦ_j e(−Nβ)d�
 Error log round 35: 1 Lean error: `IntervalIntegrable` is a *conjunction* of `IntegrableOn` on
 `Ioc a b` and `Ioc b a`, so `IntegrableOn.of_bound` does not unify directly; fixed by
 `rw [intervalIntegrable_iff]` first.
+
+## 32. Round 36: beta-integral kernel formula PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+`integral_exp_kernel (D s) (s ≠ 0)`:
+`∫_{−D}^{D} e(β s) dβ = sin(2πD s)/(π s)`
+i.e. the sinc kernel with `Δ = D`.  Proof: Mathlib `integral_exp_mul_complex` with `c = 2πs·i`,
+`Complex.exp_ofReal_mul_I`, `Real.cos_neg`/`Real.sin_neg`, and complex algebra
+(`mul_div_mul_right` replaced by `field_simp`, `← Complex.ofReal_div`, argument normalisation
+`2πsD = 2πDs`).
+
+Together with round 35's two-sided normalisation this gives the complete toolkit for
+`K_Δ(x) = sin(2πΔx)/(πx)`:
+* `∫_{−Δ}^{Δ} e(βx)dβ = K_Δ(x)`;
+* `∫_ℝ K_Δ = 1` (symmetric improper limit).
+
+Next (round 37): concentration lemma + Cor. 10.10:
+1. tail bounds `|∫_x^∞ K_Δ| ≤ C/(Δ x)` and `|∫_{−∞}^{−x} K_Δ| ≤ C/(Δ x)`
+   (integration by parts on `sin(2πΔs)/s`);
+2. `∫_{−Δ}^{Δ}∫_0^N∫_2^N log^j(N/t)e(β(u+t−N))dudtdβ
+     = ∫_2^N log^j(N/t)dt + O(L^{j+1}/Δ)` (translation `s = u+t−N` in the inner integral);
+3. `∫_2^N log^j(N/t)dt = j!N + O(L^j)` (j=1 proved; j=2 via IBP or a direct substitution);
+4. Assembly of Lemma 10.9 / Cor. 10.10 for the `Φ_j` kernel integrals in Theorem 12.2.
+
+Error log round 36: ~7 Lean errors in the drafted complex-algebra proof, all fixed:
+  1. `: Complex * Complex.I` parsed as a *type* product: need extra parentheses `(((... : ℝ) : ℂ) * Complex.I)`;
+  2. `Real.cos_neg`/`Real.sin_neg` rewrites must be applied before the complex `ring`;
+  3. `push_cast` needed inside the complex numerator identity (`↑(−x)` vs `−↑x`) and before `ring`;
+  4. `mul_div_mul_right` has an implicit `c` argument (cannot be applied by `_ hI`): use `field_simp`;
+  5. final real identity needs the argument normalisation `2πsD = 2πDs` before `field_simp`.
