@@ -3680,3 +3680,43 @@ that triggered the empty content); (b) guard ` -ne ` before `WriteAllText`.
 Next: (1) work on the retained core of `Vmin_31_perron_axiom` (major-arc asymptotics + contour-shift
 error); (2) the Sw axiom still needs the (2253)-(2255) Ramanujan/Mertens cancellation (section 99).
 PR #17 does not change the axiom count.
+
+## 101. Round 110 follow-up (PR #17: completeness audit and usefulness assessment)
+
+**Merge completeness (verified).**
+* PR-only files are byte-identical to the PR head: `git diff --stat pr-17..HEAD -- Goldbach/PerronContour.lean
+  Goldbach/PerronD31.lean Goldbach/Chapter18_PoleCancellation.lean Goldbach/Chapter19_ZeroResidual.lean`
+  is empty.
+* `Goldbach/SwWeighted.lean`: after normalizing line endings (see below),
+  `git diff --numstat 13abce0 -- Goldbach/SwWeighted.lean` = **44 added / 0 deleted**, i.e. exactly the
+  PR's `norm_intervalIntegral_dirichletKernel_dist_var_le` block (and nothing of our r108/r109 tail
+  is lost: `prod_ge_factorial`, `factorial_lower_pow`, `sw_tailMiddle_easy_le`,
+  `sw_tailLarge_tendsto_zero` are all still present).
+* `Goldbach.lean`: +2 imports (PerronContour/PerronD31), 0 deletions.
+* Nothing from the PR is missing; the merge introduced no changes outside the 5 PR files plus our
+  import lines. (One earlier commit had line-ending churn: the file had been re-assembled through a
+  PowerShell `Out-File` pipeline, converting the whole 15k-line file CRLF; fixed by a normalization
+  follow-up so future diffs are clean.)
+
+**Usefulness assessment (honest).**
+* Positive: +5184 lines of genuinely new, sorry-free, axiom-free machinery: rectangle contour with
+  integrability/entire-function vanishing, six-layer residue inventory of `tildeD31`, skeleton A
+  (full-rectangle difference bridge), skeleton B (superposition contour shift), skeleton C (horizontal
+  decay engines), and in Ch18 the sharp Dirichlet-kernel truncation `dirichlet_kernel_truncation_sharp`,
+  `residuePhi_tendsto_zero`, `residue_cancellation_at_two`. Key `#print axioms` checks show
+  [propext, Classical.choice, Quot.sound] only (plus `pnt_effective` for the s=2 cancellation).
+* However, at the moment it has **zero consumers**: every new name has 0 references outside the five
+  files. In particular `Vmin_31_perron_axiom` (Chapter19_ZeroResidual.lean:644, the
+  `Tendsto (||VminComp (majorArcs N) N 3 1 - R1 N|| / (N/logN N)) 0` statement) is *unchanged*,
+  and the PR contains no theorem linking its skeletons to that axiom's `R1`/`VminComp`
+  formulation. `perron_representation_axiom` is likewise not removed.
+* So the practical value: it removes a large part of the *hard contour-analysis infrastructure* that
+  would otherwise take many rounds (the "mechanical" part of Appendix B), but it does not by itself
+  reduce the axiom count (still 14). The remaining connection work is (i) identify `tildeD31`'s six
+  layers with the `R1`/`Φ` objects used in the axiom, (ii) supply the major-arc asymptotics input
+  (`D31` residue sum `(1/2πi)D31(2)Φ(2)` etc. from Appendix B), (iii) then the contour-shift error
+  bound closes `Vmin_31`. That is exactly what PR's own comment says is "retained analytic core".
+
+**Verification state after merge + normalization:** full `lake build` green **8765 jobs** (62 modules /
+63 files / 84,406 lines, 0 sorry, 14 axiom declarations); `verify.ps1` OK 82/82; main pushed at
+`1791efd` (merge) with the normalization follow-up commit.

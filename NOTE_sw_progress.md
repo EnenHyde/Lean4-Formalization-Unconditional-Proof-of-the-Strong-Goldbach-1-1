@@ -1290,3 +1290,11 @@ imports. Full build green 8765 jobs; package 62 modules / 63 files / 84,406 line
 PR reduces Vmin_31_perron_axiom to its retained analytic core but does not remove it.
 Incident: WriteAllText with null truncated Goldbach.lean (recovered from git). Next:
 Vmin_31 core; Sw (2255) still pending.
+
+Item 110b (round 110 follow-up). PR #17 completeness audit: PR-only files byte-identical; SwWeighted
+merge = exactly +44/0 lines vs our r109 main (all our r108/r109 lemmas retained); Goldbach.lean +2
+imports. Usefulness: +5184 lines of sound contour/residue machinery, but **0 consumers yet** -- no
+axiom was removed (`Vmin_31_perron_axiom` at Chapter19:644 unchanged, `perron_representation_axiom`
+unchanged; axiom count still 14). Remaining to wire it: identify tildeD31 layers with R1/Phi, supply
+major-arc asymptotics, then the contour-shift error. Line-ending churn from a PowerShell re-assembly was
+normalized. Full build 8765 jobs; verify 82/82.
