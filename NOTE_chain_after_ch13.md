@@ -3799,3 +3799,12 @@ characters (Lean reported "expected token" throughout). Both files were restored
 mirror and the deletion redone with `[System.IO.File]::ReadAllText/WriteAllText` + UTF-8.
 Lesson: **never** use `Get-Content`/`Set-Content` for these UTF-8 Lean sources; only the .NET
 UTF-8 APIs (this is the second encoding-related incident, after the earlier BOM/UTF-8 issue).
+
+## 106. Round 116 (BACKUP r116)
+
+BACKUP r116 created: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r116-20261205.zip`
+(228.6 MB; staging 18,131 files / 1,018.5 MB; sha256
+7674AA36654C712220AC56ED5933EF88752ABEE103D86831FA49046F9680308A), unpacked copy refreshed,
+README-BACKUP updated (repo commit 4c38b94). Snapshot state: 62 modules / 63 files / 84,487 lines,
+0 sorry, **11 axioms** (5 interface + 6 classical), full build 8765 jobs, verify 82/82.
+Script `D:\_work\backup_r116.ps1`, stage `D:\_backup_staging_r116`.
