@@ -1513,3 +1513,39 @@ lemma exists_exp_le_rpow_neg (c C : ℝ) (hc : 0 < c) (hC : 0 < C) :
         ≤ K * (Real.log (M : ℝ)) ^ (-C) := hb
       _ ≤ ((Nat.ceil K + 1 : ℕ) : ℝ) * (Real.log (M : ℝ)) ^ (-C) :=
           mul_le_mul_of_nonneg_right hKle (Real.rpow_pos_of_pos hlogpos (-C)).le
+
+open Goldbach Filter
+
+/-- Exact decomposition of `sum (log p)^2 - (M log M - M)`. -/
+lemma sum_log_sq_sub_target_eq (M : ℕ) :
+    (∑ p ∈ (Finset.range (M + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+        - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))
+      = (chebyshevTheta (M : ℝ) - (M : ℝ)) * Real.log (M : ℝ)
+        + ((M : ℝ) - ∑ n ∈ Finset.range M,
+            (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+        - ∑ n ∈ Finset.range M,
+            (chebyshevTheta (n : ℝ) - (n : ℝ))
+              * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) := by
+  rw [sum_log_sq_primes_abel M]
+  have hsub : (∑ n ∈ Finset.range M,
+        (chebyshevTheta (n : ℝ) - (n : ℝ))
+          * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+      = (∑ n ∈ Finset.range M,
+          chebyshevTheta (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)))
+        - ∑ n ∈ Finset.range M,
+            (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) := by
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  rw [hsub]
+  ring
+
+/-- `Δlog_n = log(n+1) - log n` is nonnegative. -/
+lemma log_succ_sub_log_nonneg (n : ℕ) :
+    0 ≤ Real.log ((n : ℝ) + 1) - Real.log (n : ℝ) := by
+  rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+  · subst hn0; norm_num
+  · apply sub_nonneg.mpr
+    apply Real.log_le_log (by exact_mod_cast hnpos)
+    linarith [show (0:ℝ) < (n:ℝ) by exact_mod_cast hnpos]

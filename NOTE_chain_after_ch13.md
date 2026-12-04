@@ -4158,3 +4158,11 @@ With r173 (Abel), r174 (exact sum), r175 (Stirling), r177/r178 (main residual), 
 
 These are the absorption lemmas that let the O(log N) residual and the O(N e^{-c sqrt log N}) theta-error part be bounded by the RHS target `N (log N)^{-C}` in the `sum_log_sq_primes` assembly.
 
+
+## 161. Round 184 (exact decomposition of the sum-log-sq target)
+
+* `sum_log_sq_primes_abel` (r173) reshaped as `sum_log_sq_sub_target_eq`: `S_M - (M log M - M) = E_M log M + (M - sum n Delta) - sum (theta(n)-n) Delta` where `E_M = theta(M)-M`. This isolates the three error pieces: theta value error (r175-r183), main residual (r178), theta error sum (r182).
+* `log_succ_sub_log_nonneg`: `Delta_n >= 0`.
+
+`natBigO_sum_log_sq_primes` (C > 0 arbitrary, target `N (log N)^{-C}`) drafted in scratch: combines thetaError_bound, r182 theta-error sum, r183 absorptions (log <= M L^{-C}, e^{-...} <= K L^{-C}), r178 residual. All constant/threshold plumbing in place; 2 tactic errors remain (a triangle-inequality block and a final linear-combination step with associativity); to be fixed next round, then the real-N version and axiom replacement.
+
