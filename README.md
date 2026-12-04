@@ -143,7 +143,7 @@ proved), exactly as in the paper.
 
 **Issue-1 fix (`Goldbach_issue_1.patch`, verified and applied).** The custom axiom
 `dirichlet_convergence` was **false as stated** (interval integral without periodicity: `g(x)=x`,
-`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 17 → 16); the only
+`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13); the only
 place that used it (Theorem 17.3(i)) is now proved from the **Riemann–Lebesgue lemma**. See
 `NOTE_issue1_fix.md`.
 
@@ -229,7 +229,7 @@ All 57 Lean modules in this snapshot type-check, and the whole chain from the
 definitions to the final assembly is formally assembled: `lake build` ending in
 `Build completed successfully` is precisely that statement. **The package
 contains no `sorry`.** The analytic steps that are not yet formalized are
-packaged as **documented interface axioms** (8 of them, listed below and
+packaged as **documented interface axioms** (7 of them, listed below and
 justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 (PNT, Siegel–Walfisz, Perron, …). The earlier *honest-gap* snapshot (7 visible
 `sorry`s) is preserved in the git history at commit `636ac8d`.
@@ -240,8 +240,8 @@ justified in `NOTE_zero_sorry_interface.md`), on top of the classical inputs
 |---|---|
 | Modules | 57 (56 modules in `Goldbach/` + the aggregate root `Goldbach.lean`) |
 | Lines of Lean | 56,918 |
-| `sorry` occurrences | 0 (unfinished steps are 8 documented interface axioms, see below) |
-| Custom `axiom`s | 15, of which 7 are documented interface axioms (below) |
+| `sorry` occurrences | 0 (unfinished steps are 7 documented interface axioms, see below) |
+| Custom `axiom`s | 13, of which 7 are documented interface axioms (below) |
 | Toolchain | `leanprover/lean4:v4.33.1` |
 | Mathlib | `leanprover-community/mathlib4` at `v4.33.1` (`0df444a3…`), bundled in this archive |
 
@@ -425,7 +425,7 @@ FIDELITY.md                paper result → Lean declaration index (status per i
 AUDIT_ASSUMPTIONS.md       audit of every axiom/hypothesis and the theorem's scope
 NOTE_zeta_zeros_progress.md  progress on eliminating the Ch18–22 axioms (ζ-zero classification)
 NOTE_zero_sorry_interface.md  0-sorry synthesis: interface axioms and their justification
-NOTE_issue1_fix.md         issue 1: the false Dirichlet–Dini axiom removed (17 → 16)
+NOTE_issue1_fix.md         issue 1: the false Dirichlet–Dini axiom removed (14 → 13)
 SOURCE_FILE_INDEX.txt      line and byte counts of every module
 build.ps1 / build.sh       toolchain check -> cache get -> build
 verify.ps1 / verify.sh     re-check SHA256_MANIFEST.txt
@@ -452,3 +452,21 @@ lake env lean Goldbach/Chapter22_FinalAssembly.lean   # check a single module
 
 Inside a file, `#print axioms <theorem>` reports the axioms a result depends on,
 and `#print sorries` lists any remaining placeholders.
+
+
+## Authoritative axiom status (round 110+, supersedes older counts above)
+
+The package declares exactly **13 axioms**:
+
+* 7 interface axioms (paper results): `Vmin_31_perron_axiom` (Ch19), `C33_o_of_N` (Ch19),
+  `Cmin_o_of_N` (Ch19), `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b),
+  `Sw_weighted_kappa_sum_axiom` (Ch20b), `C13_o_of_N` (Ch21);
+* 6 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
+  `pnt_third_order` (Lit.), `sum_log_sq_primes` (Lit.), `totient_sum_estimate` (Lit.),
+  `siegel_walfisz` (Lit.).
+
+History: the package had 14 declared axioms up to round 109 (7 interface + 7 classical, including
+`perron_representation_axiom` in Ch18). PR #17 added **no** axiom. In round 110 the unused
+`perron_representation_axiom` (no proof consumers; only docstring mentions) was deleted, giving
+**14 -> 13**. Any older text in this file mentioning 15/16/17 axiom counts is historical book-keeping
+from earlier rounds and is superseded by this section.

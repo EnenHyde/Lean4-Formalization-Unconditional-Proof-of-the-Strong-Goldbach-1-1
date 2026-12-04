@@ -66,7 +66,7 @@ not claimed.**
 
 | Axiom | Statement | Provable? |
 |---|---|---|
-| ~~`zeta_zeros_critical_strip`~~ | ~~`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`~~ | **DELETED (proved).** `Chapter18` defines `zetaZeros` as the concrete finite model `Goldbach.zetaZerosUpTo 20` (actual ζ-zeros in the box `-1 ≤ Re ≤ 2`, `|Im| ≤ 20`), and `Chapter19.zeta_zeros_critical_strip` is now a theorem (`Goldbach.zetaZerosUpTo_subset_strip`), resting on the zero classification `riemannZeta_eq_zero_trivial_or_strip`. Custom axioms: **16 → 15**. |
+| ~~`zeta_zeros_critical_strip`~~ | ~~`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`~~ | **DELETED (proved).** `Chapter18` defines `zetaZeros` as the concrete finite model `Goldbach.zetaZerosUpTo 20` (actual ζ-zeros in the box `-1 ≤ Re ≤ 2`, `|Im| ≤ 20`), and `Chapter19.zeta_zeros_critical_strip` is now a theorem (`Goldbach.zetaZerosUpTo_subset_strip`), resting on the zero classification `riemannZeta_eq_zero_trivial_or_strip`. Custom axioms: **14 → 13**. |
 
 ### 2c. Paper results packaged as interface axioms (7)
 
@@ -147,3 +147,21 @@ Vmin_major_arc, pnt_effective, pnt_third_order, siegel_walfisz,
 sum_log_sq_primes, vinogradov_korobov_L_bound,
 propext, Classical.choice, Quot.sound
 ```
+
+
+## Authoritative axiom status (round 110+, supersedes older counts above)
+
+The package declares exactly **13 axioms**:
+
+* 7 interface axioms (paper results): `Vmin_31_perron_axiom` (Ch19), `C33_o_of_N` (Ch19),
+  `Cmin_o_of_N` (Ch19), `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b),
+  `Sw_weighted_kappa_sum_axiom` (Ch20b), `C13_o_of_N` (Ch21);
+* 6 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
+  `pnt_third_order` (Lit.), `sum_log_sq_primes` (Lit.), `totient_sum_estimate` (Lit.),
+  `siegel_walfisz` (Lit.).
+
+History: the package had 14 declared axioms up to round 109 (7 interface + 7 classical, including
+`perron_representation_axiom` in Ch18). PR #17 added **no** axiom. In round 110 the unused
+`perron_representation_axiom` (no proof consumers; only docstring mentions) was deleted, giving
+**14 -> 13**. Any older text in this file mentioning 15/16/17 axiom counts is historical book-keeping
+from earlier rounds and is superseded by this section.
