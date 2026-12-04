@@ -2063,3 +2063,46 @@ made `lake env lean` fail silently in the filtered output), 8 root causes:
      `(j : Z) - (N : Z)`;
   8. toolchain breakage (see incident above).
 
+## 65. Round 71: r71 backup (early, after the AV incident) + conditional tail assembly
+
+**Backup r71** (new file, early because of the 360/lean.exe incident): staged **17,700 files /
+987.2 MB**; archive `goldbach-ch122-Ch1-22-WIP-Prop17.9-r71-20261204.zip` **221.5 MB**, sha256
+`851C865A5D3B560BA02E22D24E8FCD0E03DC9AD8978AB570CC99AD076ECB2A3C`; unpacked copy refreshed;
+README-BACKUP.md updated.  The archive now also contains `toolchain/lean.exe` and
+`toolchain/lean_patched_4.33.1.exe` (the 360-safe PE-patched Lean binary) so the environment can be
+restored from the backup itself.
+
+New declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `noncomputable def tailIdx (N)`: the tail index set `d > P` among odd squarefree `d <= N`,
+  i.e. `((range (N+1)).filter (Odd ∧ Squarefree)).filter (fun d => ¬ (2d <= 2P))`.
+* `sum_div_phi2_tail_le_of_class_bound`: **paper (2255) => (2259)**.  If for every `m > 2P`
+  `|T_m(-N)| <= N * 1_{m|N} + N (log log N + 2)^K / m`, then
+  `sum_{d in tailIdx N} (1/phi2(d)) |T_{2d}(-N)|
+     <= C N (log log N + 2)^K + C' N (log log N + 2)^{K'}`
+  with absolute `C = Ck*Cconv`, `C' = Cd`, `K' = Kd`.  Proof:
+  - termwise apply the class bound with `m = 2d` (the tail condition gives `2P < 2d`);
+  - split into the `1_{2d|N}` part and the `1/(2d)` part;
+  - `1_{2d|N}` part: `sum_{d in tail} (1/phi2) 1_{2d|N} <= sum_{d|N, odd, sqfree} 1/phi2
+    <= Cd (log log N + 2)^{Kd}` by round-66 `sum_inv_phi2_dvd_le`;
+  - `1/(2d)` part: `sum_{d>P} 1/(d phi2(d)) <= Ck * sum_{d<=N} log^6(d+2)/d^2 <= Ck*Cconv`
+    by `phi2_inv_pointwise_le_uniform` + round-66 `sum_log_pow_six_div_sq_le`.
+  So, once the single sharp class-sum bound (paper (2255)) is proved, the tail closes and only the
+  already-proved main part (`sw_mainPart_tendsto_zero`) remains to conclude `Sw = o(N/L)`.
+
+Error log round 71: 16 Lean error reports over four compile rounds, 7 root causes:
+  1. the statement/refine mismatch when I changed the conclusion to a two-exponent bound: the
+     existential constant list must be updated together with the conclusion (one stale `Cdiv`);
+  2. `field_simp` closed one branch while the other needed `ring`: handle the two `if` branches
+     separately and do not append a tactic after a closing `field_simp`;
+  3. parenthesisation `Ck * log^6 / d^2` vs `Ck * (log^6/d^2)`: `rw [Finset.mul_sum]` and
+     `Finset.sum_le_sum_of_subset_of_nonneg` require the *same* normal form; bridge with
+     `simpa only [mul_div_assoc]`;
+  4. nonnegativity of `Ck * (log^6/d^2)` must be `mul_nonneg ... (div_nonneg ...)`, not
+     `div_nonneg (mul_nonneg ...)`;
+  5. `sum_eq_single`/`sum_filter` goals need a final `ring` in each branch (e.g.
+     `(1/phi2)*1 = 1/phi2`);
+  6. large constant-juggling `nlinarith` steps are fragile: replacing "combine into one big C"
+     by a two-term conclusion (different constants/exponents) made the final steps plain `linarith`;
+  7. `noncomputable def tailIdx` is required because it decides `(2d : R) <= 2P`.
+

@@ -10781,4 +10781,208 @@ lemma Uterm_eq_delta_sub_majorArc (N q : ℕ) (hq : 0 < q) (a : ℤ)
       simp
   rw [h1, hfirst, hsecond, integral_majorArcs_class_cexp_eq N q hq a]
 
+
+/-- The tail index set `d > P` (equivalently `2d > 2P`) among odd squarefree `d <= N`. -/
+noncomputable def tailIdx (N : ℕ) : Finset ℕ :=
+  ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+    (fun d => ¬ ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N)
+
+/-- **Paper (2255) => (2259)**: if for every `m > 2P` the class sum satisfies
+`|T_m(-N)| <= N * 1_{m | N} + N * (log log N + 2)^K / m`, then the `d > P` tail of the weighted
+`S`-sum is bounded by `C N (log log N + 2)^K + C' N (log log N + 2)^{K'}` with absolute constants. -/
+lemma sum_div_phi2_tail_le_of_class_bound :
+    ∃ C C' : ℝ, 0 < C ∧ 0 < C' ∧ ∃ Kdiv : ℕ, ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N →
+    (1 ≤ N) → 2 ≤ paramP N → (paramP N) ^ 4 ≤ (N : ℝ) → ∀ (K : ℕ),
+    (∀ m : ℕ, 2 * paramP N < (m : ℝ) →
+      |Tterm N m (-(N : ℤ))|
+        ≤ (N : ℝ) * (if ((m : ℤ) ∣ (N : ℤ)) then (1 : ℝ) else 0)
+          + (N : ℝ) * ((Real.log (Real.log (N : ℝ)) + 2) ^ K) / (m : ℝ)) →
+    (∑ d ∈ tailIdx N, (1 / phi2 d) * |Tterm N (2 * d) (-(N : ℤ))|)
+      ≤ C * (N : ℝ) * ((Real.log (Real.log (N : ℝ)) + 2) ^ K)
+        + C' * (N : ℝ) * ((Real.log (Real.log (N : ℝ)) + 2) ^ Kdiv) := by
+  obtain ⟨Cd, hCdpos, Kd, Nd, hCd⟩ := sum_inv_phi2_dvd_le
+  obtain ⟨Cconv, hCconvpos, hCconv⟩ := sum_log_pow_six_div_sq_le
+  obtain ⟨Ck, hCkpos, hCk⟩ := phi2_inv_pointwise_le_uniform
+  refine ⟨Ck * Cconv, Cd, mul_pos hCkpos hCconvpos, hCdpos, Kd, max Nd 3, fun N hN => ?_⟩
+  intro hN1 hP2 hP4 K hclass
+  have hNd : Nd ≤ N := le_trans (le_max_left _ _) hN
+  have hN3 : 3 ≤ N := le_trans (le_max_right _ _) hN
+  set dlog : ℝ := Real.log (Real.log (N : ℝ)) + 2 with hdlog
+  have hdlog1 : (1 : ℝ) ≤ dlog := by
+    have hlogN1 : (1 : ℝ) < Real.log (N : ℝ) := by
+      have h3 : Real.log 3 ≤ Real.log (N : ℝ) :=
+        Real.log_le_log (by norm_num) (by exact_mod_cast hN3)
+      have hlog3 : (1 : ℝ) < Real.log 3 := by
+        have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+        rwa [Real.log_exp] at h
+      linarith
+    have h2 : (0 : ℝ) ≤ Real.log (Real.log (N : ℝ)) :=
+      Real.log_nonneg (le_of_lt hlogN1)
+    rw [hdlog]
+    linarith
+  -- termwise bound from the hypothesis
+  have hterm : ∀ d ∈ tailIdx N,
+      (1 / phi2 d) * |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (1 / phi2 d) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+            + (N : ℝ) * dlog ^ K / ((2 * d : ℕ) : ℝ)) := by
+    intro d hd
+    rw [tailIdx, Finset.mem_filter] at hd
+    obtain ⟨hd0, hdgt⟩ := hd
+    have hodd : Odd d := (Finset.mem_filter.mp hd0).2.1
+    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+    have hinv : (0 : ℝ) < 1 / phi2 d := div_pos one_pos hphi
+    have hgt : 2 * paramP N < ((2 * d : ℕ) : ℝ) := by
+      push_cast at hdgt ⊢
+      linarith
+    have hb := hclass (2 * d) hgt
+    exact mul_le_mul_of_nonneg_left hb (le_of_lt hinv)
+  have hsum1 := Finset.sum_le_sum hterm
+  -- split into the `1_{2d | N}` and the `1/(2d)` parts
+  have hsplit : (∑ d ∈ tailIdx N, (1 / phi2 d) *
+        ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+          + (N : ℝ) * dlog ^ K / ((2 * d : ℕ) : ℝ)))
+      = (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) *
+          (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+        + ((N : ℝ) * dlog ^ K / 2) * (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d)) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro d hd
+    rw [tailIdx, Finset.mem_filter] at hd
+    obtain ⟨hd0, -⟩ := hd
+    have hodd : Odd d := (Finset.mem_filter.mp hd0).2.1
+    have hdpos : 1 ≤ d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hdR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hdpos
+    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+    have h22 : ((2 * d : ℕ) : ℝ) = 2 * (d : ℝ) := by push_cast; ring
+    by_cases hind : ((2 * d : ℕ) : ℤ) ∣ (N : ℤ)
+    · rw [if_pos hind, h22]
+      field_simp
+    · rw [if_neg hind, h22]
+      field_simp
+  -- the `1_{2d | N}` part is at most the full odd-squarefree divisor sum
+  have hdelta : (∑ d ∈ tailIdx N, (1 / phi2 d) *
+        (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+      ≤ Cd * dlog ^ Kd := by
+    have hstep : (∑ d ∈ tailIdx N, (1 / phi2 d) *
+          (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+        = ∑ d ∈ (tailIdx N).filter (fun d => ((2 * d : ℕ) : ℤ) ∣ (N : ℤ)), 1 / phi2 d := by
+      rw [Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro d _
+      by_cases h : ((2 * d : ℕ) : ℤ) ∣ (N : ℤ)
+      · rw [if_pos h, if_pos h]
+        ring
+      · rw [if_neg h, if_neg h]
+        ring
+    rw [hstep]
+    have hsub : (tailIdx N).filter (fun d => ((2 * d : ℕ) : ℤ) ∣ (N : ℤ))
+        ⊆ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d ∧ d ∣ N) := by
+      intro d hd
+      rw [Finset.mem_filter] at hd
+      obtain ⟨hdt, hdvd⟩ := hd
+      rw [tailIdx, Finset.mem_filter] at hdt
+      obtain ⟨hdt0, -⟩ := hdt
+      obtain ⟨hdmem, hodd, hsq⟩ := Finset.mem_filter.mp hdt0
+      have h2N : (2 * d) ∣ N := by exact_mod_cast hdvd
+      have hdvdN : d ∣ N := dvd_trans (dvd_mul_left d 2) h2N
+      have hle : 2 * d ≤ N := Nat.le_of_dvd (by omega : 0 < N) h2N
+      rw [Finset.mem_filter, Finset.mem_range]
+      refine ⟨?_, hodd, hsq, hdvdN⟩
+      omega
+    calc (∑ d ∈ (tailIdx N).filter (fun d => ((2 * d : ℕ) : ℤ) ∣ (N : ℤ)), 1 / phi2 d)
+        ≤ ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d ∧ d ∣ N), 1 / phi2 d := by
+          apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+          intro d hd _
+          have hodd : Odd d := (Finset.mem_filter.mp hd).2.1
+          exact le_of_lt (div_pos one_pos (phi2_pos hodd))
+      _ ≤ Cd * (Real.log (Real.log (N : ℝ)) + 2) ^ Kd := hCd N hNd
+      _ = Cd * dlog ^ Kd := by rw [hdlog]
+  -- the `1/(d phi2(d))` part is bounded by the convergent logarithmic sum
+  have hKsum : (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d)) ≤ Ck * Cconv := by
+    have hsub : tailIdx N ⊆ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d) :=
+      Finset.filter_subset _ _
+    have h1 : (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d))
+        ≤ ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            1 / ((d : ℝ) * phi2 d) := by
+      apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+      intro d hd _
+      obtain ⟨-, hodd, -⟩ := Finset.mem_filter.mp hd
+      have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+      rcases hodd with ⟨k, hk⟩
+      have hdR : (0 : ℝ) < (d : ℝ) := by
+        have : 0 < d := by omega
+        exact_mod_cast this
+      positivity
+    have h2 : (∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            1 / ((d : ℝ) * phi2 d))
+        ≤ ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            Ck * ((Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) := by
+      apply Finset.sum_le_sum
+      intro d hd
+      obtain ⟨-, hodd, hsq⟩ := Finset.mem_filter.mp hd
+      simpa only [mul_div_assoc] using hCk d hodd hsq
+    have h3 : (∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            Ck * ((Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2))
+        ≤ Ck * ∑ d ∈ Finset.range (N + 1), ((Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      intro d _ _
+      have h1 : (0 : ℝ) ≤ Real.log ((d : ℝ) + 2) := Real.log_nonneg (by linarith)
+      have h2 : (0 : ℝ) ≤ (Real.log ((d : ℝ) + 2)) ^ 6 := pow_nonneg h1 6
+      have h3 : (0 : ℝ) ≤ (d : ℝ) ^ 2 := sq_nonneg _
+      exact mul_nonneg (le_of_lt hCkpos) (div_nonneg h2 h3)
+    have hfin : (∑ d ∈ Finset.range (N + 1), ((Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2))
+        ≤ Cconv := hCconv N
+    calc (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d))
+        ≤ ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            1 / ((d : ℝ) * phi2 d) := h1
+      _ ≤ ∑ d ∈ (Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d),
+            Ck * ((Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) := h2
+      _ ≤ Ck * ∑ d ∈ Finset.range (N + 1), ((Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) := h3
+      _ ≤ Ck * Cconv := by
+          apply mul_le_mul_of_nonneg_left hfin (le_of_lt hCkpos)
+  have hsumnn : (0 : ℝ) ≤ (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d)) := by
+    apply Finset.sum_nonneg
+    intro d hd
+    rw [tailIdx, Finset.mem_filter] at hd
+    obtain ⟨hd0, -⟩ := hd
+    obtain ⟨-, hodd, -⟩ := Finset.mem_filter.mp hd0
+    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+    rcases hodd with ⟨k, hk⟩
+    have hdR : (0 : ℝ) < (d : ℝ) := by
+      have : 0 < d := by omega
+      exact_mod_cast this
+    positivity
+  calc (∑ d ∈ tailIdx N, (1 / phi2 d) * |Tterm N (2 * d) (-(N : ℤ))|)
+      ≤ ∑ d ∈ tailIdx N, (1 / phi2 d) *
+          ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+            + (N : ℝ) * dlog ^ K / ((2 * d : ℕ) : ℝ)) := hsum1
+    _ = (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) *
+          (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+        + ((N : ℝ) * dlog ^ K / 2) * (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d)) := hsplit
+    _ ≤ Ck * Cconv * (N : ℝ) * dlog ^ K + Cd * (N : ℝ) * dlog ^ Kd := by
+        have hNnn : (0 : ℝ) ≤ (N : ℝ) := by positivity
+        have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+        have hdK : (0 : ℝ) ≤ dlog ^ K := pow_nonneg (le_trans zero_le_one hdlog1) K
+        have h1 : (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) *
+            (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+            ≤ Cd * (N : ℝ) * dlog ^ Kd := by
+          calc (N : ℝ) * (∑ d ∈ tailIdx N, (1 / phi2 d) *
+              (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+              ≤ (N : ℝ) * (Cd * dlog ^ Kd) := mul_le_mul_of_nonneg_left hdelta hNnn
+            _ = Cd * (N : ℝ) * dlog ^ Kd := by ring
+        have h2 : ((N : ℝ) * dlog ^ K / 2) * (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d))
+            ≤ Ck * Cconv * (N : ℝ) * dlog ^ K := by
+          have hcoef : (N : ℝ) * dlog ^ K / 2 ≤ (N : ℝ) * dlog ^ K := by
+            nlinarith [mul_nonneg (le_of_lt hNpos) hdK]
+          calc ((N : ℝ) * dlog ^ K / 2) * (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d))
+              ≤ ((N : ℝ) * dlog ^ K) * (∑ d ∈ tailIdx N, 1 / ((d : ℝ) * phi2 d)) :=
+                mul_le_mul_of_nonneg_right hcoef hsumnn
+            _ ≤ ((N : ℝ) * dlog ^ K) * (Ck * Cconv) :=
+                mul_le_mul_of_nonneg_left hKsum (mul_nonneg hNnn hdK)
+            _ = Ck * Cconv * (N : ℝ) * dlog ^ K := by ring
+        linarith
+
 end Goldbach

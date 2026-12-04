@@ -981,3 +981,9 @@ Item 70 (round 70). Step-2 analytic skin: `integral_majorArcs_class_cexp_eq`,
 `1_{q|a}`; the rest is the major-arc class integral).  ENVIRONMENT: 360 Total Security started
 deleting `lean.exe`; restored via a PE-header-patched copy kept at
 `D:\_work\lean_patched_4.33.1.exe` (see NOTE_chain_after_ch13.md section 64).
+
+Item 71 (round 71). r71 backup archived (17,700 files / 987.2 MB staged, zip 221.5 MB,
+sha256 851C865A...; includes the 360-safe patched lean.exe).  New:
+`tailIdx` and `sum_div_phi2_tail_le_of_class_bound` (paper (2255) => (2259)): the entire `d > P`
+tail is now bounded by `C N (log log N + 2)^K + C' N (log log N + 2)^{K'}` ASSUMING the single
+sharp class-sum bound for `m > 2P`.  Remaining analytic work: prove that class-sum bound.
