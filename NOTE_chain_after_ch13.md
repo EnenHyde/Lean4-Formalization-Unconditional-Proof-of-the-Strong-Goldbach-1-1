@@ -640,3 +640,35 @@ Error log round 28: 2 Lean errors, both fixed:
   (1) `ext` does not apply to `ℂ` in this context - use `Complex.ext` explicitly;
   (2) after `congrArg Complex.im` the goal has `0 + ∫ sin`; rewrite the closed-form imaginary part
       into the hypothesis first, then `simpa`.
+
+## 25. Round 29: y-integral + finite-rectangle Fubini PROVED (Dirichlet chain, step 2)
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+* `integral_exp_neg_mul_div (M x) (x ≠ 0)`:
+  `∫_0^M e^{−xy}dy = (1−e^{−Mx})/x`
+  (Mathlib `intervalIntegral.integral_comp_mul_left` + `integral_exp`);
+* `fubini_sin_exp (T M) (0≤T) (0≤M)`:
+  `∫_0^T sin x (1−e^{−Mx})/x dx = ∫_0^M ∫_0^T sin x e^{−xy} dx dy`
+  (Mathlib `MeasureTheory.intervalIntegral_intervalIntegral_swap`; integrability on the compact
+  rectangle `Icc 0 T ×ˢ Icc 0 M` from `ContinuousOn.integrableOn_compact`, then restrict to `uIoc`).
+
+Combining with round 28's `integral_exp_neg_mul_sin`:
+`∫_0^T sin x (1−e^{−Mx})/x dx
+   = ∫_0^M (1−e^{−yT}(cos T+y sin T))/(1+y²) dy`.
+
+Next (round 30): limits.
+  L1. `M→∞` on the left: dominated convergence (bound `|sin x(1−e^{−Mx})/x| ≤ 1` on `(0,T)`,
+      pointwise limit `sin x/x`), giving `∫_0^T sin x/x dx`;
+  L2. `M→∞` on the right: `∫_0^M (1+y²)⁻¹ → π/2` (`integral_inv_one_add_sq` + arctan limit),
+      plus the two kernels `A(T)=∫_{y>0}e^{−yT}/(1+y²)`, `B(T)=∫_{y>0}y e^{−yT}/(1+y²)`;
+  L3. `T→∞`: `A(T) ≤ 1/T`, `B(T) ≤ 1/T²` (via `integral_exp_mul_Ioi` and comparison),
+      so `A,B → 0` and the Dirichlet integral follows.
+
+Error log round 29: 5 Lean errors, all fixed:
+  1. rewrite under a lambda: use `apply congrArg Real.exp; ring` instead of `rw [show ...]`;
+  2. `(-x)⁻¹ • ...` needed `simp only [smul_eq_mul]` before `field_simp`;
+  3. `×ˢ` (product set) was mistyped as `×ˡ` -> "superscriptTerm" error;
+  4. `Set.uIoc_subset_Icc` does not exist: use `Set.uIoc_of_le` + `Set.Ioc_subset_Icc_self`
+     (requires the hypotheses `0 ≤ T`, `0 ≤ M`);
+  5. beta-redex in `intervalIntegral.integral_congr`: insert a `change` to expose the summand, and
+     use the FORWARD direction of `intervalIntegral.integral_const_mul` on the RHS integral.

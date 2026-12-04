@@ -93,3 +93,55 @@ lemma integral_exp_neg_mul_sin (T y : Real) (hy : 0 < y) :
   rw [im_closed_form T y] at him
   simpa using him
 
+/-- `∫_0^M e^{−xy} dy = (1 − e^{−Mx})/x` for `x ≠ 0`. -/
+lemma integral_exp_neg_mul_div (M x : Real) (hx : x ≠ 0) :
+    (∫ y in (0:Real)..M, Real.exp (-(x*y))) = (1 - Real.exp (-(M*x)))/x := by
+  have hcongr : (∫ y in (0:Real)..M, Real.exp (-(x*y)))
+      = ∫ y in (0:Real)..M, Real.exp ((-x)*y) := by
+    apply intervalIntegral.integral_congr
+    intro y _
+    apply congrArg Real.exp
+    ring
+  rw [hcongr]
+  have hc : (-x) ≠ 0 := neg_ne_zero.mpr hx
+  rw [intervalIntegral.integral_comp_mul_left (f := fun u : Real => Real.exp u) hc]
+  rw [integral_exp]
+  have h1 : (-x) * M = -(M*x) := by ring
+  have h0 : (-x) * 0 = (0:Real) := by ring
+  rw [h1, h0, Real.exp_zero]
+  simp only [smul_eq_mul]
+  field_simp
+  ring
+
+/-- Finite-rectangle Fubini for `sin x · e^{−xy}` (`T, M ≥ 0`). -/
+lemma fubini_sin_exp (T M : Real) (hT : 0 ≤ T) (hM : 0 ≤ M) :
+    (∫ x in (0:Real)..T, Real.sin x * ((1 - Real.exp (-(M*x)))/x))
+      = ∫ y in (0:Real)..M, ∫ x in (0:Real)..T, Real.sin x * Real.exp (-(x*y)) := by
+  have hcont : Continuous (Function.uncurry (fun x y : Real => Real.sin x * Real.exp (-(x*y)))) := by
+    unfold Function.uncurry
+    fun_prop
+  have hcompact : IsCompact (Set.Icc (0:Real) T ×ˢ Set.Icc (0:Real) M) :=
+    (isCompact_Icc (a := (0:Real)) (b := T)).prod (isCompact_Icc (a := (0:Real)) (b := M))
+  have hint_icc : IntegrableOn (Function.uncurry (fun x y : Real => Real.sin x * Real.exp (-(x*y))))
+      (Set.Icc (0:Real) T ×ˢ Set.Icc (0:Real) M) volume :=
+    ContinuousOn.integrableOn_compact hcompact hcont.continuousOn
+  have hsub : Set.uIoc (0:Real) T ×ˢ Set.uIoc (0:Real) M
+      ⊆ Set.Icc (0:Real) T ×ˢ Set.Icc (0:Real) M := by
+    rw [Set.uIoc_of_le hT, Set.uIoc_of_le hM]
+    intro p hp
+    exact ⟨Set.Ioc_subset_Icc_self hp.1, Set.Ioc_subset_Icc_self hp.2⟩
+  have hint : IntegrableOn (Function.uncurry (fun x y : Real => Real.sin x * Real.exp (-(x*y))))
+      (Set.uIoc (0:Real) T ×ˢ Set.uIoc (0:Real) M) volume :=
+    hint_icc.mono_set hsub
+  have hswap := MeasureTheory.intervalIntegral_intervalIntegral_swap
+    (F := fun x y : Real => Real.sin x * Real.exp (-(x*y))) hint
+  rw [← hswap]
+  apply intervalIntegral.integral_congr
+  intro x _
+  change Real.sin x * ((1 - Real.exp (-(M*x)))/x)
+    = ∫ y in (0:Real)..M, Real.sin x * Real.exp (-(x*y))
+  rw [intervalIntegral.integral_const_mul (Real.sin x) (fun y : Real => Real.exp (-(x*y)))]
+  by_cases hx0 : x = 0
+  · subst hx0
+    simp
+  · rw [integral_exp_neg_mul_div M x hx0]
