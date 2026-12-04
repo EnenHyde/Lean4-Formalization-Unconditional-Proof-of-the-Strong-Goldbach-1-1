@@ -10985,4 +10985,127 @@ lemma sum_div_phi2_tail_le_of_class_bound :
             _ = Ck * Cconv * (N : ℝ) * dlog ^ K := by ring
         linarith
 
+
+/-- Minor-arc integral of the derivative kernel is minus its major-arc integral (circle integral
+ vanishes by periodicity). -/
+lemma integral_minorArcs_dirichletKernelDeriv_neg_majorArcs (N : ℕ) (c : ℝ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    (∫ α in minorArcs N, dirichletKernelDeriv N (α + c))
+      = -∫ α in majorArcs N, dirichletKernelDeriv N (α + c) := by
+  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N (α + c)) :=
+    (continuous_dirichletKernelDeriv N).comp (by fun_prop)
+  have hdec := integral_minorArcs_eq_Icc_sub_sum N hcont hN
+  have hIcc : (∫ α in Set.Icc (0 : ℝ) 1, dirichletKernelDeriv N (α + c)) = 0 := by
+    rw [← interval_integral_eq_setIntegral_Icc' 0 1 (by norm_num : (0:ℝ) ≤ 1)
+      (fun α => dirichletKernelDeriv N (α + c))]
+    exact integral_dirichletKernelDeriv_one N c
+  have hmaj : (∫ α in majorArcs N, dirichletKernelDeriv N (α + c))
+      = ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+          ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            ∫ α in majorArc N q a, dirichletKernelDeriv N (α + c) :=
+    integral_majorArcs_eq_sum_of_continuous N hcont hN
+  rw [hdec, hIcc, zero_sub, hmaj]
+
+/-- The major-arc class integral remainder of `T_m(a)` (paper (2251)). -/
+noncomputable def majorArcClassIntegral (N q : ℕ) (a : ℤ) : ℂ :=
+  (N : ℂ) * ((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+      e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+        ∫ α in majorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ)))
+  + (1 / (2 * Real.pi * Complex.I)) * ((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+      e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+        ∫ α in majorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ)))
+
+/-- **Paper (2251)**: the class sum is `N * 1_{q | a}` minus the real part of the major-arc class
+integral. -/
+lemma Tterm_eq_delta_sub_majorArcClassIntegral (N q : ℕ) (hq : 0 < q) (a : ℤ)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    Tterm N q a = (N : ℝ) * (if (q : ℤ) ∣ a then (1 : ℝ) else 0)
+      - (majorArcClassIntegral N q a).re := by
+  have hN : 2 * paramP N * paramP N ≤ (N : ℝ) := le_of_lt hstrict
+  have hTU := Tterm_eq N q a
+  have hU := Uterm_eq_delta_sub_majorArc N q hq a hstrict
+  have hV := Vterm_eq_re_classWeightedIntegral N q a
+  -- the weighted class identity for the derivative kernel
+  have hW := integral_minorArcs_class_weighted_cexp_eq N q hq a
+  -- relate the weighted class integral to the major-arc weighted integral
+  have hweighted : (2 * Real.pi * Complex.I) * classWeightedIntegral N q a
+      = -((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in majorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))) := by
+    have h1 : (2 * Real.pi * Complex.I) * classWeightedIntegral N q a
+        = ∑ j ∈ Finset.range (2 * N + 1),
+            if (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+              then (2 * Real.pi * Complex.I * (((j : ℤ) - (N : ℤ) : ℝ))) *
+                ∫ α in minorArcs N, e ((((j : ℤ) - (N : ℤ) : ℝ)) * α) else 0 := by
+      unfold classWeightedIntegral
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j _
+      by_cases h : (q : ℤ) ∣ ((j : ℤ) - (N : ℤ) - a)
+      · rw [if_pos h, if_pos h]
+        ring
+      · rw [if_neg h, if_neg h]
+        ring
+    rw [h1, hW]
+    -- replace each minor-arc derivative integral by minus the major-arc one
+    have hstep : ((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ)))
+        = -((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+          e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+            ∫ α in majorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))) := by
+      have hs : (∑ b ∈ Finset.range q,
+            e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+              ∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ)))
+          = -(∑ b ∈ Finset.range q,
+            e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+              ∫ α in majorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))) := by
+        rw [← Finset.sum_neg_distrib]
+        apply Finset.sum_congr rfl
+        intro b _
+        rw [integral_minorArcs_dirichletKernelDeriv_neg_majorArcs N ((b : ℝ) / (q : ℝ)) hN]
+        ring
+      rw [hs]
+      ring
+    rw [hstep]
+  -- combine
+  set MU : ℂ := (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+      e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+        ∫ α in majorArcs N, dirichletKernel N (α + (b : ℝ) / (q : ℝ)) with hMU
+  set MV : ℂ := (1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+      e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+        ∫ α in majorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ)) with hMV
+  have hcWI : classWeightedIntegral N q a = -((1 / (2 * Real.pi * Complex.I)) * MV) := by
+    have hne : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
+      refine mul_ne_zero (mul_ne_zero (by norm_num) ?_) Complex.I_ne_zero
+      exact_mod_cast Real.pi_ne_zero
+    have h := congrArg (fun z => (1 / (2 * Real.pi * Complex.I)) * z) hweighted
+    rw [← mul_assoc, one_div, inv_mul_cancel₀ hne, one_mul] at h
+    calc classWeightedIntegral N q a
+        = (2 * Real.pi * Complex.I)⁻¹ *
+            -((1 / (q : ℂ)) * ∑ b ∈ Finset.range q,
+              e (-((a : ℝ) * (b : ℝ) / (q : ℝ))) *
+                ∫ α in majorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (q : ℝ))) := h
+      _ = (2 * Real.pi * Complex.I)⁻¹ * -MV := by
+          rw [hMV]
+      _ = -((1 / (2 * Real.pi * Complex.I)) * MV) := by
+          rw [one_div]
+          ring
+  have hU' : Uterm N q a = (if (q : ℤ) ∣ a then (1 : ℝ) else 0) - MU.re := by
+    rw [hU, hMU]
+  have hV' : Vterm N q a = (-((1 / (2 * Real.pi * Complex.I)) * MV)).re := by
+    rw [hV, hcWI]
+  rw [hTU, hU', hV', hMU, hMV]
+  simp only [majorArcClassIntegral]
+  have hneg : (-((1 / (2 * Real.pi * Complex.I)) * MV)).re
+      = -(((1 / (2 * Real.pi * Complex.I)) * MV).re) := Complex.neg_re _
+  have hmulN : ((N : ℂ) * MU).re = (N : ℝ) * MU.re := by
+    rw [Complex.mul_re]
+    simp
+  have hsum : ((N : ℂ) * MU + (1 / (2 * Real.pi * Complex.I)) * MV).re
+      = (N : ℝ) * MU.re + ((1 / (2 * Real.pi * Complex.I)) * MV).re := by
+    rw [Complex.add_re, hmulN]
+  rw [hneg, hsum]
+  ring
+
 end Goldbach

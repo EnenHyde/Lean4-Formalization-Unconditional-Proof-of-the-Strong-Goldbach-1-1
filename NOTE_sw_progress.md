@@ -987,3 +987,8 @@ sha256 851C865A...; includes the 360-safe patched lean.exe).  New:
 `tailIdx` and `sum_div_phi2_tail_le_of_class_bound` (paper (2255) => (2259)): the entire `d > P`
 tail is now bounded by `C N (log log N + 2)^K + C' N (log log N + 2)^{K'}` ASSUMING the single
 sharp class-sum bound for `m > 2P`.  Remaining analytic work: prove that class-sum bound.
+
+Item 72 (round 72). Paper (2251) reduction proved: `T_m(a) = N * 1_{q|a} - Re(majorArcClassIntegral)`
+(`majorArcClassIntegral` is the explicit major-arc class integral of `N D_N + D_N'/(2 pi i)`).
+Also `integral_minorArcs_dirichletKernelDeriv_neg_majorArcs` for ALL moduli (no pole analysis).
+Remaining analytic input: `|Re(majorArcClassIntegral N q a)| <= N L^{O(1)}/q` for `q = 2d > 2P`.

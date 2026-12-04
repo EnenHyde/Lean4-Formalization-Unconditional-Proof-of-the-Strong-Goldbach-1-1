@@ -2106,3 +2106,46 @@ Error log round 71: 16 Lean error reports over four compile rounds, 7 root cause
      by a two-term conclusion (different constants/exponents) made the final steps plain `linarith`;
   7. `noncomputable def tailIdx` is required because it decides `(2d : R) <= 2P`.
 
+## 66. Round 72: paper (2251) reduction -- class sums = `N*1_{q|a}` minus a major-arc class integral
+
+Three new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `integral_minorArcs_dirichletKernelDeriv_neg_majorArcs (N) (c)`:
+  `∫_minorArcs D_N'(alpha + c) = - ∫_majorArcs D_N'(alpha + c)`.  Proof: the generic minor-arc
+  decomposition `integral_minorArcs_eq_Icc_sub_sum` for the continuous function
+  `alpha |-> D_N'(alpha+c)`, the circle integral `integral_dirichletKernelDeriv_one` is `0`
+  (periodicity of the derivative of the Dirichlet kernel), and
+  `integral_majorArcs_eq_sum_of_continuous` rewrites the major-arc integral as the sum over arcs.
+  **No pole-distance analysis is needed**, so this holds for *all* moduli `q`, in particular for
+  the `m > 2P` range that the paper's Step 2 needs.
+* `majorArcClassIntegral (N q a)`:
+  `(N/(2pi i)) * ...` no: it is
+  `N * MA_U + (1/(2 pi I)) * MA_V`, where
+  `MA_U = (1/q) sum_b e(-ab/q) ∫_MA D_N(alpha+b/q)` and
+  `MA_V = (1/q) sum_b e(-ab/q) ∫_MA D_N'(alpha+b/q)`.
+* `Tterm_eq_delta_sub_majorArcClassIntegral (N q a) (hq) (hstrict)`:
+  `T_m(a) = N * 1_{q | a} - Re(majorArcClassIntegral N q a)`.
+  Proof: `Tterm_eq` (`T = N U + V`), `Uterm_eq_delta_sub_majorArc` (round 70) for `U`, the
+  weighted minor-arc identity `integral_minorArcs_class_weighted_cexp_eq` for the `V`-class sum,
+  the new derivative decomposition (so `∫_minorArcs D_N' = -∫_majorArcs D_N'`), and finally
+  `Re(a + b) = Re a + Re b`, `Re(-x) = -Re x`, `Re(N * MU) = N * Re(MU)`.
+
+**Remaining for paper (2255)**: bound `|Re(majorArcClassIntegral N q a)| <= N L^{O(1)}/q` for
+`q = 2d > 2P` (all the difficulty now sits in this single explicit major-arc complex integral;
+the `N * 1_{q|a}` part is the paper's `N * 1_{d|N}` term and is already handled by
+`sum_div_phi2_tail_le_of_class_bound`).
+
+Error log round 72: 11 Lean error reports over five compile rounds, 5 root causes:
+  1. pushing a scalar through `Finset.sum` of complex terms: better to prove the pointwise
+     `sum = -sum` identity first (`rw [<- Finset.sum_neg_distrib]`, `sum_congr`, `ring`) than to
+     rewrite with `mul_neg` in the middle of the goal;
+  2. `congrArg` + `field_simp` for the `(2 pi i)^{-1}` cancellation is fragile: prove the equality
+     by `congrArg (fun z => (1/(2 pi i)) * z)`, then `rw [<- mul_assoc, one_div,
+     inv_mul_cancel_0]`, and finish by a `calc` with explicit associativity (`one_div` + `ring`);
+  3. `rw [hMV]` cannot rewrite `M` by a definition `MV = M` in the wrong direction: use `rw [<- hMV]`
+     when the goal/Hyp contains `M`, and `rw [hMV]` when it contains the local `MV`;
+  4. rewriting `(?a - ?b).re` fails if the goal still has `x * (a - b)`; first push the real
+     constants through (`Complex.mul_re` + `simp`, `Complex.add_re`, `Complex.neg_re`) and then `ring`;
+  5. `set`-introduced local definitions must be unfolded with their own `with` names in the right
+     direction, otherwise `simp only [def_name]` loops or misses.
+
