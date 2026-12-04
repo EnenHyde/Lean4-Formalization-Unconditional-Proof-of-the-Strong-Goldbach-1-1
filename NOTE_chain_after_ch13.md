@@ -3740,3 +3740,30 @@ reproducible.
 
 Also created for the user's request: a **separate reproducible archive** (see round-110 backup
 archive with `REPRODUCE.md` included; staging ~1 GB as for earlier backups).
+
+## 103. Round 111 (toward closing `Vmin_31_perron_axiom`: concrete-parameter PR Bridge 2)
+
+Three new lemmas appended to `Goldbach/PerronD31.lean` (build green: PerronD31 8751 jobs, full
+`lake build` 8765 jobs):
+
+* `zetaZeros_rect_mem`: the concrete finite zero model `zetaZeros` lies in
+  `-1/2 < Re < 3`, `-21 < Im < 21`;
+* `oneAdd_zetaZeros_rect_mem`: same rectangle for the shifted model `1 + zetaZeros`;
+* `tildeD31_phi_contour_fixed_rect`: **concrete-parameter form of PR Bridge 2** --
+  for the fixed rectangle `[-1/2, 3] x [-21, 21]`,
+  `|| rectBoundary (tildeD31 . residuePhi) / (2 pi i) - R1 || / (N/L) -> 0`.
+  (Instantiation of `tildeD31_phi_contour_sub_R1_o_of_NL` with `a = -1/2, b = 3, T = 21`.)
+
+Remaining assembly for the `Vmin_31` closure (kept as the plan; no new axioms introduced):
+1. PR Bridge 3c `VminComp_eq_D31Conv_sub_major`: `VminComp(3,1) = sum_{m+n=N} D31Coeff - int_{majorArcs} F3 E1 e(-N a)`;
+2. identify `sum_{m+n=N} D31Coeff` with the contour/perron representation (PR
+   `D31_phi_perron_truncation`/`D31_phi_vertSeg_shift` + skeleton C horizontal decay);
+3. the major-arc term is controlled by the existing `Goldbach.VminMajor.Vremainder_o`
+   (`||Vremainder|| / (N/L^2) -> 0`) together with the existing `Vmin` decomposition;
+4. combine: `VminComp - R1 = (conv - R1) - major = o(N/L)`.
+
+Error log round 111 (2 errors / 1 compile round): `linarith` failures because the rectangle lower
+edge was first chosen as `a = 1/4` while the finite zero model only guarantees `0 < Re` (the box
+model cannot assert `1/4 < Re` without RH-type information, and `1 + rho` needs `b > 2` plus
+`rho.re < 1`); fixed by choosing `a = -1/2` and `b = 3`, using only the strip bounds
+`0 < Re < 1` from `zetaZerosUpTo_subset_strip` and `|Im| <= 20` from `mem_zetaZerosUpTo`.

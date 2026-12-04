@@ -1304,3 +1304,9 @@ axiom declarations 14 -> **13** (6 classical + 7 interface), 0 sorry, full build
 (AUDIT/FIDELITY/README) updated; new `REPRODUCE.md` with exact reproduction steps and expected
 state. A separate reproducible ~1GB archive is being created (r110-repro backup) including
 `toolchain/lean.exe` and `REPRODUCE.md`.
+
+Item 111 (round 111). Toward `Vmin_31_perron_axiom`: appended to `PerronD31.lean`
+`zetaZeros_rect_mem`, `oneAdd_zetaZeros_rect_mem` and `tildeD31_phi_contour_fixed_rect`
+(concrete-parameter PR Bridge 2 on the rectangle `[-1/2,3] x [-21,21]`). Build green (PerronD31
+8751, full 8765 jobs); 0 sorry; axioms unchanged (13). Remaining: connect Bridge 3c conv term to the
+contour representation and use `Vremainder_o` for the major-arc term.

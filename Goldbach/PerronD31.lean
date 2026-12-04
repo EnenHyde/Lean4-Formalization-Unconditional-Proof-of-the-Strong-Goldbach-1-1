@@ -2972,3 +2972,50 @@ lemma horizSeg_zeroLayer_phi_norm_le (N : ℕ) {T a b : ℝ} (hb : 1 ≤ b) (hN 
     (fun ρ => (zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) (fun ρ => 1 + ρ) T a b hb hN hT hab
 
 end
+
+open Goldbach
+
+/-- The concrete finite zero model `zetaZeros` lies in the rectangle
+`-1/2 < Re < 3`, `|Im| < 21`. -/
+lemma zetaZeros_rect_mem :
+    ∀ ρ ∈ zetaZeros, (-(1 / 2) : ℝ) < ρ.re ∧ ρ.re < (3 : ℝ)
+      ∧ -(21 : ℝ) < ρ.im ∧ ρ.im < 21 := by
+  intro ρ hρ
+  change ρ ∈ Goldbach.zetaZerosUpTo zetaTruncRadius at hρ
+  have hstrip := Goldbach.zetaZerosUpTo_subset_strip zetaTruncRadius ρ hρ
+  have hmem := Goldbach.mem_zetaZerosUpTo.mp hρ
+  obtain ⟨-, hre, him⟩ := hmem
+  obtain ⟨hre0, hre1⟩ := hstrip
+  have him' : -(20 : ℝ) ≤ ρ.im ∧ ρ.im ≤ 20 := by
+    simpa [zetaTruncRadius] using him
+  exact ⟨by linarith, by linarith, by linarith [him'.1], by linarith [him'.2]⟩
+
+/-- The shifted zero model `1 + zetaZeros` lies in the same rectangle. -/
+lemma oneAdd_zetaZeros_rect_mem :
+    ∀ ρ ∈ zetaZeros, (-(1 / 2) : ℝ) < (1 + ρ).re ∧ (1 + ρ).re < (3 : ℝ)
+      ∧ -(21 : ℝ) < (1 + ρ).im ∧ (1 + ρ).im < 21 := by
+  intro ρ hρ
+  change ρ ∈ Goldbach.zetaZerosUpTo zetaTruncRadius at hρ
+  have hstrip := Goldbach.zetaZerosUpTo_subset_strip zetaTruncRadius ρ hρ
+  have hmem := Goldbach.mem_zetaZerosUpTo.mp hρ
+  obtain ⟨-, -, him⟩ := hmem
+  obtain ⟨hre0, hre1⟩ := hstrip
+  have him' : -(20 : ℝ) ≤ ρ.im ∧ ρ.im ≤ 20 := by
+    simpa [zetaTruncRadius] using him
+  simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im]
+  exact ⟨by linarith, by linarith, by linarith [him'.1], by linarith [him'.2]⟩
+
+/-- **Concrete-parameter form of PR Bridge 2**: for the fixed rectangle
+`[-1/2, 3] × [-21, 21]`, the contour boundary integral of `tildeD31 · Φ`
+divided by `2πi`, minus `R1`, is `o(N/L)`. -/
+theorem tildeD31_phi_contour_fixed_rect :
+    Tendsto (fun N : ℕ =>
+        ‖rectBoundary (fun s => tildeD31 N s * residuePhi N s) (-(1 / 2)) 3 21
+            / (2 * Real.pi * Complex.I) - R1 N‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  refine tildeD31_phi_contour_sub_R1_o_of_NL (a := -(1 / 2)) (b := 3) (T := 21) ?_ ?_ ?_ ?_
+  · norm_num [Complex.ext_iff]
+  · norm_num [Complex.ext_iff]
+  · exact zetaZeros_rect_mem
+  · exact oneAdd_zetaZeros_rect_mem
+
