@@ -11164,4 +11164,100 @@ lemma log_succ_two_le_log_add (N d : ℕ) (hN : 2 ≤ N) (hd : d ≤ N) :
     linarith
   linarith
 
+
+/-- The total weight `sum_{d in tailIdx} 1/phi2(d)` is `O((log N)^6 log N)`. -/
+lemma sum_inv_phi2_tailIdx_le (Ck : ℝ) (hCkpos : 0 < Ck)
+    (hCk : ∀ d : ℕ, Odd d → Squarefree d →
+      1 / ((d : ℝ) * phi2 d) ≤ Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2)
+    (N : ℕ) (hN2 : 2 ≤ N) :
+    (∑ d ∈ tailIdx N, 1 / phi2 d)
+      ≤ Ck * ((Real.log (N : ℝ) + 2) ^ 6 * (1 + Real.log (N : ℝ))) := by
+  set L : ℝ := Real.log (N : ℝ) with hL
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  -- pointwise bound
+  have hpt : ∀ d ∈ tailIdx N, 1 / phi2 d ≤ Ck * (L + 2) ^ 6 * (1 / (d : ℝ)) := by
+    intro d hd
+    rw [tailIdx, Finset.mem_filter] at hd
+    obtain ⟨hd0, -⟩ := hd
+    obtain ⟨hdmem, hodd, hsq⟩ := Finset.mem_filter.mp hd0
+    have hdN : d ≤ N := by
+      have := Finset.mem_range.mp hdmem
+      omega
+    have hd1 : 1 ≤ d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
+    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+    have h := hCk d hodd hsq
+    -- 1/phi2 = (1/(d phi2)) * d
+    have h1 : 1 / phi2 d = (1 / ((d : ℝ) * phi2 d)) * (d : ℝ) := by
+      have hdne : (d : ℝ) ≠ 0 := ne_of_gt hdpos
+      have hphine : phi2 d ≠ 0 := ne_of_gt hphi
+      field_simp
+    have hlogd : Real.log ((d : ℝ) + 2) ≤ L + 2 := by
+      rw [hL]
+      exact log_succ_two_le_log_add N d hN2 hdN
+    have hlog6 : (Real.log ((d : ℝ) + 2)) ^ 6 ≤ (L + 2) ^ 6 :=
+      pow_le_pow_left₀ (Real.log_nonneg (by linarith)) hlogd 6
+    have hCknn : (0 : ℝ) ≤ Ck * (Real.log ((d : ℝ) + 2)) ^ 6 :=
+      mul_nonneg (le_of_lt hCkpos) (pow_nonneg (Real.log_nonneg (by linarith)) 6)
+    have hstep : (1 / ((d : ℝ) * phi2 d)) * (d : ℝ)
+        ≤ (Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) * (d : ℝ) :=
+      mul_le_mul_of_nonneg_right h (le_of_lt hdpos)
+    have hmid : (Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) * (d : ℝ)
+        = Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) := by
+      field_simp
+    have hfin : Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ)
+        ≤ Ck * (L + 2) ^ 6 * (1 / (d : ℝ)) := by
+      rw [show Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ)
+          = (Ck * (Real.log ((d : ℝ) + 2)) ^ 6) * (1 / (d : ℝ)) from by ring]
+      rw [show Ck * (L + 2) ^ 6 * (1 / (d : ℝ))
+          = (Ck * (L + 2) ^ 6) * (1 / (d : ℝ)) from by ring]
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact mul_le_mul_of_nonneg_left hlog6 (le_of_lt hCkpos)
+    rw [h1]
+    exact le_trans hstep (le_trans (le_of_eq hmid) hfin)
+  have hsum1 : (∑ d ∈ tailIdx N, 1 / phi2 d)
+      ≤ ∑ d ∈ tailIdx N, Ck * (L + 2) ^ 6 * (1 / (d : ℝ)) :=
+    Finset.sum_le_sum hpt
+  have hsub : tailIdx N ⊆ Finset.range (N + 1) := by
+    intro d hd
+    rw [tailIdx, Finset.mem_filter] at hd
+    exact (Finset.mem_filter.mp hd.1).1
+  have hsum2 : (∑ d ∈ tailIdx N, Ck * (L + 2) ^ 6 * (1 / (d : ℝ)))
+      ≤ Ck * (L + 2) ^ 6 * (∑ d ∈ Finset.range (N + 1), (1 : ℝ) / (d : ℝ)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+    intro d _ _
+    positivity
+  have hharm : (∑ d ∈ Finset.range (N + 1), (1 : ℝ) / (d : ℝ)) ≤ 1 + L := by
+    rw [hL]
+    rw [Finset.sum_range_succ']
+    have hzero : (1 : ℝ) / (((0 : ℕ)) : ℝ) = 0 := by norm_num
+    rw [hzero, add_zero]
+    have hconv : (∑ i ∈ Finset.range N, (1 : ℝ) / (((i + 1 : ℕ)) : ℝ))
+        = ∑ d ∈ Finset.Icc 1 N, (1 : ℝ) / (d : ℝ) := by
+      have h1 : (∑ i ∈ Finset.range N, (1 : ℝ) / (((i + 1 : ℕ)) : ℝ))
+          = ∑ k ∈ Finset.range (N + 1 - 1), (1 : ℝ) / (((1 + k : ℕ)) : ℝ) := by
+        rw [show N = N + 1 - 1 from by omega]
+        apply Finset.sum_congr rfl
+        intro x _
+        rw [Nat.add_comm 1 x]
+      rw [h1]
+      rw [← Finset.sum_Ico_eq_sum_range (fun x : ℕ => (1 : ℝ) / (x : ℝ)) 1 (N + 1)]
+      rw [show Finset.Ico 1 (N + 1) = Finset.Icc 1 N from by
+        ext d
+        simp only [Finset.mem_Ico, Finset.mem_Icc]
+        omega]
+    rw [hconv]
+    exact sum_Icc_inv_le_log N
+  calc (∑ d ∈ tailIdx N, 1 / phi2 d)
+      ≤ ∑ d ∈ tailIdx N, Ck * (L + 2) ^ 6 * (1 / (d : ℝ)) := hsum1
+    _ ≤ Ck * (L + 2) ^ 6 * (∑ d ∈ Finset.range (N + 1), (1 : ℝ) / (d : ℝ)) := hsum2
+    _ ≤ Ck * (L + 2) ^ 6 * (1 + L) := by
+        apply mul_le_mul_of_nonneg_left hharm (by positivity)
+    _ = Ck * ((Real.log (N : ℝ) + 2) ^ 6 * (1 + Real.log (N : ℝ))) := by
+        rw [show L = Real.log (N : ℝ) from hL]
+        ring
+
 end Goldbach

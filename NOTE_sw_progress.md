@@ -1009,3 +1009,9 @@ Item 75 (round 75). `log_succ_two_le_log_add (2<=N) (d<=N) : log(d+2) <= log N +
 truncation for the range-split tail estimates.  Next: `sum_inv_sq_tail_le`,
 `sum_inv_range_le_log`, then the two pointwise majorants and the assembly with
 `sum_div_phi2_tail_le_of_pointwise`.
+
+Item 76 (round 76). Phase A1 progress: `tailLargeIdx`, `sum_inv_phi2_tailIdx_le`
+(`sum 1/phi2 over tailIdx <= Ck (logN+2)^6 (1+logN)`) and `sum_inv_mul_phi2_tailLarge_le`
+(`sum 1/(d phi2) over tailLargeIdx <= Ck (logN+2)^6 / D`, D = ceil(P^2 (logN+2)^6)).
+Next: assemble `sum_div_phi2_tailLarge_le` (crude class bound + divisor bound + these two sums),
+then the sharp-range bound (A2) via Ramanujan sums.

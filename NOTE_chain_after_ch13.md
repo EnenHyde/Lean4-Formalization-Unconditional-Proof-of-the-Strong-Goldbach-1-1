@@ -2258,3 +2258,39 @@ Error log round 75: 3 Lean errors in the first draft, 2 root causes:
      identity needed the nonzero hypotheses `d != 0`, `phi2 d != 0` supplied first.  The two-lemma
      draft was reduced to the log-truncation lemma for this round to keep the commit buildable.
 
+## 70. Round 76: Phase A1 progress -- the two weighted sums over the large-range tail
+
+Three new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `noncomputable def tailLargeIdx (N)`: the large part of the tail,
+  `d in tailIdx N` with `d > D := ceil (P^2 (log N + 2)^6)`.
+* `sum_inv_phi2_tailIdx_le (Ck) (hCk) (N) (2 <= N)`:
+  `sum_{d in tailIdx N} 1/phi2(d) <= Ck * ((log N + 2)^6 * (1 + log N))`.
+  Proof: pointwise `1/phi2(d) = (1/(d phi2(d))) d <= Ck log^6(d+2)/d <= Ck (log N+2)^6 / d`
+  (round-75 truncation), then the harmonic bound `sum_{d<=N} 1/d <= 1 + log N` via Ch18's
+  `sum_Icc_inv_le_log` (the range sum is reindexed to `Icc 1 N`).
+* `sum_inv_mul_phi2_tailLarge_le (Ck) (hCk) (N) (2 <= N) (D <= N)`:
+  `sum_{d in tailLargeIdx N} 1/(d phi2(d)) <= Ck (log N+2)^6 / D`.
+  Proof: pointwise bound + `sum_inv_sq_tail_le N D` (`sum_{D<d<=N} 1/d^2 <= 1/D`, already in the
+  package), using `P^2 (log N+2)^6 <= D` from `Nat.le_ceil`.
+
+These are exactly the two `d`-sums needed in the large-range tail bound (section 67):
+`sum_{d>d0} (1/phi2) |T_{2d}| <= N*sum(1/phi2)1_{2d|N} + 8P^2N*sum(1/(d phi2)) + 8P^2*sum(1/phi2)`,
+and with these estimates the last two terms become `8*Ck*N` and `8*Ck*P^2 (log N+2)^7`,
+both `o(NL)` after the external `2C_2/L^2`.  The remaining ingredient of A1 is the assembly lemma
+`sum_div_phi2_tailLarge_le` (crude class-sum bound `Tterm_two_mul_nonzero_le` + `sum_inv_phi2_dvd_le`
+for the `1_{2d|N}` part + the two lemmas above); it is the next step.
+
+Error log round 76: 9 Lean errors over four compile rounds, 5 root causes:
+  1. `sum_range_succ'` leaves `f 0 + sum + 0`; `zero_add`/`add_zero` must be applied according to
+     the actual shape (the `0` can be on either side);
+  2. reindexing `sum_{i<N} 1/(i+1) = sum_{d in Icc 1 N} 1/d` needs the *exact* syntactic form
+     `sum_{k in range (N+1-1)} f (1+k)` for `Finset.sum_Ico_eq_sum_range` (the `N+1-1` and the
+     order `1+k` matter); `Nat.add_comm 1 k` fixes the latter;
+  3. `rw [hL]` may leave a reflexive goal unsolved: finish with `rw [show L = log N from hL]; ring`
+     (or `simp only`), not a bare `rw`;
+  4. `set D := Nat.ceil (...)` + membership in `tailLargeIdx` requires rewriting `rw [hD]` *at the
+     membership hypothesis*, since the set was defined with the unfolded `Real.log` form;
+  5. `Nat.ceil_pos.mpr` gives `1 <= D` in `Nat` (use it directly for `sum_inv_sq_tail_le`), while
+     the real positivity of `D` must be obtained by casting, not by `linarith` on the ceiling.
+
