@@ -731,3 +731,117 @@ lemma integral_exp_kernel (D s : Real) (hs : s ≠ 0) :
   have harg : 2*Real.pi*s*D = 2*Real.pi*D*s := by ring
   rw [harg]
   field_simp
+
+/-- Integration-by-parts bound for the sine integral: `|∫_a^b sin u/u du| ≤ 2/a` for `0 < a ≤ b`. -/
+lemma abs_intervalIntegral_sin_div_le (a b : Real) (ha : 0 < a) (hab : a ≤ b) :
+    |∫ u in a..b, Real.sin u / u| ≤ 2/a := by
+  have hb : (0:Real) < b := lt_of_lt_of_le ha hab
+  -- derivatives
+  have hu : ∀ t ∈ Set.uIcc a b,
+      HasDerivAt (-Real.cos) (Real.sin t) t := by
+    intro t _
+    simpa using (Real.hasDerivAt_cos t).neg
+  have hv : ∀ t ∈ Set.uIcc a b,
+      HasDerivAt (fun t : Real => t⁻¹) (-(t^2)⁻¹) t := by
+    intro t ht
+    rw [Set.uIcc_of_le hab] at ht
+    exact hasDerivAt_inv (by linarith [ht.1] : t ≠ 0)
+  have hu' : IntervalIntegrable (fun t : Real => Real.sin t) volume a b :=
+    Real.continuous_sin.intervalIntegrable _ _
+  have hv' : IntervalIntegrable (fun t : Real => -(t^2)⁻¹) volume a b := by
+    apply ContinuousOn.intervalIntegrable
+    apply ContinuousOn.neg
+    apply ContinuousOn.inv₀ (by fun_prop : ContinuousOn (fun t : Real => t^2) (Set.uIcc a b))
+    intro t ht
+    rw [Set.uIcc_of_le hab] at ht
+    have htpos : (0:Real) < t := by linarith [ht.1]
+    positivity
+  have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul (a := a) (b := b)
+    (u := -Real.cos) (v := fun t : Real => t⁻¹)
+    (u' := fun t : Real => Real.sin t) (v' := fun t : Real => -(t^2)⁻¹)
+    hu hv hu' hv'
+  -- rewrite the left-hand integrand
+  have hcongr : (∫ t in a..b, Real.sin t * t⁻¹) = ∫ t in a..b, Real.sin t / t := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    show Real.sin t * t⁻¹ = Real.sin t / t
+    rw [div_eq_mul_inv]
+  rw [hcongr] at hibp
+  simp only [Pi.neg_apply] at hibp
+  -- bound: |[uv]| ≤ 1/b+1/a and |∫ cos t/t²| ≤ ∫ 1/t² = 1/a-1/b
+  have hfirst : |(-Real.cos b) * b⁻¹ - (-Real.cos a) * a⁻¹| ≤ b⁻¹ + a⁻¹ := by
+    have h1 : |(-Real.cos b) * b⁻¹| ≤ b⁻¹ := by
+      rw [abs_mul, abs_neg, abs_of_pos (inv_pos.mpr hb)]
+      calc |Real.cos b| * b⁻¹ ≤ 1 * b⁻¹ := by
+            apply mul_le_mul_of_nonneg_right (Real.abs_cos_le_one b) (by positivity)
+        _ = b⁻¹ := one_mul _
+    have h2 : |(-Real.cos a) * a⁻¹| ≤ a⁻¹ := by
+      rw [abs_mul, abs_neg, abs_of_pos (inv_pos.mpr ha)]
+      calc |Real.cos a| * a⁻¹ ≤ 1 * a⁻¹ := by
+            apply mul_le_mul_of_nonneg_right (Real.abs_cos_le_one a) (by positivity)
+        _ = a⁻¹ := one_mul _
+    calc |(-Real.cos b) * b⁻¹ - (-Real.cos a) * a⁻¹|
+        ≤ |(-Real.cos b) * b⁻¹| + |(-Real.cos a) * a⁻¹| := abs_sub _ _
+      _ ≤ b⁻¹ + a⁻¹ := add_le_add h1 h2
+  -- integral bound on the cos part
+  have hcosint : |∫ t in a..b, (-Real.cos t) * (-(t^2)⁻¹)| ≤ a⁻¹ - b⁻¹ := by
+    have hbound : ∀ t ∈ Set.Icc a b, |(-Real.cos t) * (-(t^2)⁻¹)| ≤ (t^2)⁻¹ := by
+      intro t ht
+      have htpos : (0:Real) < t := by linarith [ht.1]
+      rw [abs_mul, abs_neg, abs_neg, abs_of_pos (by positivity : (0:Real) < (t^2)⁻¹)]
+      calc |Real.cos t| * (t^2)⁻¹ ≤ 1 * (t^2)⁻¹ := by
+            apply mul_le_mul_of_nonneg_right (Real.abs_cos_le_one t) (by positivity)
+        _ = (t^2)⁻¹ := one_mul _
+    have hcont : ContinuousOn (fun t : Real => (t^2)⁻¹) (Set.uIcc a b) := by
+      apply ContinuousOn.inv₀ (by fun_prop : ContinuousOn (fun t : Real => t^2) (Set.uIcc a b))
+      intro t ht
+      rw [Set.uIcc_of_le hab] at ht
+      have htpos : (0:Real) < t := by linarith [ht.1]
+      positivity
+    have hintint : IntervalIntegrable (fun t : Real => (t^2)⁻¹) volume a b :=
+      hcont.intervalIntegrable
+    have hintabs : IntervalIntegrable (fun t : Real => |(-Real.cos t) * (-(t^2)⁻¹)|) volume a b := by
+      apply ContinuousOn.intervalIntegrable
+      apply ContinuousOn.abs
+      apply ContinuousOn.mul
+      · exact Real.continuous_cos.neg.continuousOn
+      · apply ContinuousOn.neg
+        apply ContinuousOn.inv₀ (by fun_prop : ContinuousOn (fun t : Real => t^2) (Set.uIcc a b))
+        intro t ht
+        rw [Set.uIcc_of_le hab] at ht
+        have htpos : (0:Real) < t := by linarith [ht.1]
+        positivity
+    have hmono := intervalIntegral.integral_mono_on hab hintabs hintint
+      (fun t ht => hbound t ht)
+    calc |∫ t in a..b, (-Real.cos t) * (-(t^2)⁻¹)|
+        ≤ ∫ t in a..b, |(-Real.cos t) * (-(t^2)⁻¹)| :=
+          intervalIntegral.abs_integral_le_integral_abs hab
+      _ ≤ ∫ t in a..b, (t^2)⁻¹ := hmono
+      _ = a⁻¹ - b⁻¹ := by
+          have hderiv : ∀ t ∈ Set.uIcc a b, HasDerivAt (-(fun t : Real => t⁻¹)) ((t^2)⁻¹) t := by
+            intro t ht
+            rw [Set.uIcc_of_le hab] at ht
+            have h := hasDerivAt_inv (by linarith [ht.1] : t ≠ 0)
+            have hneg := h.neg
+            have hval : (-(-(t^2)⁻¹)) = (t^2)⁻¹ := by ring
+            rw [hval] at hneg
+            exact hneg
+          have hcont2 : ContinuousOn (fun t : Real => (t^2)⁻¹) (Set.uIcc a b) := hcont
+          have := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont2.intervalIntegrable
+          rw [this]
+          simp only [Pi.neg_apply]
+          field_simp
+          ring
+  -- combine
+  have hmain : (∫ t in a..b, Real.sin t / t)
+      = ((-Real.cos b) * b⁻¹ - (-Real.cos a) * a⁻¹)
+          - ∫ t in a..b, (-Real.cos t) * (-(t^2)⁻¹) := by linarith [hibp]
+  rw [hmain]
+  calc |((-Real.cos b) * b⁻¹ - (-Real.cos a) * a⁻¹)
+        - ∫ t in a..b, (-Real.cos t) * (-(t^2)⁻¹)|
+      ≤ |(-Real.cos b) * b⁻¹ - (-Real.cos a) * a⁻¹|
+          + |∫ t in a..b, (-Real.cos t) * (-(t^2)⁻¹)| := abs_sub _ _
+    _ ≤ (b⁻¹ + a⁻¹) + (a⁻¹ - b⁻¹) := add_le_add hfirst hcosint
+    _ = 2/a := by
+        field_simp
+        ring

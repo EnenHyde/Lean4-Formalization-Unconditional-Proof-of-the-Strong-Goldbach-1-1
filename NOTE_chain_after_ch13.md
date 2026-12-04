@@ -869,3 +869,29 @@ Error log round 36: ~7 Lean errors in the drafted complex-algebra proof, all fix
   3. `push_cast` needed inside the complex numerator identity (`↑(−x)` vs `−↑x`) and before `ring`;
   4. `mul_div_mul_right` has an implicit `c` argument (cannot be applied by `_ hI`): use `field_simp`;
   5. final real identity needs the argument normalisation `2πsD = 2πDs` before `field_simp`.
+
+## 33. Round 37: sine-integral tail bound PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+`abs_intervalIntegral_sin_div_le (a b) (0<a) (a≤b) : |∫_a^b sin u/u du| ≤ 2/a`.
+Proof: integration by parts with `u = -cos`, `v = t⁻¹`
+(`intervalIntegral.integral_mul_deriv_eq_deriv_mul`, `hasDerivAt_inv`, `Real.hasDerivAt_cos`):
+`∫ sin t/t = [-cos t/t]_a^b − ∫ cos t/t²`,
+then `|[uv]| ≤ 1/b+1/a` and `|∫ cos/t²| ≤ ∫ 1/t² = 1/a−1/b`, giving `≤ 2/a`.
+
+Consequences (next round): for `K_Δ(x) = sin(2πΔx)/(πx)` and `Δ,x > 0`,
+`|∫_x^A K_Δ| ≤ C/(Δ x)` (substitute `u = 2πΔs`), and similarly for the left tail; these are
+the tail estimates needed for the off-diagonal error in the concentration lemma, without needing
+pointwise bounds on `v`, `Φ_j`.
+
+Error log round 37: ~9 Lean errors in the derivational proof, main lessons:
+  1. `HasDerivAt.neg` produces the point-free function `-Real.cos`, and real functions carry an
+     *instance* (`normedAddCommGroup` vs `addCommGroup`) that blocks `simpa`/`convert`: state
+     hypotheses in the point-free form (`u := -Real.cos`, `u := -(fun t => t⁻¹)`) and use
+     `simp only [Pi.neg_apply]` to convert applications in equations;
+  2. `hasDerivAt_inv` gives derivative `-(x^2)⁻¹` (not `-(x⁻¹*x⁻¹)`), so the primitive for
+     `(t^2)⁻¹` is `-t⁻¹` (point-free);
+  3. beta-redexes inside `integral_congr` need `show`; `rw [Set.uIcc_of_le]` cannot be applied when
+     the goal already uses `Set.Icc` (from `integral_mono_on`);
+  4. `linarith` needs the point-free/vs-application forms unified (`simp only [Pi.neg_apply]`)
+     before combining the IBP identity.
