@@ -1083,3 +1083,38 @@ machinery, but use it only to make the paper's formal δ step rigorous:
 Next concrete Lean tasks (round 46+): (i) finish the Fubini lemma in `Chapter12p`; (ii) prove
 `norm_Phi_le : |Φ_k(β)| ≤ L^k/(π|β|)` for `|β|>1/N` by IBP (paper Lemma 9.2); (iii) `norm_v_le_inv`.
 Error log round 45: 0 Lean errors (audit round; no code changes to the package).
+## 41. Round 46: MERGED PR #16 - the Chapter-12 axiom `Vmin_major_arc` is now CLOSED (proved)
+
+Source: GitHub PR #16 of `Qinzt-foreer/Lean4-Formalization-Unconditional-Proof-of-the-Strong-Goldbach-1-1`
+(`refs/pull/16/head = d97c8f0`), merged into our `main` (merge commit `c33fb80`; clean merge - no file overlap
+with our post-round-12 work).
+
+PR16 commits:
+1. `7659fb5` replace the `Vmin_major_arc` axiom by the `F*E_S` major-arc decomposition
+   (new module `Goldbach/Chapter12n_VminMajor.lean`, `Chapter12m_FejerGcd` additions);
+2. `7a7dfe7` major-arc kernel defect is `o(N/L²)` (`Chapter12m_FejerGcd` +711, VminMajor +934);
+3. `35434a9` uniform twisted character-sum bounds for non-principal characters
+   (`Chapter9h_TchiClean` +51, new `Chapter9i_Exceptional.lean` +523);
+4. `d97c8f0` `Vremainder_o`: major-arc remainder integrals are `o(N/L²)` (VminMajor +3373) -
+   this is the `vremainder_o_major_arc.patch` content mentioned in the PR discussion.
+
+Integration result (verified in `D:\goldbach-ch122-en`):
+* `axiom Vmin_major_arc` **deleted** from `Chapter12_MajorArcEstimate`; replaced by
+  `theorem Vmin_major_arc` (`Chapter12m_FejerGcd:5105`);
+* full `lake build` -> **Build completed successfully (8763 jobs)**;
+* PR-touched files contain **0 `sorry` / 0 new axioms**;
+* package axiom declarations: **15 -> 14** (7 classical external + 7 non-classical);
+* `#print axioms strong_goldbach_conjecture` no longer mentions `Vmin_major_arc`:
+  `[Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective,
+   pnt_third_order, siegel_walfisz, sum_log_sq_primes, vinogradov_korobov_L_bound, propext,
+   Classical.choice, Quot.sound]`.
+
+Remaining non-classical axioms (7, all after Chapter 13, i.e. the goal's target set):
+`Vmin_31_perron_axiom`, `C33_o_of_N`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`,
+`Sw_weighted_kappa_sum_axiom`, `C13_o_of_N`.
+
+Note: our independent `Chapter12n_Vmajor.lean` / `Chapter12o_KernelIntegrals.lean` /
+`Chapter12p_PhiKernel.lean` (Lemma 10.9 / Cor 10.10 toolchain) are unaffected and remain in the
+tree; they are now redundant for Theorem 12.2 but stay as the paper-faithful cross-check.
+
+Error log round 46: 0 Lean errors (clean merge; full build green on first try).

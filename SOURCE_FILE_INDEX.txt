@@ -9,7 +9,7 @@ Source file index - English edition, Chapters 1-22
     338  Goldbach/Chapter11c_EFBound.lean
     190  Goldbach/Chapter11d_EFDecay.lean
     172  Goldbach/Chapter11e_EFSW.lean
-    148  Goldbach/Chapter12_MajorArcEstimate.lean
+    147  Goldbach/Chapter12_MajorArcEstimate.lean
     275  Goldbach/Chapter12b_MajorArcF.lean
     124  Goldbach/Chapter12c_KernelL1.lean
     147  Goldbach/Chapter12d_MainTerm.lean
@@ -21,8 +21,9 @@ Source file index - English edition, Chapters 1-22
      52  Goldbach/Chapter12j_MainTerm.lean
     336  Goldbach/Chapter12k_AuxBounds.lean
    1519  Goldbach/Chapter12l_FejerSum.lean
-   4296  Goldbach/Chapter12m_FejerGcd.lean
+   5340  Goldbach/Chapter12m_FejerGcd.lean
     151  Goldbach/Chapter12n_Vmajor.lean
+   4916  Goldbach/Chapter12n_VminMajor.lean
    1075  Goldbach/Chapter12o_KernelIntegrals.lean
     122  Goldbach/Chapter12p_PhiKernel.lean
     227  Goldbach/Chapter13_CoefficientCancellation.lean
@@ -53,15 +54,15 @@ Source file index - English edition, Chapters 1-22
     278  Goldbach/Chapter9e_TchiFullBound.lean
      90  Goldbach/Chapter9f_TchiUniform.lean
     397  Goldbach/Chapter9g_CleanVK.lean
-    106  Goldbach/Chapter9h_TchiClean.lean
-    567  Goldbach/Chapter9i_Exceptional.lean
+    157  Goldbach/Chapter9h_TchiClean.lean
+   1090  Goldbach/Chapter9i_Exceptional.lean
     504  Goldbach/Definitions.lean
     559  Goldbach/Literature.lean
      43  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
    7304  Goldbach/SwWeighted.lean
     295  Goldbach/ZetaZeros.lean
-     55  Goldbach.lean
+     56  Goldbach.lean
   -------  ----
-  64912  total (60 Lean files)
+  71446  total (61 Lean files)
 
