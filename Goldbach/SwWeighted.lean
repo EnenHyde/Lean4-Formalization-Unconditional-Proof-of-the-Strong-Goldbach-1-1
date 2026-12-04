@@ -10389,4 +10389,32 @@ lemma sum_inv_phi2_dvd_le : ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∃ N₀ : ℕ,
           rw [ht]
   linarith [hprod, hexpfin]
 
+
+/-- `T_{2d}(-N)` in `Nat`-form: only the multiples `j` of `2d` in `[0,2N]` contribute, with weight
+`j` (since `N + (j-N) = j`).  This is the form in which the `kappa`-Ramanujan expansion is applied. -/
+lemma Tterm_two_mul_eq_nat_form (N d : ℕ) :
+    Tterm N (2 * d) (-(N : ℤ))
+      = ∑ j ∈ (Finset.range (2 * N + 1)).filter (fun j => (2 * d) ∣ j),
+          (j : ℝ) * kappa N ((j : ℤ) - (N : ℤ)) := by
+  unfold Tterm
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro j _
+  by_cases h : (2 * d) ∣ j
+  · have hz : ((2 * d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) := by
+      have h1 : ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) = (j : ℤ) := by ring
+      rw [h1]
+      exact_mod_cast h
+    rw [if_pos hz, if_pos h]
+    congr 1
+    push_cast
+    ring
+  · have hz : ¬ ((2 * d : ℕ) : ℤ) ∣ ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) := by
+      intro hc
+      apply h
+      have h1 : ((j : ℤ) - (N : ℤ) - (-(N : ℤ))) = (j : ℤ) := by ring
+      rw [h1] at hc
+      exact_mod_cast hc
+    rw [if_neg hz, if_neg h]
+
 end Goldbach

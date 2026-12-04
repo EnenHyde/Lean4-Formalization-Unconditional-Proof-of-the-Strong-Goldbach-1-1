@@ -1911,3 +1911,39 @@ Also: Chapter12m's `sum_inv_primeFactors_le_logloglog` turned out **not to be ex
 accessible name** (the file re-opens its namespace in a way that hides the second half), so the
 tight prime-reciprocal bound was reproved self-contained from `mertens_second_nat`.
 
+## 61. Round 67: `Nat`-form of `T_{2d}`; **correction: the elementary tail route is insufficient**
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `Tterm_two_mul_eq_nat_form (N d)`: `T_{2d}(-N) = sum_{j < 2N+1, (2d) | j} j * kappa N (j - N)`
+  (the `Nat`-form used for the `kappa`-Ramanujan expansion; proof: `unfold Tterm`,
+  `rw [Finset.sum_filter]`, then `by_cases (2d) | j` with the `ℤ`-divisibility transport
+  `((j:ℤ)-(N:ℤ)-(-(N:ℤ))) = j`).
+
+**Correction (section 66's tail plan).**  The "elementary" tail bound
+`sum_{d>P}(1/phi2(d))|T_{2d}(-N)| <= N sum_{d|N}1/phi2(d) + 4(P+1)P[N sum_{d>P}1/(d phi2(d)) + sum_{d>P}1/phi2(d)]`
+is TRUE but **not sufficient**: the second term is `4P^2 * N * O(1)` (because
+`sum_{d>P} 1/(d phi2(d))` is a *convergent* constant), and after the external factor `2C_2/L^2`
+its ratio to `N/L` is `~ P^2/L -> infinity`.  The paper's Step 2 sharp inner bound
+`|sum_{k = -N (m)} kappa(k)(N+k)| <= N*1_{m|N} + N L^{O(1)}/m` (for `m > 2P`) is genuinely needed:
+its coefficient `N L^{O(1)}/d` (instead of `P^2 N/d`) gives
+`sum_{d>P}(1/phi2(d)) N L^{O(1)}/d <= N L^{O(1)} * sum_{d>P} 1/(d phi2(d)) <= C N L^{O(1)} = o(N L)`.
+
+So the remaining work for `Sw_weighted_kappa_sum_axiom` is the paper's Step 2 proper
+(manuscript L2239-2261):
+1. `T_{2d}(-N)` in `Nat`-form (done, this round);
+2. insert `kappa_ramanujan_expansion` (`kappa(k) = -(1/(pi k)) sum_{q<=P} c_q(k) sin(2 pi k P/(qN))`,
+   Ch17) and interchange the `d`-sum and the `k`-sum;
+3. bound the class sums for `m > 2P` via the shifted-kernel identity (manuscript (2251)) and the
+   `b`-sum absorption through `sum_{q<=P} c_q(N)/q` and `sum_{q<=P} q c_q(N)` (effective Mertens,
+   `pnt_effective`); the needed sine-summation bounds `abs_sum_sin_le` (Ch14) and
+   `abs_sum_sin_div_le` (Ch15, Abel) are already proved;
+4. sum over `d > P` with `sum_{d|N} 1/phi2(d) <= (log L)^{O(1)}` and
+   `sum_{d>P} 1/(d phi2(d)) = O(1)` -- both ingredients from round 66 remain useful:
+   `sum_inv_phi2_dvd_le` and `sum_log_pow_six_div_sq_le`.
+
+Error log round 67: 2 Lean errors (both in the `Nat`-form proof): `rw [<- Finset.sum_filter]`
+rewrote the *left* (if-shaped) sum instead of the right (filter-shaped) one -- must rewrite in the
+direction `Finset.sum_filter` (filter -> if), not its inverse; and `conv_rhs` then failed because
+the right side was already a filtered sum.  No tooling failures.
+

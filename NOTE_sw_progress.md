@@ -957,3 +957,10 @@ Item 66 (round 66). All tail ingredients are now proved:
 self-contained from `mertens_second_nat`), and `sum_inv_phi2_dvd_le`
 (`sum_{d|N} 1/phi2(d) <= C (log log N + 2)^K`).  See NOTE_chain_after_ch13.md section 60.
 Next: assemble `sum_div_phi2_tail_le`, then `Sw = o(N/L)` and the Chapter20b axiom replacement.
+
+Item 67 (round 67). `Tterm_two_mul_eq_nat_form` proved (Nat-form for the Ramanujan expansion).
+CORRECTION (NOTE_chain_after_ch13.md section 61): the fully elementary tail bound is NOT
+sufficient for `o(N/L)` (it gives `~ P^2 N/L^2`, ratio `P^2/L -> infinity`); the paper's Step-2
+sharp class-sum bound `N L^{O(1)}/m` for `m > 2P` is genuinely needed.  Round-66 ingredients
+(`sum_inv_phi2_dvd_le`, `sum_log_pow_six_div_sq_le`, tight prime reciprocals) remain the tools for
+summing that bound.
