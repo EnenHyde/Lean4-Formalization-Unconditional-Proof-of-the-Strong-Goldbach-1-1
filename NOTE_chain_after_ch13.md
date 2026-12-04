@@ -1118,3 +1118,46 @@ Note: our independent `Chapter12n_Vmajor.lean` / `Chapter12o_KernelIntegrals.lea
 tree; they are now redundant for Theorem 12.2 but stay as the paper-faithful cross-check.
 
 Error log round 46: 0 Lean errors (clean merge; full build green on first try).
+## 42. Round 47: final audit of the seven remaining interface axioms (paper vs Lean)
+
+Environment after the PR#16 merge: full `lake build` 8763 jobs; 0 sorry; 14 axiom declarations
+(7 classical external + 7 interface); `#print axioms strong_goldbach_conjecture` = 9 named axioms.
+
+| # | Lean axiom (file:line) | paper statement | scale match |
+|---|---|---|---|
+| 1 | `Vmin_11_o_of_NL` (Ch20b:150) | Thm 15.7 (L1923-1925): `V_m^(1,1)=o(N/L)` | exact; `VminComp(majorArcs)1 1 = ∫_𝔪 F₁E₁e` |
+| 2 | `Vmin_21_o_of_NL` (Ch20b:154) | Thm 15.9 (L1975-1977): `V^(2,1)=o(N/L)` | exact |
+| 3 | `Sw_weighted_kappa_sum_axiom` (Ch20b:333) | Prop 17.9 (L2229-2231): `Σ_{k≠0}κ(k)ᴖ(N+k)(N+k)/L² = O(N polylog/L²)` | Lean states `o(N/L)` (weaker but sufficient; k=0 extra term is `o(N/L)`) |
+| 4 | `Vmin_31_perron_axiom` (Ch19:411) | Thm 19.5/19.6 (L2754, L2790): `V^(3,1)=R₁(T)+o(N/L)=o(N/L)` | MODEL DEVIATION: Lean `R1` sums over fixed `zetaZeros=zetaZerosUpTo 20`, not `|γ|≤T=N^{1+ε}`; equivalent to the paper target only because package proves `R1(20)=o(N/L)` (`R1_target`) |
+| 5 | `C33_o_of_N` (Ch19:415) | Thm 19.7 (L2814): `C^(3,3)=o(N)` | exact |
+| 6 | `Cmin_o_of_N` (Ch19:419) | Thm 19.8 (L2878-2880): `C_𝔪=o(N)` | exact |
+| 7 | `C13_o_of_N` (Ch21:4525) | Prop 21.6 (L3514-3516): `C^(1,3)=o(N)` | exact |
+
+Paper-side proof status of the seven blocks:
+* Vmin_11 / Vmin_21: four-step Perron+Mellin argument (L1927-1953, L1979-1999) which uses Prop 18.1/18.2
+  (moment asymptotics). NOTE_ch18_completion documents that the literal finite-sum forms of (18.1)
+  (L3_t) and (18.2) (E1_t) are FALSE as Lean statements; the paper's argument needs the
+  analytic-continuation/Mellin-inverted objects and a t-dependent δ. This is the least robust part of
+  the manuscript. Lean has the spectral forms `V11_spectral_kappa`, `V21_spectral_kappa` and nothing more.
+* Sw (Prop 17.9): Steps 1 and 3 are formalized in `SwWeighted.lean` (main term `d≤P` closed,
+  `sw_main_complete_le`); the only remaining input is the `d>P` tail (paper Step 2, L2237-2261), whose
+  key estimate `Σ_{k≡-N(2d)}κ(k)(N+k) ≪ N·1_{2d|N}+N L^{O(1)}/(2d)` is justified in the paper by one
+  sentence (L2253: 'the arc-endpoint b-sum is absorbed through the Ramanujan sums ... together with d>P').
+  This is the paper-level gap already recorded in round 12; all other ingredients are available
+  (`kappa_ramanujan_expansion`, sine-sum bounds, `pnt_effective`).
+* Vmin_31: paper L2754-2808 is a long reduction relying on 'same as Theorem 18.5', Prop 18.4b,
+  Lemma 18.7a, Theorem 18.7; the package's `perron_representation_axiom` only gives O(N·P) (too weak),
+  so the sharp truncated-Perron bridge is the interface axiom. R1 decay itself (`R1_target`) is proved.
+* C33 / Cmin: Thm 19.7 and Thm 19.8 reduce to the §19.5 nine-component Table 1 (L2816-2877) whose
+  eight non-(3,3) components are disposed of by 'verbatim substitution in the same ring of the table,
+  containing no new argument' (L2835) - a reduction scheme, not a complete proof; (3,3) uses Ch20
+  five-piece decomposition (Lean: `theorem_20_5` conditional on hB1,hB2,hFive,hC33).
+* C13 (Prop 21.6): the shortest and most concrete of the seven; uses only the algebraic identity
+  `Λ₁*Λ=(Λ₁-1)*Λ+log`, Prop 21.5a (Lean: `moment_zero_crossing_bound`), Lemma 21.2b
+  (Lean: `kappa_total_sum_bound`), Table 1 `C^(1,2)=o(N)`, and a trivial bound. Remaining in Lean:
+  `C^(1,1)=O(N/P)` bridge (`C11_classical_count` still has hypothesis `hMajor`) and `C^(1,2)=o(N)`.
+
+Verdict (short): the seven paper blocks are a mixture of (i) detailed reductions to named machinery
+(Vmin_31, Vmin_11/21, Cmin/C33) and (ii) one block with a genuine one-sentence gap (Sw Step 2).
+Lean currently proves everything around them (14 axioms total, 7 classical + 7 interface; zero sorry).
+Error log round 47: 0 Lean errors (audit round, no code changes).
