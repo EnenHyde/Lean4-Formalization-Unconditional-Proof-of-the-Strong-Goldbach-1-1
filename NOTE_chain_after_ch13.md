@@ -1589,3 +1589,55 @@ Error log round 60: 5 Lean errors:
 Tooling note: patch scripts must use raw strings (`r'''...'''`) when the target generator file
 stores Lean text with `\uXXXX` escapes -- literal Unicode patterns do not match.
 
+## 55. Round 61: absent-pole bound WITHOUT log PROVED; **round-60 main-term claim corrected**
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent_const`:
+  for `2m <= Q`, `poleDen m b > P` (hence `m > P`),
+  `‖∫_m D_N(.+b/m)‖ <= 54 mQ/(2N+1)` — **no logarithmic loss**.
+  The earlier round-58 version had `50 log(2N+2) mQ/(2N+1)`; the log came only from the crude
+  near-pole estimate `2 + log(2N+2)`.  Since `poleDen m b > P` forces the pole distance from the
+  outer window endpoints to be `> 1/N` (because `poleDen * Q > P * Q = N`), the trivial bound
+  `|∫_{-Δ}^{Δ} D_N| <= (2N+1) * 2Δ` gives `<= 6` directly, and `6 <= 18 mQ/(2N+1)` because
+  `mQ/(2N+1) > 1/3` in this range.  Hence the total constant 54 with no log.
+
+**Correction to section 54 (round 60).**  The round-60 lemma `sw_main_complete_le_sharp` is TRUE
+but *not sufficient* for `o(N/L)`: its bound `C N (log(2N+2))^7` carries a factor `log N`, while
+the normalization `(2C_2/L^2)` has `L^2`; the ratio to `N/L` is `C' (log N)^6`, which diverges.
+The paper's Step 3 needs Lemma 17.9a's `L^{O(1)}` losses to be only `(log L)^{O(1)}` (equivalently
+the class-sum constant must be independent of `N`), and the bounded mean must be **linear**:
+`sum_{d<=P} d/phi2(d) <= C P` (paper's `(1*h)`-convolution argument), not `C P (log P)^6`.
+So to finish the main term we need:
+  (a) the whole `m <= 2P` chain with a constant (no `log N`): the absent-pole case is now done by
+      the lemma above; the remaining pieces (`_2P` combined kernel bound, b-sum, U/V/T) need their
+      constant 54 versions;
+  (b) `sum_div_phi2_le_linear : exists C, forall X, sum_{d<=X, odd, squarefree} d/phi2(d) <= C*(X+1)`,
+      via `d/phi2(d) = sum_{e|d} g(e)`, `g(e) = 2^omega(e)/phi2(e)` (so `sum_{d<=X} d/phi2(d)
+      <= X sum_e g(e)/e`, and `sum_e g(e)/e = prod_p (1 + 2/(p(p-2))) <= C` since `sum 1/p^2`
+      converges).
+Then main term `<= 2C Q * C' P = 2 C C' N`, and `(2C_2/L^2) * 2CC'N = o(N/L)`.
+
+**Tail (Step 2): an elementary route suffices — the earlier "genuine cancellation needed"
+conclusion (NOTE_sw_progress items 50/53) is WRONG.**  For `d > P` use
+`|T_{2d}(-N)| <= N * 1_{2d|N} + 4(P+1)P*(N/d+1)` (`k = 0` split + `|kappa(k)| <= 2(P+1)/Q`), and
+the pointwise bound `1/phi2(d) <= C (log(d+2))^6/d` (from `phi2_inv_pointwise_le_uniform`):
+* `k = 0` part: `N * sum_{2d|N} 1/phi2(d) <= N * C (log L)^{O(1)}` — the divisor sum is polylog in
+  `L`, via `prod_{p|N}(1+1/(p-2)) <= exp(2 sum_{p|N} 1/p)` and
+  `sum_inv_primeFactors_le_logloglog` (`sum_{p|N} 1/p <= C(log log log N + 1)`);
+* nonzero part: `4(P+1)P [ N sum_{d>P} 1/(d phi2(d)) + sum_{d>P} 1/phi2(d) ]`, and
+  `sum_{d>P} 1/(d phi2(d)) <= C sum_{d>P} (log d)^6/d^2 <= C` (convergent),
+  `sum_{d>P} 1/phi2(d) <= C (log N)^6 sum_{d>P} 1/d <= C (log N)^7`.
+Tail `<= C N (log L)^{O(1)} + 4P^2 C (N + (log N)^7)`; after the factor `2C_2/L^2`:
+`N (log L)^K / L^2 = o(N/L)`, `P^2 N / L^2 = (N/L)(P^2/L) = o(N/L)`,
+`P^2 (log N)^7 / L^2 = o(N/L)` (since `P^2 (log N)^7 << N`).  So the tail needs no Ramanujan
+expansion, only the `k = 0` split and the divisor/pointwise `phi2` bounds.
+
+Next (round 62): prove `sum_div_phi2_le_linear` and the constant versions of the `_2P` chain,
+then the constant main term and the two-range tail, then wire `Sw_weighted_kappa_sum_axiom`.
+
+Error log round 61: 0 Lean errors (the new lemma compiled on the first try); one tooling mistake:
+the insertion script was run twice (once directly, once through a `python -c`), duplicating the
+lemma in `SwWeighted.lean`; fixed by restoring the file from the repo mirror commit `9b3f9f3` and
+inserting once.
+

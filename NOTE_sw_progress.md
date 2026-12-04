@@ -914,3 +914,11 @@ Item 60 (round 60). Sharp Sw main term DONE: `sum_div_phi2_le_uniform` and
 the paper's Step-3 bound `(4C_2 N/L^2)(log L)^{O(1)}`; see NOTE_chain_after_ch13.md section 54.
 Full `lake build` check: 8763 jobs green.  Next: the `d > P` tail (paper Step 2), needing a
 Lemma-17.9a-type bound for moduli up to `N`.
+
+Item 61 (round 61). `norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent_const` proved:
+absent-pole minor-arc bound with constant 54 and NO log factor.  Correction recorded in
+NOTE_chain_after_ch13.md section 55: the round-60 main term has a `log N` factor and is not yet
+`o(N/L)`; the main term needs the constant `m <= 2P` chain plus the LINEAR bounded mean
+`sum_{d<=P} d/phi2(d) <= C P`.  The `d > P` tail can be done elementarily (k=0 split + pointwise
+`1/phi2` bound + divisor bound via `sum_inv_primeFactors_le_logloglog`); the earlier claim that
+Ramanujan-sum cancellation is required was wrong.
