@@ -103,4 +103,55 @@ theorem Tchi_clean :
           nlinarith [mul_nonneg hq1 hLnn]
         linarith
 
+/-- The same clean bound without the spurious non-coprime remainder. -/
+theorem Tchi_clean_sharp :
+    ∃ c : ℝ, 0 < c ∧ ∃ K : ℝ, 0 < K ∧ ∃ q₁ e N_abs : ℕ,
+      ∀ q : ℕ, 1 ≤ q → ∀ i : ℕ, i ∈ charIndexSet q → i ≠ principalCharLabel q →
+        (q, i) ≠ (q₁, e) →
+        ∀ N : ℕ, N_abs ≤ N → (q : ℝ) ≤ arcCutoff N →
+          ∀ β : ℝ, 2 * Real.pi * |β| ≤ 1 →
+            ‖Tchi N q i β‖
+              ≤ K * ((N : ℝ) * Real.exp (-c * (((Real.log (N : ℝ)) / 2) ^ ((1 : ℝ) / 3)
+                    / (Real.log (Real.log (N : ℝ))) ^ ((1 : ℝ) / 3)))
+                  + Real.sqrt (N : ℝ) + 1) * (1 + 4 * Real.pi * (N : ℝ) * |β|) := by
+  obtain ⟨c, hc, K₀, hK₀, q₁, e₀, N_abs, hPS⟩ := partial_sum_clean
+  refine ⟨c, hc, max K₀ 1, by positivity, q₁, e₀, max N_abs 100, ?_⟩
+  intro q hq i hi hi0 hne N hN hqP β hβ
+  have hNabs : N_abs ≤ N := le_trans (le_max_left _ _) hN
+  have hN100 : 100 ≤ N := le_trans (le_max_right _ _) hN
+  set E : ℝ := Real.exp (-c * (((Real.log (N : ℝ)) / 2) ^ ((1 : ℝ) / 3)
+      / (Real.log (Real.log (N : ℝ))) ^ ((1 : ℝ) / 3))) with hE
+  set M : ℝ := K₀ * ((N : ℝ) * E + Real.sqrt (N : ℝ) + 1) with hMdef
+  have hEnn : 0 ≤ E := (Real.exp_pos _).le
+  have hMnn : 0 ≤ M := by rw [hMdef]; positivity
+  have hPSum : ∀ n : ℕ, n ≤ N →
+      ‖∑ k ∈ Finset.range (n + 1), chiValue q i k * (vonMangoldt k : ℂ)‖ ≤ M := by
+    intro n hn
+    have h1 := hPS q hq i hi hi0 hne N hNabs hqP n hn
+    rw [hMdef, hE]
+    exact h1
+  have hfull : (∑ n ∈ Finset.range (N + 1),
+      chiValue q i n * (vonMangoldt n : ℂ) * e (β * (n : ℝ))) = Tchi N q i β := by
+    unfold Tchi
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro n hn
+    by_cases hcop : Nat.Coprime n q
+    · simp [hcop]
+    · rw [chiValue_eq_zero_of_not_coprime q i n (by omega) hcop]
+      simp
+  rw [← hfull]
+  have hfun : (fun n => chiValue q i n * (vonMangoldt n : ℂ) * e (β * (n : ℝ)))
+      = fun n => (chiValue q i n * (vonMangoldt n : ℂ)) * e (β * (n : ℝ)) := by
+    funext n
+    ring
+  rw [hfun]
+  have habel := twisted_sum_bound N (fun n => chiValue q i n * (vonMangoldt n : ℂ)) β M
+    (fun n hn => hPSum n hn) hMnn hβ
+  have hK : K₀ ≤ max K₀ 1 := le_max_left _ _
+  have hbase : 0 ≤ (N : ℝ) * E + Real.sqrt (N : ℝ) + 1 := by positivity
+  have hfac : 0 ≤ 1 + 4 * Real.pi * (N : ℝ) * |β| := by positivity
+  exact habel.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right hK hbase) hfac)
+
 end Goldbach.CharBound
