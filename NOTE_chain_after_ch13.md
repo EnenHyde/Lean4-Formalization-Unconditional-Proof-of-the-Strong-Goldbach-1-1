@@ -3981,3 +3981,10 @@ Lesson: for Nat subtraction rewrites use `Nat.eq_sub_of_add_eq`/`Nat.add_sub_of_
 
 Plan for the reindexing (next rounds): prove `rConv_eq_convDiag` by (i) removing the zero terms `p >= M` (there `M - p = 0` and `vaughanLambda3 N 0 = 0`) from the `rConv` sum; (ii) `Finset.sum_bij` with `p |-> M - p` between `{p prime, p <= N, M - p <= N, M - p >= 1}` and the `m`-filtered set of `convDiag_eq_single_sum`; term match `weight(p) * Lambda3(M-p) = Lambda3(m) * rhoWeight(n)` with `m = M-p`, `n = p` (prime, so `rhoWeight = weight`).
 
+
+## 136. Round 159 (KEY: rConv = convDiag reindexing proved)
+
+`rConv_eq_convDiag` (Chapter19b): for `2 <= M`, `rConv N (M - N) = convDiag N M`. Proof: (i) `(N + (M-N)).toNat = M`; (ii) `convDiag_eq_single_sum` then `sum_filter`; (iii) strip zero terms on both sides (`M - p = 0` -> `Lambda3 0 = 0`; non-prime `M-m` -> `rhoWeight = 0`); (iv) `Finset.sum_bij` with `p |-> M - p` between the prime-filtered sets; term match `weight p * Lambda3(M-p) = Lambda3(M-p) * rhoWeight p` (`rhoWeight = weight` on primes); (v) case analysis on bounds with `omega`/`Nat` facts.
+
+This closes the arithmetic-to-`c31Conv` identification: `rConv N (M-N) = sum_{m+n=M} Lambda3(m) rho(n) = convDiag N M`, so the r139 termwise identity now reads `V31 - R1 = sum_j kappa(j) (convDiag N (N+j) - sum_rho ...)` with `convDiag` tied to the Perron cumulative sums via r148/r150/r157.
+

@@ -428,3 +428,81 @@ open Goldbach
 lemma rhoWeight_eq_zero_of_not_prime (N n : ℕ) (h : ¬ n.Prime) : rhoWeight N n = 0 := by
   unfold rhoWeight
   simp [h]
+
+open Goldbach
+
+lemma rConv_eq_convDiag (N M : ℕ) (hM1 : 2 ≤ M) :
+    rConv N ((M : ℤ) - (N : ℤ)) = convDiag N M := by
+  unfold rConv
+  rw [show ((N : ℤ) + ((M : ℤ) - (N : ℤ))).toNat = M from by
+    rw [show (N : ℤ) + ((M : ℤ) - (N : ℤ)) = (M : ℤ) by ring]; simp]
+  rw [convDiag_eq_single_sum, ← Finset.sum_filter]
+  set S1 := (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime ∧ M - p ≤ N) with hS1
+  set S1' := S1.filter (fun p : ℕ => 1 ≤ M - p) with hS1'
+  set S2 := (Finset.Icc 1 N).filter (fun m : ℕ => 1 ≤ M - m ∧ M - m ≤ N) with hS2
+  set S2' := S2.filter (fun m : ℕ => (M - m).Prime) with hS2'
+  have hL : (∑ p ∈ S1, (weight N p : ℂ) * (vaughanLambda3 N (M - p) : ℂ))
+      = ∑ p ∈ S1', (weight N p : ℂ) * (vaughanLambda3 N (M - p) : ℂ) := by
+    refine (Finset.sum_subset ?_ ?_).symm
+    · intro x hx; exact (Finset.mem_filter.mp hx).1
+    · intro x hx1 hxnot
+      have hge : ¬ 1 ≤ M - x := by
+        intro hc; exact hxnot (Finset.mem_filter.mpr ⟨hx1, hc⟩)
+      have hzero : M - x = 0 := by omega
+      simp [hzero, vaughanLambda3_zero]
+  have hR : (∑ m ∈ S2, D31Coeff N (m, M - m))
+      = ∑ m ∈ S2', D31Coeff N (m, M - m) := by
+    refine (Finset.sum_subset ?_ ?_).symm
+    · intro x hx; exact (Finset.mem_filter.mp hx).1
+    · intro x hx2 hxnot
+      have hnp : ¬ (M - x).Prime := by
+        intro hc; exact hxnot (Finset.mem_filter.mpr ⟨hx2, hc⟩)
+      unfold D31Coeff
+      rw [rhoWeight_eq_zero_of_not_prime N (M - x) hnp, mul_zero]
+  have hbij : (∑ p ∈ S1', (weight N p : ℂ) * (vaughanLambda3 N (M - p) : ℂ))
+      = ∑ m ∈ S2', D31Coeff N (m, M - m) := by
+    refine Finset.sum_bij (fun p _ => M - p) ?_ ?_ ?_ ?_
+    · intro p hp
+      rw [Finset.mem_filter] at hp
+      obtain ⟨hp1, hpge⟩ := hp
+      rw [Finset.mem_filter] at hp1
+      obtain ⟨hprange, hprime, hpN⟩ := hp1
+      rw [Finset.mem_range] at hprange
+      have hpM : p ≤ M := by omega
+      have hsub : M - (M - p) = p := by omega
+      have hp2 : 2 ≤ p := hprime.two_le
+      rw [hS2', hS2, Finset.mem_filter, Finset.mem_filter, Finset.mem_Icc]
+      refine ⟨⟨⟨hpge, hpN⟩, ?_⟩, ?_⟩
+      · rw [hsub]; exact ⟨by omega, by omega⟩
+      · rw [hsub]; exact hprime
+    · intro p1 hp1 p2 hp2 heq
+      rw [Finset.mem_filter] at hp1 hp2
+      have h1 : p1 ≤ M := by omega
+      have h2 : p2 ≤ M := by omega
+      omega
+    · intro m hm
+      rw [Finset.mem_filter] at hm
+      obtain ⟨hm2, hprime⟩ := hm
+      rw [Finset.mem_filter, Finset.mem_Icc] at hm2
+      obtain ⟨hmIcc, hmge, hmN⟩ := hm2
+      refine ⟨M - m, ?_, ?_⟩
+      · rw [Finset.mem_filter, Finset.mem_filter]
+        refine ⟨⟨?_, ?_⟩, ?_⟩
+        · rw [Finset.mem_range]; omega
+        · exact ⟨hprime, by omega⟩
+        · omega
+      · have hmM : m ≤ M := by omega
+        omega
+    · intro p hp
+      rw [Finset.mem_filter] at hp
+      obtain ⟨hp1, hpge⟩ := hp
+      rw [Finset.mem_filter] at hp1
+      obtain ⟨-, hprime, -⟩ := hp1
+      have hpM : p ≤ M := by omega
+      have hsub : M - (M - p) = p := by omega
+      unfold D31Coeff
+      rw [hsub]
+      unfold rhoWeight
+      rw [if_pos hprime]
+      ring
+  rw [hL, hR, hbij]
