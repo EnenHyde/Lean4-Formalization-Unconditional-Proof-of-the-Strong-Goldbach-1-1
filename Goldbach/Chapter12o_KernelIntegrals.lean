@@ -891,3 +891,100 @@ lemma abs_intervalIntegral_sinc_tail (D x A : Real) (hD : 0 < D) (hx : 0 < x) (h
         apply mul_le_mul_of_nonneg_left hbound (by positivity)
     _ = 1/(Real.pi^2 * D * x) := by
         field_simp
+
+/-- Interval concentration of the sinc kernel: for `0 < t < N`,
+`∫_{t−N}^{t} K_Δ = 1 + O(1/(Δt)) + O(1/(Δ(N−t)))`. -/
+lemma abs_sinc_interval_sub_one_le (D t N : Real) (hD : 0 < D) (ht : 0 < t) (htN : t < N) :
+    |(∫ s in (t-N)..t, Real.sin (2*Real.pi*D*s)/(Real.pi*s)) - 1|
+      ≤ 1/(Real.pi^2 * D * (N-t)) + 1/(Real.pi^2 * D * t) := by
+  have hbpos : (0:Real) < N - t := by linarith
+  have hpipos : (0:Real) < Real.pi := Real.pi_pos
+  set f : Real → Real := fun s => Real.sin (2*Real.pi*D*s)/(Real.pi*s) with hf
+  -- evenness of the sinc kernel
+  have heven : ∀ s : Real, f (-s) = f s := by
+    intro s
+    simp only [hf]
+    rw [show 2*Real.pi*D*(-s) = -(2*Real.pi*D*s) from by ring, Real.sin_neg]
+    rw [show Real.pi*(-s) = -(Real.pi*s) from by ring]
+    field_simp
+  -- key estimate for a large symmetric truncation
+  have key : ∀ A : Real, t ≤ A → N - t ≤ A →
+      |(∫ s in (t-N)..t, f s) - 1|
+        ≤ |(∫ s in (-A)..A, f s) - 1|
+            + 1/(Real.pi^2 * D * (N-t)) + 1/(Real.pi^2 * D * t) := by
+    intro A hAt hAN
+    have hA1 : -A ≤ t - N := by linarith
+    have hA2 : t - N ≤ t := by linarith
+    have hA3 : t ≤ A := hAt
+    have hint1 : IntervalIntegrable f volume (-A) (t-N) := intervalIntegrable_sinc (2*Real.pi*D) _ _
+    have hint2 : IntervalIntegrable f volume (t-N) t := intervalIntegrable_sinc (2*Real.pi*D) _ _
+    have hint3 : IntervalIntegrable f volume t A := intervalIntegrable_sinc (2*Real.pi*D) _ _
+    have hadd1 := intervalIntegral.integral_add_adjacent_intervals hint1 hint2
+    have hadd2 := intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_sinc (2*Real.pi*D) (-A) t) hint3
+    -- left tail = integral over [N-t, A] by evenness
+    have hleft : (∫ s in (-A)..(t-N), f s) = ∫ s in (N-t)..A, f s := by
+      have h := intervalIntegral.integral_comp_neg (f := f) (a := (-A)) (b := t-N)
+      rw [neg_neg] at h
+      -- h : ∫ x in -A..t-N, f (-x) = ∫ x in -(t-N)..A, f x
+      have hfun : (∫ x in (-A)..(t-N), f (-x)) = ∫ x in (-A)..(t-N), f x := by
+        apply intervalIntegral.integral_congr
+        intro x _
+        exact heven x
+      rw [hfun] at h
+      have harg : -(t-N) = N - t := by ring
+      rwa [harg] at h
+    -- tail bounds
+    have hright_bound : |∫ s in t..A, f s| ≤ 1/(Real.pi^2 * D * t) :=
+      abs_intervalIntegral_sinc_tail D t A hD ht hAt
+    have hleft_bound : |∫ s in (-A)..(t-N), f s| ≤ 1/(Real.pi^2 * D * (N-t)) := by
+      rw [hleft]
+      have hNA : N - t ≤ A := hAN
+      have := abs_intervalIntegral_sinc_tail D (N-t) A hD hbpos hNA
+      exact this
+    -- rearrange:  ib = itot - ia - ic
+    have hsum1 : (∫ s in (-A)..(t-N), f s) + (∫ s in (t-N)..t, f s)
+        = ∫ s in (-A)..t, f s := hadd1
+    have hsum2 : (∫ s in (-A)..t, f s) + (∫ s in t..A, f s)
+        = ∫ s in (-A)..A, f s := hadd2
+    have htriple : (∫ s in (t-N)..t, f s)
+        = (∫ s in (-A)..A, f s) - (∫ s in (-A)..(t-N), f s) - (∫ s in t..A, f s) := by
+      linarith
+    rw [htriple]
+    have hsplit : ((∫ s in (-A)..A, f s) - (∫ s in (-A)..(t-N), f s) - (∫ s in t..A, f s)) - 1
+        = ((∫ s in (-A)..A, f s) - 1) - (∫ s in (-A)..(t-N), f s) - (∫ s in t..A, f s) := by
+      ring
+    rw [hsplit]
+    set IA : Real := ∫ s in (-A)..A, f s with hIA
+    set IB : Real := ∫ s in (-A)..(t-N), f s with hIB
+    set IC : Real := ∫ s in t..A, f s with hIC
+    have hleft_bound' : |IB| ≤ 1/(Real.pi^2 * D * (N-t)) := by rw [hIB]; exact hleft_bound
+    have hright_bound' : |IC| ≤ 1/(Real.pi^2 * D * t) := by rw [hIC]; exact hright_bound
+    calc |(IA - 1) - IB - IC|
+        ≤ |(IA - 1) - IB| + |IC| := abs_sub _ _
+      _ ≤ (|IA - 1| + |IB|) + |IC| := by
+          have h2 := abs_sub (IA - 1) IB
+          linarith
+      _ = |IA - 1| + |IB| + |IC| := by ring
+      _ ≤ |IA - 1| + 1/(Real.pi^2 * D * (N-t)) + 1/(Real.pi^2 * D * t) := by
+          linarith [hleft_bound', hright_bound']
+  -- take A to infinity
+  have hlim : Filter.Tendsto (fun A : Real => (∫ s in (-A)..A, f s) - 1) Filter.atTop (nhds 0) := by
+    have h1 : Filter.Tendsto (fun A : Real => ∫ s in (-A)..A, f s) Filter.atTop (nhds 1) := by
+      simpa only [hf] using tendsto_sinc_two_sided D hD
+    have := h1.sub (tendsto_const_nhds (x := (1:Real)))
+    simpa using this
+  refine le_of_forall_pos_le_add ?_
+  intro ε hε
+  have hev : ∀ᶠ A : Real in Filter.atTop, |(∫ s in (-A)..A, f s) - 1| ≤ ε := by
+    have hball : Metric.ball (0:Real) ε ∈ nhds (0:Real) := Metric.ball_mem_nhds _ hε
+    have h := hlim.eventually hball
+    filter_upwards [h] with A hA
+    rw [Real.dist_eq, sub_zero] at hA
+    exact le_of_lt hA
+  have hge : ∀ᶠ A : Real in Filter.atTop, max t (N-t) ≤ A := Filter.eventually_ge_atTop _
+  obtain ⟨A, hAev, hAge⟩ := (hev.and hge).exists
+  have hAt : t ≤ A := le_trans (le_max_left _ _) hAge
+  have hAN : N - t ≤ A := le_trans (le_max_right _ _) hAge
+  have hkey := key A hAt hAN
+  linarith [hkey, hAev]

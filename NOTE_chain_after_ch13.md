@@ -914,3 +914,24 @@ two tails `(-A, t−N]`, `[t, A)`; the left tail uses evenness of `K_Δ`.
 Error log round 38: 2 Lean errors, both the familiar `field_simp` trap: `field_simp` already closes
 the goal, so the following `ring` fails with "No goals to be solved".  Lesson (recurring!):
 after `field_simp`, only add `ring` if the goal is still open.
+
+## 35. Round 39: sinc-kernel INTERVAL concentration PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+`abs_sinc_interval_sub_one_le (D t N) (0<D) (0<t) (t<N)`:
+`|∫_{t−N}^{t} sin(2πD s)/(π s) ds − 1| ≤ 1/(π²D(N−t)) + 1/(π²D t)`.
+Proof: for `A ≥ max t (N−t)`, interval additivity gives
+`∫_{t−N}^{t} = ∫_{−A}^{A} − ∫_{−A}^{t−N} − ∫_t^{A}`; the left tail is mapped by evenness
+(`intervalIntegral.integral_comp_neg`) onto `∫_{N−t}^{A}`; both tails are bounded by round 38's
+`abs_intervalIntegral_sinc_tail`; then `A → ∞` using round 35's normalisation
+(`tendsto_sinc_two_sided`) and `le_of_forall_pos_le_add`.
+
+This is the key "concentration" statement feeding the double integral in Lemma 10.9: for
+`0 < t < N` the sinc kernel averages to `1` on the interval `(t−N, t)`, with the two endpoint
+errors `O(1/(Δt))` and `O(1/(Δ(N−t)))`.
+
+Error log round 39: 4 Lean errors, all about `calc`/`rewrite` bookkeeping:
+  1-2. `|(x − 0)|` vs `|x|` mismatch in a nested `calc` step: avoid the unnecessary `− 0` step;
+  3. `Metric.mem_ball` is not a rewrite lemma: use `Real.dist_eq, sub_zero` directly;
+  4. named integrals with `set IA := ...` before a long `calc` keep the absolute-value chain readable
+     and make `linarith [bound1, bound2]` match the atoms.
