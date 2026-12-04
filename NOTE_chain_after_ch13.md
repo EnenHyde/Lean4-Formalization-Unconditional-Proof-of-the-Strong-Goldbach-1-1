@@ -97,3 +97,58 @@ Backup cadence: every 20 rounds; full build every 40 rounds.
     * So P2 (paper's (1,1) row) is deferred; P3 (Perron toolbox) still the long-term block.
     Order now: finish Sw (17.9) tail -> then Perron/residue box (unlocks V11/V21/V31) ->
       then C components, then (3,3).
+
+## 5. Round 7: precise decomposition plan for the Prop 17.9 tail (paper Step 2, L2237-2261)
+
+Target (unconditional, no extra hypotheses allowed):
+  for odd squarefree d > P:
+    |T_{2d}(-N)| = |sum_{k = -N (2d)} kappa(k)(N+k)|  <<  N * 1_{2d|N} + N L^{O(1)}/d ,
+  and then the d-tail sum  sum_{d>P} (1/phi_2(d)) |T_{2d}(-N)| << N L^{O(1)}  (paper L2259-2261).
+
+Available exact identities (SwWeighted.lean, proved):
+  T1. `Tterm_eq` :  T_q(a) = N*U_q(a) + V_q(a),
+     `Uterm_eq_re_classIntegral` : U = Re[(1/q) sum_{b<q} e(-ab/q) Int_m D_N(alpha+b/q)],
+     `Vterm_eq_re_classWeightedIntegral` + `integral_minorArcs_class_weighted_cexp_eq`
+     : V = Re[(1/(2 pi i q)) sum_{b<q} e(-ab/q) Int_m D_N'(alpha+b/q)].
+  T2. `Tterm_zero_split` : the k=0 term is (if q | N then N*kappa(0)) + rest.
+  T3. `Tterm_ramanujan_expand` : Ramanujan expansion of the whole class sum (proved).
+  T4. `filter_multiples_two_mul_eq_image` : class reindexing {2dt}.
+
+Analytic lemmas still needed (each to be proved, no axioms, no sorry):
+  A1. Periodicity of the Dirichlet kernel: D_N(u+1) = D_N(u) for N>=1
+      (M = 2N+1 odd; both sin(pi M u) and sin(pi u) flip sign). Consequence: interval
+      integrals of D_N are invariant under integer translations.
+  A2. Lemma 18.7a general form (IBP): if |sin(pi u)| >= c > 0 on [a,b], then
+      |Int_a^b sin(pi M u)/sin(pi u) du| <= 2/(pi M c) + (b-a)/(M c^2).
+      (For c = 2/Q and [a,b] in a 1/Q-neighbourhood-free window this is exactly the
+      Ch18 `dirichlet_kernel_integral_subinterval_le`; A1 + this lemma cover general windows.)
+  A3. Distance computation: for coprime a/q (q<=P), b/d (1<=b<=d, d>P),
+      dist(a/q + b/d, Z) >= 1/(q d); moreover a/q + b/d is an integer only if ... (to be
+      worked out - this decides "near" vs "far" arcs; the paper only needs the two cases).
+  A4. Far-arc bound: for arcs whose shifted interval keeps distance >= 1/Q from Z, each arc
+      contributes <= 2Q/M; summing over the P^2 arcs and over b with the phases e(Nb/d)
+      requires the complete-exponential-sum (Ramanujan) cancellation:
+        sum_{b<d} e(Nb/d) F(b/d) = d * sum_{k = -N (d)} Fourier coeff,  and
+        sum_{q<=P} c_q(N)/q , sum_{q<=P} q c_q(N)  (Ramanujan/Mertens; paper L2253).
+  A5. Near arcs (shifted pole close to an arc centre): the symmetric-kernel integral is
+      bounded by an absolute constant; the b-sum reduces to Ramanujan sums c_{d'}(N) with
+      d' <= P, then bounded by sum_{q<=P} c_q(N)/q.
+  A6. Mertens: sum_{m<=M} m mu(m) << M^2 exp(-c sqrt(log M)) (paper (17.7)); check whether
+      the package has this (Ch15 has `mertensM`; Ch9/Appendix D lemmas?). If absent, prove
+      from `pnt_effective`/totient_sum_estimate? (to be checked in next round).
+  A7. Number-theoretic sums for the d-tail: sum_{d|N} mu^2(d)/phi_2(d) << L^{O(1)} and
+      sum_{d>X} mu^2(d)/(d phi_2(d)) << (log X)^{O(1)}/X, via d/phi_2(d) = (1*h)(d),
+      h(p) = 2/(p-2) (paper L2261, L2274).
+
+Order of work: A1 -> A2 -> A6 check -> A3/A4 (hardest) -> A5 -> A7 -> assemble L2255 ->
+tail summation -> delete `Sw_weighted_kappa_sum_axiom` (then rewire Ch20b, full build, docs).
+
+## 6. Round 7 error log
+  1. Two tool calls aborted: `lake build` invoked with timeout 1200000 ms (exceeds the
+     executor cap) -> call aborted. FIX: long builds must run with `run_in_background: true`
+     and be collected with `job_output` (max wait 240000 ms per call).
+  2. A helper lemma `abs_Tterm_le_of_kernel_bounds` with free parameters A,B (hypotheses)
+     was written and then reverted: the user requires no extra hypotheses beyond what the
+     original proposition allows. FIX: prove the paper's lemmas in their original
+     unconditional form; auxiliary real-analysis lemmas may carry their own interval
+     constants (as in the paper's Lemma 18.7a) but the target statements must be unconditional.
