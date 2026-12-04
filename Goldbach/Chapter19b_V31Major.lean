@@ -561,3 +561,23 @@ lemma V31_sub_R1_eq_sum_convDiag (N : ℕ) (hN : 2 ≤ N) :
     rw [hidx]
     exact h
   rw [hr]
+
+open Goldbach
+
+/-- Shifting a sum over `Icc (2-N) N` to a sum over `Icc (3-N) (N+1)` with argument `i - 1`. -/
+lemma sum_Icc_shift_one (N : ℕ) (f : ℤ → ℂ) :
+    (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), f j)
+      = ∑ i ∈ Finset.Icc ((3 : ℤ) - (N : ℤ)) ((N : ℤ) + 1), f (i - 1) := by
+  refine Finset.sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
+  · intro j hj
+    rw [Finset.mem_Icc] at hj ⊢
+    omega
+  · intro j1 hj1 j2 hj2 h
+    omega
+  · intro i hi
+    rw [Finset.mem_Icc] at hi
+    refine ⟨i - 1, ?_, ?_⟩
+    · rw [Finset.mem_Icc]; omega
+    · omega
+  · intro j hj
+    rw [show j + 1 - 1 = j by ring]

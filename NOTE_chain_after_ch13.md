@@ -4000,3 +4000,8 @@ BACKUP r161: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r161-20261205.zip` (229.2 MB; s
 
 `V31_sub_R1_eq_sum_convDiag` (Chapter19b): `V31 N - R1 N = sum_{j in Icc (2-N) N} kappa(j) * (convDiag N ((N+j).toNat) - sum_rho (m_rho/(L rho))(N+j)^rho)`, i.e. the r139 termwise identity with `convDiag` (the Perron-connected diagonal coefficient) in place of `rConv`. Now every object in the difference is tied to the contour/Perron machinery.
 
+
+## 139. Round 162 (integer index shift for Abel summation)
+
+`sum_Icc_shift_one`: `sum_{j in Icc (2-N) N} f j = sum_{i in Icc (3-N) (N+1)} f (i-1)` (`Finset.sum_bij` with `j |-> j+1`, integer bounds by `omega`). This is the index shift needed to combine the two halves of the Abel summation `sum_j kappa(j) [C(N+j+1) - C(N+j)]`; next: split off the `i = N+1` boundary term and use `convCum N 2 = 0` (r151) for the lower boundary, giving `V31 = sum_{i in Icc (3-N) N} (kappa(i-1)-kappa(i)) convCum(N+i) + kappa(N) convCum(2N+1)`.
+
