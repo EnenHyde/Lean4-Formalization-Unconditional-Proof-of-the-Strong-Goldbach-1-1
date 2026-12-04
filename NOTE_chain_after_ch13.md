@@ -706,3 +706,38 @@ Error log round 30: 6 Lean errors, all in the splitting lemma and fixed:
      `Continuous.inv₀` with an explicit `∀ y, 1+y² ≠ 0` and rewrite division as inverse;
   2. `integral_sub` bullets: pass the explicit `IntervalIntegrable` hypotheses (`hi1.sub (hi2.const_mul _)`
      etc.) in the right order.
+
+## 27. Round 31: DCT (left limit) + right-hand limits for the Dirichlet chain PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs), 0 sorry / 0 axioms:
+* `tendsto_left (T) (0≤T)`:
+  `Tendsto (fun M ↦ ∫_0^T sin x(1−e^{−Mx})/x) atTop (nhds (∫_0^T sin x/x))`
+  via `intervalIntegral.tendsto_integral_filter_of_dominated_convergence` with bound `1`;
+  bound: for `M ≥ 0`, `x ∈ (0,T]`: `|1−e^{−Mx}| ≤ 1`, `|sin x| ≤ x`, so
+  `|sin x(1−e^{−Mx})/x| ≤ x·(1/x) = 1`; convergence: `e^{−Mx} → 0` for `x > 0`
+  (`Tendsto.atTop_mul_const`, `Filter.tendsto_neg_atTop_atBot`, `Real.tendsto_exp_atBot`).
+* `tendsto_arctan_integral`: `∫_0^M (1+y²)⁻¹ = arctan M → π/2`
+  (`integral_inv_one_add_sq`, `Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds`).
+* `integrableOn_A`, `integrableOn_B`:
+  `IntegrableOn (e^{−yT}/(1+y²)) (Ioi 0)`, `IntegrableOn (y e^{−yT}/(1+y²)) (Ioi 0)`
+  via `Integrable.mono'` with comparison `e^{−yT}` (resp. `(1/2)e^{−yT}`, using `y/(1+y²) ≤ 1/2`),
+  from `integrableOn_exp_mul_Ioi`.
+* `tendsto_A`, `tendsto_B`: the `M→∞` limits of those interval integrals to the improper
+  integrals over `Ioi 0` (`MeasureTheory.intervalIntegral_tendsto_integral_Ioi`).
+
+Remaining for the Dirichlet integral (round 32):
+  1. bridge: for `M ≥ 0`,
+     `∫_0^T sin x(1−e^{−Mx})/x = ∫_0^M (1−e^{−yT}(cos T+y sin T))/(1+y²)`
+     (combine `fubini_sin_exp` + `integral_exp_neg_mul_sin` with `intervalIntegral.integral_congr_ae`,
+     the point `y = 0` being negligible);
+  2. combine the two `M→∞` limits with `tendsto_nhds_unique`:
+     `∫_0^T sin x/x = π/2 − cos T·A(T) − sin T·B(T)`;
+  3. `T→∞`: `A(T) ≤ 1/T`, `B(T) ≤ (1/2)·(1/T)` (comparison + `integral_exp_mul_Ioi`),
+     giving the Dirichlet integral.
+
+Error log round 31: 3 Lean errors, fixed:
+  1. `Measurable` of `fun y => -(y*T)`: use `(measurable_id.mul measurable_const).neg`;
+  2. `nlinarith` for the `A`-bound needed the product hint
+     `mul_le_mul_of_nonneg_left hden hexpnn`;
+  3. for the `B`-bound, first extract `y ≤ (1/2)(1+y²)` from `y/(1+y²) ≤ 1/2`
+     (`div_le_iff₀`), then multiply by `e^{−yT} ≥ 0`.

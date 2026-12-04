@@ -185,3 +185,143 @@ lemma integral_split_M (T M : Real) :
     · exact hi2.const_mul _
   · exact hi1.sub (hi2.const_mul _)
   · exact hi3.const_mul _
+
+/-- Dominated convergence `M → ∞` on the left-hand side of the Fubini identity. -/
+lemma tendsto_left (T : Real) (hT : 0 ≤ T) :
+    Filter.Tendsto (fun M : Real => ∫ x in (0:Real)..T, Real.sin x * ((1 - Real.exp (-(M*x)))/x))
+      Filter.atTop (nhds (∫ x in (0:Real)..T, Real.sin x / x)) := by
+  have hbound : IntervalIntegrable (fun _ : Real => (1:Real)) volume (0:Real) T :=
+    continuous_const.intervalIntegrable _ _
+  refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (a := (0:Real)) (b := T) (f := fun x : Real => Real.sin x / x)
+    (F := fun M x => Real.sin x * ((1 - Real.exp (-(M*x)))/x))
+    (fun _ : Real => (1:Real)) ?_ ?_ hbound ?_
+  · filter_upwards with M
+    apply Measurable.aestronglyMeasurable
+    apply Measurable.mul
+    · exact Real.measurable_sin
+    · apply Measurable.div
+      · exact Measurable.sub measurable_const
+          (Real.measurable_exp.comp ((measurable_const.mul measurable_id).neg))
+      · exact measurable_id
+  · filter_upwards [Filter.eventually_ge_atTop (0:Real)] with M hM
+    apply Filter.Eventually.of_forall
+    intro x hx
+    rw [Set.uIoc_of_le hT] at hx
+    have hxpos : (0:Real) < x := hx.1
+    have hxnn : (0:Real) ≤ x := le_of_lt hxpos
+    have hexp_le : Real.exp (-(M*x)) ≤ 1 := by
+      rw [← Real.exp_zero]
+      apply Real.exp_le_exp.mpr
+      have : (0:Real) ≤ M * x := mul_nonneg hM hxnn
+      linarith
+    have hexp_pos : (0:Real) < Real.exp (-(M*x)) := Real.exp_pos _
+    have h1nn : (0:Real) ≤ 1 - Real.exp (-(M*x)) := by linarith
+    have h1le : (1:Real) - Real.exp (-(M*x)) ≤ 1 := by linarith
+    have hsinabs : |Real.sin x| ≤ x := by
+      have h := Real.abs_sin_le_abs (x := x)
+      rwa [abs_of_pos hxpos] at h
+    have hquot : |(1 - Real.exp (-(M*x)))/x| ≤ 1/x := by
+      rw [abs_div, abs_of_pos hxpos, abs_of_nonneg h1nn]
+      exact div_le_div_of_nonneg_right h1le (le_of_lt hxpos)
+    rw [Real.norm_eq_abs, abs_mul]
+    calc |Real.sin x| * |(1 - Real.exp (-(M*x)))/x| ≤ x * (1/x) := by
+          apply mul_le_mul hsinabs hquot (abs_nonneg _) hxnn
+      _ = 1 := by field_simp
+  · apply Filter.Eventually.of_forall
+    intro x hx
+    rw [Set.uIoc_of_le hT] at hx
+    have hxpos : (0:Real) < x := hx.1
+    have hexp : Filter.Tendsto (fun M : Real => Real.exp (-(M*x))) Filter.atTop (nhds 0) := by
+      have hMx : Filter.Tendsto (fun M : Real => M*x) Filter.atTop Filter.atTop :=
+        Filter.Tendsto.atTop_mul_const hxpos Filter.tendsto_id
+      have hneg : Filter.Tendsto (fun M : Real => -(M*x)) Filter.atTop Filter.atBot :=
+        Filter.tendsto_neg_atTop_atBot.comp hMx
+      exact Real.tendsto_exp_atBot.comp hneg
+    have h1 : Filter.Tendsto (fun M : Real => 1 - Real.exp (-(M*x))) Filter.atTop (nhds (1 - 0)) :=
+      tendsto_const_nhds.sub hexp
+    have hfun : (fun M : Real => Real.sin x * ((1 - Real.exp (-(M*x)))/x))
+        = fun M : Real => (Real.sin x / x) * (1 - Real.exp (-(M*x))) := by
+      funext M
+      field_simp
+    rw [hfun]
+    have := h1.const_mul (Real.sin x / x)
+    simpa using this
+
+/-- `∫_0^M (1+y²)⁻¹ dy = arctan M → π/2`. -/
+lemma tendsto_arctan_integral :
+    Filter.Tendsto (fun M : Real => ∫ y in (0:Real)..M, (1+y^2)⁻¹)
+      Filter.atTop (nhds (Real.pi/2)) := by
+  have h : ∀ M : Real, (∫ y in (0:Real)..M, (1+y^2)⁻¹) = Real.arctan M - Real.arctan 0 := by
+    intro M
+    exact integral_inv_one_add_sq
+  simp only [h, Real.arctan_zero, sub_zero]
+  exact Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds
+
+/-- Integrability of `e^{−yT}/(1+y²)` on `(0,∞)`. -/
+lemma integrableOn_A (T : Real) (hT : 0 < T) :
+    IntegrableOn (fun y : Real => Real.exp (-(y*T))/(1+y^2)) (Set.Ioi (0:Real)) volume := by
+  have hg : IntegrableOn (fun y : Real => Real.exp ((-T)*y)) (Set.Ioi (0:Real)) volume :=
+    integrableOn_exp_mul_Ioi (a := -T) (by linarith) 0
+  have hg' : IntegrableOn (fun y : Real => Real.exp (-(y*T))) (Set.Ioi (0:Real)) volume := by
+    convert hg using 1
+    funext y
+    ring_nf
+  refine Integrable.mono' hg' ?_ ?_
+  · apply Measurable.aestronglyMeasurable
+    apply Measurable.div
+    · exact Real.measurable_exp.comp ((measurable_id.mul measurable_const).neg)
+    · exact (by fun_prop : Measurable (fun y : Real => 1 + y^2))
+  · filter_upwards [MeasureTheory.ae_restrict_mem (s := Set.Ioi (0:Real)) measurableSet_Ioi] with y hy
+    have hypos : (0:Real) < y := hy
+    have hden : (1:Real) ≤ 1 + y^2 := by nlinarith [sq_nonneg y]
+    have hexpnn : (0:Real) ≤ Real.exp (-(y*T)) := Real.exp_nonneg _
+    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg hexpnn,
+      abs_of_pos (by linarith : (0:Real) < 1+y^2)]
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [hexpnn, hden, mul_le_mul_of_nonneg_left hden hexpnn]
+
+/-- Integrability of `y e^{−yT}/(1+y²)` on `(0,∞)`. -/
+lemma integrableOn_B (T : Real) (hT : 0 < T) :
+    IntegrableOn (fun y : Real => y * Real.exp (-(y*T))/(1+y^2)) (Set.Ioi (0:Real)) volume := by
+  have hg : IntegrableOn (fun y : Real => Real.exp ((-T)*y)) (Set.Ioi (0:Real)) volume :=
+    integrableOn_exp_mul_Ioi (a := -T) (by linarith) 0
+  have hexp'int : IntegrableOn (fun y : Real => Real.exp (-(y*T))) (Set.Ioi (0:Real)) volume := by
+    convert hg using 1
+    funext y
+    ring_nf
+  have hg' : IntegrableOn (fun y : Real => (1/2) * Real.exp (-(y*T))) (Set.Ioi (0:Real)) volume :=
+    hexp'int.const_mul (1/2)
+  refine Integrable.mono' hg' ?_ ?_
+  · apply Measurable.aestronglyMeasurable
+    apply Measurable.div
+    · exact measurable_id.mul (Real.measurable_exp.comp ((measurable_id.mul measurable_const).neg))
+    · exact (by fun_prop : Measurable (fun y : Real => 1 + y^2))
+  · filter_upwards [MeasureTheory.ae_restrict_mem (s := Set.Ioi (0:Real)) measurableSet_Ioi] with y hy
+    have hypos : (0:Real) < y := hy
+    have hden : (0:Real) < 1 + y^2 := by positivity
+    have hexpnn : (0:Real) ≤ Real.exp (-(y*T)) := Real.exp_nonneg _
+    have key : y/(1+y^2) ≤ 1/2 := by
+      rw [div_le_iff₀ hden]
+      nlinarith [sq_nonneg (y-1)]
+    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_pos hypos, abs_of_nonneg hexpnn,
+      abs_of_pos hden]
+    have hkey' : y ≤ (1/2)*(1+y^2) := by
+      rw [div_le_iff₀ hden] at key
+      linarith
+    rw [div_le_iff₀ hden]
+    nlinarith [mul_le_mul_of_nonneg_right hkey' hexpnn]
+
+/-- `M → ∞` limit of the `A`-kernel. -/
+lemma tendsto_A (T : Real) (hT : 0 < T) :
+    Filter.Tendsto (fun M : Real => ∫ y in (0:Real)..M, Real.exp (-(y*T))/(1+y^2))
+      Filter.atTop (nhds (∫ y in Set.Ioi (0:Real), Real.exp (-(y*T))/(1+y^2))) :=
+  MeasureTheory.intervalIntegral_tendsto_integral_Ioi (a := (0:Real))
+    (integrableOn_A T hT) Filter.tendsto_id
+
+/-- `M → ∞` limit of the `B`-kernel. -/
+lemma tendsto_B (T : Real) (hT : 0 < T) :
+    Filter.Tendsto (fun M : Real => ∫ y in (0:Real)..M, y * Real.exp (-(y*T))/(1+y^2))
+      Filter.atTop (nhds (∫ y in Set.Ioi (0:Real), y * Real.exp (-(y*T))/(1+y^2))) :=
+  MeasureTheory.intervalIntegral_tendsto_integral_Ioi (a := (0:Real))
+    (integrableOn_B T hT) Filter.tendsto_id
