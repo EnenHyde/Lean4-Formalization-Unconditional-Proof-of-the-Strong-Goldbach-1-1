@@ -4043,3 +4043,14 @@ This is the PR truncation inserted at the half-integer point: `convCum` is now t
 
 Alignment note (recorded for the next rounds): the perronVert sums obtained from r166 have arguments `(M - 1/2)/(m+n)`, while the `Phi`-weighted superposition `D31_phi_perronVert_sum` uses `(N+k)/(m+n)` with weights `kappa(k)/(N+k)`. Since the Abel form carries the DIFFERENCE weights `kappa(M-1-N) - kappa(M-N)`, one further identity (a discrete integration-by-parts between the two weighting schemes) is needed before the contour side can be identified with `R1`.
 
+
+## 146. Round 169 (manuscript check: why Vmin_31 needs Lemma 17.10a, not contour bookkeeping)
+
+Consulted the manuscript (`An Unconditional Proof ...txt`): **Theorem 17.11** proves `V_m = o(N/L)` by `V_m = sum_{k != 0} kappa(k)(R(k) - R(0)) + o(N/L)` (Proposition 17.7) and then **Proposition 17.10** decomposes `R(k)` via **Lemma 17.10a / eq. (17.13)**: S main term (Prop 17.9 = SW), parity terms, affine part (Lemma 18.7a transient bound), **zero part = R1 (Theorem 19.3)**, strict remainder. Each is o(N/L).
+
+Therefore the interface axiom `Vmin_31_perron_axiom` (`V31 = R1 + o(N/L)`) is essentially the conjunction of Lemma 17.10a (R(k) decomposition) and Prop 17.10; it CANNOT be closed by PR #17's residue/contour bookkeeping alone (which only supplies the R1 side / Theorem 19.3). The package itself records Lemma 17.10a as a deferred target (see the Chapter20b comment: its faithful statement needs `R^{aff}`, the five `C_rho` classes and `R^{err}`, none of which are defined).
+
+Consequence for strategy: to replace `Vmin_31_perron_axiom` by a theorem one must formalize (parts of) Lemma 17.10a (R(k) decomposition) — the largest remaining analytic block. Alternative targets with better cost/benefit should be re-evaluated next round: (i) classical axioms (`sum_log_sq_primes`, `totient_sum_estimate`, `pnt_third_order`) which are elementary PNT consequences; (ii) `Vmin_11/21` and `Cmin` (similar Type I/II component analysis, likely needing the same R(k)/major-arc machinery); (iii) `C13` (Ch20c oscillatory integrals, partially formalized).
+
+Note: the structural work of r111-r168 (spectral representation, boundary terms, rConv=convDiag, Abel summation, convCum/perronVert truncation, half-integer form) remains valid infrastructure for whenever Lemma 17.10a-type analysis is formalized.
+
