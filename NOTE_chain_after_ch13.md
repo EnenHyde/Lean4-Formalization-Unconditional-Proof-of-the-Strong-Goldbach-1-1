@@ -1405,3 +1405,36 @@ backup every 8 rounds with a roughly 1 GB package, using a NEW file each time.
 Error log round 55: 3 Lean errors: `le_or_lt` is no longer the identifier (use `by_cases`);
 `neg_neg` rewrite failed on `distToInteger (-y)` (rewrote in the wrong direction, replaced by
 `distToInteger_neg` in the right orientation).
+## 51. Round 56: near-pole bound `‖∫_{-Δ}^{Δ} D_N‖ ≤ 2 + log(2N+2)` PROVED
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `norm_intervalIntegral_dirichletKernel_centered_le (N) (Δ) (0<Δ) (Δ≤1/2)`:
+  `‖∫_{-Δ}^{Δ} D_N(y)dy‖ ≤ 2 + log(2N+2)`.
+  Proof: set `M = 2N+1`, `m0 = 1/M`; if `Δ ≤ m0` use the constant bound `‖D_N‖ ≤ M`;
+  otherwise split `[-Δ,Δ] = [-Δ,-m0] ∪ [-m0,m0] ∪ [m0,Δ]`: the middle gives `M·2m0 = 2`, and each
+  outer piece is bounded via `‖D_N(y)‖ ≤ 1/(2|y|)` (round 55) + `integral_inv`
+  `∫_{m0}^{Δ} 1/(2y) = (1/2)log(Δ M)` (and the left piece by the substitution `y ↦ -y`, using
+  `intervalIntegral.integral_comp_neg`); finally `ΔM ≤ M/2 ≤ 2N+2`.  Package log factor is allowed by
+  Lemma 17.9a's `L^{O(1)}`.
+
+This completes the missing **middle piece** in the absent-pole decomposition of
+`norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2` (the `poleDen > P` case).
+
+Next (round 57): assemble the absent-pole version of
+`norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2` (drop `hqP`), using:
+`integral_minorArcs_eq_Icc_inv_paramQ_sub_sum` + window split at the pole
+(`integral_Icc_inv_paramQ_split_at_pole_of_Q2`), the far pieces
+`norm_intervalIntegral_dirichletKernel_pole_{left,right}_le_of_Q2`, the near piece
+`integral_pole_interval_dirichletKernel_shift_eq` + this round's bound, and the arc sum
+`sum_norm_intervalIntegral_majorArc_shift_le_of_Q2` + round-52's
+`majorArc_center_add_shift_ne_int_of_poleDen_gt`.
+
+Error log round 56: 7 Lean errors, all mechanical:
+  1. `positivity` failed on a `2*y ≠ 0` side goal (needed explicit `ne_of_gt (by positivity)`);
+  2-3. `integral_inv`/`integral_comp_neg` rewrites already closed the goal -> following `ring`/
+     `congr` raised 'No goals';
+  4. `integral_add_adjacent_intervals` returns `∫_a^b + ∫_b^c = ∫_a^c` (opposite orientation) -> `.symm`
+     with explicit `a b c`;
+  5. `integral_mono_on` needs explicit integrability of both sides;
+  6-7. inserted lemma used bare `volume` inside `namespace Goldbach` -> `Unknown identifier volume`, fixed by
+     `MeasureTheory.volume` (the scratch file had `open MeasureTheory`).

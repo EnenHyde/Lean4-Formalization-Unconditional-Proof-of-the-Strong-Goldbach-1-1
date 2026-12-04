@@ -8079,4 +8079,135 @@ lemma norm_dirichletKernel_le_inv_two_abs (N : ℕ) {y : ℝ}
   simpa [hdist] using h
 
 
+/-- Near-pole bound: `‖∫_{-Δ}^{Δ} D_N‖ ≤ 2 + log(2N+2)` for `0 < Δ ≤ 1/2`. -/
+lemma norm_intervalIntegral_dirichletKernel_centered_le (N : ℕ) (Δ : ℝ)
+    (hΔ0 : 0 < Δ) (hΔhalf : Δ ≤ 1 / 2) :
+    ‖∫ y in (-Δ)..Δ, dirichletKernel N y‖ ≤ 2 + Real.log (2 * (N : ℝ) + 2) := by
+  set M : ℝ := ((2 * N + 1 : ℕ) : ℝ) with hMdef
+  have hMpos : 0 < M := by rw [hMdef]; positivity
+  set m0 : ℝ := 1 / M with hm0def
+  have hm0pos : 0 < m0 := by rw [hm0def]; positivity
+  have hMm0 : M * m0 = 1 := by rw [hm0def]; field_simp
+  have hcont : Continuous (fun y : ℝ => dirichletKernel N y) := dirichletKernel_continuous N
+  have hboundM : ∀ y : ℝ, ‖dirichletKernel N y‖ ≤ M := by
+    intro y; rw [hMdef]; exact norm_dirichletKernel_le_succ N y
+  have hboundpos : ∀ y : ℝ, 0 < y → y ≤ 1 / 2 → ‖dirichletKernel N y‖ ≤ 1 / (2 * y) := by
+    intro y hy0 hyh
+    have h := norm_dirichletKernel_le_inv_two_abs N (ne_of_gt hy0) (by rw [abs_of_pos hy0]; exact hyh)
+    simpa [abs_of_pos hy0] using h
+  have hboundneg : ∀ y : ℝ, y < 0 → -1 / 2 ≤ y → ‖dirichletKernel N y‖ ≤ 1 / (2 * (-y)) := by
+    intro y hy0 hyh
+    have h := norm_dirichletKernel_le_inv_two_abs N (ne_of_lt hy0) (by rw [abs_of_neg hy0]; linarith)
+    simpa [abs_of_neg hy0] using h
+  have hlog_nonneg : (0 : ℝ) ≤ Real.log (2 * (N : ℝ) + 2) := by
+    apply Real.log_nonneg
+    have : (0 : ℝ) ≤ (N : ℝ) := by positivity
+    linarith
+  by_cases hcase : Δ ≤ m0
+  · -- small interval: constant bound `M`
+    have habs : |Δ - (-Δ)| = 2 * Δ := by
+      rw [show Δ - (-Δ) = 2 * Δ by ring, abs_of_nonneg (by linarith)]
+    have h1 : ‖∫ y in (-Δ)..Δ, dirichletKernel N y‖ ≤ M * |Δ - (-Δ)| :=
+      intervalIntegral.norm_integral_le_of_norm_le_const (fun x _ => hboundM x)
+    rw [habs] at h1
+    have h2 : M * (2 * Δ) ≤ 2 := by
+      have h3 : M * Δ ≤ M * m0 := mul_le_mul_of_nonneg_left hcase (le_of_lt hMpos)
+      rw [hMm0] at h3
+      linarith
+    linarith
+  · push_neg at hcase
+    have hm0le : m0 ≤ Δ := le_of_lt hcase
+    -- integral of `1/(2y)`
+    have hInt2 : IntervalIntegrable (fun y : ℝ => 1 / (2 * y)) MeasureTheory.volume m0 Δ := by
+      apply ContinuousOn.intervalIntegrable
+      apply ContinuousOn.div continuousOn_const
+        (ContinuousOn.mul continuousOn_const continuousOn_id)
+      intro y hy
+      have hyR : y ∈ Set.Icc m0 Δ := by simpa [Set.uIcc_of_le hm0le] using hy
+      have hy0 : 0 < y := lt_of_lt_of_le hm0pos hyR.1
+      exact ne_of_gt (by positivity : (0 : ℝ) < 2 * y)
+    have hInt : (∫ y in m0..Δ, 1 / (2 * y)) = (1 / 2) * Real.log (Δ / m0) := by
+      have hfun : (fun y : ℝ => 1 / (2 * y)) = (fun y : ℝ => (1 / 2) * y⁻¹) := by
+        funext y; ring
+      rw [hfun, intervalIntegral.integral_const_mul]
+      have h0mem : (0 : ℝ) ∉ Set.uIcc m0 Δ := by
+        rw [Set.uIcc_of_le hm0le]
+        intro h0
+        linarith [h0.1, hm0pos]
+      rw [integral_inv h0mem]
+    -- middle piece
+    have hmid : ‖∫ y in (-m0)..m0, dirichletKernel N y‖ ≤ 2 := by
+      have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := -m0) (b := m0) (C := M)
+        (fun x _ => hboundM x)
+      have habs : |m0 - (-m0)| = 2 * m0 := by
+        rw [show m0 - (-m0) = 2 * m0 by ring, abs_of_nonneg (by linarith)]
+      rw [habs] at h
+      have h3 : M * (2 * m0) = 2 := by rw [show M * (2 * m0) = 2 * (M * m0) by ring, hMm0]; ring
+      linarith [h, h3.le]
+    -- right piece
+    have hright : ‖∫ y in m0..Δ, dirichletKernel N y‖ ≤ (1 / 2) * Real.log (Δ / m0) := by
+      have hni := intervalIntegral.norm_integral_le_integral_norm (f := fun y : ℝ => dirichletKernel N y) (a := m0) (b := Δ) (μ := MeasureTheory.volume) hm0le
+      have hmono : (∫ y in m0..Δ, ‖dirichletKernel N y‖) ≤ ∫ y in m0..Δ, 1 / (2 * y) := by
+        apply intervalIntegral.integral_mono_on hm0le
+        · exact (hcont.norm).intervalIntegrable _ _
+        · exact hInt2
+        · intro x hx
+          exact hboundpos x (lt_of_lt_of_le hm0pos hx.1) (le_trans hx.2 hΔhalf)
+      calc ‖∫ y in m0..Δ, dirichletKernel N y‖
+          ≤ ∫ y in m0..Δ, ‖dirichletKernel N y‖ := hni
+        _ ≤ ∫ y in m0..Δ, 1 / (2 * y) := hmono
+        _ = (1 / 2) * Real.log (Δ / m0) := hInt
+    -- left piece by substitution
+    have hleft : ‖∫ y in (-Δ)..(-m0), dirichletKernel N y‖ ≤ (1 / 2) * Real.log (Δ / m0) := by
+      have hcomp : (∫ y in m0..Δ, ‖dirichletKernel N (-y)‖)
+          = ∫ x in (-Δ)..(-m0), ‖dirichletKernel N x‖ := by
+        rw [intervalIntegral.integral_comp_neg (f := fun y : ℝ => ‖dirichletKernel N y‖) (a := m0) (b := Δ)]
+      have hmono : (∫ y in m0..Δ, ‖dirichletKernel N (-y)‖) ≤ ∫ y in m0..Δ, 1 / (2 * y) := by
+        apply intervalIntegral.integral_mono_on hm0le
+        · exact (hcont.comp continuous_neg).norm.intervalIntegrable _ _
+        · exact hInt2
+        · intro x hx
+          have hx0 : 0 < x := lt_of_lt_of_le hm0pos hx.1
+          have hb := hboundneg (-x) (by linarith) (by linarith [hx.2, hΔhalf])
+          simpa using hb
+      calc ‖∫ y in (-Δ)..(-m0), dirichletKernel N y‖
+          ≤ ∫ y in (-Δ)..(-m0), ‖dirichletKernel N y‖ :=
+            intervalIntegral.norm_integral_le_integral_norm (by linarith)
+        _ = ∫ y in m0..Δ, ‖dirichletKernel N (-y)‖ := by rw [hcomp]
+        _ ≤ ∫ y in m0..Δ, 1 / (2 * y) := hmono
+        _ = (1 / 2) * Real.log (Δ / m0) := hInt
+    -- combine
+    have hadj1 : (∫ y in (-Δ)..Δ, dirichletKernel N y)
+        = (∫ y in (-Δ)..(-m0), dirichletKernel N y) + (∫ y in (-m0)..Δ, dirichletKernel N y) :=
+      (intervalIntegral.integral_add_adjacent_intervals
+        (a := -Δ) (b := -m0) (c := Δ)
+        (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)).symm
+    have hadj2 : (∫ y in (-m0)..Δ, dirichletKernel N y)
+        = (∫ y in (-m0)..m0, dirichletKernel N y) + (∫ y in m0..Δ, dirichletKernel N y) :=
+      (intervalIntegral.integral_add_adjacent_intervals
+        (a := -m0) (b := m0) (c := Δ)
+        (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)).symm
+    have hratio : Δ / m0 ≤ 2 * (N : ℝ) + 2 := by
+      have h1 : Δ / m0 = Δ * M := by rw [hm0def]; field_simp
+      rw [h1]
+      have : Δ * M ≤ (1 / 2) * M := mul_le_mul_of_nonneg_right hΔhalf (le_of_lt hMpos)
+      have hMle : M ≤ 2 * (N : ℝ) + 2 := by rw [hMdef]; push_cast; linarith
+      nlinarith
+    have hratio_pos : 0 < Δ / m0 := by positivity
+    have hlogle : Real.log (Δ / m0) ≤ Real.log (2 * (N : ℝ) + 2) :=
+      Real.log_le_log hratio_pos hratio
+    rw [hadj1, hadj2]
+    calc ‖(∫ y in (-Δ)..(-m0), dirichletKernel N y)
+          + ((∫ y in (-m0)..m0, dirichletKernel N y) + (∫ y in m0..Δ, dirichletKernel N y))‖
+        ≤ ‖∫ y in (-Δ)..(-m0), dirichletKernel N y‖
+          + ‖(∫ y in (-m0)..m0, dirichletKernel N y) + (∫ y in m0..Δ, dirichletKernel N y)‖ :=
+          norm_add_le _ _
+      _ ≤ ‖∫ y in (-Δ)..(-m0), dirichletKernel N y‖
+          + (‖∫ y in (-m0)..m0, dirichletKernel N y‖ + ‖∫ y in m0..Δ, dirichletKernel N y‖) := by
+          have h := norm_add_le (∫ y in (-m0)..m0, dirichletKernel N y) (∫ y in m0..Δ, dirichletKernel N y)
+          linarith
+      _ ≤ (1 / 2) * Real.log (Δ / m0) + (2 + (1 / 2) * Real.log (Δ / m0)) := by linarith
+      _ ≤ 2 + Real.log (2 * (N : ℝ) + 2) := by linarith
+
+
 end Goldbach
