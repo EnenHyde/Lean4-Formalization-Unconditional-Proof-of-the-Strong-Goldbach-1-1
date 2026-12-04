@@ -2962,3 +2962,59 @@ Root causes of the wasted effort:
 Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (expansion + harmonic + termwise + count +
 small-`k` + refined min), L3-2 (easy), L5-1 COMPLETE. Remaining: L3-c low/high sum lemmas +
 assembly, L3-d, L4, L5-2/3/4, L6, L7.
+## 83. Round 87: L3-c -- the low and high parts of the `I_q` sum (both lemmas)
+
+Two new declarations in `Goldbach/SwWeighted.lean` (+~330 lines, build green):
+
+* **`sum_low_le (N m) (2 <= m) (Δ) (0 <= Δ)`**:
+   `Σ_{j<N/m} (j+1)·(if m(j+1)-N = 0 then 2Δ else min (2Δ) (1/(π|m(j+1)-N|)))
+      <= (N/m)·2Δ + (N/(π m²))·2(1+log(2N+4))`
+  Proof: with `Jlo = N/m`, `s = N - m·Jlo = N % m ∈ [0,m)` and `h = Jlo-1-j`, one has
+  `k_j = -(s + m h)`. At `h = 0` (`j = Jlo-1`) the term is bounded by `Jlo·2Δ` (the `if`
+  branch gives `2Δ` at `k = 0`, and `min (2Δ) _ ≤ 2Δ` otherwise); for `h >= 1`,
+  `1/(π(s+mh)) <= 1/(π m h)`. The bound function is reflected along
+  `j ↦ Jlo-1-j` by `Finset.sum_range_reflect`, the `h = 0` term splits off by
+  `Finset.sum_range_succ'` (after `nth_rewrite 1 [Jlo = (Jlo-1)+1]`), and the harmonic sum
+  `Σ_{h<Jlo-1} 1/(h+1) <= 2(1+log(2N+4))` is round-83's lemma with `m = 1, s = 0`.
+* **`sum_high_le (N m Jlo H) (Jlo = N/m) (H <= 2N) (Δ) (0 <= Δ)`**:
+   `Σ_{h<H} (Jlo+1+h)·(if m(Jlo+h+1)-N = 0 then 2Δ else min (2Δ) (1/(π|m(Jlo+h+1)-N|)))
+      <= (Jlo+1)·2Δ + ((Jlo+1)/(πm))·2(1+log(2N+4)) + H/(πm)`
+  Proof: with `r = m(Jlo+1) - N = m - s ∈ [1,m]` and `h >= 0`, `k = r + m h`.
+  At `h = 0`, `k = r ≠ 0` so the term is `≤ min (2Δ) (1/(π r)) ≤ 2Δ`. For `h >= 1`,
+  `(Jlo+1+h)/(π(r+mh)) <= (Jlo+1)/(π m h) + 1/(π m)`; the sum splits by
+  `Finset.sum_range_succ'` and `Finset.sum_add_distrib`; the harmonic part uses the same
+  round-83 lemma, the constant part contributes `H/(πm)`.
+
+These two lemmas are exactly the decomposition of `Σ_j (j+1)‖A_j‖` at `Jlo = N/m` (low part
+`j < Jlo`, high part `j = Jlo + h`), and are the last prerequisites for the `I_q` estimate
+`‖I_q‖ ≤ 32 N (log N + 4)/m²` (assembly next round).
+
+Error log round 87: ~30 Lean errors over 9 compile rounds (10 in `sum_low_le`, 20 in
+`sum_high_le`), 12 root causes:
+  1. `calc` must START from the goal's left-hand side; starting from an intermediate term gives
+     "invalid calc step";
+  2. `Nat.div_add_mod N m : m*(N/m) + N%m = N`; when the goal contains `N - m*(N/m)` first prove
+     `s = N % m` (by omega) and rewrite `[hseq]`;
+  3. `Nat.add_le_add_left` returns `c + a <= c + b`, so it only matches a term written as `c + s`;
+  4. `subst hzero` works for an ordinary Nat variable (`h = 0`), but for a variable introduced by
+     `set` (like `Jlo`) use `rw [h]`/`simp` instead;
+  5. after resolving an outer `if h = 0` with `if_pos`, the body still contains `h`: substitute
+     `h = 0` (`subst`) before rewriting the inner `if`/`abs` (whose statements are at the original
+     `h`), and state the specialized `hkabs0` at `h = 0`;
+  6. the inner `if k = 0` (inside the `min`) must be resolved separately: for `h >= 1`,
+     `k ≠ 0` follows from the real identity `hk_high : m(j+1)-N = r + m h` and `r > 0`
+     (prove `hk0'` by assuming `k = 0`, casting to ℝ);
+  7. `Finset.sum_range_succ'` requires the range in the literal form `range (n+1)`: use
+     `nth_rewrite 1 [show H = (H-1)+1 from by omega]` (the range occurrence is the first one);
+  8. `Finset.sum_add_distrib` + `Finset.sum_const` + `nsmul_eq_mul` leaves `↑card * c`; close
+     with `Finset.card_range`;
+  9. `Finset.mul_sum` states `a * Σ f = Σ a * f`; after `congr 1` rewrite the RHS with it;
+  10. `field_simp; ring` → "No goals" when `field_simp` closes (recurrence; use `field_simp`
+      alone);
+  11. a sum-bound lemma over an arbitrary length `H` needs an explicit hypothesis `H <= 2N` to
+      feed the harmonic lemma's `H <= N'`;
+  12. `|r|` after `rw [hk_high 0, Nat.cast_zero, mul_zero, add_zero]` is closed by
+      `abs_of_nonneg (le_of_lt hrpos)`.
+
+Next round: assemble `norm_Iq_le` (combine `Iq_eq_sum_integrals`, the termwise bound, the
+low/high sums and `sum_small_k_min_le`), then start L3-d (aligned-arc assembly).

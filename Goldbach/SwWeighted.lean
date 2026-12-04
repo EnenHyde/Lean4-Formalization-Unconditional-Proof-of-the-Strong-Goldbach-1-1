@@ -12628,4 +12628,364 @@ lemma norm_intervalIntegral_cexp_le_min (k : ℤ) (hk : k ≠ 0) (Δ : ℝ) (hΔ
     norm_intervalIntegral_cexp_symm_le k hk Δ
   exact le_min h1 h2
 
+
+/-! ## L3-c (low and high parts of the `I_q` sum)
+
+`sum_low_le` (`j+1 <= N/m`: `Jlo·2Δ + (N/(π m²))·2(1+log(2N+4))`) and
+`sum_high_le` (`j = Jlo+h`: `(Jlo+1)·2Δ + ((Jlo+1)/(πm))·2(1+log(2N+4)) + H/(πm)`),
+both using `norm_intervalIntegral_cexp_le_min`, `Finset.sum_range_reflect` and
+`sum_range_inv_add_mul_le`.
+-/
+
+/-- The low part (`j + 1 <= N/m`) of the sum defining `I_q`: the `h = 0` boundary term costs
+`2Δ`, and for `h >= 1` the reciprocal is bounded by `1/(π m h)`. -/
+lemma sum_low_le (N m : ℕ) (hm : 2 ≤ m) (Δ : ℝ) (hΔ0 : 0 ≤ Δ) :
+    (∑ j ∈ Finset.range (N / m), ((j : ℝ) + 1) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+          else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|))))
+      ≤ (((N / m : ℕ) : ℝ) * (2 * Δ)
+          + ((N : ℝ) / (Real.pi * (m : ℝ) ^ 2)) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)))) := by
+  set Jlo : ℕ := N / m with hJlo
+  set s : ℕ := N - m * Jlo with hs
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hm1R : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast (by omega : 1 ≤ m)
+  have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hsR : (0 : ℝ) ≤ (s : ℝ) := Nat.cast_nonneg s
+  have hJlo_le_N : Jlo ≤ N := by
+    rw [hJlo]
+    exact Nat.div_le_self N m
+  have hNdecomp : (N : ℝ) = (m : ℝ) * (Jlo : ℝ) + (s : ℝ) := by
+    rw [hs, hJlo]
+    push_cast
+    rw [Nat.cast_sub (Nat.mul_div_le N m), Nat.cast_mul]
+    ring
+  -- pointwise bound
+  have hpt : ∀ j ∈ Finset.range Jlo,
+      ((j : ℝ) + 1) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+          else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|)))
+        ≤ (if Jlo - 1 - j = 0 then (Jlo : ℝ) * (2 * Δ)
+            else (Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / ((Jlo - 1 - j : ℕ) : ℝ))) := by
+    intro j hj
+    rw [Finset.mem_range] at hj
+    set h : ℕ := Jlo - 1 - j with hh
+    have hjle : j ≤ Jlo - 1 := by omega
+    have hle_h : (j : ℝ) + 1 = (Jlo : ℝ) - (h : ℝ) := by
+      have h1 : j + 1 = Jlo - h := by omega
+      have h2 : ((j + 1 : ℕ) : ℝ) = (j : ℝ) + 1 := by push_cast; ring
+      rw [← h2, h1]
+      exact Nat.cast_sub (by omega)
+    have hkform : (m : ℝ) * ((j : ℝ) + 1) - (N : ℝ) = -((s : ℝ) + (m : ℝ) * (h : ℝ)) := by
+      rw [hle_h, hNdecomp]
+      ring
+    by_cases hzero : h = 0
+    · rw [if_pos hzero]
+      have hjeq : ((j : ℝ) + 1) = (Jlo : ℝ) := by
+        rw [hle_h, hzero]; push_cast; ring
+      calc ((j : ℝ) + 1) *
+            (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+              else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|)))
+          ≤ ((j : ℝ) + 1) * (2 * Δ) := by
+            apply mul_le_mul_of_nonneg_left _ (by positivity)
+            split_ifs with hk0
+            · exact le_rfl
+            · exact min_le_left _ _
+        _ = (Jlo : ℝ) * (2 * Δ) := by rw [hjeq]
+    · rw [if_neg hzero]
+      have hh1 : 1 ≤ h := by omega
+      have hhR : (1 : ℝ) ≤ (h : ℝ) := by exact_mod_cast hh1
+      have hden_pos : (0 : ℝ) < (s : ℝ) + (m : ℝ) * (h : ℝ) := by nlinarith [hsR]
+      have hk0 : ¬ ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 := by
+        intro hc
+        have hreal : (m : ℝ) * ((j : ℝ) + 1) - (N : ℝ) = 0 := by
+          have : (((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ) : ℤ) : ℝ) = 0 := by rw [hc]; norm_num
+          simpa using this
+        rw [hkform] at hreal
+        linarith
+      rw [if_neg hk0]
+      have hkabs : |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| = (s : ℝ) + (m : ℝ) * (h : ℝ) := by
+        rw [hkform, abs_neg, abs_of_nonneg (le_of_lt hden_pos)]
+      rw [hkabs]
+      have hJle : ((j : ℝ) + 1) ≤ (Jlo : ℝ) := by
+        rw [hle_h]
+        linarith
+      have hmin := min_le_right (2 * Δ) (1 / (Real.pi * ((s : ℝ) + (m : ℝ) * (h : ℝ))))
+      calc ((j : ℝ) + 1) * min (2 * Δ) (1 / (Real.pi * ((s : ℝ) + (m : ℝ) * (h : ℝ))))
+          ≤ (Jlo : ℝ) * (1 / (Real.pi * ((s : ℝ) + (m : ℝ) * (h : ℝ)))) := by
+            apply mul_le_mul hJle hmin (by positivity) (by positivity)
+        _ ≤ (Jlo : ℝ) * (1 / (Real.pi * (m : ℝ) * (h : ℝ))) := by
+            apply mul_le_mul_of_nonneg_left _ (by positivity)
+            apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+            nlinarith [hsR, hmR]
+        _ = (Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / (h : ℝ)) := by
+            field_simp
+  -- reflect the range and bound by the harmonic estimate
+  have hstep : (∑ j ∈ Finset.range Jlo, ((j : ℝ) + 1) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+          else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|))))
+      ≤ ∑ h ∈ Finset.range Jlo, (if h = 0 then (Jlo : ℝ) * (2 * Δ)
+          else (Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / (h : ℝ))) := by
+    rw [← Finset.sum_range_reflect (fun h : ℕ => (if h = 0 then (Jlo : ℝ) * (2 * Δ)
+      else (Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / (h : ℝ)))) Jlo]
+    apply Finset.sum_le_sum
+    intro j hj
+    rw [Finset.mem_range] at hj
+    exact hpt j (Finset.mem_range.mpr hj)
+  refine hstep.trans ?_
+  rcases Nat.eq_zero_or_pos Jlo with hJlo0 | hJlopos
+  · rw [hJlo0]
+    simp only [Finset.range_zero, Finset.sum_empty, Nat.cast_zero, zero_mul, zero_add]
+    have hlog : (0 : ℝ) ≤ Real.log ((2 * N + 4 : ℕ) : ℝ) := by
+      apply Real.log_nonneg
+      have h1 : (1 : ℝ) ≤ ((2 * N + 4 : ℕ) : ℝ) := by
+        have : 1 ≤ 2 * N + 4 := by omega
+        exact_mod_cast this
+      exact h1
+    have hcoef : (0 : ℝ) ≤ (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) := by positivity
+    have h2 : (0 : ℝ) ≤ 2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)) := by linarith
+    nlinarith [hcoef, h2]
+  · -- split off the `h = 0` term
+    nth_rewrite 1 [show Jlo = (Jlo - 1) + 1 from by omega]
+    rw [Finset.sum_range_succ']
+    have h0 : (if (0 : ℕ) = 0 then (Jlo : ℝ) * (2 * Δ)
+        else (Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / ((0 : ℕ) : ℝ))) = (Jlo : ℝ) * (2 * Δ) := by
+      rw [if_pos rfl]
+    rw [h0]
+    have htail : (∑ h ∈ Finset.range (Jlo - 1), (if (h + 1) = 0 then (Jlo : ℝ) * (2 * Δ)
+          else (Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / ((h + 1 : ℕ) : ℝ))))
+        = ∑ h ∈ Finset.range (Jlo - 1), ((Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / ((h : ℝ) + 1))) := by
+      apply Finset.sum_congr rfl
+      intro h hh
+      rw [if_neg (by omega : (h + 1) ≠ 0)]
+      congr 1
+      push_cast
+      ring
+    rw [htail]
+    have hcoef_nonneg : (0 : ℝ) ≤ (Jlo : ℝ) / (Real.pi * (m : ℝ)) := by positivity
+    have hsum : (∑ h ∈ Finset.range (Jlo - 1), ((Jlo : ℝ) / (Real.pi * (m : ℝ)) * (1 / ((h : ℝ) + 1))))
+        = ((Jlo : ℝ) / (Real.pi * (m : ℝ))) * (∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1))) := by
+      rw [Finset.mul_sum]
+    rw [hsum]
+    have hharm := sum_range_inv_add_mul_le (Jlo - 1) 1 0 (2 * N + 4) (by norm_num) (by omega) (by omega)
+    have hsum_le : (∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1)))
+        ≤ 2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)) := by
+      have h1 : (∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1)))
+          = ∑ h ∈ Finset.range (Jlo - 1), (1 / ((0 : ℝ) + (1 : ℝ) * ((h : ℝ) + 1))) := by
+        apply Finset.sum_congr rfl
+        intro h hh
+        rw [zero_add, one_mul]
+      rw [h1]
+      simpa using hharm
+    have hcomb : ((Jlo : ℝ) / (Real.pi * (m : ℝ))) * (∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1)))
+        ≤ ((N : ℝ) / (Real.pi * (m : ℝ) ^ 2)) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ))) := by
+      have hJloR : (Jlo : ℝ) / (Real.pi * (m : ℝ)) ≤ (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) := by
+        have hjle : (Jlo : ℝ) ≤ (N : ℝ) / (m : ℝ) := by
+          rw [hJlo]
+          exact Nat.cast_div_le
+        calc (Jlo : ℝ) / (Real.pi * (m : ℝ)) ≤ ((N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ)) := by
+              apply div_le_div_of_nonneg_right hjle (by positivity)
+          _ = (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) := by
+              field_simp
+      have hsum_nonneg : (0 : ℝ) ≤ ∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1)) := by
+        apply Finset.sum_nonneg
+        intro h hh
+        positivity
+      calc ((Jlo : ℝ) / (Real.pi * (m : ℝ))) * (∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1)))
+          ≤ ((N : ℝ) / (Real.pi * (m : ℝ) ^ 2)) * (∑ h ∈ Finset.range (Jlo - 1), (1 / ((h : ℝ) + 1))) :=
+            mul_le_mul_of_nonneg_right hJloR hsum_nonneg
+        _ ≤ ((N : ℝ) / (Real.pi * (m : ℝ) ^ 2)) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ))) :=
+            mul_le_mul_of_nonneg_left hsum_le (by positivity)
+    linarith
+
+/-- The high part (`j = Jlo + h`, leading terms) of the sum defining `I_q`. -/
+lemma sum_high_le (N m Jlo H : ℕ) (hm : 2 ≤ m) (hJlo : Jlo = N / m) (hH : H ≤ 2 * N) (Δ : ℝ) (hΔ0 : 0 ≤ Δ) :
+    (∑ h ∈ Finset.range H, ((Jlo : ℝ) + 1 + (h : ℝ)) *
+        (if ((m : ℤ) * ((Jlo + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+          else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((Jlo + h + 1 : ℕ) : ℝ) - (N : ℝ)|))))
+      ≤ ((Jlo : ℝ) + 1) * (2 * Δ)
+          + (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)))
+          + (H : ℝ) / (Real.pi * (m : ℝ)) := by
+  set s : ℕ := N - m * Jlo with hs
+  set r : ℕ := m * (Jlo + 1) - N with hr
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hsR : (0 : ℝ) ≤ (s : ℝ) := Nat.cast_nonneg s
+  have hseq : s = N % m := by
+    rw [hs, hJlo]
+    have hdecomp := Nat.div_add_mod N m
+    omega
+  have hslt : s < m := by
+    rw [hseq]
+    exact Nat.mod_lt N (by omega : 0 < m)
+  have hsRlt : (s : ℝ) < (m : ℝ) := by exact_mod_cast hslt
+  have hNdecomp : (N : ℝ) = (m : ℝ) * (Jlo : ℝ) + (s : ℝ) := by
+    rw [hs, hJlo]
+    push_cast
+    rw [Nat.cast_sub (Nat.mul_div_le N m), Nat.cast_mul]
+    ring
+  -- `r = m - s`
+  have hdecompN : m * Jlo + s = N := by
+    rw [hseq, hJlo]
+    exact Nat.div_add_mod N m
+  have hge1 : N ≤ m * (Jlo + 1) := by
+    calc N = m * Jlo + s := hdecompN.symm
+      _ ≤ m * Jlo + m := Nat.add_le_add_left (Nat.le_of_lt hslt) _
+      _ = m * (Jlo + 1) := by ring
+  have hrdef : (r : ℝ) = (m : ℝ) - (s : ℝ) := by
+    rw [hr, Nat.cast_sub hge1]
+    have h1 : ((m * (Jlo + 1) : ℕ) : ℝ) = (m : ℝ) * ((Jlo : ℝ) + 1) := by push_cast; ring
+    rw [h1, hNdecomp]
+    ring
+  have hrpos : (0 : ℝ) < (r : ℝ) := by
+    rw [hrdef]
+    linarith
+  have hrle : (r : ℝ) ≤ (m : ℝ) := by rw [hrdef]; linarith [hsR]
+  -- the key identity
+  have hk_high : ∀ h : ℕ, (m : ℝ) * (((Jlo + h + 1 : ℕ) : ℝ)) - (N : ℝ)
+      = (r : ℝ) + (m : ℝ) * (h : ℝ) := by
+    intro h
+    rw [hrdef]
+    have h1 : ((Jlo + h + 1 : ℕ) : ℝ) = (Jlo : ℝ) + (h : ℝ) + 1 := by push_cast; ring
+    rw [h1, hNdecomp]
+    ring
+  -- pointwise bound
+  have hpt : ∀ h ∈ Finset.range H,
+      ((Jlo : ℝ) + 1 + (h : ℝ)) *
+        (if ((m : ℤ) * ((Jlo + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+          else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((Jlo + h + 1 : ℕ) : ℝ) - (N : ℝ)|)))
+        ≤ (if h = 0 then ((Jlo : ℝ) + 1) * (2 * Δ)
+            else (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / (h : ℝ)) + 1 / (Real.pi * (m : ℝ))) := by
+    intro h hh
+    rw [Finset.mem_range] at hh
+    have hkabs : |(m : ℝ) * ((Jlo + h + 1 : ℕ) : ℝ) - (N : ℝ)|
+        = (r : ℝ) + (m : ℝ) * (h : ℝ) := by
+      rw [hk_high h, abs_of_nonneg (by positivity)]
+    by_cases hzero : h = 0
+    · rw [if_pos hzero]
+      subst hzero
+      have hk0 : ¬ ((m : ℤ) * ((Jlo + 0 + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 := by
+        intro hc
+        have hreal : (m : ℝ) * ((Jlo + 0 + 1 : ℕ) : ℝ) - (N : ℝ) = 0 := by
+          have : (((m : ℤ) * ((Jlo + 0 + 1 : ℕ) : ℤ) - (N : ℤ) : ℤ) : ℝ) = 0 := by rw [hc]; norm_num
+          simpa using this
+        rw [hk_high 0, Nat.cast_zero, mul_zero, add_zero] at hreal
+        linarith
+      rw [if_neg hk0]
+      have hkabs0 : |(m : ℝ) * ((Jlo + 0 + 1 : ℕ) : ℝ) - (N : ℝ)| = (r : ℝ) := by
+        rw [hk_high 0, Nat.cast_zero, mul_zero, add_zero, abs_of_nonneg (le_of_lt hrpos)]
+      rw [hkabs0]
+      have h1 : min (2 * Δ) (1 / (Real.pi * (r : ℝ))) ≤ 2 * Δ := min_le_left _ _
+      have h2 : ((Jlo : ℝ) + 1 + ((0 : ℕ) : ℝ)) = ((Jlo : ℝ) + 1) := by push_cast; ring
+      rw [h2]
+      exact mul_le_mul_of_nonneg_left h1 (by positivity)
+    · rw [if_neg hzero]
+      have hh1 : 1 ≤ h := by omega
+      have hhR : (1 : ℝ) ≤ (h : ℝ) := by exact_mod_cast hh1
+      have hk0' : ¬ ((m : ℤ) * ((Jlo + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 := by
+        intro hc
+        have hreal : (m : ℝ) * ((Jlo + h + 1 : ℕ) : ℝ) - (N : ℝ) = 0 := by
+          have : (((m : ℤ) * ((Jlo + h + 1 : ℕ) : ℤ) - (N : ℤ) : ℤ) : ℝ) = 0 := by rw [hc]; norm_num
+          simpa using this
+        rw [hk_high h] at hreal
+        have hmh : (0 : ℝ) < (m : ℝ) * (h : ℝ) := by positivity
+        linarith
+      rw [if_neg hk0', hkabs]
+      have hmin := min_le_right (2 * Δ) (1 / (Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ))))
+      have hge : (Real.pi * (m : ℝ)) * (h : ℝ) ≤ Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ)) := by
+        nlinarith [hpi, hrpos]
+      have hden : (0 : ℝ) < Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ)) := by positivity
+      have hden2 : (0 : ℝ) < Real.pi * (m : ℝ) * (h : ℝ) := by positivity
+      have hle : 1 / (Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ)))
+          ≤ 1 / (Real.pi * (m : ℝ) * (h : ℝ)) := by
+        apply div_le_div_of_nonneg_left (by norm_num) hden2
+        calc (Real.pi * (m : ℝ)) * (h : ℝ) = Real.pi * (m : ℝ) * (h : ℝ) := by ring
+          _ ≤ Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ)) := hge
+      have hcombined : ((Jlo : ℝ) + 1 + (h : ℝ)) * (1 / (Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ))))
+          ≤ (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / (h : ℝ)) + 1 / (Real.pi * (m : ℝ)) := by
+        calc ((Jlo : ℝ) + 1 + (h : ℝ)) * (1 / (Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ))))
+            ≤ ((Jlo : ℝ) + 1 + (h : ℝ)) * (1 / (Real.pi * (m : ℝ) * (h : ℝ))) :=
+              mul_le_mul_of_nonneg_left hle (by positivity)
+          _ = (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / (h : ℝ)) + 1 / (Real.pi * (m : ℝ)) := by
+              field_simp
+      calc ((Jlo : ℝ) + 1 + (h : ℝ)) * min (2 * Δ) (1 / (Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ))))
+          ≤ ((Jlo : ℝ) + 1 + (h : ℝ)) * (1 / (Real.pi * ((r : ℝ) + (m : ℝ) * (h : ℝ)))) :=
+            mul_le_mul_of_nonneg_left hmin (by positivity)
+        _ ≤ _ := hcombined
+  -- sum the pointwise bounds
+  have hstep : (∑ h ∈ Finset.range H, ((Jlo : ℝ) + 1 + (h : ℝ)) *
+        (if ((m : ℤ) * ((Jlo + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+          else min (2 * Δ) (1 / (Real.pi * |(m : ℝ) * ((Jlo + h + 1 : ℕ) : ℝ) - (N : ℝ)|))))
+      ≤ ∑ h ∈ Finset.range H, (if h = 0 then ((Jlo : ℝ) + 1) * (2 * Δ)
+            else (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / (h : ℝ)) + 1 / (Real.pi * (m : ℝ))) :=
+    Finset.sum_le_sum hpt
+  refine hstep.trans ?_
+  rcases Nat.eq_zero_or_pos H with hH0 | hHpos
+  · rw [hH0]
+    simp only [Finset.range_zero, Finset.sum_empty, Nat.cast_zero, zero_div, add_zero]
+    have hbase : (0 : ℝ) ≤ ((Jlo : ℝ) + 1) * (2 * Δ) := by positivity
+    have hlog : (0 : ℝ) ≤ Real.log ((2 * N + 4 : ℕ) : ℝ) := by
+      apply Real.log_nonneg
+      have h1 : (1 : ℝ) ≤ ((2 * N + 4 : ℕ) : ℝ) := by
+        have : 1 ≤ 2 * N + 4 := by omega
+        exact_mod_cast this
+      exact h1
+    have hcoef2 : (0 : ℝ) ≤ ((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ)) := by positivity
+    have h2 : (0 : ℝ) ≤ 2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)) := by linarith
+    have hbase2 : (0 : ℝ) ≤ ((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ))) :=
+      mul_nonneg hcoef2 h2
+    linarith
+  · nth_rewrite 1 [show H = (H - 1) + 1 from by omega]
+    rw [Finset.sum_range_succ']
+    have h0 : (if (0 : ℕ) = 0 then ((Jlo : ℝ) + 1) * (2 * Δ)
+        else (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / ((0 : ℕ) : ℝ)) + 1 / (Real.pi * (m : ℝ)))
+        = ((Jlo : ℝ) + 1) * (2 * Δ) := by
+      rw [if_pos rfl]
+    rw [h0]
+    have htail : (∑ h ∈ Finset.range (H - 1), (if (h + 1) = 0 then ((Jlo : ℝ) + 1) * (2 * Δ)
+          else (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / ((h + 1 : ℕ) : ℝ)) + 1 / (Real.pi * (m : ℝ))))
+        = ∑ h ∈ Finset.range (H - 1), ((((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / ((h : ℝ) + 1))
+            + 1 / (Real.pi * (m : ℝ))) := by
+      apply Finset.sum_congr rfl
+      intro h hh
+      rw [if_neg (by omega : (h + 1) ≠ 0)]
+      congr 2
+      push_cast
+      ring
+    rw [htail]
+    have hsum_split : (∑ h ∈ Finset.range (H - 1), ((((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (1 / ((h : ℝ) + 1))
+          + 1 / (Real.pi * (m : ℝ))))
+        = (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (∑ h ∈ Finset.range (H - 1), (1 / ((h : ℝ) + 1)))
+          + ((H - 1 : ℕ) : ℝ) * (1 / (Real.pi * (m : ℝ))) := by
+      rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
+      congr 1
+      · rw [Finset.mul_sum]
+      · rw [Finset.card_range]
+    rw [hsum_split]
+    have hharm := sum_range_inv_add_mul_le (H - 1) 1 0 (2 * N + 4) (by norm_num) (by omega) (by omega)
+    have hsum_le : (∑ h ∈ Finset.range (H - 1), (1 / ((h : ℝ) + 1)))
+        ≤ 2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)) := by
+      have h1 : (∑ h ∈ Finset.range (H - 1), (1 / ((h : ℝ) + 1)))
+          = ∑ h ∈ Finset.range (H - 1), (1 / ((0 : ℝ) + (1 : ℝ) * ((h : ℝ) + 1))) := by
+        apply Finset.sum_congr rfl
+        intro h hh
+        rw [zero_add, one_mul]
+      rw [h1]
+      simpa using hharm
+    have hcoef : (0 : ℝ) ≤ ((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ)) := by positivity
+    have hHle : ((H - 1 : ℕ) : ℝ) ≤ (H : ℝ) := by
+      have : H - 1 ≤ H := by omega
+      exact_mod_cast this
+    have hright : (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (∑ h ∈ Finset.range (H - 1), (1 / ((h : ℝ) + 1)))
+          + ((H - 1 : ℕ) : ℝ) * (1 / (Real.pi * (m : ℝ)))
+        ≤ (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)))
+          + (H : ℝ) / (Real.pi * (m : ℝ)) := by
+      have h1 : (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (∑ h ∈ Finset.range (H - 1), (1 / ((h : ℝ) + 1)))
+          ≤ (((Jlo : ℝ) + 1) / (Real.pi * (m : ℝ))) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ))) :=
+        mul_le_mul_of_nonneg_left hsum_le hcoef
+      have h2 : ((H - 1 : ℕ) : ℝ) * (1 / (Real.pi * (m : ℝ))) ≤ (H : ℝ) * (1 / (Real.pi * (m : ℝ))) := by
+        apply mul_le_mul_of_nonneg_right hHle (by positivity)
+      have h3 : (H : ℝ) * (1 / (Real.pi * (m : ℝ))) = (H : ℝ) / (Real.pi * (m : ℝ)) := by ring
+      linarith
+    linarith
+
 end Goldbach

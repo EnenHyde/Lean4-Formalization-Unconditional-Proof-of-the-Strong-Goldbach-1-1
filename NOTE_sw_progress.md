@@ -1151,3 +1151,12 @@ build green 8752 jobs): `norm_intervalIntegral_cexp_le_min` (`k ≠ 0 ⟹ ‖∫
 Two long `sorry` drafts were discarded without compiling — lesson: only ≤50-line fully compiled
 lemmas. Error/lesson log in section 82. Remaining: L3-c low/high sums + assembly, L3-d, L4,
 L5-2/3/4, L6, L7.
+
+Item 89 (round 87). L3-c low/high sum lemmas added to `Goldbach/SwWeighted.lean` (+~330 lines,
+build green 8752 jobs): `sum_low_le` (low part `<= (N/m)·2Δ + (N/(πm²))·2(1+log(2N+4))`) and
+`sum_high_le` (high part `<= (Jlo+1)·2Δ + ((Jlo+1)/(πm))·2(1+log(2N+4)) + H/(πm)`), via
+`Finset.sum_range_reflect`, `Finset.sum_range_succ'` (with `nth_rewrite 1`), `Finset.sum_add_distrib`
+and the round-83 harmonic lemma. Error log (~30 errors / 9 rounds, 12 root causes) in section 83.
+Next: assemble `norm_Iq_le` (`‖I_q‖ <= 32 N (log N + 4)/m²`) from `Iq_eq_sum_integrals` +
+`norm_intervalIntegral_cexp_le_min` + `sum_low_le` + `sum_high_le` + `sum_small_k_min_le`;
+then L3-d, L4, L5-2/3/4, L6, L7.
