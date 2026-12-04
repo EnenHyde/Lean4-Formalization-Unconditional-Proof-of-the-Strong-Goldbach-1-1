@@ -1360,3 +1360,34 @@ Error log round 53: 3 Lean errors, all one pattern: `intervalIntegral.integral_c
 interval endpoints `a b` are implicit and cannot be inferred in a bare `have hcomp := ...`; fixed by
 supplying `(a := ...) (b := ...)` (this is the same 'supply implicit arguments explicitly' pattern seen
 with `intervalIntegral_tendsto...` earlier).
+## 49. Round 54: mathlib inventory for the Sw/near-pole work; kernel norm bound
+
+Mathlib inventory (checked `.lake/packages/mathlib/Mathlib`):
+* **absent** (package must supply its own): `dirichletKernel`, Fejér kernel, sine integral `Si`,
+  prime number theorem, Perron formula, zeta zero-free region, trigonometric-sum Dirichlet test
+  (`Σ sin(kθ)/k` is the package's own `abs_sum_sin_div_le` / `abs_sin_div_sum_sub_limit_le`);
+* **present and useful for the near-pole estimate**:
+  - `intervalIntegral.integral_comp_neg` (`MeasureTheory/Integral/IntervalIntegral/Basic.lean:1058`),
+  - `intervalIntegral.integral_comp_mul_left` (:934), `intervalIntegral.integral_finsetSum` (:778),
+  - `intervalIntegral.norm_integral_le_of_norm_le_const` (:769),
+  - `intervalIntegral.integral_mono_on` / `integral_mono_on_of_le_Ioo` (:1437),
+  - `integral_inv` (`Analysis/SpecialFunctions/Integrals/Basic.lean:212`): `∫ x⁻¹ = log(b/a)`,
+  - `Function.Periodic.intervalIntegral_add_eq` (`MeasureTheory/Integral/IntervalIntegral/Periodic.lean:346`),
+  - `Finset.sum_range_by_parts` (`Algebra/BigOperators/Module.lean:57`), Abel summation module
+    `NumberTheory/AbelSummation.lean`, `geom_sum_eq` (`Algebra/Field/GeomSum.lean:43`),
+  - `Complex.exp_conj` (`Analysis/Complex/Exponential.lean:177`), `Complex.conj_eq_iff_im`
+    (`Data/Complex/Basic.lean:496`), `Complex.norm_exp_ofReal_mul_I` (`Analysis/Complex/Trigonometric.lean:950`),
+    `star_sum` (`Algebra/Star/BigOperators.lean:27`), `Real.abs_sin_le_one` (:674).
+
+New lemma in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `norm_dirichletKernel_le_succ (N y)`: `‖D_N(y)‖ ≤ 2N+1` (via `norm_sum_le` +
+  `Complex.norm_exp_ofReal_mul_I`). This is the `[0,1/M]`-piece input for the near-pole bound
+  `‖∫_{-Δ}^{Δ} D_N‖ ≤ 2 + log(2N)` (plan: split at `1/M`, use this bound on `[-1/M,1/M]`,
+  and `‖D_N(y)‖ ≤ 1/(2|y|)` + `integral_inv` outside).
+
+Error log round 54: 4 Lean errors (all syntax/cast friction, no mathematical error):
+  1. over-nested cast parentheses in `e (((k:ℤ)-(N:ℤ):ℝ) * y)` -> "unexpected token )";
+  2. `Complex.exp_conj` has orientation `exp (conj x) = conj (exp x)` (not `conj(exp x)=exp(conj x)`);
+  3. `congr 1` on `Complex.exp _ = Complex.exp _` produced a nonsense injectivity goal (exp is not
+     injective) -- prove the arguments' equality separately instead;
+  4. final `∑ 1 = 2N+1` needed an explicit `Finset.sum_congr` (bare `simp` left it unsolved).

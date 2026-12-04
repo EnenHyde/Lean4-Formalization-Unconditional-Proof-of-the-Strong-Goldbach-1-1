@@ -8036,4 +8036,29 @@ lemma integral_pole_interval_dirichletKernel_shift_eq (N m b : ℕ)
   exact dirichletKernel_add_one N z
 
 
+/-- `‖D_N(y)‖ ≤ 2N+1` everywhere. -/
+lemma norm_dirichletKernel_le_succ (N : ℕ) (y : ℝ) :
+    ‖dirichletKernel N y‖ ≤ ((2 * N + 1 : ℕ) : ℝ) := by
+  unfold dirichletKernel
+  calc ‖∑ k ∈ Finset.range (2 * N + 1),
+        e ((((k : ℤ) - (N : ℤ) : ℝ)) * y)‖
+      ≤ ∑ k ∈ Finset.range (2 * N + 1),
+          ‖e ((((k : ℤ) - (N : ℤ) : ℝ)) * y)‖ := norm_sum_le _ _
+    _ = ((2 * N + 1 : ℕ) : ℝ) := by
+        have hone : ∀ k : ℕ, ‖e ((((k : ℤ) - (N : ℤ) : ℝ)) * y)‖ = 1 := by
+          intro k
+          rw [e]
+          have h : (2 * (Real.pi : ℂ) * Complex.I
+                * ((((((k : ℤ) - (N : ℤ) : ℝ)) * y : ℝ)) : ℂ))
+              = ((2 * Real.pi * ((((k : ℤ) - (N : ℤ) : ℝ)) * y) : ℝ) : ℂ) * Complex.I := by
+            push_cast
+            ring
+          rw [h, Complex.norm_exp_ofReal_mul_I]
+        calc ∑ k ∈ Finset.range (2 * N + 1),
+              ‖e ((((k : ℤ) - (N : ℤ) : ℝ)) * y)‖
+            = ∑ k ∈ Finset.range (2 * N + 1), (1 : ℝ) :=
+              Finset.sum_congr rfl (fun k _ => hone k)
+          _ = ((2 * N + 1 : ℕ) : ℝ) := by simp
+
+
 end Goldbach
