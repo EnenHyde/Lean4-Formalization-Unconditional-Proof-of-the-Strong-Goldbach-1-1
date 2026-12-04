@@ -815,3 +815,27 @@ Error log round 34: 4 Lean errors in the drafted one-sided proof, all fixed:
      with `mul_inv_cancel₀` (not `field_simp`/`norm_num`);
   3. `(fun A ↦ ...) A` beta-reduction again for `heq`;
   4. `1/π · (π/2) = 1/2` needed `one_div` normalisation.
+
+## 31. Round 35: TWO-SIDED kernel normalisation PROVED (`∫_ℝ K_Δ = 1`)
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+* `intervalIntegrable_sinc (c a b)`:
+  `IntervalIntegrable (fun x ↦ sin(c x)/(π x)) volume a b`
+  via `intervalIntegrable_iff` + `IntegrableOn.of_bound` (finite measure of `uIoc` from
+  `isCompact_uIcc.measure_lt_top`; bound `|sin(c x)/(πx)| ≤ |c|/π` using `|sin u| ≤ |u|`;
+  the `x = 0` point has value `0`); no continuity needed (avoids the `0/0` discontinuity);
+* **`tendsto_sinc_two_sided (D) (0<D)`**:
+  `Tendsto (fun A ↦ ∫_{−A}^{A} sin(2πD x)/(π x)) atTop (nhds 1)`.
+  Split `∫_{−A}^{A} = ∫_{−A}^{0} + ∫_0^{A}` (now integrable), evenness
+  `∫_{−A}^{0} f = ∫_0^{A} f` via `intervalIntegral.integral_comp_neg` (unconditional) + pointwise
+  evenness, then use round-34's one-sided limit `1/2`.
+
+Hence `∫_ℝ K_Δ = 1` for the kernel `K_Δ(x) = sin(2πΔx)/(πx)` (as an improper symmetric limit).
+
+Next (round 36): the concentration lemma for `∫_{−Δ}^{Δ} vΦ_j e(−Nβ)dβ`
+  (paper Lemma 10.9 / Cor. 10.10), using `K_Δ` normalisation + one integration-by-parts tail estimate;
+  then the `j = 2` main-term integral and the assembly of Cor. 10.10.
+
+Error log round 35: 1 Lean error: `IntervalIntegrable` is a *conjunction* of `IntegrableOn` on
+`Ioc a b` and `Ioc b a`, so `IntegrableOn.of_bound` does not unify directly; fixed by
+`rw [intervalIntegrable_iff]` first.

@@ -594,3 +594,76 @@ lemma tendsto_sinc_half (D : Real) (hD : 0 < D) :
   have hval : Real.pi⁻¹ * (Real.pi/2) = (1/2 : Real) := by
     field_simp
   simpa [one_div, hval] using h2
+
+/-- The sinc integrand is interval-integrable on every interval (bounded by `|c|/π`). -/
+lemma intervalIntegrable_sinc (c a b : Real) :
+    IntervalIntegrable (fun x : Real => Real.sin (c*x)/(Real.pi*x)) volume a b := by
+  have hfin : volume (Set.uIoc a b) < ⊤ :=
+    lt_of_le_of_lt (measure_mono Set.uIoc_subset_uIcc) (isCompact_uIcc.measure_lt_top)
+  have hmeas : AEStronglyMeasurable (fun x : Real => Real.sin (c*x)/(Real.pi*x))
+      (volume.restrict (Set.uIoc a b)) := by
+    apply Measurable.aestronglyMeasurable
+    apply Measurable.div
+    · exact Real.measurable_sin.comp (measurable_const.mul measurable_id)
+    · exact measurable_const.mul measurable_id
+  rw [intervalIntegrable_iff]
+  refine MeasureTheory.IntegrableOn.of_bound hfin hmeas (|c|/Real.pi + 1) ?_
+  filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_uIoc] with x hx
+  have hπ : (0:Real) < Real.pi := Real.pi_pos
+  rw [Real.norm_eq_abs, abs_div]
+  by_cases hx0 : x = 0
+  · subst hx0
+    simp only [mul_zero, Real.sin_zero, zero_div, abs_zero]
+    linarith [abs_nonneg c, div_nonneg (abs_nonneg c) (le_of_lt hπ)]
+  · have hxpos : (0:Real) < |x| := abs_pos.mpr hx0
+    have hsin : |Real.sin (c*x)| ≤ |c| * |x| := by
+      have h := Real.abs_sin_le_abs (x := c*x)
+      rwa [abs_mul] at h
+    rw [abs_mul, abs_of_pos hπ]
+    calc |Real.sin (c*x)| / (Real.pi * |x|)
+        ≤ (|c| * |x|) / (Real.pi * |x|) := by
+          apply div_le_div_of_nonneg_right hsin (by positivity)
+      _ = |c|/Real.pi := by field_simp
+      _ ≤ |c|/Real.pi + 1 := by linarith
+
+/-- Two-sided normalised sinc integral: `∫_{-A}^{A} sin(2πΔx)/(πx) dx → 1`. -/
+lemma tendsto_sinc_two_sided (D : Real) (hD : 0 < D) :
+    Filter.Tendsto (fun A : Real => ∫ x in (-A)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+      Filter.atTop (nhds 1) := by
+  have hone := tendsto_sinc_half D hD
+  -- evenness
+  have heven : ∀ x : Real, Real.sin (2*Real.pi*D*(-x))/(Real.pi*(-x))
+      = Real.sin (2*Real.pi*D*x)/(Real.pi*x) := by
+    intro x
+    rw [show 2*Real.pi*D*(-x) = -(2*Real.pi*D*x) from by ring, Real.sin_neg]
+    rw [show Real.pi*(-x) = -(Real.pi*x) from by ring]
+    field_simp
+  have hneg : ∀ A : Real, (∫ x in (-A)..(0:Real), Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+      = ∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x) := by
+    intro A
+    have h := intervalIntegral.integral_comp_neg
+      (f := fun x : Real => Real.sin (2*Real.pi*D*x)/(Real.pi*x)) (a := (-A)) (b := (0:Real))
+    rw [neg_zero, neg_neg] at h
+    rw [← h]
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact (heven x).symm
+  have hsplit : ∀ A : Real, (∫ x in (-A)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+      = 2 * (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x)) := by
+    intro A
+    have hadd := intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_sinc (2*Real.pi*D) (-A) 0)
+      (intervalIntegrable_sinc (2*Real.pi*D) 0 A)
+    rw [hneg A] at hadd
+    have h2 : (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+        + (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x))
+        = 2 * (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x)) := by ring
+    rw [h2] at hadd
+    exact hadd.symm
+  have htwo : Filter.Tendsto
+      (fun A : Real => 2 * (∫ x in (0:Real)..A, Real.sin (2*Real.pi*D*x)/(Real.pi*x)))
+      Filter.atTop (nhds (2 * (1/2))) := hone.const_mul 2
+  have hfin : (2 * (1/2) : Real) = 1 := by norm_num
+  rw [hfin] at htwo
+  refine htwo.congr' ?_
+  exact Filter.Eventually.of_forall (fun A => (hsplit A).symm)
