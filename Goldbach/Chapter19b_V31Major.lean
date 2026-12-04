@@ -849,3 +849,50 @@ lemma chebyshevTheta_step (n : ℕ) (hn : 1 ≤ n) :
   rw [hcast]
   rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_range_succ]
   ring
+
+open Goldbach
+
+/-- Discrete Abel (summation by parts) for a difference sequence with `b 0 = 0`. -/
+lemma sum_range_abel_log (b : ℕ → ℝ) (h0 : b 0 = 0) (N : ℕ) :
+    (∑ n ∈ Finset.range (N + 1), (b n - b (n - 1)) * Real.log (n : ℝ))
+      = b N * Real.log (N : ℝ) - ∑ n ∈ Finset.range N,
+          b n * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) := by
+  induction N with
+  | zero => simp [h0]
+  | succ N ih =>
+      rw [Finset.sum_range_succ, ih, Finset.sum_range_succ]
+      have hNsub : N + 1 - 1 = N := by omega
+      rw [hNsub]
+      have hcastlog : ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 := by push_cast; ring
+      rw [hcastlog]
+      ring
+
+open Goldbach
+
+/-- Discrete Abel for `sum_{p<=N} (log p)^2` in terms of `chebyshevTheta`. -/
+theorem sum_log_sq_primes_abel (N : ℕ) :
+    (∑ p ∈ (Finset.range (N + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+      = chebyshevTheta (N : ℝ) * Real.log (N : ℝ)
+        - ∑ n ∈ Finset.range N,
+            chebyshevTheta (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) := by
+  have hLHS : (∑ p ∈ (Finset.range (N + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ)) ^ 2)
+      = ∑ n ∈ Finset.range (N + 1),
+          (chebyshevTheta (n : ℝ) - chebyshevTheta ((n - 1 : ℕ) : ℝ)) * Real.log (n : ℝ) := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro n hn
+    by_cases hnp : n.Prime
+    · rw [if_pos hnp]
+      have hp2 : 2 ≤ n := hnp.two_le
+      have hn1 : 1 ≤ n := by omega
+      rw [chebyshevTheta_step n hn1, if_pos hnp]
+      ring
+    · rw [if_neg hnp]
+      by_cases hn0 : n = 0
+      · subst hn0
+        simp
+      · have hn1 : 1 ≤ n := by omega
+        rw [chebyshevTheta_step n hn1, if_neg hnp]
+        ring
+  rw [hLHS, sum_range_abel_log (fun n => chebyshevTheta (n : ℝ))
+    (chebyshevTheta_zero_small 0 (by omega)) N]

@@ -4074,3 +4074,11 @@ Strategy (from NOTE 146): `Vmin_31` needs Lemma 17.10a (R(k) decomposition) -- l
 
 These are the two inputs for the discrete Abel identity `sum_{p<=N} (log p)^2 = theta(N) log N - sum_{n<N} theta(n)(log(n+1)-log n)` (next rounds).
 
+
+## 150. Round 173 (discrete Abel identities for sum log^2 p)
+
+* `sum_range_abel_log`: general discrete Abel for sequences with `b 0 = 0`: `sum_{n<=N} (b n - b(n-1)) log n = b N log N - sum_{n<N} b n (log(n+1)-log n)` (induction on N, `Finset.sum_range_succ`, `Nat.add_sub_cancel`, `push_cast`).
+* `sum_log_sq_primes_abel`: `sum_{p<=N prime} (log p)^2 = theta(N) log N - sum_{n<N} theta(n)(log(n+1)-log n)` (combine `chebyshevTheta_step` r172 with `sum_range_abel_log`).
+
+Next: with `theta(n) = n + E(n)` (`chebyshevTheta_error_isBigO`), split the Abel sum into the main term `N + O(log N)` (Stirling) and the error `O(N (log N)^{-C})` (r171), then assemble the `sum_log_sq_primes` axiom replacement.
+
