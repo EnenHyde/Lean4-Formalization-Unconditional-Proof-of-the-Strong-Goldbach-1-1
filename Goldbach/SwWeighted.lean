@@ -12988,4 +12988,110 @@ lemma sum_high_le (N m Jlo H : ℕ) (hm : 2 ≤ m) (hJlo : Jlo = N / m) (hH : H 
       linarith
     linarith
 
+
+/-! ## L3-c assembly: the `I_q` bound (explicit low+high form)
+
+`norm_intervalIntegral_cexp_min_le'` (min version, also valid at the resonance) and
+`norm_Iq_le` (expansion + termwise + low/high sums).
+-/
+
+/-- Termwise bound with a `min` (also valid at the resonance). -/
+lemma norm_intervalIntegral_cexp_min_le' (k : ℤ) (Δ : ℝ) (hΔ0 : 0 ≤ Δ) :
+    ‖∫ β in (-Δ)..Δ, e ((k : ℝ) * β)‖ ≤ if k = 0 then 2 * Δ else min (2 * Δ) (1 / (Real.pi * |(k : ℝ)|)) := by
+  by_cases hk : k = 0
+  · rw [if_pos hk]
+    subst hk
+    have h := norm_intervalIntegral_cexp_le (0 : ℤ) (by linarith : -Δ ≤ Δ)
+    have h2 : Δ - (-Δ) = 2 * Δ := by ring
+    rw [h2] at h
+    exact h
+  · rw [if_neg hk]
+    exact norm_intervalIntegral_cexp_le_min k hk Δ hΔ0
+
+/-- The aligned-arc kernel integral bound: `‖I_q‖` is bounded by the explicit sum of the low and
+high estimates (boundary `2Δ` terms plus harmonic terms). -/
+lemma norm_Iq_le (N m q : ℕ) (hm : 2 ≤ m) (hq : 1 ≤ q) (hN : 0 < N)
+    (hJ : 2 * N / m = 2 * N / m) :
+    ‖∫ β in (-(paramDelta N q))..(paramDelta N q),
+        e (-((N : ℝ) * β)) * geomWeight (2 * N / m) (e ((m : ℝ) * β))‖
+      ≤ (((N / m : ℕ) : ℝ) * (2 * paramDelta N q)
+            + ((N : ℝ) / (Real.pi * (m : ℝ) ^ 2)) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ))))
+          + ((((N / m : ℕ) : ℝ) + 1) * (2 * paramDelta N q)
+            + ((((N / m : ℕ) : ℝ) + 1) / (Real.pi * (m : ℝ))) * (2 * (1 + Real.log ((2 * N + 4 : ℕ) : ℝ)))
+            + ((2 * N / m - N / m : ℕ) : ℝ) / (Real.pi * (m : ℝ))) := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hΔ0 : (0 : ℝ) ≤ paramDelta N q := le_of_lt (paramDelta_pos N q hN hq)
+  have hJlo_le : N / m ≤ 2 * N / m := Nat.div_le_div_right (by omega)
+  have hH : 2 * N / m - N / m ≤ 2 * N := by
+    calc 2 * N / m - N / m ≤ 2 * N / m := Nat.sub_le _ _
+      _ ≤ 2 * N := Nat.div_le_self (2 * N) m
+  -- expansion and norm bound
+  rw [Iq_eq_sum_integrals]
+  have hnorm : ‖∑ j ∈ Finset.range (2 * N / m), (((j + 1 : ℕ) : ℂ)) *
+        ∫ β in (-(paramDelta N q))..(paramDelta N q),
+          e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β)‖
+      ≤ ∑ j ∈ Finset.range (2 * N / m), ((j : ℝ) + 1) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+          else min (2 * paramDelta N q)
+            (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|))) := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum ?_)
+    intro j hj
+    have hnorm1 : ‖(((j + 1 : ℕ) : ℂ))‖ = ((j : ℝ) + 1) := by
+      rw [Complex.norm_natCast]
+      push_cast
+      ring
+    have hterm := norm_intervalIntegral_cexp_min_le'
+      ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) (paramDelta N q) hΔ0
+    have hcast : ((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ)
+        = (m : ℝ) * ((j : ℝ) + 1) - (N : ℝ) := by push_cast; ring
+    calc ‖(((j + 1 : ℕ) : ℂ)) * ∫ β in (-(paramDelta N q))..(paramDelta N q),
+          e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β)‖
+        = ((j : ℝ) + 1) * ‖∫ β in (-(paramDelta N q))..(paramDelta N q),
+            e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β)‖ := by
+          rw [norm_mul, hnorm1]
+      _ ≤ ((j : ℝ) + 1) *
+          (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+            else min (2 * paramDelta N q)
+              (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|))) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          rw [← hcast]
+          exact hterm
+  refine hnorm.trans ?_
+  have hsplit : (∑ j ∈ Finset.range (2 * N / m), ((j : ℝ) + 1) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+          else min (2 * paramDelta N q)
+            (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|))))
+      = (∑ j ∈ Finset.range (N / m), ((j : ℝ) + 1) *
+        (if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+          else min (2 * paramDelta N q)
+            (1 / (Real.pi * |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)|))))
+        + ∑ h ∈ Finset.range (2 * N / m - N / m), (((N / m + h : ℕ) : ℝ) + 1) *
+            (if ((m : ℤ) * ((N / m + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+              else min (2 * paramDelta N q)
+                (1 / (Real.pi * |(m : ℝ) * (((N / m + h : ℕ) : ℝ) + 1) - (N : ℝ)|))) := by
+    nth_rewrite 1 [show 2 * N / m = N / m + (2 * N / m - N / m) from by omega]
+    rw [Finset.sum_range_add]
+  rw [hsplit]
+  have hlow := sum_low_le N m hm (paramDelta N q) hΔ0
+  have hhigh := sum_high_le N m (N / m) (2 * N / m - N / m) hm rfl hH (paramDelta N q) hΔ0
+  have hcasts : (∑ h ∈ Finset.range (2 * N / m - N / m),
+        (((N / m + h : ℕ) : ℝ) + 1) *
+          (if ((m : ℤ) * ((N / m + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+            else min (2 * paramDelta N q)
+              (1 / (Real.pi * |(m : ℝ) * (((N / m + h : ℕ) : ℝ) + 1) - (N : ℝ)|))))
+      = ∑ h ∈ Finset.range (2 * N / m - N / m),
+        (((N / m : ℕ) : ℝ) + 1 + (h : ℝ)) *
+          (if ((m : ℤ) * ((N / m + h + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * paramDelta N q
+            else min (2 * paramDelta N q)
+              (1 / (Real.pi * |(m : ℝ) * ((N / m + h + 1 : ℕ) : ℝ) - (N : ℝ)|))) := by
+    apply Finset.sum_congr rfl
+    intro h hh
+    have harg : (m : ℝ) * (((N / m + h : ℕ) : ℝ) + 1) - (N : ℝ)
+        = (m : ℝ) * (((N / m + h + 1 : ℕ) : ℝ)) - (N : ℝ) := by push_cast; ring
+    have hfac : (((N / m + h : ℕ) : ℝ) + 1) = ((N / m : ℕ) : ℝ) + 1 + (h : ℝ) := by push_cast; ring
+    rw [harg, hfac]
+  rw [hcasts]
+  linarith
+
 end Goldbach

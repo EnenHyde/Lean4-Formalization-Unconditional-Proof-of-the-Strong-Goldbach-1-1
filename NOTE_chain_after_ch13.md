@@ -3018,3 +3018,45 @@ Error log round 87: ~30 Lean errors over 9 compile rounds (10 in `sum_low_le`, 2
 
 Next round: assemble `norm_Iq_le` (combine `Iq_eq_sum_integrals`, the termwise bound, the
 low/high sums and `sum_small_k_min_le`), then start L3-d (aligned-arc assembly).
+## 84. Round 88: L3-c assembled -- the `I_q` bound
+
+Two new declarations in `Goldbach/SwWeighted.lean` (build 8752 jobs green):
+
+* `norm_intervalIntegral_cexp_min_le' (k) (Δ) (0 <= Δ) :
+   ‖∫_{-Δ}^{Δ} e(kβ) dβ‖ ≤ if k = 0 then 2Δ else min (2Δ) (1/(π|k|))`
+  (combines the `2Δ` bound with round-86's min bound; needed because the pointwise
+  `if k = 0 then 2Δ else min ...` form is what the low/high sum lemmas use).
+* **`norm_Iq_le (N m q) (2 <= m) (1 <= q) (0 < N)`**:
+   `‖∫_{-Δ_q}^{Δ_q} e(-Nβ)·G_J(e(mβ)) dβ‖`
+   `   <= [ (N/m)·2Δ_q + (N/(π m²))·2(1+log(2N+4)) ]        (low estimate, sum_low_le)`
+   `    + [ (N/m+1)·2Δ_q + ((N/m+1)/(πm))·2(1+log(2N+4)) + H/(πm) ]`, `H = 2N/m - N/m`
+   (high estimate, `sum_high_le`), with `J = 2N/m` and `Δ_q = paramDelta N q`.
+  Proof: `Iq_eq_sum_integrals` → `norm_sum_le` → pointwise `(j+1)‖A_j‖` bound
+  (`norm_intervalIntegral_cexp_min_le'` + `Complex.norm_natCast`) → split
+  `range (2N/m)` at `N/m` (`Finset.sum_range_add`, inside a `have`, so that the target's
+  occurrences of `2N/m` are not rewritten) → `sum_low_le` + `sum_high_le`
+  (with a cast normalization `((N/m+h)+1 : ℝ) = (N/m)+1+h` and the abs-argument identity
+  `m·((N/m+h)+1) = m·(N/m+h+1)`).
+
+The remaining task for L3-c is purely arithmetic absorption: from this explicit bound and
+`P·m <= q·N·(log N+1)` (and `m` in the aligned range) derive
+`‖I_q‖ <= C·N·(log N+4)/m²`; that will be done inside L3-d/L4, where the constants can be
+chosen freely.
+
+Error log round 88: 12 Lean errors over 4 compile rounds (5/2/2/1/0), 5 root causes:
+  1. `rw [hzero, zero_mul]` fails on `e (0 * x)` (the numeral is `↑0` and the multiplication is
+     inside `e`): avoid manipulating the integrand; instead `subst` the equality `k = 0` and
+     match the hypothesis directly (`exact h`);
+  2. `omega` cannot reason about `2N/m - N/m ≤ 2N` (division is opaque): use
+     `Nat.sub_le` then `Nat.div_le_self`;
+  3. cast mismatch between `e (↑(ℤexpr) * β)` and `e ((m(j+1)-N) * β)`: rewrite the **goal**
+     with `← hcast` (not the hypothesis) right before `exact hterm`;
+  4. `rw [show 2N/m = N/m + (2N/m - N/m)]` rewrites *all* occurrences, including the target's
+     `H = 2N/m - N/m`, corrupting the statement: do the split inside a `have hsplit`, or use
+     `nth_rewrite 1` to hit only the sum's range;
+  5. `congr 2` on a sum equality with `if/min` bodies is fragile: state the auxiliary equalities
+     (`harg` for the abs argument, `hfac` for the coefficient) and `rw [harg, hfac]` (order
+     matters: the abs argument first).
+
+Next round (89): L3-d (aligned-arc assembly): combine `norm_ramanujanSumGeo_le_gcd` with
+`norm_Iq_le` to bound `m·Σ_{q|m,q<=P}|c_q(N)|·|I_q|`, then L4 (the sharp `T_m` bound).

@@ -1160,3 +1160,10 @@ and the round-83 harmonic lemma. Error log (~30 errors / 9 rounds, 12 root cause
 Next: assemble `norm_Iq_le` (`‖I_q‖ <= 32 N (log N + 4)/m²`) from `Iq_eq_sum_integrals` +
 `norm_intervalIntegral_cexp_le_min` + `sum_low_le` + `sum_high_le` + `sum_small_k_min_le`;
 then L3-d, L4, L5-2/3/4, L6, L7.
+
+Item 90 (round 88). L3-c ASSEMBLED in `Goldbach/SwWeighted.lean` (build green 8752 jobs):
+`norm_intervalIntegral_cexp_min_le'` and `norm_Iq_le` (explicit low+high bound for
+`‖∫_{-Δ_q}^{Δ_q} e(-Nβ)G_J(e(mβ))‖`, built from `Iq_eq_sum_integrals`, `norm_sum_le`,
+`Complex.norm_natCast`, `sum_low_le`, `sum_high_le`). Error log (12 errors / 4 rounds,
+5 root causes) in section 84. Remaining: arithmetic absorption `‖I_q‖ <= C N (log N+4)/m²`
+(done inside L3-d), L3-d aligned-arc assembly, L4 sharp T_m bound, L5-2/3/4, L6, L7.
