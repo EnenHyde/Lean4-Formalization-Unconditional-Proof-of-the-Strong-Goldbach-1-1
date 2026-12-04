@@ -7369,4 +7369,264 @@ lemma sum_div_phi2_le (X : Nat) :
     _ = C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by ring
 
 
+lemma norm_dirichletKernel_majorArc_endpoint_le_of_Q2 (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) (ha1 : 1 ≤ a) (haq : a < q)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ))
+    {x : ℝ} (hx : x ∈ majorArc N q a) :
+    ‖dirichletKernel N (x + (b : ℝ) / (m : ℝ))‖ ≤ (q : ℝ) * (m : ℝ) := by
+  have hqm : (0 : ℝ) < (q : ℝ) * (m : ℝ) := by
+    have hqR : (0 : ℝ) < (q : ℝ) := by positivity
+    have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+    positivity
+  have hd := inv_mul_le_distToInteger_majorArc_shift_of_Q2 N q a m b hN hq hm hQ2m hint x hx
+  have hdpos : 0 < distToInteger (x + (b : ℝ) / (m : ℝ)) := lt_of_lt_of_le (by positivity) hd
+  have hb := norm_dirichletKernel_le_inv_two_dist N hdpos
+  have hdistpos : (0 : ℝ) < 2 * distToInteger (x + (b : ℝ) / (m : ℝ)) := by linarith
+  refine hb.trans ?_
+  rw [div_le_iff₀ hdistpos]
+  have hmul := mul_le_mul_of_nonneg_left hd (le_of_lt hqm)
+  have hhalf : (q : ℝ) * (m : ℝ) * (1 / (2 * ((q : ℝ) * (m : ℝ)))) = 1 / 2 := by
+    field_simp
+  rw [hhalf] at hmul
+  linarith
+
+lemma norm_integral_majorArc_dirichletKernelDeriv_le_of_Q2 (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) (ha1 : 1 ≤ a) (haq : a < q)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ)) :
+    ‖∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 2 * ((q : ℝ) * (m : ℝ)) := by
+  have hqpos : 0 < q := by omega
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hΔpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hmaj := majorArc_eq_Icc N q a hN (by omega : 1 ≤ q) ha1 haq
+  set l : ℝ := (a : ℝ) / (q : ℝ) - paramDelta N q with hldef
+  set u : ℝ := (a : ℝ) / (q : ℝ) + paramDelta N q with hudef
+  have hlu : l ≤ u := by rw [hldef, hudef]; linarith
+  have hlu_mem : ∀ x ∈ Set.Icc l u, x ∈ majorArc N q a := by
+    intro x hx
+    rw [hmaj]
+    exact hx
+  have hu_mem : u ∈ majorArc N q a := by rw [hmaj]; exact Set.right_mem_Icc.mpr hlu
+  have hl_mem : l ∈ majorArc N q a := by rw [hmaj]; exact Set.left_mem_Icc.mpr hlu
+  have hftc : (∫ α in l..u, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = dirichletKernel N (u + (b : ℝ) / (m : ℝ))
+        - dirichletKernel N (l + (b : ℝ) / (m : ℝ)) :=
+    intervalIntegral_dirichletKernelDeriv_shift N ((b : ℝ) / (m : ℝ)) hlu
+  have hset : (∫ α in majorArc N q a, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = ∫ α in l..u, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)) := by
+    rw [hmaj]
+    exact (interval_integral_eq_setIntegral_Icc' l u hlu
+      (fun α => dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))).symm
+  rw [hset, hftc]
+  have hb_u := norm_dirichletKernel_majorArc_endpoint_le_of_Q2 N q a m b hN hq hm hQ2m ha1 haq hint hu_mem
+  have hb_l := norm_dirichletKernel_majorArc_endpoint_le_of_Q2 N q a m b hN hq hm hQ2m ha1 haq hint hl_mem
+  calc ‖dirichletKernel N (u + (b : ℝ) / (m : ℝ))
+        - dirichletKernel N (l + (b : ℝ) / (m : ℝ))‖
+      ≤ ‖dirichletKernel N (u + (b : ℝ) / (m : ℝ))‖
+        + ‖dirichletKernel N (l + (b : ℝ) / (m : ℝ))‖ := norm_sub_le _ _
+    _ ≤ (q : ℝ) * (m : ℝ) + (q : ℝ) * (m : ℝ) := by linarith
+    _ = 2 * ((q : ℝ) * (m : ℝ)) := by ring
+
+lemma norm_integral_oneArc_dirichletKernelDeriv_le_of_Q2 (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    ‖∫ α in majorArc N 1 0, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 2 * (m : ℝ) := by
+  have hm0 : 0 < m := by omega
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+  have hQpos : (0 : ℝ) < paramQ N := by linarith
+  set Δ₁ : ℝ := paramDelta N 1 with hΔ₁def
+  have hΔ₁pos : 0 < Δ₁ := by
+    rw [hΔ₁def, paramDelta_one_eq]; positivity
+  have hΔ₁half : Δ₁ ≤ 1 / 2 := by
+    rw [hΔ₁def, paramDelta_one_eq, div_le_div_iff₀ hQpos (by norm_num : (0 : ℝ) < 2)]
+    linarith
+  have hΔ₁le1 : Δ₁ ≤ 1 := by linarith
+  have hQgt2 : 2 < paramQ N := by
+    have hP1' : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+    have hN2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, hP1']
+    have hPgt : 1 < paramP N := paramP_gt_one N (by exact_mod_cast hN2)
+    have h2P : 2 * paramP N ≤ paramQ N := by
+      rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ (by linarith)]
+      linarith [hN]
+    linarith
+  have hΔ₁half_lt : Δ₁ < 1 / 2 := by
+    rw [hΔ₁def, paramDelta_one_eq, div_lt_div_iff₀ hQpos (by norm_num : (0 : ℝ) < 2)]
+    linarith
+  have hQinv_le : Δ₁ ≤ 1 / (2 * (m : ℝ)) := by
+    rw [hΔ₁def, paramDelta_one_eq, div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  -- distance lower bound `dist(c) ≥ 1/m`
+  have hdc : 1 / (m : ℝ) ≤ distToInteger ((b : ℝ) / (m : ℝ)) :=
+    one_div_le_distToInteger_div m b hb hbm
+  -- boundary value bounds
+  have hbound : ∀ y : ℝ, 1 / (2 * (m : ℝ)) ≤ distToInteger y →
+      ‖dirichletKernel N y‖ ≤ (m : ℝ) := by
+    intro y hy
+    have hypos : 0 < distToInteger y := by linarith
+    have hb1 := norm_dirichletKernel_le_inv_two_dist N hypos
+    refine hb1.trans ?_
+    have hpos : (0 : ℝ) < 2 * distToInteger y := by linarith
+    rw [div_le_iff₀ hpos]
+    have hmul := mul_le_mul_of_nonneg_left hy (le_of_lt hmR)
+    have hhalf : (m : ℝ) * (1 / (2 * (m : ℝ))) = 1 / 2 := by field_simp
+    rw [hhalf] at hmul
+    linarith
+  -- the two shifted boundary points
+  set c : ℝ := (b : ℝ) / (m : ℝ) with hcdef
+  have hd1 : 1 / (2 * (m : ℝ)) ≤ distToInteger (c + Δ₁) := by
+    have hle : distToInteger c ≤ distToInteger (c + Δ₁) + distToInteger Δ₁ := by
+      have h := distToInteger_add_le (c + Δ₁) (-Δ₁)
+      rw [show (c + Δ₁) + (-Δ₁) = c by ring, distToInteger_neg] at h
+      exact h
+    have hdΔ : distToInteger Δ₁ = Δ₁ := distToInteger_eq_self Δ₁ hΔ₁pos.le hΔ₁half
+    rw [hdΔ] at hle
+    have heq : 1 / (m : ℝ) - 1 / (2 * (m : ℝ)) = 1 / (2 * (m : ℝ)) := by
+      field_simp
+      ring
+    linarith [hdc, hle, hQinv_le, heq]
+  have hd2 : 1 / (2 * (m : ℝ)) ≤ distToInteger (c - Δ₁) := by
+    have hle : distToInteger c ≤ distToInteger (c - Δ₁) + distToInteger Δ₁ := by
+      have h := distToInteger_add_le (c - Δ₁) Δ₁
+      rwa [sub_add_cancel] at h
+    have hdΔ : distToInteger Δ₁ = Δ₁ := distToInteger_eq_self Δ₁ hΔ₁pos.le hΔ₁half
+    rw [hdΔ] at hle
+    have heq : 1 / (m : ℝ) - 1 / (2 * (m : ℝ)) = 1 / (2 * (m : ℝ)) := by
+      field_simp
+      ring
+    linarith [hdc, hle, hQinv_le, heq]
+  -- set-integral decomposition of the `q = 1` arc
+  have hmaj : majorArc N 1 0 = Set.Icc (0 : ℝ) Δ₁ ∪ Set.Icc (1 - Δ₁) 1 := by
+    rw [hΔ₁def]; exact majorArc_one_zero_eq N hΔ₁pos hΔ₁le1
+  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N (α + c)) :=
+    (continuous_dirichletKernelDeriv N).comp (by fun_prop)
+  have hdisj : Disjoint (Set.Icc (0 : ℝ) Δ₁) (Set.Icc (1 - Δ₁) 1) := by
+    rw [Set.disjoint_left]
+    intro x hx0 hx1
+    rcases hx0 with ⟨_, hx0hi⟩
+    rcases hx1 with ⟨hx1lo, _⟩
+    have h1 : x < 1 / 2 := lt_of_le_of_lt hx0hi hΔ₁half_lt
+    linarith
+  have hsplit : (∫ α in majorArc N 1 0, dirichletKernelDeriv N (α + c))
+      = (∫ α in Set.Icc (0 : ℝ) Δ₁, dirichletKernelDeriv N (α + c))
+        + ∫ α in Set.Icc (1 - Δ₁) 1, dirichletKernelDeriv N (α + c) := by
+    rw [hmaj, MeasureTheory.setIntegral_union hdisj isClosed_Icc.measurableSet
+      (hcont.integrableOn_Icc) (hcont.integrableOn_Icc)]
+  have hI1 : (∫ α in Set.Icc (0 : ℝ) Δ₁, dirichletKernelDeriv N (α + c))
+      = dirichletKernel N (Δ₁ + c) - dirichletKernel N c := by
+    rw [← interval_integral_eq_setIntegral_Icc' 0 Δ₁ hΔ₁pos.le
+      (fun α => dirichletKernelDeriv N (α + c))]
+    have h := intervalIntegral_dirichletKernelDeriv_shift N c hΔ₁pos.le
+    rw [h]; congr 2 <;> ring
+  have hI2 : (∫ α in Set.Icc (1 - Δ₁) 1, dirichletKernelDeriv N (α + c))
+      = dirichletKernel N c - dirichletKernel N (1 - Δ₁ + c) := by
+    rw [← interval_integral_eq_setIntegral_Icc' (1 - Δ₁) 1 (by linarith)
+      (fun α => dirichletKernelDeriv N (α + c))]
+    have h := intervalIntegral_dirichletKernelDeriv_shift N c (by linarith : (1 - Δ₁) ≤ 1)
+    rw [h]
+    have hp1 : dirichletKernel N (1 + c) = dirichletKernel N c := by
+      rw [show (1 : ℝ) + c = c + 1 from by ring, dirichletKernel_add_one]
+    rw [hp1]
+  -- the total is `D(Δ₁+c) − D(1−Δ₁+c)`, and `1−Δ₁+c = c−Δ₁` up to an integer
+  have hper : dirichletKernel N (1 - Δ₁ + c) = dirichletKernel N (c - Δ₁) := by
+    rw [show (1 : ℝ) - Δ₁ + c = (c - Δ₁) + 1 from by ring, dirichletKernel_add_one]
+  rw [hsplit, hI1, hI2, hper]
+  have hb1 : ‖dirichletKernel N (Δ₁ + c)‖ ≤ (m : ℝ) := by
+    apply hbound
+    rw [show Δ₁ + c = c + Δ₁ from by ring]
+    exact hd1
+  have hb2 : ‖dirichletKernel N (c - Δ₁)‖ ≤ (m : ℝ) := hbound _ hd2
+  have hstep : (dirichletKernel N (Δ₁ + c) - dirichletKernel N c)
+      + (dirichletKernel N c - dirichletKernel N (c - Δ₁))
+      = dirichletKernel N (Δ₁ + c) - dirichletKernel N (c - Δ₁) := by ring
+  rw [hstep]
+  calc ‖dirichletKernel N (Δ₁ + c) - dirichletKernel N (c - Δ₁)‖
+      ≤ ‖dirichletKernel N (Δ₁ + c)‖ + ‖dirichletKernel N (c - Δ₁)‖ := norm_sub_le _ _
+    _ ≤ (m : ℝ) + (m : ℝ) := by linarith
+    _ = 2 * (m : ℝ) := by ring
+
+lemma integral_Icc_inv_paramQ_dirichletKernelDeriv_eq_neg_oneArc_of_Q2 (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hb : 1 ≤ b) (hbm : b < m)
+    (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    (∫ α in (1 / paramQ N)..(1 - 1 / paramQ N),
+        dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)))
+      = - ∫ α in majorArc N 1 0, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ)) := by
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hQ2 : (2 : ℝ) ≤ paramQ N := paramQ_ge_two N hN
+  have hQpos : (0 : ℝ) < paramQ N := by linarith
+  have hΔ₁eq : paramDelta N 1 = 1 / paramQ N := paramDelta_one_eq N
+  have hΔ₁pos : 0 < paramDelta N 1 := paramDelta_one_pos N hN
+  have hΔ₁half : paramDelta N 1 < 1 / 2 := by
+    rw [hΔ₁eq, div_lt_div_iff₀ hQpos (by norm_num : (0 : ℝ) < 2)]
+    have hP1' : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+    have hN2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, hP1']
+    have hPgt : 1 < paramP N := paramP_gt_one N (by exact_mod_cast hN2)
+    have h2P : 2 * paramP N ≤ paramQ N := by
+      rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ (by linarith)]
+      linarith [hN]
+    linarith
+  have hΔ₁le1 : paramDelta N 1 ≤ 1 := by linarith
+  set c : ℝ := (b : ℝ) / (m : ℝ) with hcdef
+  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N (α + c)) :=
+    (continuous_dirichletKernelDeriv N).comp (by fun_prop)
+  have hper : ∀ x : ℝ, dirichletKernelDeriv N (x + 1 + c) = dirichletKernelDeriv N (x + c) := by
+    intro x
+    have h := dirichletKernelDeriv_add_one N (x + c)
+    simpa only [add_assoc, add_comm, add_left_comm] using h
+  -- full-circle integral vanishes
+  have hzero : (∫ α in (0 : ℝ)..1, dirichletKernelDeriv N (α + c)) = 0 :=
+    integral_dirichletKernelDeriv_one N c
+  -- the `q = 1` arc is the two boundary strips
+  have hmaj : majorArc N 1 0 = Set.Icc (0 : ℝ) (paramDelta N 1) ∪ Set.Icc (1 - paramDelta N 1) 1 :=
+    majorArc_one_zero_eq N hΔ₁pos hΔ₁le1
+  have hdisj : Disjoint (Set.Icc (0 : ℝ) (paramDelta N 1)) (Set.Icc (1 - paramDelta N 1) 1) := by
+    rw [Set.disjoint_left]
+    intro x hx0 hx1
+    rcases hx0 with ⟨_, hx0hi⟩
+    rcases hx1 with ⟨hx1lo, _⟩
+    linarith
+  have hone : (∫ α in majorArc N 1 0, dirichletKernelDeriv N (α + c))
+      = (∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N (α + c))
+        + ∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N (α + c) := by
+    rw [hmaj, MeasureTheory.setIntegral_union hdisj isClosed_Icc.measurableSet
+      (hcont.integrableOn_Icc) (hcont.integrableOn_Icc)]
+    congr 1
+    · exact (interval_integral_eq_setIntegral_Icc' 0 (paramDelta N 1) hΔ₁pos.le _).symm
+    · exact (interval_integral_eq_setIntegral_Icc' (1 - paramDelta N 1) 1 (by linarith) _).symm
+  -- split the full-circle integral
+  have hAdj1 : (∫ α in (0 : ℝ)..1, dirichletKernelDeriv N (α + c))
+      = (∫ α in (0 : ℝ)..(1 - paramDelta N 1), dirichletKernelDeriv N (α + c))
+        + ∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N (α + c) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)).symm
+  have hAdj2 : (∫ α in (0 : ℝ)..(1 - paramDelta N 1), dirichletKernelDeriv N (α + c))
+      = (∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N (α + c))
+        + ∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N (α + c) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _)).symm
+  -- conclude
+  have hmain : (∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N (α + c))
+      = - ((∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N (α + c))
+        + ∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N (α + c)) := by
+    have hsum : (∫ α in (0 : ℝ)..(paramDelta N 1), dirichletKernelDeriv N (α + c))
+        + (∫ α in (paramDelta N 1)..(1 - paramDelta N 1), dirichletKernelDeriv N (α + c))
+        + (∫ α in (1 - paramDelta N 1)..1, dirichletKernelDeriv N (α + c)) = 0 := by
+      rw [← hAdj2, ← hAdj1]
+      exact hzero
+    linear_combination hsum
+  rw [hone, show (1 : ℝ) / paramQ N = paramDelta N 1 from hΔ₁eq.symm]
+  exact hmain
+
+
 end Goldbach

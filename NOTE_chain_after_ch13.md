@@ -1190,3 +1190,37 @@ Remaining for Sw (as established by the round-47/48 inventory):
 
 Error log round 48: 2 Lean errors, both the *recurring* `field_simp` trap - `field_simp` already closed
 the goal and the following `ring` raised 'No goals to be solved'; removed the redundant `ring`.
+## 44. Round 49: `_of_Q2` versions of the derivative-kernel chain (4/7 building blocks)
+
+Goal: extend Lemma 17.9a's weighted class-sum bound `|T_m(a)| ≤ C·m·Q` from `m ≤ P`
+to `2m ≤ Q` (needed for the Sw main term at `m = 2d`, `d ≤ P`), which requires the
+`dirichletKernelDeriv` analogue of the existing non-derivative `_of_Q2` chain.
+
+Added to `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `norm_dirichletKernel_majorArc_endpoint_le_of_Q2` (`2m≤Q`): the endpoint bound `‖D_N(x+b/m)‖ ≤ q·m`
+  on a non-pole major arc, via `inv_mul_le_distToInteger_majorArc_shift_of_Q2`;
+* `norm_integral_majorArc_dirichletKernelDeriv_le_of_Q2`: `‖∫_{M(q,a)} D_N'(·+b/m)‖ ≤ 2qm`;
+* `norm_integral_oneArc_dirichletKernelDeriv_le_of_Q2`: `‖∫_{M(1,0)} D_N'(·+b/m)‖ ≤ 2m`;
+* `integral_Icc_inv_paramQ_dirichletKernelDeriv_eq_neg_oneArc_of_Q2`: the window/one-arc identity.
+
+Method: the proof bodies of the `m ≤ P` versions are structurally unchanged; only the distance
+input is swapped (`inv_mul_le_distToInteger_majorArc_shift` → its `_of_Q2` version) and the
+`hmP` hypothesis is replaced by `hQ2m : 2(m:ℝ) ≤ paramQ N`.  The blocks were extracted
+programmatically from the existing source (`SwWeighted.lean`) and renamed, so the proofs stay
+literally the manuscript's (Lemma 17.9a) argument, only with the larger modulus range.
+
+Remaining for the full Deriv-`_of_Q2` chain (next rounds):
+1. `norm_integral_majorArc_dirichletKernelDeriv_le_pole_of_Q2` (pole/non-pole combination; the
+   pole-arc bound `norm_integral_poleArc_dirichletKernelDeriv_le` has no `m ≤ P` restriction ✓);
+2. `integral_minorArcs_dirichletKernelDeriv_eq` `_of_Q2` (decomposition): needs the
+   `poleDen > P` ('pole arc absent') case, since for `m ≤ 2P` the pole denominator can exceed `P`;
+3. `sum_norm_intervalIntegral_majorArc_deriv_le` `_of_Q2` (≤ 16·m·P³);
+4. final `norm_integral_minorArcs_dirichletKernelDeriv_le_of_Q2` (≤ 36·m·Q).
+Then: `abs_Tterm_le` for `m ≤ 2P`, rewrite `sw_main_d_le`/`sw_mid_d_le` to `≤ C·N·L^{O(1)}`,
+then the `d>P` tail, then replace `axiom Sw_weighted_kappa_sum_axiom`.
+
+Error log round 49: 0 Lean errors in the final insertion; but 4 extraction/encoding mistakes while
+generating the blocks programmatically (wrong block-boundary markers → duplicate declarations;
+ASCII `Nat` instead of `ℕ` in the search pattern; GBK console printing of `ℕ` crashed the
+generator so the scratch was not rewritten).  Lesson: extract blocks by next-declaration boundary
+and keep generator scripts ASCII-only when printing.
