@@ -919,3 +919,78 @@ lemma sum_range_mul_log_sub (M : ℕ) :
       rw [Real.log_mul hM hF]
       rw [hcast]
       ring
+
+open Goldbach
+
+/-- Exact deviation of `log M!` from its main term. -/
+lemma log_factorial_sub_main_eq (M : ℕ) (hM : 1 ≤ M) :
+    Real.log ((Nat.factorial M : ℕ) : ℝ) - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))
+      = 1 / 2 * Real.log (2 * (M : ℝ)) + Real.log (Stirling.stirlingSeq M) := by
+  have h := Stirling.log_stirlingSeq_formula M
+  have hrw : Real.log ((M : ℝ) / Real.exp 1) = Real.log (M : ℝ) - 1 := by
+    rw [Real.log_div (by positivity) (by positivity), Real.log_exp]
+  rw [hrw] at h
+  linarith [h]
+
+/-- Stirling bound for `log M! - (M log M - M)`. -/
+lemma log_factorial_sub_main_le (M : ℕ) (hM : 3 ≤ M) :
+    |Real.log ((Nat.factorial M : ℕ) : ℝ) - ((M : ℝ) * Real.log (M : ℝ) - (M : ℝ))|
+      ≤ (1 + |Real.log (Stirling.stirlingSeq 1)| + 1) * Real.log (M : ℝ) := by
+  have hM1 : 1 ≤ M := by omega
+  have hMne : M ≠ 0 := by omega
+  set A : ℝ := |Real.log (Stirling.stirlingSeq 1)| with hA
+  have hA0 : 0 ≤ A := abs_nonneg _
+  rw [log_factorial_sub_main_eq M hM1]
+  have hlogMpos : 0 < Real.log (M : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < M))
+  have hlogM1 : 1 ≤ Real.log (M : ℝ) := by
+    have h3 : (3 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
+    have h := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    have h32 : (1 : ℝ) ≤ Real.log 3 := by linarith [Real.log_three_gt_d9]
+    linarith
+  have hsqrtpi : Real.sqrt Real.pi ≤ Stirling.stirlingSeq M := Stirling.sqrt_pi_le_stirlingSeq hMne
+  have hpi1 : (1 : ℝ) < Real.sqrt Real.pi := by
+    have hpi : (1 : ℝ) < Real.pi := by linarith [Real.pi_gt_three]
+    rw [show (1 : ℝ) = Real.sqrt 1 from (Real.sqrt_one).symm]
+    exact Real.sqrt_lt_sqrt (by norm_num) hpi
+  have hseq_gt1 : 1 < Stirling.stirlingSeq M := lt_of_lt_of_le hpi1 hsqrtpi
+  have hseq_pos : 0 < Stirling.stirlingSeq M := lt_trans zero_lt_one hseq_gt1
+  have hlogseq_pos : 0 < Real.log (Stirling.stirlingSeq M) := Real.log_pos hseq_gt1
+  have hmono : Stirling.stirlingSeq M ≤ Stirling.stirlingSeq 1 := by
+    have h := Stirling.stirlingSeq'_antitone (Nat.zero_le (M - 1))
+    simpa [Function.comp, Nat.sub_add_cancel hM1] using h
+  have hlogseq_le : Real.log (Stirling.stirlingSeq M) ≤ A := by
+    rw [hA]
+    exact le_trans (Real.log_le_log hseq_pos hmono) (le_abs_self _)
+  have hlog2M : 1 / 2 * Real.log (2 * (M : ℝ)) ≤ Real.log (M : ℝ) := by
+    have hpos : (0 : ℝ) < 2 * (M : ℝ) := by positivity
+    rw [Real.log_mul (by norm_num) (by positivity)]
+    have hlog2 : Real.log 2 ≤ Real.log (M : ℝ) := by
+      have h2M : (2 : ℝ) ≤ (M : ℝ) := by exact_mod_cast (by omega : 2 ≤ M)
+      exact Real.log_le_log (by norm_num) h2M
+    linarith
+  have hpos_expr : 0 < 1 / 2 * Real.log (2 * (M : ℝ)) + Real.log (Stirling.stirlingSeq M) := by
+    have : 0 < 1 / 2 * Real.log (2 * (M : ℝ)) := by
+      have : 0 < Real.log (2 * (M : ℝ)) := Real.log_pos (by exact_mod_cast (by omega : 1 < 2 * M))
+      linarith
+    linarith
+  rw [abs_of_pos hpos_expr]
+  have hmain : 1 / 2 * Real.log (2 * (M : ℝ)) + Real.log (Stirling.stirlingSeq M)
+      ≤ Real.log (M : ℝ) + A := by linarith
+  have hfin : Real.log (M : ℝ) + A ≤ (1 + A + 1) * Real.log (M : ℝ) := by
+    nlinarith [hlogM1, mul_le_mul_of_nonneg_left hlogM1 hA0, hA0]
+  linarith
+
+/-- Stirling asymptotics in `natBigO` form. -/
+theorem natBigO_log_factorial_sub_main :
+    natBigO (fun M : ℕ => Real.log ((Nat.factorial M : ℕ) : ℝ) - ((M : ℝ) * Real.log M - (M : ℝ)))
+      (fun M : ℕ => Real.log M) := by
+  unfold natBigO BigO
+  refine ⟨1 + |Real.log (Stirling.stirlingSeq 1)| + 1, 4, ?_, ?_⟩
+  · have hA0 : 0 ≤ |Real.log (Stirling.stirlingSeq 1)| := abs_nonneg _
+    linarith
+  · intro x hx
+    have hM3 : 3 ≤ Nat.floor x := Nat.le_floor (show (3:ℝ) ≤ x by linarith)
+    have hMpos : (0 : ℝ) < Real.log (↑(Nat.floor x) : ℝ) :=
+      Real.log_pos (by exact_mod_cast (by omega : 1 < Nat.floor x))
+    rw [abs_of_pos hMpos]
+    exact log_factorial_sub_main_le (Nat.floor x) hM3

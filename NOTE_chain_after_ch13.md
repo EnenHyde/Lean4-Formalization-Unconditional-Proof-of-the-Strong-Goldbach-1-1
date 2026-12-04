@@ -4087,3 +4087,12 @@ Next: with `theta(n) = n + E(n)` (`chebyshevTheta_error_isBigO`), split the Abel
 
 `sum_range_mul_log_sub`: `sum_{n=0}^{M} n (log(n+1)-log n) = M log(M+1) - log(M!)` (induction; `Nat.factorial_succ`, `Real.log_mul`; argument normalization via `rw [hcast]` then `ring`). This is the exact main-term building block: with Stirling's `log M! = M log M - M + O(log M)` it gives `sum_{n<N} n (log(n+1)-log n) = N + O(log N)`, i.e. the `-N` of the `sum_log_sq_primes` asymptotic.
 
+
+## 152. Round 175 (Stirling bounds for log factorial)
+
+* `log_factorial_sub_main_eq`: `log M! - (M log M - M) = (1/2) log(2M) + log(stirlingSeq M)` (from mathlib `Stirling.log_stirlingSeq_formula` + `log(M/e)=log M - 1`).
+* `log_factorial_sub_main_le` (M>=3): `|log M! - (M log M - M)| <= (1 + |log(stirlingSeq 1)| + 1) log M`; uses `Stirling.sqrt_pi_le_stirlingSeq` (=> stirlingSeq M > 1), `Stirling.stirlingSeq'_antitone` (=> stirlingSeq M <= stirlingSeq 1), and `log(2M) = log2 + logM <= 2 logM`.
+* `natBigO_log_factorial_sub_main`: `natBigO (log M! - (M log M - M)) (log M)`.
+
+With r174 this gives the main term `sum_{n<N} n (log(n+1)-log n) = N + O(log N)` needed for `sum_log_sq_primes`. Remaining: compute the theta-error part `sum_{n<N} (theta(n)-n)(log(n+1)-log n)` and assemble the axiom replacement.
+
