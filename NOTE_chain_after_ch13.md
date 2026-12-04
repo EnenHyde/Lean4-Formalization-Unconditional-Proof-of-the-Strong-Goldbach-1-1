@@ -3112,3 +3112,40 @@ with `sorry`; the lesson is recorded again). Root causes:
 
 Next round (90): finish the absorption (`norm_Iq_absorbed`), then the aligned-arc sum
 (`m Σ_{q|m,q<=P} gcd(q,N)|I_q|`) and the L4 sharp `T_m` bound.
+## 86. Round 91: L3-d absorption complete -- `‖I_q‖ <= 64 N (log N + 4)/m²`
+
+One large new declaration in `Goldbach/SwWeighted.lean` (with `set_option maxHeartbeats 800000`):
+
+* **`norm_Iq_absorbed (N m q) (2 <= m) (1 <= q) (2 <= N)**
+   `(hPm : P·m <= q·N·(L+1)) (hmN : m <= N) (hmN2 : m·(L+1) <= N·(L+4)) (hL1 : 1 <= L)` :
+   `‖∫_{-Δ_q}^{Δ_q} e(-Nβ)·G_J(e(mβ)) dβ‖ <= 64·N·(log N + 4)/m²`, `L = log N`, `J = 2N/m`.
+  Proof (componentwise, `add_le_add` + `calc`):
+  1. `P/(qN) <= (L+1)/m` (`div_le_div_iff₀` + `hPm`);
+  2. `2Δ_q <= 2(L+1)/m <= 2N(L+4)/m²` (`hmN2`);
+  3. `(N/m)·2Δ_q <= 2N(L+4)/m²` (multiply by `N/m`), and `↑(N/m) <= N/m` (`Nat.cast_div_le`);
+  4. `N/(πm²)·2(1+L2) <= 2N(L+4)/m²` where `L2 = log(2N+4)`: scalar step
+     `2(1+L2) <= 2(L+4)π` then multiply;
+  5. `(N/m+1)·2Δ_q` splits into cases 2 and 3; `(↑(N/m)+1) <= 2N/m` (from `1 <= N/m`, `m <= N`);
+  6. `((N/m+1)/(πm))·2(1+L2) <= 4N(L+4)/m²` (the `1/π <= L+4` trick for the last factor);
+  7. `H/(πm) <= (2N/m)/(πm) = (2N/m²)(1/π) <= 2N(L+4)/m²`;
+  8. sum: `4N(L+4)/m² + 10N(L+4)/m² = 14N(L+4)/m² <= 64N(L+4)/m²`.
+  The final `64` constant is deliberately generous; downstream only `C` matters.
+
+This closes L3-d's analytic half. What remains for L3-d: the aligned-arc sum
+`m·Σ_{q|m,q<=P} gcd(q,N)·‖I_q‖ <= C[(NL/m)·Σ_{q|m,q<=P}gcd(q,N) + P·τ(m)]`
+(using `norm_ramanujanSumGeo_le_gcd` for the `a`-sum and the above absorption), then L4
+(the sharp `T_m` bound), L5-2/3/4, L6, L7.
+
+Error log round 91: 4 Lean errors over 3 compile rounds (2/2/0), 4 root causes:
+  1. `add_le_add (add_le_add hC hD) hE` produces the *flattened* sum
+     `a + b + c + d`, not `(a+b)+(c+d)`: the following `calc` step's RHS must be written flat
+     (Lean's `+` is left-associative), otherwise "Type mismatch";
+  2. the final `calc` must START from the goal's left-hand side (with `paramDelta N q`); to use
+     an auxiliary bound stated with the unfolded `paramP N/(qN)`, first rewrite
+     `rw [hdelta]` inside the first calc step, then `exact`;
+  3. `14E <= 64E` (with `E = N(L+4)/m²`): rewrite the goal as `14 * E` with `E` factored
+     (`_ = 14 * ((N)*(L+4)/(m)^2) := by ring`) and then `nlinarith [0 <= E]`;
+  4. `rw [hL]` alone closed the last equality (`L` is a `set`-definition equal to `log N`):
+     a following `ring` gives "No goals to be solved".
+
+Next round (92): the aligned-arc `q`-sum (`L3-d`), then L4.

@@ -1174,3 +1174,10 @@ green 8752 jobs): `log_two_mul_add_four_le`, `card_shift_le_two_mul_div`, `card_
 is kept in `_scratch89.lean` with all component bounds proven; only the final arithmetic
 packaging remains (see section 85 for the decomposition and error log). Remaining: absorption,
 L3-d aligned-arc sum, L4 sharp T_m bound, L5-2/3/4, L6, L7.
+
+Item 92 (round 91). L3-d absorption COMPLETE: `norm_Iq_absorbed` added to
+`Goldbach/SwWeighted.lean` (`‖I_q‖ <= 64 N (log N + 4)/m²` under `P·m <= q·N·(L+1)`,
+`m <= N`, `m(L+1) <= N(L+4)`, `1 <= L`), build green 8752 jobs. Error log (4 errors /
+3 rounds, 4 root causes) in section 86. Remaining for L3-d: aligned-arc q-sum
+(`m Σ_{q|m,q<=P} gcd(q,N)‖I_q‖ <= C[(NL/m)Σgcd + P τ(m)]`); then L4 sharp T_m bound,
+L5-2/3/4, L6, L7.

@@ -13142,4 +13142,210 @@ lemma card_div_le (N m : ℕ) : ((N / m : ℕ) : ℝ) ≤ (N : ℝ) / (m : ℝ) 
 /-- `⌊2N/m⌋ ≤ 2N` (for `m ≥ 1`). -/
 lemma card_shift_div_le (N m : ℕ) (hm : 0 < m) : 2 * N / m ≤ 2 * N := Nat.div_le_self (2 * N) m
 
+
+/-! ## L3-d: absorption of the `I_q` bound (`<= 64 N (log N + 4)/m²`)
+
+`norm_Iq_absorbed`: from `norm_Iq_le` and the aligned-arc size hypotheses
+(`P m <= q N (L+1)`, `m <= N`, `m (L+1) <= N (L+4)`, `1 <= L`).
+-/
+
+-- Absorption: the explicit `norm_Iq_le` bound is `<= 64 N (log N + 4)/m²`.
+set_option maxHeartbeats 800000 in
+lemma norm_Iq_absorbed (N m q : ℕ) (hm : 2 ≤ m) (hq : 1 ≤ q) (hN : 2 ≤ N)
+    (hPm : (paramP N) * (m : ℝ) ≤ (q : ℝ) * (N : ℝ) * (Real.log (N : ℝ) + 1))
+    (hmN : (m : ℝ) ≤ (N : ℝ))
+    (hmN2 : (m : ℝ) * (Real.log (N : ℝ) + 1) ≤ (N : ℝ) * (Real.log (N : ℝ) + 4))
+    (hL1 : 1 ≤ Real.log (N : ℝ)) :
+    ‖∫ β in (-(paramDelta N q))..(paramDelta N q),
+        e (-((N : ℝ) * β)) * geomWeight (2 * N / m) (e ((m : ℝ) * β))‖
+      ≤ 64 * (N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2 := by
+  have hNpos : 0 < N := by omega
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+  have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hpi2 : (2 : ℝ) ≤ Real.pi := by linarith [Real.pi_gt_three]
+  set L : ℝ := Real.log (N : ℝ) with hL
+  have hL0 : (0 : ℝ) ≤ L := by linarith
+  have hL4 : (0 : ℝ) < L + 4 := by linarith
+  set L2 : ℝ := Real.log ((2 * N + 4 : ℕ) : ℝ) with hL2
+  have hlog_bound : L2 ≤ L + 3 := by
+    have hle : ((2 * N + 4 : ℕ) : ℝ) ≤ 4 * (N : ℝ) := by
+      have h : (4 : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast (by omega : 4 ≤ 2 * N)
+      push_cast
+      linarith
+    have hpos : (0 : ℝ) < ((2 * N + 4 : ℕ) : ℝ) := by
+      have h1 : (1 : ℝ) ≤ ((2 * N + 4 : ℕ) : ℝ) := by
+        have h : 1 ≤ 2 * N + 4 := by omega
+        exact_mod_cast h
+      linarith
+    have hlog4 : Real.log 4 ≤ 3 := by
+      have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)
+      linarith
+    have h4N : (0 : ℝ) < 4 * (N : ℝ) := by positivity
+    calc L2 ≤ Real.log (4 * (N : ℝ)) := Real.log_le_log hpos hle
+      _ = Real.log 4 + Real.log (N : ℝ) := Real.log_mul (by norm_num) hNR.ne'
+      _ ≤ 3 + Real.log (N : ℝ) := by linarith
+      _ = L + 3 := by rw [← hL]; ring
+  have hL2b : (1 + L2) ≤ L + 4 := by linarith
+  have hdelta : paramDelta N q = paramP N / ((q : ℝ) * (N : ℝ)) := by
+    unfold paramDelta paramQ arcScale paramP
+    field_simp
+  have hexp := norm_Iq_le N m q hm hq hNpos (by rfl)
+  rw [hdelta] at hexp
+  -- `P/(qN) <= (L+1)/m`
+  have hPqN : paramP N / ((q : ℝ) * (N : ℝ)) ≤ (L + 1) / (m : ℝ) := by
+    rw [div_le_div_iff₀ (by positivity) hmR]
+    linarith [hPm]
+  have hPqN_nn : (0 : ℝ) ≤ paramP N / ((q : ℝ) * (N : ℝ)) :=
+    div_nonneg (le_of_lt (paramP_pos N)) (by positivity)
+  have h2Delta_nn : (0 : ℝ) ≤ 2 * (paramP N / ((q : ℝ) * (N : ℝ))) := by
+    have := hPqN_nn; linarith
+  have hDelta_le : 2 * (paramP N / ((q : ℝ) * (N : ℝ)))
+      ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 : 2 * (paramP N / ((q : ℝ) * (N : ℝ))) ≤ 2 * ((L + 1) / (m : ℝ)) :=
+      mul_le_mul_of_nonneg_left hPqN (by norm_num)
+    have h2 : 2 * ((L + 1) / (m : ℝ)) ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+      rw [show 2 * ((L + 1) / (m : ℝ)) = 2 * (L + 1) / (m : ℝ) from by ring]
+      rw [div_le_div_iff₀ hmR (by positivity)]
+      nlinarith [hmN2]
+    linarith
+  have hA : (N : ℝ) / (m : ℝ) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+      ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 : (N : ℝ) / (m : ℝ) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+        ≤ (N : ℝ) / (m : ℝ) * (2 * ((L + 1) / (m : ℝ))) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hPqN (by norm_num)) (by positivity)
+    have h2 : (N : ℝ) / (m : ℝ) * (2 * ((L + 1) / (m : ℝ)))
+        = 2 * (N : ℝ) * (L + 1) / (m : ℝ) ^ 2 := by field_simp
+    have h3 : 2 * (N : ℝ) * (L + 1) / (m : ℝ) ^ 2
+        ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith
+    linarith
+  have hJlo_le : (((N / m : ℕ) : ℝ)) ≤ (N : ℝ) / (m : ℝ) := Nat.cast_div_le
+  have hA' : (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+      ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 : (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+        ≤ ((N : ℝ) / (m : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ)))) :=
+      mul_le_mul_of_nonneg_right hJlo_le h2Delta_nn
+    linarith
+  have hB : (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) * (2 * (1 + L2))
+      ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have hstep : 2 * (1 + L2) ≤ 2 * (L + 4) * Real.pi := by
+      nlinarith [hL2b, hpi2]
+    have h2 : (N : ℝ) * (2 * (1 + L2)) / (Real.pi * (m : ℝ) ^ 2)
+        ≤ (N : ℝ) * (2 * (L + 4) * Real.pi) / (Real.pi * (m : ℝ) ^ 2) := by
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      exact mul_le_mul_of_nonneg_left hstep (le_of_lt hNR)
+    have h3 : (N : ℝ) * (2 * (L + 4) * Real.pi) / (Real.pi * (m : ℝ) ^ 2)
+        = 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by field_simp
+    rw [h3] at h2
+    have h1 : (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) * (2 * (1 + L2))
+        = (N : ℝ) * (2 * (1 + L2)) / (Real.pi * (m : ℝ) ^ 2) := by ring
+    rw [h1]
+    exact h2
+  have hC : ((((N / m : ℕ) : ℝ)) + 1) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+      ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 + 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 : ((((N / m : ℕ) : ℝ)) + 1) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+        = (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + 2 * (paramP N / ((q : ℝ) * (N : ℝ))) := by ring
+    rw [h1]
+    linarith [hA', hDelta_le]
+  have hD : ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + L2))
+      ≤ 4 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 : ((((N / m : ℕ) : ℝ)) + 1) ≤ 2 * ((N : ℝ) / (m : ℝ)) := by
+      have h2 : (1 : ℝ) ≤ (N : ℝ) / (m : ℝ) := by
+        rw [le_div_iff₀ hmR]
+        linarith
+      linarith [hJlo_le]
+    have hpos : (0 : ℝ) < Real.pi * (m : ℝ) := by positivity
+    have h2 : ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ))
+        ≤ 2 * ((N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ)) :=
+      div_le_div_of_nonneg_right h1 (le_of_lt hpos)
+    have h3 : ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + L2))
+        ≤ (2 * ((N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ))) * (2 * (1 + L2)) :=
+      mul_le_mul_of_nonneg_right h2 (by positivity)
+    have hstep : 2 * (1 + L2) ≤ 2 * (L + 4) * Real.pi := by
+      nlinarith [hL2b, hpi2]
+    have h4 : (2 * ((N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ))) * (2 * (1 + L2))
+        ≤ (2 * ((N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ))) * (2 * (L + 4) * Real.pi) :=
+      mul_le_mul_of_nonneg_left hstep (by positivity)
+    have h5 : (2 * ((N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ))) * (2 * (L + 4) * Real.pi)
+        = 4 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+      field_simp
+      ring
+    linarith
+  have hHle : (((2 * N / m - N / m : ℕ) : ℝ)) ≤ 2 * (N : ℝ) / (m : ℝ) :=
+    card_shift_le_two_mul_div N m (by omega)
+  have hE : (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ))
+      ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have hpos : (0 : ℝ) < Real.pi * (m : ℝ) := by positivity
+    have h1 : (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ))
+        ≤ (2 * (N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ)) :=
+      div_le_div_of_nonneg_right hHle (le_of_lt hpos)
+    have hinv : 1 / Real.pi ≤ L + 4 := by
+      have h2 : 1 / Real.pi ≤ 1 := by
+        rw [div_le_one hpi]
+        linarith
+      linarith
+    have h2 : (2 * (N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ))
+        = (2 * (N : ℝ) / (m : ℝ) ^ 2) * (1 / Real.pi) := by field_simp
+    have h3 : (2 * (N : ℝ) / (m : ℝ) ^ 2) * (1 / Real.pi)
+        ≤ (2 * (N : ℝ) / (m : ℝ) ^ 2) * (L + 4) :=
+      mul_le_mul_of_nonneg_left hinv (by positivity)
+    have h4 : (2 * (N : ℝ) / (m : ℝ) ^ 2) * (L + 4)
+        = 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by ring
+    calc (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ))
+        ≤ (2 * (N : ℝ) / (m : ℝ)) / (Real.pi * (m : ℝ)) := h1
+      _ = (2 * (N : ℝ) / (m : ℝ) ^ 2) * (1 / Real.pi) := h2
+      _ ≤ (2 * (N : ℝ) / (m : ℝ) ^ 2) * (L + 4) := h3
+      _ = 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := h4
+  have hexp2 : ‖∫ β in (-(paramP N / ((q : ℝ) * (N : ℝ))))..(paramP N / ((q : ℝ) * (N : ℝ))),
+        e (-((N : ℝ) * β)) * geomWeight (2 * N / m) (e ((m : ℝ) * β))‖
+      ≤ (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) * (2 * (1 + L2))
+          + ((((N / m : ℕ) : ℝ)) + 1) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + L2))
+          + (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ)) := by
+    simpa only [hL2, add_assoc] using hexp
+  have hlow : (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+        + (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) * (2 * (1 + L2))
+      ≤ 4 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 := add_le_add hA' hB
+    calc (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) * (2 * (1 + L2))
+        ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 + 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := h1
+      _ = 4 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by ring
+  have hhigh : ((((N / m : ℕ) : ℝ)) + 1) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+        + ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + L2))
+        + (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ))
+      ≤ 10 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+    have h1 := add_le_add (add_le_add hC hD) hE
+    calc ((((N / m : ℕ) : ℝ)) + 1) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + L2))
+          + (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ))
+        ≤ 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 + 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2
+            + 4 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 + 2 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := h1
+      _ = 10 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by ring
+  have hnonneg : (0 : ℝ) ≤ (N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2 := by positivity
+  have hEeq : (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 = (N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2 := rfl
+  calc ‖∫ β in (-(paramDelta N q))..(paramDelta N q),
+        e (-((N : ℝ) * β)) * geomWeight (2 * N / m) (e ((m : ℝ) * β))‖
+      ≤ (((N / m : ℕ) : ℝ)) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + (N : ℝ) / (Real.pi * (m : ℝ) ^ 2) * (2 * (1 + L2))
+          + ((((N / m : ℕ) : ℝ)) + 1) * (2 * (paramP N / ((q : ℝ) * (N : ℝ))))
+          + ((((N / m : ℕ) : ℝ)) + 1) / (Real.pi * (m : ℝ)) * (2 * (1 + L2))
+          + (((2 * N / m - N / m : ℕ) : ℝ)) / (Real.pi * (m : ℝ)) := by
+        rw [hdelta]
+        exact hexp2
+    _ ≤ 4 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 + 10 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by
+        linarith [hlow, hhigh]
+    _ = 14 * ((N : ℝ) * (L + 4) / (m : ℝ) ^ 2) := by ring
+    _ ≤ 64 * ((N : ℝ) * (L + 4) / (m : ℝ) ^ 2) := by
+        have hE0 : (0 : ℝ) ≤ (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by positivity
+        nlinarith [hE0]
+    _ = 64 * (N : ℝ) * (L + 4) / (m : ℝ) ^ 2 := by ring
+    _ = 64 * (N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2 := by
+        rw [hL]
+
 end Goldbach
