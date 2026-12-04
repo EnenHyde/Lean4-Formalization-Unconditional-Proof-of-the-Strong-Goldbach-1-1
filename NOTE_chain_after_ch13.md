@@ -3889,3 +3889,8 @@ IMPORTANT structural finding: the two sums in `V31 - R1` have DIFFERENT index ra
 
 Consequence: the two extra spectral terms `j = -N, 1-N` in `V31` (see NOTE 119) vanish, so `V31 = sum_{j in Icc (2-N) N} kappa(j) rConv(j)` and `V31 - R1` becomes a termwise sum over the SAME index range as `R1`. The remaining technical step (decomposition of `Icc (-N) N` into two points plus `Icc (2-N) N`) hit Lean friction with `Finset.sum_subset`/`omega` and was deferred; scratch analysis recorded.
 
+
+## 121. Round 138 (Nat-range reindexing for the spectral sum)
+
+`sum_Icc_two_eq` (Chapter19b): `sum_{k in Icc 2 (2N)} f (k-N) = sum_{j in Icc (2-N) N} f j` (`Finset.sum_bij`, inverse `j |-> (j+N).toNat`; casts via `Int.toNat_of_nonneg`). This is the Nat-friendly counterpart of the earlier ℤ-index-change and is intended to combine with the vanishing boundary terms (r137) to give `V31 = sum_{j in Icc (2-N) N} kappa(j) rConv(j)`: split `Icc 0 (2N)` into `{0,1}` and `Icc 2 (2N)`, the k=0,1 terms being `kappa(-N) rConv(-N) = 0` and `kappa(1-N) rConv(1-N) = 0`.
+

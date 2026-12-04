@@ -179,3 +179,29 @@ lemma rConv_one_sub_N_eq_zero (N : ℕ) : rConv N (1 - (N : ℤ)) = 0 := by
   have hz : (1 : ℕ) - p = 0 := by omega
   rw [hz, vaughanLambda3_zero]
   simp
+
+open Goldbach
+
+/-- Reindex `sum_{k=2}^{2N} f (k-N)` as `sum_{j=2-N}^{N} f j`. -/
+lemma sum_Icc_two_eq (N : ℕ) (f : ℤ → ℂ) :
+    ∑ k ∈ Finset.Icc 2 (2 * N), f ((k : ℤ) - (N : ℤ))
+      = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), f j := by
+  refine Finset.sum_bij (fun k _ => (k : ℤ) - (N : ℤ)) ?_ ?_ ?_ ?_
+  · intro k hk
+    rw [Finset.mem_Icc] at hk ⊢
+    omega
+  · intro k1 _ k2 _ h
+    have h' : (k1 : ℤ) = (k2 : ℤ) := by linarith
+    exact_mod_cast h'
+  · intro j hj
+    rw [Finset.mem_Icc] at hj
+    refine ⟨(j + (N : ℤ)).toNat, ?_, ?_⟩
+    · have h0 : 0 ≤ j + (N : ℤ) := by omega
+      have hcast : (((j + (N : ℤ)).toNat : ℤ)) = j + (N : ℤ) := Int.toNat_of_nonneg h0
+      rw [Finset.mem_Icc]
+      omega
+    · have h0 : 0 ≤ j + (N : ℤ) := by omega
+      have hcast : (((j + (N : ℤ)).toNat : ℤ)) = j + (N : ℤ) := Int.toNat_of_nonneg h0
+      omega
+  · intro k hk
+    rfl
