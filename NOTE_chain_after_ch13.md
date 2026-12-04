@@ -4114,3 +4114,13 @@ These reduce the main-term residual to `1 - t + (1/2)log(2K) + log(stirlingSeq K
 
 `main_residual_abs_le` (M>=4): `|M - sum_{n<M} n(log(n+1)-log n)| <= (3 + |log(stirlingSeq 1)| + |log sqrt pi|) * log M`. Combines r177 `main_residual_eq` with the bounds `0 <= t = K log((K+1)/K) <= 1` and `|log(stirlingSeq K)| <= |log(stirlingSeq 1)| + |log sqrt pi|` (monotonicity + `sqrt_pi_le_stirlingSeq`) and `(1/2)log(2K) <= log(K+1)`. This completes the main-term residual: `M - sum n Delta = O(log M)`.
 
+
+## 156. Round 179 (BACKUP r179)
+
+BACKUP r179: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r179-20261205.zip` (229.8 MB; staging 18,198 files / 1,027.2 MB; sha256 3851262720D9D83DBB0468C3C52BFC3B9E9CA2923ACC03278CC31498262F221A). Snapshot: 85,764 lines, 0 sorry, 11 axioms, build 8767, verify 83/83, HEAD 6565924.
+
+Status of `sum_log_sq_primes` replacement: all analytic pieces are ready except the theta-error sum bound. Plan for the next rounds:
+1. `theta_error_sum_le`: given `|theta(t)-t| <= C t e^{-c sqrt log t}` (from `thetaError_bound`), prove `sum_{n<N} |theta(n)-n| (log(n+1)-log n) = O(N e^{-(c/2) sqrt log N})` by splitting at `T = max(ceil x0, 4)`: first block finite (each term `<= log T + 1` via `theta(n) <= n log n` and `log(1+1/n) <= 1/n`), second block `<= C sum e^{-c sqrt log n} = O(N e^{-(c/2)sqrt log N})` by r176.
+2. Assemble the Nat-version: `S_N - (N log N - N) = [main residual O(log N)] + E_N log N - [theta error sum]`; all terms absorbed into `M (log M)^{-C}` via r171.
+3. Real version via `ceil` and replace the `sum_log_sq_primes` axiom (11 -> 10).
+
