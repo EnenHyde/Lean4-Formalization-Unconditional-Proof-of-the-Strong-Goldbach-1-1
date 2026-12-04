@@ -3130,3 +3130,13 @@ lemma majorArc_integral_decomp_f31 (N : ℕ) (hstrict : 2 * paramP N * paramP N 
     (fun α : ℝ => F3 N α * E1 N α * e (-(N : ℝ) * α)) ?_
   exact ((continuous_F3 N).mul (continuous_E1 N)).mul
     (continuous_e.comp (continuous_const.mul continuous_id))
+
+open Goldbach
+
+/-- Interval form of a nontrivial major-arc integral of the `(3,1)` component. -/
+lemma arc_integral_f31_eq_interval (N q a : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 1 ≤ q) (ha1 : 1 ≤ a) (haq : a < q) :
+    (∫ α in majorArc N q a, F3 N α * E1 N α * e (-(N : ℝ) * α))
+      = ∫ β in ((a : ℝ) / (q : ℝ) - paramDelta N q)..((a : ℝ) / (q : ℝ) + paramDelta N q),
+          F3 N β * E1 N β * e (-(N : ℝ) * β) :=
+  majorArc_integral_eq_interval N q a hN hq ha1 haq (fun α => F3 N α * E1 N α * e (-(N : ℝ) * α))

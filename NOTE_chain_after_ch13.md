@@ -3828,3 +3828,8 @@ major-arc analysis of `F3 * E1`. No new axioms, no sorry (11 axioms).
 
 `majorArc_integral_decomp_f31` (PerronD31.lean): `int_{majorArcs N} F3 E1 e(-N a) = sum_{p in majorArcIndex N} int_{majorArc N p.1 p.2} F3 E1 e(-N a)`, by applying `Goldbach.MajorArcF.majorArc_integral_decomp_gen` (requires `2P^2 < N`) with continuity of `F3 E1 e(-N .)`. This opens the component-level major-arc analysis (next: port Ch12n main/remainder estimates to this arc sum).
 
+
+## 110. Round 124 (interval form for the (3,1) arc integrals)
+
+`arc_integral_f31_eq_interval` (PerronD31.lean): for nontrivial arcs (`1 <= q`, `1 <= a < q`), `int_{majorArc N q a} F3 E1 e(-N a)` equals the interval integral over `(a/q - Delta, a/q + Delta)`; direct instantiation of `majorArc_integral_eq_interval`. The central arc `(1,0)` (`a = 0`) needs separate treatment (the `a = 0` condition fails `1 <= a`), which is the next block.
+
