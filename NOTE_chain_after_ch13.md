@@ -772,3 +772,20 @@ Error log round 32: 5 Lean errors, all fixed:
   4. `nlinarith` for `Bdir_le` needs `y ≤ (1/2)(1+y²)` extracted first;
   5. `squeeze_zero_norm'` needs the bound function explicitly (`(a := fun T ↦ T⁻¹)`), and
      `Tendsto.sub` needs `tendsto_const_nhds (x := π/2)` explicitly.
+
+## 29. Round 33: main-term integral (j = 1) PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+`integral_log_ratio_main (N) (2≤N)`:
+`∫_2^N log(N/t) dt = N − 2 log(N/2) − 2 = N + O(log N)`
+(via `log(N/t) = log N − log t`, `intervalIntegral.integral_sub`, Mathlib's `integral_log`,
+and `Real.log_div`; no derivative plumbing).
+
+Next (round 34): the `j = 2` analogue
+`∫_2^N log²(N/t) dt = 2N − 2log²(N/2) − 4log(N/2) − 4`
+obtained by integration by parts from `u(t) = t`, `v(t) = log²(N/t)`:
+`∫ log² = [t log²(N/t)]_2^N + 2∫ log(N/t) dt`
+(Mathlib `intervalIntegral.integral_mul_deriv_eq_deriv_mul`, `HasDerivAt.log`).
+Then the kernel normalisation `∫_ℝ sin(2πΔx)/(πx) dx = 1` and the concentration lemma.
+
+Error log round 33: 0 Lean errors (the j = 1 main term was verified in the first attempt).

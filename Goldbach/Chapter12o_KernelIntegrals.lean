@@ -519,3 +519,26 @@ theorem tendsto_dirichlet :
   refine hlim.congr' ?_
   filter_upwards [Filter.eventually_gt_atTop (0:Real)] with T hT
   exact (integral_sin_div_eq T hT).symm
+
+/-- Main-term value: `∫_2^N log(N/t) dt = N − 2 log(N/2) − 2`. -/
+lemma integral_log_ratio_main (N : Nat) (hN : 2 ≤ N) :
+    (∫ t in (2:Real)..(N:Real), Real.log ((N:Real)/t))
+      = (N:Real) - 2 * Real.log ((N:Real)/2) - 2 := by
+  have hNpos : (0:Real) < (N:Real) := by exact_mod_cast (by omega : 0 < N)
+  have hN2 : (2:Real) ≤ (N:Real) := by exact_mod_cast hN
+  have hlog_eq : ∀ t ∈ Set.uIcc (2:Real) (N:Real),
+      Real.log ((N:Real)/t) = Real.log (N:Real) - Real.log t := by
+    intro t ht
+    rw [Set.uIcc_of_le hN2] at ht
+    exact Real.log_div (ne_of_gt hNpos) (by linarith [ht.1] : t ≠ 0)
+  rw [intervalIntegral.integral_congr hlog_eq]
+  have hcontlog : IntervalIntegrable (fun t : Real => Real.log t) volume (2:Real) (N:Real) := by
+    apply ContinuousOn.intervalIntegrable
+    apply Real.continuousOn_log.mono
+    intro t ht
+    rw [Set.uIcc_of_le hN2] at ht
+    exact Set.mem_compl_singleton_iff.mpr (by linarith [ht.1] : t ≠ 0)
+  rw [intervalIntegral.integral_sub (continuous_const.intervalIntegrable _ _) hcontlog]
+  rw [integral_log, intervalIntegral.integral_const, smul_eq_mul]
+  rw [Real.log_div (ne_of_gt hNpos) (by norm_num : (2:Real) ≠ 0)]
+  ring
