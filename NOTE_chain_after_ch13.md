@@ -3818,3 +3818,8 @@ Two glue lemmas appended to `Goldbach/PerronD31.lean` (compile green; PerronD31 
 
 These fix the exact interface between the PR Bridge 3b/3c and the (to-be-built) component-level
 major-arc analysis of `F3 * E1`. No new axioms, no sorry (11 axioms).
+
+## 108. Round 122 (VminComp as a minor-arc integral)
+
+`VminComp_eq_integral_minor` appended to `PerronD31.lean`: `VminComp (majorArcs N) N 3 1 = int_{minorArcs N} F3 E1 e(-N a)` (definitional unfolding).
+

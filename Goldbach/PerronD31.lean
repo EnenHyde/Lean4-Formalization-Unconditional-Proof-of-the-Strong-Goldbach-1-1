@@ -3107,3 +3107,14 @@ lemma major_eq_conv_sub (N : ℕ) :
   have hd := F3_E1_integral01_eq_D31Conv N
   rw [hd] at hb
   exact eq_sub_iff_add_eq.mpr (by rw [add_comm]; exact hb.symm)
+
+open Goldbach
+
+/-- The `(3,1)` component as an integral over the *minor* arcs of `majorArcs`: the definitional
+form used when embedding the component into the minor-arc machinery. -/
+lemma VminComp_eq_integral_minor (N : ℕ) :
+    VminComp (majorArcs N) N 3 1
+      = ∫ α in minorArcs N,
+          vaughanF_component 3 N α * vaughanE_component 1 N α * e (-(N : ℝ) * α) := by
+  unfold VminComp minorArcIntegral minorArcs
+  rfl
