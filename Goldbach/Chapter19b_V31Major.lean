@@ -350,3 +350,16 @@ lemma convDiag_eq_nested_sum (N M : ℕ) :
   unfold convDiag
   exact Finset.sum_product (Finset.Icc 1 N) (Finset.Icc 1 N)
     (fun p : ℕ × ℕ => if p.1 + p.2 = M then D31Coeff N p else 0)
+
+open Goldbach
+
+/-- Diagonal sums vanish for `M < 2` (every index has `m + n >= 2`). -/
+lemma convDiag_eq_zero_of_lt_two (N M : ℕ) (h : M < 2) : convDiag N M = 0 := by
+  unfold convDiag
+  apply Finset.sum_eq_zero
+  intro p hp
+  have hp' := Finset.mem_product.mp hp
+  have h1 := (Finset.mem_Icc.mp hp'.1).1
+  have h2 := (Finset.mem_Icc.mp hp'.2).1
+  have hne : p.1 + p.2 ≠ M := by omega
+  simp [hne]

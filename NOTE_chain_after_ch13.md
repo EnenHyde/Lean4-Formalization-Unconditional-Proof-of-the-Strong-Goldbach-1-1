@@ -3952,3 +3952,8 @@ BACKUP r152: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r152-20261205.zip` (229.1 MB; s
 
 `convDiag_eq_nested_sum` (Chapter19b): `convDiag N M = sum_{m in Icc 1 N} sum_{n in Icc 1 N} (if m+n=M then D31Coeff N (m,n) else 0)`, via TERM-LEVEL `Finset.sum_product` (the r151 notation lesson). Next: collapse the inner sum (unique `n = M-m`) and identify with `rConv`.
 
+
+## 131. Round 153 (convDiag vanishes for M < 2)
+
+`convDiag_eq_zero_of_lt_two`: for `M < 2` the diagonal D31 sum is zero (`m+n >= 2` in the index box). Completes the lower-boundary facts for the diagonal/cumulative chain (`convCum` zero for `M <= 2`, r151; `convDiag` zero for `M < 2` and `M > 2N`, r153/r150).
+
