@@ -3909,3 +3909,10 @@ This closes the structural reduction: the axiom is now exactly a bound on this e
 
 Scheduled every-40-round full check (r100 -> r140): lake build **8767 jobs green**; axiom declarations **11** (5 interface + 6 classical); `sorry` **0**; `verify.ps1` **83/83**; `#print axioms strong_goldbach_conjecture` = 9 named axioms (`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom`, `pnt_effective`, `pnt_third_order`, `siegel_walfisz`, `sum_log_sq_primes`, `VK.vinogradov_korobov_L_bound`) + propext/Classical.choice/Quot.sound. Package 63 modules / 64 files / 84,792 lines. HEAD a5798f4.
 
+
+## 124. Round 143 (BACKUP r143; Skeleton B contour facts read)
+
+BACKUP r143: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r143-20261205.zip` (229.0 MB; staging 18,159 files / 1,025.0 MB; sha256 DF64C4B7ACB8EC09A9D29C0940C433D97EF75F3F0DF8C48761FA67F7CC0CC812). Snapshot: 84,792 lines, 0 sorry, 11 axioms, build 8767, verify 83/83, HEAD 591d8ce.
+
+Skeleton B facts (PerronD31): `D31_phi_vertSeg_shift`: for the ENTIRE `D31 * Phi`, `vertSeg b = vertSeg a + horizSeg T - horizSeg (-T)` (no residues), so the vertical segments are T-independent up to the `O(1/T)` horizontal decay (Skeleton C). `tildeD31_phi_vertSeg_shift`: same identity plus `2 pi i` times the full six-layer residue inventory (including `R1`). Consequence: combining the two gives exactly the `D31 - tildeD31` full-rectangle residue bridge; for the V31 route the remaining task is to identify `vertSeg(D31 * Phi)` (limit) with the weighted convolution cumulative sums coming from `D31_phi_perronVert_sum` and then with `V31 = sum_j kappa(j) rConv(j)`.
+
