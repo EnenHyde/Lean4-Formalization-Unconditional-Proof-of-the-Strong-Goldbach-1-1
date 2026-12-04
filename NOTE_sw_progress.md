@@ -1167,3 +1167,10 @@ Item 90 (round 88). L3-c ASSEMBLED in `Goldbach/SwWeighted.lean` (build green 87
 `Complex.norm_natCast`, `sum_low_le`, `sum_high_le`). Error log (12 errors / 4 rounds,
 5 root causes) in section 84. Remaining: arithmetic absorption `‖I_q‖ <= C N (log N+4)/m²`
 (done inside L3-d), L3-d aligned-arc assembly, L4 sharp T_m bound, L5-2/3/4, L6, L7.
+
+Item 91 (round 89). L3-d prerequisites added to `Goldbach/SwWeighted.lean` (+~55 lines, build
+green 8752 jobs): `log_two_mul_add_four_le`, `card_shift_le_two_mul_div`, `card_div_le`,
+`card_shift_div_le`. Absorption draft (`norm_Iq_absorbed`, target `‖I_q‖ <= 64 N (log N+4)/m²`)
+is kept in `_scratch89.lean` with all component bounds proven; only the final arithmetic
+packaging remains (see section 85 for the decomposition and error log). Remaining: absorption,
+L3-d aligned-arc sum, L4 sharp T_m bound, L5-2/3/4, L6, L7.

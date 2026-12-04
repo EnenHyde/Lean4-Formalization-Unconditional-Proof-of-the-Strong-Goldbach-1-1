@@ -13094,4 +13094,52 @@ lemma norm_Iq_le (N m q : ℕ) (hm : 2 ≤ m) (hq : 1 ≤ q) (hN : 0 < N)
   rw [hcasts]
   linarith
 
+
+/-! ## L3-d prerequisites: logarithmic and counting bounds
+
+`log_two_mul_add_four_le` (`log (2N+4) <= log N + 3`), `card_shift_le_two_mul_div`
+(`H = floor(2N/m) - floor(N/m) <= 2N/m`), `card_div_le`, `card_shift_div_le`.
+-/
+
+/-- `log (2N+4) ≤ log N + 3` (for `N ≥ 2`). -/
+lemma log_two_mul_add_four_le (N : ℕ) (hN : 2 ≤ N) :
+    Real.log ((2 * N + 4 : ℕ) : ℝ) ≤ Real.log (N : ℝ) + 3 := by
+  have hN0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hle : ((2 * N + 4 : ℕ) : ℝ) ≤ 4 * (N : ℝ) := by
+    have h : (4 : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast (by omega : 4 ≤ 2 * N)
+    push_cast
+    linarith
+  have hpos : (0 : ℝ) < ((2 * N + 4 : ℕ) : ℝ) := by
+    have h1 : (1 : ℝ) ≤ ((2 * N + 4 : ℕ) : ℝ) := by
+      have h : 1 ≤ 2 * N + 4 := by omega
+      exact_mod_cast h
+    linarith
+  have hlog4 : Real.log 4 ≤ 3 := by
+    have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 4 by norm_num)
+    linarith
+  calc Real.log ((2 * N + 4 : ℕ) : ℝ) ≤ Real.log (4 * (N : ℝ)) := Real.log_le_log hpos hle
+    _ = Real.log 4 + Real.log (N : ℝ) := Real.log_mul (by norm_num) hN0.ne'
+    _ ≤ 3 + Real.log (N : ℝ) := by linarith
+    _ = Real.log (N : ℝ) + 3 := by ring
+
+/-- `2N/m - N/m ≤ 2N/m` and `⌊2N/m⌋ ≤ 2N/m` combined: the high-index count `H` is at most
+`2N/m`. -/
+lemma card_shift_le_two_mul_div (N m : ℕ) (hm : 0 < m) :
+    ((2 * N / m - N / m : ℕ) : ℝ) ≤ 2 * (N : ℝ) / (m : ℝ) := by
+  have h1 : ((2 * N / m - N / m : ℕ) : ℝ) ≤ ((2 * N / m : ℕ) : ℝ) := by
+    have h : 2 * N / m - N / m ≤ 2 * N / m := Nat.sub_le _ _
+    exact_mod_cast h
+  have h2 : ((2 * N / m : ℕ) : ℝ) ≤ 2 * (N : ℝ) / (m : ℝ) := by
+    have h := (Nat.cast_div_le (m := 2 * N) (n := m) :
+      ((2 * N / m : ℕ) : ℝ) ≤ ((2 * N : ℕ) : ℝ) / (m : ℝ))
+    have h3 : ((2 * N : ℕ) : ℝ) = 2 * (N : ℝ) := by push_cast; ring
+    rwa [h3] at h
+  linarith
+
+/-- `N/m` as a real number is at most `N/m`. -/
+lemma card_div_le (N m : ℕ) : ((N / m : ℕ) : ℝ) ≤ (N : ℝ) / (m : ℝ) := Nat.cast_div_le
+
+/-- `⌊2N/m⌋ ≤ 2N` (for `m ≥ 1`). -/
+lemma card_shift_div_le (N m : ℕ) (hm : 0 < m) : 2 * N / m ≤ 2 * N := Nat.div_le_self (2 * N) m
+
 end Goldbach

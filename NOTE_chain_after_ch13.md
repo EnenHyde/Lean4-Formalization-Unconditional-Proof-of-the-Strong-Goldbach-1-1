@@ -3060,3 +3060,55 @@ Error log round 88: 12 Lean errors over 4 compile rounds (5/2/2/1/0), 5 root cau
 
 Next round (89): L3-d (aligned-arc assembly): combine `norm_ramanujanSumGeo_le_gcd` with
 `norm_Iq_le` to bound `m·Σ_{q|m,q<=P}|c_q(N)|·|I_q|`, then L4 (the sharp `T_m` bound).
+## 85. Round 89: L3-d prerequisites (logarithmic and counting bounds); absorption in progress
+
+Four new declarations in `Goldbach/SwWeighted.lean` (+~55 lines, build green):
+
+* `log_two_mul_add_four_le (N) (2 <= N) : log (2N+4) <= log N + 3`
+  (`log (2N+4) <= log (4N) = log 4 + log N <= 3 + log N`; `Real.log_mul`,
+  `Real.log_le_sub_one_of_pos`).
+* `card_shift_le_two_mul_div (N m) (0 < m) : (floor(2N/m) - floor(N/m) : ℝ) <= 2N/m`
+  (`Nat.sub_le` + `Nat.cast_div_le` + `↑(2N) = 2↑N`).
+* `card_div_le (N m) : (↑(N/m) : ℝ) <= N/m` (`Nat.cast_div_le`).
+* `card_shift_div_le (N m) (0 < m) : 2N/m <= 2N` (`Nat.div_le_self`).
+
+These are the counting/logarithmic inputs of the L3-d absorption and L4 assembly.
+
+**Absorption in progress** (draft kept at `D:\goldbach-ch122-en\_scratch89.lean`; not yet
+inserted). Target: from `norm_Iq_le` and the aligned-arc size hypotheses
+  `P·m <= q·N·(L+1)`, `m <= N`, `m·(L+1) <= N·(L+4)`, `1 <= L`,
+derive `‖I_q‖ <= 64·N·(L+4)/m²`. The decomposition used:
+  1. `2Δ_q = 2P/(qN) <= 2(L+1)/m <= 2N(L+4)/m²` (from `P m <= qN(L+1)` and `m(L+1) <= N(L+4)`);
+  2. `(N/m)·2Δ_q <= N/m · 2(L+1)/m = 2N(L+1)/m² <= 2N(L+4)/m²`;
+  3. `N/(πm²)·2(1+L2) <= 2N(L+4)/m²` (with `L2 = log(2N+4)`, `1+L2 <= L+4`, `π >= 2`);
+  4. `(N/m+1)·2Δ_q` splits into cases 1 and 2;
+  5. `((N/m+1)/(πm))·2(1+L2) <= 4N(L+4)/m²` (`↑(N/m)+1 <= 2N/m`, `m <= N`);
+  6. `H/(πm) <= 2N/(πm²) <= 2N(L+4)/m²`;
+  summing: `<= (4+10)N(L+4)/m² <= 64N(L+4)/m²`.
+The draft currently fails only in the final arithmetic packaging (see error log below); the
+individual component bounds are done.
+
+Error log round 89: **~35 Lean errors over 8 compile rounds** (two long drafts with `sorry`
+placeholders were discarded without compiling -- this **repeats the round-86 lesson**: never draft
+with `sorry`; the lesson is recorded again). Root causes:
+  1. `set_option maxHeartbeats ... in` must precede the *declaration*; a docstring (`/-- ... -/`)
+     placed between them is a syntax error ("Function expected"); put the description in a `--`
+     comment before `set_option`;
+  2. writing a scratch file via a patch that forgot the `namespace Goldbach` line makes every
+     package name "unknown" (`geomWeight`, `norm_Iq_le`): always check the header
+     (`namespace`/`end` counted) after rewriting a file;
+  3. `linarith`/`nlinarith` fail on products of two non-constant factors, e.g.
+     `N·(L+4)/(m²)` or `2·(1+L2)`: prove the needed scalar inequality first
+     (`2(1+L2) <= 2(L+4)π`) and multiply with `mul_le_mul_of_nonneg_left/right`;
+  4. `add_le_add h1 h2` + a `calc` with an explicit `ring` normalization is far more robust
+     than one big `linarith [h1,h2,...]` for sums of bounds;
+  5. `rw [show 3 + L = L + 3 from by ring]` does not finish a `≤` goal: after the rewrite use
+     `exact le_rfl`;
+  6. `field_simp; ring` -> "No goals" (fourth recurrence); use `field_simp` alone when it closes
+     the identity;
+  7. `nlinarith [hpi2, hL0, ...]` cannot conclude `1 <= π(L+4)` from `π >= 2`, `L >= 0`
+     automatically in all forms: derive `2 <= π` and `0 <= L`, then `nlinarith` on the scalar
+     product, then multiply.
+
+Next round (90): finish the absorption (`norm_Iq_absorbed`), then the aligned-arc sum
+(`m Σ_{q|m,q<=P} gcd(q,N)|I_q|`) and the L4 sharp `T_m` bound.
