@@ -1,3 +1,4 @@
+import Goldbach.Chapter9_PNTSmoothApproximation
 import Goldbach.Chapter14_Vaughan
 import Goldbach.Chapter12o_KernelIntegrals
 
@@ -56,3 +57,66 @@ lemma volume_uIoc_prod_lt_top (Delta N : Real) (hN : 0 ≤ N) :
   lt_of_le_of_lt
     (measure_mono (Set.prod_mono (uIoc_subset_uIcc_abs Delta) (uIoc_subset_uIcc_N N hN)))
     ((isCompact_uIcc.prod isCompact_uIcc).measure_lt_top)
+
+/-- First Fubini swap: `∫_β v N β · e(βs) = ∫_u ∫_β e(β(u+s))`. -/
+lemma integral_v_mul_e (N : Nat) (D s : Real) :
+    (∫ β in (-D)..D, v N β * e (β * s))
+      = ∫ u in (0:Real)..(N:Real), ∫ β in (-D)..D, e (β * (u + s)) := by
+  have hN0 : (0:Real) ≤ (N:Real) := Nat.cast_nonneg N
+  have h1 : (∫ β in (-D)..D, v N β * e (β * s))
+      = ∫ β in (-D)..D, (∫ u in (0:Real)..(N:Real), e (β * u)) * e (β * s) := by
+    apply intervalIntegral.integral_congr
+    intro β _
+    change v N β * e (β * s) = (∫ u in (0:Real)..(N:Real), e (β * u)) * e (β * s)
+    rw [v]
+  rw [h1]
+  have h1b : (∫ β in (-D)..D, (∫ u in (0:Real)..(N:Real), e (β * u)) * e (β * s))
+      = ∫ β in (-D)..D, ∫ u in (0:Real)..(N:Real), e (β * u) * e (β * s) := by
+    apply intervalIntegral.integral_congr
+    intro β _
+    change (∫ u in (0:Real)..(N:Real), e (β * u)) * e (β * s)
+      = ∫ u in (0:Real)..(N:Real), e (β * u) * e (β * s)
+    rw [intervalIntegral.integral_mul_const]
+  rw [h1b]
+  have h2 : (∫ β in (-D)..D, ∫ u in (0:Real)..(N:Real), e (β * u) * e (β * s))
+      = ∫ β in (-D)..D, ∫ u in (0:Real)..(N:Real), e (β * (u + s)) := by
+    apply intervalIntegral.integral_congr
+    intro β _
+    apply intervalIntegral.integral_congr
+    intro u _
+    change e (β * u) * e (β * s) = e (β * (u + s))
+    rw [e_add]
+    congr 1
+    ring
+  rw [h2]
+  apply MeasureTheory.intervalIntegral_intervalIntegral_swap
+  refine MeasureTheory.IntegrableOn.of_bound (volume_uIoc_prod_lt_top D (N:Real) hN0) ?_ 1 ?_
+  · apply Continuous.aestronglyMeasurable
+    apply continuous_e.comp
+    exact continuous_fst.mul (continuous_snd.add continuous_const)
+  · filter_upwards with p
+    change ‖e (p.1 * (p.2 + s))‖ ≤ 1
+    rw [norm_e_eq_one]
+
+/-- `v N` is continuous in `β`. -/
+lemma continuous_v' (N : Nat) : Continuous (v N) := by
+  have hf : Continuous (Function.uncurry (fun x t : Real => e (x * t))) := by
+    apply continuous_e.comp
+    exact continuous_fst.mul continuous_snd
+  have h := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (μ := volume) (f := fun x t : Real => e (x * t)) hf 0 (N:Real)
+  exact h
+
+/-- `‖v N β‖ ≤ N`. -/
+lemma norm_v_le (N : Nat) (β : Real) : ‖v N β‖ ≤ (N:Real) := by
+  rw [v]
+  calc ‖∫ t in (0:Real)..(N:Real), e (β * t)‖
+      ≤ ∫ t in (0:Real)..(N:Real), ‖e (β * t)‖ :=
+        intervalIntegral.norm_integral_le_integral_norm (Nat.cast_nonneg N)
+    _ = ∫ t in (0:Real)..(N:Real), (1:Real) := by
+        apply intervalIntegral.integral_congr
+        intro t _
+        exact norm_e_eq_one _
+    _ = (N:Real) := by
+        rw [intervalIntegral.integral_const]
+        simp

@@ -1001,3 +1001,29 @@ Error log round 42: 5 Lean errors, all in the rectangle-subset estimates:
      `uIcc_subset_uIcc` instead (no case split);
   2. negative `N`: `uIoc 0 N ⊆ Icc (−1) (N+1)` needs `0 ≤ N` as a hypothesis (added);
   3. the min/max bounds need the correct side of `neg_abs_le` / `le_abs_self`.
+
+## 39. Round 43: first Fubini swap + continuity/boundedness of `v` PROVED (Chapter12p)
+
+Added to `Goldbach/Chapter12p_PhiKernel.lean` (build 8714 jobs; imports extended with
+`Chapter9_PNTSmoothApproximation`):
+* `continuous_v' (N) : Continuous (v N)` via
+  `intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'` (needs `(μ := volume)`);
+* `norm_v_le (N β) : ‖v N β‖ ≤ N` (`norm_integral_le_integral_norm` + `norm_e_eq_one`);
+* **`integral_v_mul_e (N D s)`**:
+  `∫_β v N β · e(βs) = ∫_u ∫_β e(β(u+s))`
+  (expansion of `v` as an interval integral, `e_add`, Fubini
+  `MeasureTheory.intervalIntegral_intervalIntegral_swap`; the integrability side condition from
+  round 42's `volume_uIoc_prod_lt_top` + `IntegrableOn.of_bound` with bound `1`, using
+  `norm_e_eq_one` and continuity of the integrand).
+
+Next (round 44): the `Φ_j` version
+`∫_β v N β · Φ N j β · e(−Nβ) = ∫_t log^j(N/t) · (∫_u ∫_β e(β(u+t−N)))`
+by the same two-step Fubini; integrability uses `continuous_v'` + `norm_v_le` (bound `N·L^j`).
+
+Error log round 43: 4 Lean errors, all familiar instance/beta-redex traps:
+  1. `rw [v]` under a lambda: "Failed to rewrite using equation theorems for `v`" → insert `change` first;
+  2. `rw [intervalIntegral.integral_mul_const]` under a lambda → `change` first;
+  3. `continuous_parametric_intervalIntegral_of_continuous'` leaves `IsLocallyFiniteMeasure ?m` stuck
+     → supply `(μ := volume)` explicitly;
+  4. `simpa [v] using h` fails on instance mismatch in `Continuous` → `exact h` works (the function
+     forms are definitionally equal).
