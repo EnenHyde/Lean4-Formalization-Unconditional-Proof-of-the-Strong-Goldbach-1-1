@@ -1755,3 +1755,55 @@ Error log round 63: 33 error reports over five compile rounds, 10 root causes:
 Tooling: `python -c` with embedded quotes keeps getting mangled by PowerShell; all generator and
 fix scripts are written to files with the write tool.
 
+## 58. Round 64: constant (no-log) `m <= 2P` chain + LINEAR main term PROVED; r64 backup done
+
+Round-64 backup (9-round cadence): staged **972.5 MB / 16,698 files**, archive
+`goldbach-ch122-Ch1-22-WIP-Prop17.9-r64-20261204.zip` **220.9 MB**, sha256
+`42C3BBA5B15F60FC3FA5AECC20EADAC8BF10DD39F57FE64D38E13E65AC42A7BD`; unpacked copy refreshed;
+README-BACKUP.md updated.
+
+The `m <= 2P` chain in `Goldbach/SwWeighted.lean` now carries **absolute constants (no `log N`)**:
+
+* `norm_integral_minorArcs_dirichletKernel_shift_le_2P`:
+  `‖∫_m D_N(.+b/m)‖ <= 54 mQ/(2N+1)` (the `poleDen <= P` case contributes 36 and the absent-pole
+  case 54, both `<= 54`);
+* `sum_shift_dirichletKernel_bound_2P`: the `b`-sum of the `U`-term with 54 (no log);
+* `abs_Uterm_le_2P`: `|U_m(a)| <= C m/P` for `1 <= m`, `2m <= Q` (constant `max C1 0 + 54`);
+* `abs_Tterm_le_2P`: **Lemma 17.9a with an absolute constant**, `|T_m(a)| <= C m Q`
+  (constant `max CU 0 + 19/(2pi)`);
+* **`sw_main_complete_le_linear`** (theorem): for `2P^2 <= N`, `2 <= P`, `P^4 <= N`,
+  `‖Σ_{2d <= 2P} (1/φ₂(d)) T_{2d}(-N)‖ <= C N` with `C = 6 * max CT 0 * Cd`.
+  Proof: `|T_{2d}| <= CT·2d·Q`, divide by `φ₂(d)`, sum:
+  `<= 2CT·Q·Σ_{d<=P} d/φ₂(d) <= 2CT·Q·Cd(P+2)`; then `Q(P+2) = N(1+2/P) <= 3N`.  No polylog
+  loss anywhere: after the outer factor `2C₂/L²` the main term is `o(N/L)` with room to spare.
+
+The old `sw_main_complete_le_sharp` (which carried a `log N` factor and was therefore not
+sufficient, section 55) has been **removed**; the absent-pole constant lemma was moved before the
+combined kernel bound so that the chain is in dependency order.
+
+Remaining for `Sw_weighted_kappa_sum_axiom`: the `d > P` tail
+`Σ_{d>P, d odd squarefree} (1/φ₂(d)) |T_{2d}(-N)|`; the elementary route of section 55 should give
+`<= C N (log L)^{O(1)} + 4 P^2 C (N + (log N)^7)`, hence `o(N/L)` after the outer `L^{-2}`.
+Then: `import Goldbach.SwWeighted` in `Chapter20b_TypeITargets.lean` (acyclic) and replace the
+axiom by the proved theorem.
+
+Error log round 64: 26 Lean error reports over nine compile rounds, 8 root causes:
+  1. dependency order: the round-58 absent-pole constant lemma sat *after* the combined lemma that
+     uses it; fixed by reassembling the file so the chain is in order;
+  2. the first in-place rewrite script duplicated large regions (`has already been declared` for
+     ~10 lemmas) because block-boundary helpers cut inside doc comments; replaced by a clean
+     head/middle/tail reassembly keyed on declaration anchors;
+  3. Python raw strings `r'''...'''` left `\uXXXX` escapes undecoded in the generated Lean text
+     ("unexpected token '\\'"); the generator strings must be plain `'''...'''`;
+  4. `set`-abstraction: after `set M`, the goal shows the literal form, so pass the hypothesis
+     directly (`hQ2m'`) instead of `by rw [hM]; exact ...`;
+  5. `field_simp` closed a goal and a following `ring` raised "No goals to be solved";
+  6. `positivity` does not use hypotheses: `0 <= paramQ N`, `0 <= paramP N`, `0 <= (m:ℝ)/paramP N`
+     must be built with `le_of_lt hQpos`/`div_nonneg`/`mul_nonneg`;
+  7. `mul_le_mul`'s fourth argument is `0 <= b` (the *upper bound* of the left factor), not the
+     right-hand factor; `(by positivity : 0 <= 54/paramP N)` was the wrong type;
+  8. stray unused-tactic warnings from the moved blocks (harmless).
+Tooling: the backup script failed once because Windows PowerShell 5.1 reads BOM-less `.ps1` files
+as ANSI, mangling the Chinese manuscript path; fixed by keeping the path in a UTF-8 helper file and
+reading it via `[System.IO.File]::ReadAllText(..., UTF8)`.
+

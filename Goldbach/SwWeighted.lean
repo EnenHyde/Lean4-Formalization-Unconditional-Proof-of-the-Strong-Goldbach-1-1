@@ -5730,7 +5730,7 @@ lemma abs_Uterm_le : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
   calc |Uterm N (m' + 1) a|
       ≤ (1 / M) * ‖S‖ := hnorm
     _ ≤ (1 / M) * (C1 / paramP N + (m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) :=
-        mul_le_mul_of_nonneg_left hSbound (by positivity)
+        mul_le_mul_of_nonneg_left hSbound (div_nonneg (by norm_num) (le_of_lt hMpos))
     _ = (1 / M) * (C1 / paramP N) + (1 / M) * ((m' : ℝ) * (36 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := hsplit
     _ ≤ C1 * M / paramP N + 18 * M / paramP N := by linarith [hA, hB]
     _ = (C1 + 18) * M / paramP N := by
@@ -8460,645 +8460,6 @@ lemma one_le_log_two_mul_add_two (N : ℕ) (hN : 1 ≤ N) :
   have h := Real.log_le_log (Real.exp_pos 1) hexp.le
   simpa using h
 
-/-- Combined minor-arc shifted-kernel bound for `2m ≤ Q` (i.e. `m ≤ 2P`), with a
-polylogarithmic constant: the `poleDen ≤ P` case has constant 36 and the absent-pole case
-constant `50·log(2N+2)`; both are `≤ 50·log(2N+2)`. -/
-lemma norm_integral_minorArcs_dirichletKernel_shift_le_2P (N m b : ℕ)
-    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
-    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
-    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
-    ‖∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
-      ≤ 50 * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N
-          / ((2 * N + 1 : ℕ) : ℝ) := by
-  by_cases hqP : (poleDen m b : ℝ) ≤ paramP N
-  · have hpos := norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2 N m b hN hP2 hP4 hb hbm hQ2m hqP
-    have hm0 : 0 < m := by omega
-    have hN1 : 1 ≤ N := by
-      have h2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, paramP_ge_one N]
-      have hN2 : 2 ≤ N := by exact_mod_cast h2
-      omega
-    have hL1 : (1 : ℝ) ≤ Real.log (2 * (N : ℝ) + 2) := one_le_log_two_mul_add_two N hN1
-    have hDpos : (0 : ℝ) < (((2 * N + 1 : ℕ) : ℝ)) := by positivity
-    have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
-    have hQpos : (0 : ℝ) < paramQ N := by
-      have := paramQ_ge_two N hN
-      linarith
-    have hZnn : (0 : ℝ) ≤ (m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
-      div_nonneg (mul_nonneg (le_of_lt hmpos) (le_of_lt hQpos)) (le_of_lt hDpos)
-    calc ‖∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
-        ≤ 36 * (m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := hpos
-      _ = 36 * ((m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by ring_nf
-      _ ≤ (50 * Real.log (2 * (N : ℝ) + 2)) * ((m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-          apply mul_le_mul_of_nonneg_right _ hZnn
-          nlinarith [hL1]
-      _ = 50 * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := by
-          ring_nf
-  · have habs : paramP N < (poleDen m b : ℝ) := lt_of_not_ge hqP
-    exact norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent N m b hN hP2 hP4 hb hbm hQ2m habs
-
-lemma sum_norm_intervalIntegral_majorArc_deriv_le_zero_of_Q2 (N m : ℕ)
-    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
-    (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
-    (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-          (fun q => 2 ≤ q),
-        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
-      ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := by
-  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  have hterm : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-        (fun q => 2 ≤ q), ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-      ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ ≤ 2 * ((q : ℝ) * (m : ℝ)) := by
-    intro q hq a ha
-    have hq2 : 2 ≤ q := (Finset.mem_filter.mp hq).2
-    have haq : a < q := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
-    have hcop : Nat.Coprime a q := (Finset.mem_filter.mp ha).2
-    have ha1 : 1 ≤ a := by
-      rcases Nat.eq_zero_or_pos a with h | h
-      · subst h
-        have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
-        rw [Nat.gcd_zero_left] at hg
-        omega
-      · exact h
-    have hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (↑(0 : ℕ) : ℝ) / (m : ℝ) ≠ (n : ℝ) := by
-      intro n hn
-      have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
-      have hn' : (a : ℝ) / (q : ℝ) = (n : ℝ) := by
-        simpa using hn
-      have hmul : (a : ℝ) = (n : ℝ) * (q : ℝ) := by
-        rw [div_eq_iff (ne_of_gt hqR)] at hn'
-        linarith [hn']
-      have hmulZ : (a : ℤ) = n * (q : ℤ) := by
-        have hcast := hmul
-        push_cast at hcast
-        exact_mod_cast hcast
-      have hdvd : (q : ℤ) ∣ (a : ℤ) := ⟨n, by rw [hmulZ]; ring⟩
-      have hdvdN : q ∣ a := by exact_mod_cast hdvd
-      have hgcd1 : Nat.gcd a q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
-      have hgcd2 : Nat.gcd a q = q := Nat.gcd_eq_right hdvdN
-      omega
-    have hle := norm_integral_majorArc_dirichletKernelDeriv_le_of_Q2 N q a m 0 hN hq2 hm hQ2m ha1 haq hint
-    simpa using hle
-  have hinner : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-        (fun q => 2 ≤ q),
-      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
-        ≤ 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by
-    intro q hq
-    have hqR : (0 : ℝ) ≤ (q : ℝ) := by positivity
-    have hfac : (0 : ℝ) ≤ 2 * ((q : ℝ) * (m : ℝ)) := by positivity
-    calc (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
-        ≤ ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), 2 * ((q : ℝ) * (m : ℝ)) :=
-          Finset.sum_le_sum (fun a ha => hterm q hq a ha)
-      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
-            * (2 * ((q : ℝ) * (m : ℝ))) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ (q : ℝ) * (2 * ((q : ℝ) * (m : ℝ))) := by
-          apply mul_le_mul_of_nonneg_right _ hfac
-          have hcard : (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ) ≤ (q : ℝ) := by
-            have h1 : ((Finset.range q).filter (fun a => Nat.Coprime a q)).card ≤ (Finset.range q).card :=
-              Finset.card_le_card (Finset.filter_subset _ _)
-            have h2 : (Finset.range q).card = q := Finset.card_range q
-            calc (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
-                ≤ ((Finset.range q).card : ℝ) := by exact_mod_cast h1
-              _ = (q : ℝ) := by rw [h2]
-          exact hcard
-      _ = 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by ring
-  have hsub : ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-        (fun q => 2 ≤ q) ⊆ Finset.range (Nat.floor (paramP N) + 1) :=
-    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
-  have hsum2 : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-        (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
-      ≤ 8 * (paramP N) ^ 3 := by
-    have hcard_le : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ 2 * paramP N := by
-      have hPpos : (0 : ℝ) < paramP N := by
-        have hh := paramP_ge_one N
-        linarith
-      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
-      push_cast
-      linarith [paramP_ge_one N]
-    calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
-        ≤ ∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), (q : ℝ) * (q : ℝ) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-      _ ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ^ 3 := sum_range_mul_self_le_cube _
-      _ ≤ (2 * paramP N) ^ 3 := by
-          apply pow_le_pow_left₀ (by positivity) hcard_le
-      _ = 8 * (paramP N) ^ 3 := by ring
-  calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-        (fun q => 2 ≤ q),
-        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
-      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-          (fun q => 2 ≤ q), 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) :=
-        Finset.sum_le_sum hinner
-    _ = 2 * (m : ℝ) * (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ)) := by
-        rw [Finset.mul_sum]
-    _ ≤ 2 * (m : ℝ) * (8 * (paramP N) ^ 3) := by
-        apply mul_le_mul_of_nonneg_left hsum2
-        positivity
-    _ = 16 * (m : ℝ) * (paramP N) ^ 3 := by ring
-
-lemma norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2 (N m : ℕ)
-    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
-    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
-    ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖ ≤ 19 * (m : ℝ) * paramQ N := by
-  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N α) :=
-    continuous_dirichletKernelDeriv N
-  have hper : ∀ x : ℝ, dirichletKernelDeriv N (x + 1) = dirichletKernelDeriv N x :=
-    fun x => dirichletKernelDeriv_add_one N x
-  have hdec := integral_minorArcs_eq_Icc_inv_paramQ_sub_sum N hN hP2 hP4 hcont hper
-  have hwin := integral_Icc_inv_paramQ_dirichletKernelDeriv_zero N hN
-  have hsum := sum_norm_intervalIntegral_majorArc_deriv_le_zero_of_Q2 N m hN hm hQ2m
-  have hnorm : ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖
-      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-          (fun q => 2 ≤ q),
-        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ := by
-    rw [hdec, hwin, zero_sub]
-    exact le_trans (norm_neg _ |>.le) (le_trans (norm_sum_le _ _)
-      (Finset.sum_le_sum (fun q _ => norm_sum_le _ _)))
-  have hmQ : (0 : ℝ) < (m : ℝ) * paramQ N := by
-    have h1 : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-    have h2 : (0 : ℝ) < paramQ N := by
-      have := paramQ_ge_two N hN
-      linarith
-    positivity
-  have hcube : (paramP N) ^ 3 ≤ paramQ N := paramP_cube_le_paramQ N hP4
-  have hm0 : (0 : ℝ) ≤ (m : ℝ) := by positivity
-  have h16 : 16 * (m : ℝ) * (paramP N) ^ 3 ≤ 16 * (m : ℝ) * paramQ N := by
-    have := mul_le_mul_of_nonneg_left hcube (by positivity : (0 : ℝ) ≤ 16 * (m : ℝ))
-    linarith
-  have h19 : 16 * (m : ℝ) * paramQ N ≤ 19 * (m : ℝ) * paramQ N := by
-    have h1 : (0 : ℝ) ≤ (m : ℝ) * paramQ N := le_of_lt hmQ
-    nlinarith
-  calc ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖
-      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
-          (fun q => 2 ≤ q),
-        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
-          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ := hnorm
-    _ ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := hsum
-    _ ≤ 16 * (m : ℝ) * paramQ N := h16
-    _ ≤ 19 * (m : ℝ) * paramQ N := h19
-
-lemma abs_Vterm_le_2P (N m : ℕ) (a : ℤ)
-    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
-    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
-    |Vterm N m a| ≤ 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by
-  rw [Vterm_eq_re_classWeightedIntegral]
-  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  have hQpos : (0 : ℝ) < paramQ N := by
-    have := paramQ_ge_two N hN
-    linarith
-  have hC : (0 : ℝ) ≤ 19 * (m : ℝ) * paramQ N := by positivity
-  have hbound : ∀ b ∈ Finset.range m,
-      ‖∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
-        ≤ 19 * (m : ℝ) * paramQ N := by
-    intro b hb
-    by_cases hb0 : b = 0
-    · subst hb0
-      simpa using norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2 N m hN hP2 hP4 hm hQ2m
-    · have hb1 : 1 ≤ b := by omega
-      have hbm : b < m := Finset.mem_range.mp hb
-      exact norm_integral_minorArcs_dirichletKernelDeriv_le_of_Q2 N m b hN hP2 hP4 hb1 hbm hQ2m
-  have hbound2 := norm_classWeightedIntegral_le N m (by omega : 0 < m) a hC hbound
-  have hre : |(classWeightedIntegral N m a).re| ≤ ‖classWeightedIntegral N m a‖ :=
-    Complex.abs_re_le_norm _
-  exact le_trans hre hbound2
-
-lemma sum_shift_dirichletKernel_bound_2P (C0 : ℝ) (N m' : ℕ) (a : ℤ)
-    (hC0 : ∀ N : ℕ, 2 * paramP N * paramP N ≤ (N : ℝ) →
-      ‖∫ α in minorArcs N, dirichletKernel N α‖ ≤ C0 / paramP N)
-    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
-    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
-    (hQ2m : 2 * ((m' + 1 : ℕ) : ℝ) ≤ paramQ N) :
-    (∑ b ∈ Finset.range (m' + 1),
-        ‖e (-((a : ℝ) * (b : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
-          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
-      ≤ C0 / paramP N
-        + (m' : ℝ) * (50 * Real.log (2 * (N : ℝ) + 2) * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-  rw [Finset.sum_range_succ']
-  have h0 : ‖e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
-      ∫ α in minorArcs N, dirichletKernel N (α + ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
-      ≤ C0 / paramP N := by
-    have h1 : e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) = 1 := by
-      unfold e
-      simp
-    rw [h1, one_mul]
-    have h2 : ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ) = 0 := by simp
-    rw [h2]
-    simpa using hC0 N hN
-  have hrest : (∑ b ∈ Finset.range m',
-      ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
-        ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
-      ≤ (m' : ℝ) * (50 * Real.log (2 * (N : ℝ) + 2) * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-    have hterm : ∀ b ∈ Finset.range m',
-        ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
-          ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
-        ≤ 50 * Real.log (2 * (N : ℝ) + 2) * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := by
-      intro b hb
-      have hb1 : 1 ≤ b + 1 := by omega
-      have hbm : b + 1 < m' + 1 := by
-        have := Finset.mem_range.mp hb
-        omega
-      have hs := norm_integral_minorArcs_dirichletKernel_shift_le_2P N (m' + 1) (b + 1) hN hP2 hP4
-        hb1 hbm hQ2m
-      rw [norm_mul, norm_e_eq_one, one_mul]
-      exact hs
-    calc (∑ b ∈ Finset.range m',
-          ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
-            ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
-        ≤ ∑ _b ∈ Finset.range m', 50 * Real.log (2 * (N : ℝ) + 2) * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
-          Finset.sum_le_sum hterm
-      _ = (m' : ℝ) * (50 * Real.log (2 * (N : ℝ) + 2) * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  linarith
-
-/-- **`U`-term bound for `m ≤ 2P`**: `|U_m(a)| ≤ C·log(2N+2)·m/P` for `1 ≤ m`, `2m ≤ Q`. -/
-lemma abs_Uterm_le_2P : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
-    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
-    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ m → 2 * (m : ℝ) ≤ paramQ N →
-    |Uterm N m a| ≤ C * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N := by
-  obtain ⟨C1, hC1⟩ := norm_integral_minorArcs_dirichletKernel_bound
-  refine ⟨max C1 0 + 50, fun N m a hN hP2 hP4 hm hQ2m => ?_⟩
-  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-  set M : ℝ := ((m' + 1 : ℕ) : ℝ) with hM
-  set L : ℝ := Real.log (2 * (N : ℝ) + 2) with hL
-  set C1' : ℝ := max C1 0 with hC1'def
-  have hC1'nn : (0 : ℝ) ≤ C1' := by rw [hC1'def]; exact le_max_right C1 0
-  have hC1le : C1 ≤ C1' := by rw [hC1'def]; exact le_max_left C1 0
-  have hMpos : (0 : ℝ) < M := by rw [hM]; exact_mod_cast (by omega : 0 < m' + 1)
-  have hM1 : (1 : ℝ) ≤ M := by rw [hM]; exact_mod_cast Nat.le_add_left 1 m'
-  have hN1 : 1 ≤ N := by
-    have h2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, paramP_ge_one N]
-    have hN2 : 2 ≤ N := by exact_mod_cast h2
-    omega
-  have hL1 : (1 : ℝ) ≤ L := by rw [hL]; exact one_le_log_two_mul_add_two N hN1
-  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
-  have hQpos : (0 : ℝ) < paramQ N := by
-    have := paramQ_ge_two N hN
-    linarith
-  have hQ2m' : 2 * M ≤ paramQ N := by rw [hM]; exact hQ2m
-  set S : ℂ := ∑ b ∈ Finset.range (m' + 1),
-      e (-((a : ℝ) * (b : ℝ) / M)) *
-        ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / M) with hS
-  have hU : Uterm N (m' + 1) a = ((1 / (M : ℂ)) * S).re := by
-    have := Uterm_eq_re_classIntegral N (m' + 1) (by omega : 0 < m' + 1) a
-    simpa [M, S] using this
-  have hSbound : ‖S‖ ≤ C1' / paramP N
-      + (m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-    have h := sum_shift_dirichletKernel_bound_2P C1 N m' a hC1 hN hP2 hP4 hQ2m'
-    have h2 : ‖S‖ ≤ ∑ b ∈ Finset.range (m' + 1),
-        ‖e (-((a : ℝ) * (b : ℝ) / M)) *
-          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / M)‖ := by
-      rw [hS]
-      exact norm_sum_le _ _
-    have h3 : ‖S‖ ≤ C1 / paramP N
-        + (m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-      refine le_trans h2 ?_
-      simpa [M, L] using h
-    have h4 : C1 / paramP N ≤ C1' / paramP N := div_le_div_of_nonneg_right hC1le (le_of_lt hPpos)
-    linarith
-  have hcast : ‖(M : ℂ)‖ = M := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hMpos]
-  have hnorm : |Uterm N (m' + 1) a| ≤ (1 / M) * ‖S‖ := by
-    rw [hU]
-    calc |((1 / (M : ℂ)) * S).re| ≤ ‖(1 / (M : ℂ)) * S‖ := Complex_abs_re_le_abs _
-      _ = (1 / M) * ‖S‖ := by
-          rw [norm_mul, norm_div, norm_one, hcast]
-  have hQbound : 50 * L * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) ≤ 50 * L / paramP N := by
-    have hQN : paramQ N = (N : ℝ) / paramP N := by
-      rw [show paramQ N = (N : ℝ) / paramP N from rfl]
-    have hDval : (((2 * N + 1 : ℕ) : ℝ)) = 2 * (N : ℝ) + 1 := by push_cast; ring
-    rw [hDval, hQN]
-    have hdiv : (N : ℝ) / (paramP N * (2 * (N : ℝ) + 1)) ≤ 1 / paramP N := by
-      have hDpos : (0 : ℝ) < 2 * (N : ℝ) + 1 := by positivity
-      have hPne : paramP N ≠ 0 := ne_of_gt hPpos
-      rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < paramP N * (2 * (N : ℝ) + 1)) hPpos]
-      nlinarith
-    calc 50 * L * ((N : ℝ) / paramP N) / (2 * (N : ℝ) + 1)
-        = 50 * L * ((N : ℝ) / (paramP N * (2 * (N : ℝ) + 1))) := by
-          field_simp
-      _ ≤ 50 * L * (1 / paramP N) := mul_le_mul_of_nonneg_left hdiv (by positivity)
-      _ = 50 * L / paramP N := by ring
-  have hA : (1 / M) * (C1' / paramP N) ≤ C1' * L * M / paramP N := by
-    have h1 : (1 / M) ≤ M := by
-      rw [div_le_iff₀ hMpos]
-      nlinarith [hM1]
-    have hprod : (0 : ℝ) ≤ C1' * M * (L - 1) :=
-      mul_nonneg (mul_nonneg hC1'nn (le_of_lt hMpos)) (by linarith)
-    calc (1 / M) * (C1' / paramP N) ≤ M * (C1' / paramP N) :=
-          mul_le_mul_of_nonneg_right h1 (div_nonneg hC1'nn (le_of_lt hPpos))
-      _ = C1' * M / paramP N := by
-          field_simp
-      _ ≤ C1' * L * M / paramP N := by
-          apply div_le_div_of_nonneg_right _ (le_of_lt hPpos)
-          nlinarith [hprod]
-  have hB : (1 / M) * ((m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
-      ≤ 50 * L * M / paramP N := by
-    have hmle : (m' : ℝ) ≤ M := by
-      have : ((m' : ℕ) : ℝ) ≤ ((m' + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ m'
-      simpa [hM] using this
-    have heq : (1 / M) * ((m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
-        = (m' : ℝ) * (50 * L * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
-      have hMne : M ≠ 0 := ne_of_gt hMpos
-      field_simp
-    rw [heq]
-    have hQnonneg : (0 : ℝ) ≤ 50 * L * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
-      div_nonneg (by positivity) (by positivity)
-    calc (m' : ℝ) * (50 * L * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))
-        ≤ M * (50 * L / paramP N) := mul_le_mul hmle hQbound hQnonneg (by positivity)
-      _ = 50 * L * M / paramP N := by
-          field_simp
-  have hsplit : (1 / M) * (C1' / paramP N + (m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
-      = (1 / M) * (C1' / paramP N)
-        + (1 / M) * ((m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := by
-    ring
-  calc |Uterm N (m' + 1) a| ≤ (1 / M) * ‖S‖ := hnorm
-    _ ≤ (1 / M) * (C1' / paramP N + (m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) :=
-        mul_le_mul_of_nonneg_left hSbound (by positivity)
-    _ = (1 / M) * (C1' / paramP N) + (1 / M) * ((m' : ℝ) * (50 * L * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := hsplit
-    _ ≤ C1' * L * M / paramP N + 50 * L * M / paramP N := by linarith [hA, hB]
-    _ = (C1' + 50) * L * M / paramP N := by
-        field_simp
-
-/-- **Lemma 17.9a (weighted class finite-truncation bound) for `m ≤ 2P`**: `|T_m(a)| ≤ C·log(2N+2)·mQ`
-for `1 ≤ m`, `2m ≤ Q`. -/
-lemma abs_Tterm_le_2P : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
-    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
-    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ m → 2 * (m : ℝ) ≤ paramQ N →
-    |Tterm N m a| ≤ C * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N := by
-  obtain ⟨CU, hU⟩ := abs_Uterm_le_2P
-  refine ⟨max CU 0 + 19 / (2 * Real.pi), fun N m a hN hP2 hP4 hm hQ2m => ?_⟩
-  have hN1 : 1 ≤ N := by
-    have h2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, paramP_ge_one N]
-    have hN2 : 2 ≤ N := by exact_mod_cast h2
-    omega
-  have hL1 : (1 : ℝ) ≤ Real.log (2 * (N : ℝ) + 2) := one_le_log_two_mul_add_two N hN1
-  have hLnn : (0 : ℝ) ≤ Real.log (2 * (N : ℝ) + 2) := by linarith
-  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hPpos : (0 : ℝ) < paramP N := paramP_pos N
-  have hQnn : (0 : ℝ) ≤ paramQ N := by
-    have := paramQ_ge_two N hN
-    linarith
-  have hQeq : paramQ N = (N : ℝ) / paramP N := by
-    rw [show paramQ N = (N : ℝ) / paramP N from rfl]
-  have hUmax : |Uterm N m a| ≤ (max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N := by
-    have h := hU N m a hN hP2 hP4 hm hQ2m
-    have hfac : (0 : ℝ) ≤ Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N :=
-      div_nonneg (mul_nonneg hLnn (le_of_lt hmpos)) (le_of_lt hPpos)
-    calc |Uterm N m a| ≤ CU * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N := h
-      _ = CU * (Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N) := by ring
-      _ ≤ (max CU 0) * (Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N) :=
-          mul_le_mul_of_nonneg_right (le_max_left CU 0) hfac
-      _ = (max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N := by ring
-  have hVbound := abs_Vterm_le_2P N m a hN hP2 hP4 hm hQ2m
-  have hmQ : (0 : ℝ) ≤ (m : ℝ) * paramQ N := mul_nonneg (le_of_lt hmpos) hQnn
-  have hVle : 19 * (m : ℝ) * paramQ N / (2 * Real.pi)
-      ≤ (19 / (2 * Real.pi)) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N := by
-    have hfac : (0 : ℝ) ≤ 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by positivity
-    have heqv : (19 / (2 * Real.pi)) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N
-        = Real.log (2 * (N : ℝ) + 2) * (19 * (m : ℝ) * paramQ N / (2 * Real.pi)) := by ring
-    rw [heqv]
-    nlinarith [hfac, hL1]
-  have hprod : (N : ℝ) * ((max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N)
-      = (max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N := by
-    rw [hQeq]
-    field_simp
-  calc |Tterm N m a| = |(N : ℝ) * Uterm N m a + Vterm N m a| := by rw [Tterm_eq]
-    _ ≤ |(N : ℝ) * Uterm N m a| + |Vterm N m a| := abs_add_le _ _
-    _ = (N : ℝ) * |Uterm N m a| + |Vterm N m a| := by
-        rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N : ℝ))]
-    _ ≤ (N : ℝ) * ((max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N)
-          + 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by
-        have h1 : (N : ℝ) * |Uterm N m a|
-            ≤ (N : ℝ) * ((max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) / paramP N) :=
-          mul_le_mul_of_nonneg_left hUmax (by positivity : (0 : ℝ) ≤ (N : ℝ))
-        linarith [h1, hVbound]
-    _ ≤ (max CU 0) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N
-          + (19 / (2 * Real.pi)) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N := by
-        rw [hprod]
-        linarith [hVle]
-    _ = (max CU 0 + 19 / (2 * Real.pi)) * Real.log (2 * (N : ℝ) + 2) * (m : ℝ) * paramQ N := by ring
-
-
-/-- Uniform version of `sum_div_phi2_le`: the constant does not depend on the range `X`. -/
-lemma sum_div_phi2_le_uniform : ∃ C : Real, 0 < C ∧ ∀ X : Nat,
-    (∑ d ∈ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d),
-        (d : Real) / (phi2 d))
-      ≤ C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by
-  obtain ⟨C, hCpos, hunif⟩ := phi2_inv_pointwise_le_uniform
-  refine ⟨C, hCpos, ?_⟩
-  intro X
-  set S : Finset Nat := (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d) with hS
-  have hXR : (0 : Real) ≤ (X : Real) := Nat.cast_nonneg X
-  have hL : (0 : Real) ≤ Real.log ((X : Real) + 2) := Real.log_nonneg (by linarith)
-  have hterm : ∀ d ∈ S, (d : Real) / (phi2 d) ≤ C * (Real.log ((X : Real) + 2)) ^ 6 := by
-    intro d hd
-    rw [hS, Finset.mem_filter, Finset.mem_range] at hd
-    obtain ⟨hdX, hodd, hsq⟩ := hd
-    have h := hunif d hodd hsq
-    have hd1 : 1 ≤ d := by
-      rcases hodd with ⟨k, hk⟩
-      omega
-    have hdpos : (0 : Real) < (d : Real) := by exact_mod_cast (by omega : 0 < d)
-    have hphi : 0 < phi2 d := phi2_pos hodd
-    have hdle : (d : Real) + 2 ≤ (X : Real) + 2 := by
-      have : (d : Real) ≤ (X : Real) := by exact_mod_cast (Nat.le_of_lt_succ hdX)
-      linarith
-    have hpos1 : (0 : Real) < (d : Real) + 2 := by positivity
-    have hlogle : Real.log ((d : Real) + 2) ≤ Real.log ((X : Real) + 2) :=
-      Real.log_le_log hpos1 hdle
-    have hpowle : (Real.log ((d : Real) + 2)) ^ 6 ≤ (Real.log ((X : Real) + 2)) ^ 6 :=
-      pow_le_pow_left₀ (Real.log_nonneg (by linarith)) hlogle 6
-    calc (d : Real) / (phi2 d)
-        = (d : Real) ^ 2 * (1 / ((d : Real) * phi2 d)) := by field_simp
-      _ ≤ (d : Real) ^ 2 * (C * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2) := by
-          apply mul_le_mul_of_nonneg_left h (by positivity)
-      _ = C * (Real.log ((d : Real) + 2)) ^ 6 := by field_simp
-      _ ≤ C * (Real.log ((X : Real) + 2)) ^ 6 := by
-          apply mul_le_mul_of_nonneg_left hpowle (le_of_lt hCpos)
-  calc (∑ d ∈ S, (d : Real) / (phi2 d))
-      ≤ ∑ d ∈ S, (C * (Real.log ((X : Real) + 2)) ^ 6) := Finset.sum_le_sum hterm
-    _ = (S.card : Real) * (C * (Real.log ((X : Real) + 2)) ^ 6) := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ ((X : Real) + 1) * (C * (Real.log ((X : Real) + 2)) ^ 6) := by
-        apply mul_le_mul_of_nonneg_right _ (by positivity)
-        have hcard : S.card ≤ X + 1 := by
-          rw [hS]
-          exact le_trans (Finset.card_filter_le _ _) (by simp)
-        exact_mod_cast hcard
-    _ = C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by ring
-
-/-- **Sharp main term of Prop 17.9 (Step 3)**: the `d <= P` part of the `S`-weighted sum is
-`<= C*N*(log(2N+2))^7`, using Lemma 17.9a at `m = 2d <= 2P` and the bounded mean
-`sum_{d<=P} d/phi2(d) <= C*P*(log P)^6`. -/
-lemma sw_main_complete_le_sharp : ∃ C : ℝ, ∀ N : ℕ,
-    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N → (paramP N) ^ 4 ≤ (N : ℝ) →
-    ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
-          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
-        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
-      ≤ C * (N : ℝ) * (Real.log (2 * (N : ℝ) + 2)) ^ 7 := by
-  obtain ⟨CT, hCT⟩ := abs_Tterm_le_2P
-  obtain ⟨Cd, hCdpos, hCd⟩ := sum_div_phi2_le_uniform
-  refine ⟨6 * max CT 0 * Cd, fun N hN hP2 hP4 => ?_⟩
-  classical
-  set L : ℝ := Real.log (2 * (N : ℝ) + 2) with hL
-  set Cs : Finset ℕ := ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
-          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N) with hCs
-  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
-  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
-  have hPge2 : (2 : ℝ) ≤ paramP N := hP2
-  have hNpos : (0 : ℝ) < (N : ℝ) := by nlinarith [hN, hP1]
-  have hN1 : 1 ≤ N := by
-    have h2 : (2 : ℝ) ≤ (N : ℝ) := by nlinarith [hN, hP1]
-    have hN2 : 2 ≤ N := by exact_mod_cast h2
-    omega
-  have hL1 : (1 : ℝ) ≤ L := by rw [hL]; exact one_le_log_two_mul_add_two N hN1
-  have hLnn : (0 : ℝ) ≤ L := by linarith
-  have hQpos : (0 : ℝ) < paramQ N := by
-    have := paramQ_ge_two N hN
-    linarith
-  have hQN : paramQ N = (N : ℝ) / paramP N := by
-    rw [show paramQ N = (N : ℝ) / paramP N from rfl]
-  have hcube : (paramP N) ^ 3 ≤ paramQ N := paramP_cube_le_paramQ N hP4
-  have h4PQ : 4 * paramP N ≤ paramQ N := by
-    have hfac : (0 : ℝ) ≤ (paramP N - 2) * (paramP N + 2) :=
-      mul_nonneg (by linarith) (by linarith)
-    have hprod : (0 : ℝ) ≤ paramP N * ((paramP N - 2) * (paramP N + 2)) :=
-      mul_nonneg (le_of_lt hPpos) hfac
-    have hPP : 4 * paramP N ≤ (paramP N) ^ 3 := by nlinarith [hprod]
-    linarith [hcube]
-  have hterm : ∀ d ∈ Cs,
-      ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
-        ≤ (max CT 0) * L * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := by
-    intro d hd
-    have hd1 := Finset.mem_filter.mp hd
-    have h2d2P : ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N := hd1.2
-    have hodd : Odd d := (Finset.mem_filter.mp hd1.1).2.1
-    have hdpos : 1 ≤ d := by
-      rcases hodd with ⟨k, hk⟩
-      omega
-    have h2d1 : 1 ≤ 2 * d := by omega
-    have hQ2m : 2 * ((2 * d : ℕ) : ℝ) ≤ paramQ N := by
-      have h2 : 2 * ((2 * d : ℕ) : ℝ) ≤ 4 * paramP N := by linarith
-      linarith
-    have hT := hCT N (2 * d) (-(N : ℤ)) hN hP2 hP4 h2d1 hQ2m
-    have hTn : |Tterm N (2 * d) (-(N : ℤ))|
-        ≤ (max CT 0) * L * ((2 * d : ℕ) : ℝ) * paramQ N := by
-      have hfac : (0 : ℝ) ≤ L * ((2 * d : ℕ) : ℝ) * paramQ N := by positivity
-      have hle : CT * L * ((2 * d : ℕ) : ℝ) * paramQ N
-          ≤ (max CT 0) * L * ((2 * d : ℕ) : ℝ) * paramQ N := by
-        have h := mul_le_mul_of_nonneg_right (le_max_left CT 0) hfac
-        nlinarith [h]
-      linarith
-    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
-    have hinvpos : (0 : ℝ) < 1 / (phi2 d : ℝ) := div_pos one_pos hphi
-    calc ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
-        = (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))| := by
-          rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hinvpos]
-      _ ≤ (1 / (phi2 d : ℝ))
-            * ((max CT 0) * L * ((2 * d : ℕ) : ℝ) * paramQ N) :=
-          mul_le_mul_of_nonneg_left hTn (le_of_lt hinvpos)
-      _ = (max CT 0) * L * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := by
-          push_cast
-          ring_nf
-  have hsum1 : ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
-      ≤ ∑ d ∈ Cs, (max CT 0) * L * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := by
-    calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
-        ≤ ∑ d ∈ Cs, ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ :=
-          norm_sum_le _ _
-      _ ≤ ∑ d ∈ Cs, (max CT 0) * L * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) :=
-          Finset.sum_le_sum hterm
-  have hsum2 : (∑ d ∈ Cs, (max CT 0) * L * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))))
-      = 2 * (max CT 0) * L * paramQ N * (∑ d ∈ Cs, (d : ℝ) / (phi2 d : ℝ)) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro d _
-    ring
-  set X : ℕ := Nat.floor (paramP N) + 1 with hX
-  have hsub : Cs ⊆ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d) := by
-    intro d hd
-    have hd1 := Finset.mem_filter.mp hd
-    have h2d2P : ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N := hd1.2
-    have hmem0 := Finset.mem_filter.mp hd1.1
-    have hodd : Odd d := hmem0.2.1
-    have hsq : Squarefree d := hmem0.2.2
-    have hdP : (d : ℝ) ≤ paramP N := by
-      have h2d : 2 * (d : ℝ) ≤ 2 * paramP N := by
-        have h := h2d2P
-        push_cast at h
-        linarith
-      linarith
-    have hdle : d ≤ Nat.floor (paramP N) := Nat.le_floor hdP
-    rw [Finset.mem_filter, Finset.mem_range]
-    refine ⟨?_, hodd, hsq⟩
-    rw [hX]
-    omega
-  have hmeand : (∑ d ∈ Cs, (d : ℝ) / (phi2 d : ℝ))
-      ≤ Cd * ((X : ℝ) + 1) * (Real.log ((X : ℝ) + 2)) ^ 6 := by
-    have h := hCd X
-    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun i hi _ => ?_)) h
-    have hodd : Odd i := (Finset.mem_filter.mp hi).2.1
-    exact div_nonneg (by positivity) (le_of_lt (phi2_pos hodd))
-  have hXle : (X : ℝ) + 1 ≤ paramP N + 2 := by
-    have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
-    rw [hX]
-    push_cast
-    linarith
-  have hPLN : paramP N + 1 ≤ 2 * (N : ℝ) + 2 := by
-    have h4 : paramP N ≤ (N : ℝ) := by nlinarith [hN, hPpos, hP1]
-    linarith
-  have hlogle : Real.log ((X : ℝ) + 2) ≤ L := by
-    rw [hL]
-    apply Real.log_le_log (by positivity)
-    have h1 : (X : ℝ) + 2 ≤ paramP N + 3 := by
-      have h0 : (X : ℝ) + 1 ≤ paramP N + 2 := hXle
-      linarith
-    have h2 : paramP N + 3 ≤ 2 * (N : ℝ) + 2 := by
-      have h4 : paramP N ≤ (N : ℝ) := by nlinarith [hN, hPpos, hP1]
-      linarith
-    linarith
-  have hX0 : (0 : ℝ) ≤ (X : ℝ) := Nat.cast_nonneg X
-  have hlogX0 : (0 : ℝ) ≤ Real.log ((X : ℝ) + 2) := Real.log_nonneg (by linarith)
-  have hlog6 : (Real.log ((X : ℝ) + 2)) ^ 6 ≤ L ^ 6 := by
-    apply pow_le_pow_left₀ hlogX0 hlogle
-  have hXL : ((X : ℝ) + 1) * (Real.log ((X : ℝ) + 2)) ^ 6
-      ≤ (paramP N + 2) * L ^ 6 := by
-    exact mul_le_mul hXle hlog6 (pow_nonneg hlogX0 6) (by linarith : (0 : ℝ) ≤ paramP N + 2)
-  have hQP : paramQ N * (paramP N + 2) ≤ 3 * (N : ℝ) := by
-    rw [hQN]
-    have hPne : paramP N ≠ 0 := ne_of_gt hPpos
-    rw [div_mul_eq_mul_div, div_le_iff₀ hPpos]
-    nlinarith
-  have hcoef : (0 : ℝ) ≤ 2 * (max CT 0) * Cd := by
-    have h1 : (0 : ℝ) ≤ max CT 0 := le_max_right CT 0
-    have h2 : (0 : ℝ) ≤ Cd := le_of_lt hCdpos
-    exact mul_nonneg (mul_nonneg (by norm_num) h1) h2
-  have hcoef2 : (0 : ℝ) ≤ 2 * (max CT 0) * L * paramQ N := by
-    have h1 : (0 : ℝ) ≤ max CT 0 := le_max_right CT 0
-    exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) h1) hLnn) (le_of_lt hQpos)
-  calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
-      ≤ ∑ d ∈ Cs, (max CT 0) * L * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := hsum1
-    _ = 2 * (max CT 0) * L * paramQ N * (∑ d ∈ Cs, (d : ℝ) / (phi2 d : ℝ)) := hsum2
-    _ ≤ 2 * (max CT 0) * L * paramQ N * (Cd * ((X : ℝ) + 1) * (Real.log ((X : ℝ) + 2)) ^ 6) := by
-        apply mul_le_mul_of_nonneg_left hmeand hcoef2
-    _ ≤ 2 * (max CT 0) * L * paramQ N * (Cd * ((paramP N + 2) * L ^ 6)) := by
-        apply mul_le_mul_of_nonneg_left _ hcoef2
-        calc Cd * ((X : ℝ) + 1) * (Real.log ((X : ℝ) + 2)) ^ 6
-            = Cd * (((X : ℝ) + 1) * (Real.log ((X : ℝ) + 2)) ^ 6) := by ring
-          _ ≤ Cd * ((paramP N + 2) * L ^ 6) := mul_le_mul_of_nonneg_left hXL (le_of_lt hCdpos)
-    _ = (2 * (max CT 0) * Cd) * (paramQ N * (paramP N + 2)) * L ^ 7 := by ring
-    _ ≤ (2 * (max CT 0) * Cd) * (3 * (N : ℝ)) * L ^ 7 := by
-        have hstep : (2 * (max CT 0) * Cd) * (paramQ N * (paramP N + 2))
-            ≤ (2 * (max CT 0) * Cd) * (3 * (N : ℝ)) :=
-          mul_le_mul_of_nonneg_left hQP hcoef
-        have hL7 : (0 : ℝ) ≤ L ^ 7 := pow_nonneg hLnn 7
-        exact mul_le_mul_of_nonneg_right hstep hL7
-    _ = 6 * max CT 0 * Cd * (N : ℝ) * L ^ 7 := by ring
-
-
 /-- Absent-pole case of the minor-arc shifted-kernel bound, **without logarithmic loss**: when
 `poleDen m b > P` (which forces `m > P`) the pole is at distance `> 1/N` from the outer window
 endpoints, so the near-pole piece is `<= 6` by the trivial bound; the total is `<= 54 mQ/(2N+1)`
@@ -9303,6 +8664,445 @@ lemma norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent_const (N m b
           + 2 * ((poleDen m b : ℝ) * paramQ N) / M
           + 32 * (m : ℝ) * (paramP N) ^ 3 / M := by linarith [hI1b, hmidb, hI2b, hSb]
     _ ≤ 54 * (m : ℝ) * paramQ N / M := htotal
+
+/-- Combined minor-arc shifted-kernel bound for `2m ≤ Q` (i.e. `m ≤ 2P`), with an absolute
+constant (no `log N` factor): the `poleDen ≤ P` case has constant 36 and the absent-pole case
+constant 54, and `36 ≤ 54`. -/
+lemma norm_integral_minorArcs_dirichletKernel_shift_le_2P (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    ‖∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 54 * (m : ℝ) * paramQ N / ((2 * N + 1 : ℕ) : ℝ) := by
+  by_cases hqP : (poleDen m b : ℝ) ≤ paramP N
+  · have hpos := norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2 N m b hN hP2 hP4 hb hbm hQ2m hqP
+    have hm0 : 0 < m := by omega
+    have hDpos : (0 : ℝ) < (((2 * N + 1 : ℕ) : ℝ)) := by positivity
+    have hZnn : (0 : ℝ) ≤ (m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := by
+      have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+      have hQpos : (0 : ℝ) < paramQ N := by
+        have := paramQ_ge_two N hN
+        linarith
+      exact div_nonneg (mul_nonneg (le_of_lt hmpos) (le_of_lt hQpos)) (le_of_lt hDpos)
+    calc ‖∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
+        ≤ 36 * (m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := hpos
+      _ = 36 * ((m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by ring_nf
+      _ ≤ 54 * ((m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+          apply mul_le_mul_of_nonneg_right (by norm_num : (36 : ℝ) ≤ 54) hZnn
+      _ = 54 * (m : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := by ring_nf
+  · have habs : paramP N < (poleDen m b : ℝ) := lt_of_not_ge hqP
+    exact norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent_const N m b hN hP2 hP4 hb hbm hQ2m habs
+
+lemma sum_norm_intervalIntegral_majorArc_deriv_le_zero_of_Q2 (N m : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+      ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hterm : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ ≤ 2 * ((q : ℝ) * (m : ℝ)) := by
+    intro q hq a ha
+    have hq2 : 2 ≤ q := (Finset.mem_filter.mp hq).2
+    have haq : a < q := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
+    have hcop : Nat.Coprime a q := (Finset.mem_filter.mp ha).2
+    have ha1 : 1 ≤ a := by
+      rcases Nat.eq_zero_or_pos a with h | h
+      · subst h
+        have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+        rw [Nat.gcd_zero_left] at hg
+        omega
+      · exact h
+    have hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (↑(0 : ℕ) : ℝ) / (m : ℝ) ≠ (n : ℝ) := by
+      intro n hn
+      have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+      have hn' : (a : ℝ) / (q : ℝ) = (n : ℝ) := by
+        simpa using hn
+      have hmul : (a : ℝ) = (n : ℝ) * (q : ℝ) := by
+        rw [div_eq_iff (ne_of_gt hqR)] at hn'
+        linarith [hn']
+      have hmulZ : (a : ℤ) = n * (q : ℤ) := by
+        have hcast := hmul
+        push_cast at hcast
+        exact_mod_cast hcast
+      have hdvd : (q : ℤ) ∣ (a : ℤ) := ⟨n, by rw [hmulZ]; ring⟩
+      have hdvdN : q ∣ a := by exact_mod_cast hdvd
+      have hgcd1 : Nat.gcd a q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+      have hgcd2 : Nat.gcd a q = q := Nat.gcd_eq_right hdvdN
+      omega
+    have hle := norm_integral_majorArc_dirichletKernelDeriv_le_of_Q2 N q a m 0 hN hq2 hm hQ2m ha1 haq hint
+    simpa using hle
+  have hinner : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+        ≤ 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by
+    intro q hq
+    have hqR : (0 : ℝ) ≤ (q : ℝ) := by positivity
+    have hfac : (0 : ℝ) ≤ 2 * ((q : ℝ) * (m : ℝ)) := by positivity
+    calc (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+        ≤ ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), 2 * ((q : ℝ) * (m : ℝ)) :=
+          Finset.sum_le_sum (fun a ha => hterm q hq a ha)
+      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+            * (2 * ((q : ℝ) * (m : ℝ))) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (q : ℝ) * (2 * ((q : ℝ) * (m : ℝ))) := by
+          apply mul_le_mul_of_nonneg_right _ hfac
+          have hcard : (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ) ≤ (q : ℝ) := by
+            have h1 : ((Finset.range q).filter (fun a => Nat.Coprime a q)).card ≤ (Finset.range q).card :=
+              Finset.card_le_card (Finset.filter_subset _ _)
+            have h2 : (Finset.range q).card = q := Finset.card_range q
+            calc (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+                ≤ ((Finset.range q).card : ℝ) := by exact_mod_cast h1
+              _ = (q : ℝ) := by rw [h2]
+          exact hcard
+      _ = 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) := by ring
+  have hsub : ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q) ⊆ Finset.range (Nat.floor (paramP N) + 1) :=
+    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  have hsum2 : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+      ≤ 8 * (paramP N) ^ 3 := by
+    have hcard_le : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ 2 * paramP N := by
+      have hPpos : (0 : ℝ) < paramP N := by
+        have hh := paramP_ge_one N
+        linarith
+      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
+      push_cast
+      linarith [paramP_ge_one N]
+    calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+        ≤ ∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), (q : ℝ) * (q : ℝ) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+      _ ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ^ 3 := sum_range_mul_self_le_cube _
+      _ ≤ (2 * paramP N) ^ 3 := by
+          apply pow_le_pow_left₀ (by positivity) hcard_le
+      _ = 8 * (paramP N) ^ 3 := by ring
+  calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖)
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), 2 * (m : ℝ) * ((q : ℝ) * (q : ℝ)) :=
+        Finset.sum_le_sum hinner
+    _ = 2 * (m : ℝ) * (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ)) := by
+        rw [Finset.mul_sum]
+    _ ≤ 2 * (m : ℝ) * (8 * (paramP N) ^ 3) := by
+        apply mul_le_mul_of_nonneg_left hsum2
+        positivity
+    _ = 16 * (m : ℝ) * (paramP N) ^ 3 := by ring
+
+lemma norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2 (N m : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖ ≤ 19 * (m : ℝ) * paramQ N := by
+  have hcont : Continuous (fun α : ℝ => dirichletKernelDeriv N α) :=
+    continuous_dirichletKernelDeriv N
+  have hper : ∀ x : ℝ, dirichletKernelDeriv N (x + 1) = dirichletKernelDeriv N x :=
+    fun x => dirichletKernelDeriv_add_one N x
+  have hdec := integral_minorArcs_eq_Icc_inv_paramQ_sub_sum N hN hP2 hP4 hcont hper
+  have hwin := integral_Icc_inv_paramQ_dirichletKernelDeriv_zero N hN
+  have hsum := sum_norm_intervalIntegral_majorArc_deriv_le_zero_of_Q2 N m hN hm hQ2m
+  have hnorm : ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ := by
+    rw [hdec, hwin, zero_sub]
+    exact le_trans (norm_neg _ |>.le) (le_trans (norm_sum_le _ _)
+      (Finset.sum_le_sum (fun q _ => norm_sum_le _ _)))
+  have hmQ : (0 : ℝ) < (m : ℝ) * paramQ N := by
+    have h1 : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+    have h2 : (0 : ℝ) < paramQ N := by
+      have := paramQ_ge_two N hN
+      linarith
+    positivity
+  have hcube : (paramP N) ^ 3 ≤ paramQ N := paramP_cube_le_paramQ N hP4
+  have hm0 : (0 : ℝ) ≤ (m : ℝ) := by positivity
+  have h16 : 16 * (m : ℝ) * (paramP N) ^ 3 ≤ 16 * (m : ℝ) * paramQ N := by
+    have := mul_le_mul_of_nonneg_left hcube (by positivity : (0 : ℝ) ≤ 16 * (m : ℝ))
+    linarith
+  have h19 : 16 * (m : ℝ) * paramQ N ≤ 19 * (m : ℝ) * paramQ N := by
+    have h1 : (0 : ℝ) ≤ (m : ℝ) * paramQ N := le_of_lt hmQ
+    nlinarith
+  calc ‖∫ α in minorArcs N, dirichletKernelDeriv N α‖
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, dirichletKernelDeriv N α‖ := hnorm
+    _ ≤ 16 * (m : ℝ) * (paramP N) ^ 3 := hsum
+    _ ≤ 16 * (m : ℝ) * paramQ N := h16
+    _ ≤ 19 * (m : ℝ) * paramQ N := h19
+
+lemma abs_Vterm_le_2P (N m : ℕ) (a : ℤ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ)) (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    |Vterm N m a| ≤ 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by
+  rw [Vterm_eq_re_classWeightedIntegral]
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hC : (0 : ℝ) ≤ 19 * (m : ℝ) * paramQ N := by positivity
+  have hbound : ∀ b ∈ Finset.range m,
+      ‖∫ α in minorArcs N, dirichletKernelDeriv N (α + (b : ℝ) / (m : ℝ))‖
+        ≤ 19 * (m : ℝ) * paramQ N := by
+    intro b hb
+    by_cases hb0 : b = 0
+    · subst hb0
+      simpa using norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2 N m hN hP2 hP4 hm hQ2m
+    · have hb1 : 1 ≤ b := by omega
+      have hbm : b < m := Finset.mem_range.mp hb
+      exact norm_integral_minorArcs_dirichletKernelDeriv_le_of_Q2 N m b hN hP2 hP4 hb1 hbm hQ2m
+  have hbound2 := norm_classWeightedIntegral_le N m (by omega : 0 < m) a hC hbound
+  have hre : |(classWeightedIntegral N m a).re| ≤ ‖classWeightedIntegral N m a‖ :=
+    Complex.abs_re_le_norm _
+  exact le_trans hre hbound2
+
+
+lemma sum_shift_dirichletKernel_bound_2P (C0 : ℝ) (N m' : ℕ) (a : ℤ)
+    (hC0 : ∀ N : ℕ, 2 * paramP N * paramP N ≤ (N : ℝ) →
+      ‖∫ α in minorArcs N, dirichletKernel N α‖ ≤ C0 / paramP N)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hP4 : (paramP N) ^ 4 ≤ (N : ℝ))
+    (hQ2m : 2 * ((m' + 1 : ℕ) : ℝ) ≤ paramQ N) :
+    (∑ b ∈ Finset.range (m' + 1),
+        ‖e (-((a : ℝ) * (b : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
+      ≤ C0 / paramP N
+        + (m' : ℝ) * (54 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+  rw [Finset.sum_range_succ']
+  have h0 : ‖e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+      ∫ α in minorArcs N, dirichletKernel N (α + ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
+      ≤ C0 / paramP N := by
+    have h1 : e (-((a : ℝ) * ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) = 1 := by
+      unfold e
+      simp
+    rw [h1, one_mul]
+    have h2 : ((0 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ) = 0 := by simp
+    rw [h2]
+    simpa using hC0 N hN
+  have hrest : (∑ b ∈ Finset.range m',
+      ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+        ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
+      ≤ (m' : ℝ) * (54 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+    have hterm : ∀ b ∈ Finset.range m',
+        ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+          ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖
+        ≤ 54 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) := by
+      intro b hb
+      have hb1 : 1 ≤ b + 1 := by omega
+      have hbm : b + 1 < m' + 1 := by
+        have := Finset.mem_range.mp hb
+        omega
+      have hs := norm_integral_minorArcs_dirichletKernel_shift_le_2P N (m' + 1) (b + 1) hN hP2 hP4
+        hb1 hbm hQ2m
+      rw [norm_mul, norm_e_eq_one, one_mul]
+      exact hs
+    calc (∑ b ∈ Finset.range m',
+          ‖e (-((a : ℝ) * ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))) *
+            ∫ α in minorArcs N, dirichletKernel N (α + ((b + 1 : ℕ) : ℝ) / ((m' + 1 : ℕ) : ℝ))‖)
+        ≤ ∑ _b ∈ Finset.range m', 54 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
+          Finset.sum_le_sum hterm
+      _ = (m' : ℝ) * (54 * ((m' + 1 : ℕ) : ℝ) * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+          rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  linarith
+
+/-- **`U`-term bound for `m ≤ 2P` with an absolute constant** (no `log N`): for `1 ≤ m`,
+`2m ≤ Q` one has `|U_m(a)| ≤ C m/P`. -/
+lemma abs_Uterm_le_2P : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ m → 2 * (m : ℝ) ≤ paramQ N →
+    |Uterm N m a| ≤ C * (m : ℝ) / paramP N := by
+  obtain ⟨C1, hC1⟩ := norm_integral_minorArcs_dirichletKernel_bound
+  refine ⟨max C1 0 + 54, fun N m a hN hP2 hP4 hm hQ2m => ?_⟩
+  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+  set M : ℝ := ((m' + 1 : ℕ) : ℝ) with hM
+  set C1' : ℝ := max C1 0 with hC1'def
+  have hC1'nn : (0 : ℝ) ≤ C1' := by rw [hC1'def]; exact le_max_right C1 0
+  have hC1le : C1 ≤ C1' := by rw [hC1'def]; exact le_max_left C1 0
+  have hMpos : (0 : ℝ) < M := by rw [hM]; exact_mod_cast (by omega : 0 < m' + 1)
+  have hM1 : (1 : ℝ) ≤ M := by rw [hM]; exact_mod_cast Nat.le_add_left 1 m'
+  have hPpos : (0 : ℝ) < paramP N := lt_of_lt_of_le zero_lt_one (paramP_ge_one N)
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hQ2m' : 2 * M ≤ paramQ N := by rw [hM]; exact hQ2m
+  set S : ℂ := ∑ b ∈ Finset.range (m' + 1),
+      e (-((a : ℝ) * (b : ℝ) / M)) *
+        ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / M) with hS
+  have hU : Uterm N (m' + 1) a = ((1 / (M : ℂ)) * S).re := by
+    have := Uterm_eq_re_classIntegral N (m' + 1) (by omega : 0 < m' + 1) a
+    simpa [M, S] using this
+  have hSbound : ‖S‖ ≤ C1' / paramP N
+      + (m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+    have h := sum_shift_dirichletKernel_bound_2P C1 N m' a hC1 hN hP2 hP4 hQ2m'
+    have h2 : ‖S‖ ≤ ∑ b ∈ Finset.range (m' + 1),
+        ‖e (-((a : ℝ) * (b : ℝ) / M)) *
+          ∫ α in minorArcs N, dirichletKernel N (α + (b : ℝ) / M)‖ := by
+      rw [hS]
+      exact norm_sum_le _ _
+    have h3 : ‖S‖ ≤ C1 / paramP N
+        + (m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+      refine le_trans h2 ?_
+      simpa [M] using h
+    have h4 : C1 / paramP N ≤ C1' / paramP N :=
+      div_le_div_of_nonneg_right hC1le (le_of_lt hPpos)
+    linarith
+  have hcast : ‖(M : ℂ)‖ = M := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hMpos]
+  have hnorm : |Uterm N (m' + 1) a| ≤ (1 / M) * ‖S‖ := by
+    rw [hU]
+    calc |((1 / (M : ℂ)) * S).re| ≤ ‖(1 / (M : ℂ)) * S‖ := Complex_abs_re_le_abs _
+      _ = (1 / M) * ‖S‖ := by
+          rw [norm_mul, norm_div, norm_one, hcast]
+  have hQbound : 54 * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) ≤ 54 / paramP N := by
+    have hQN : paramQ N = (N : ℝ) / paramP N := by
+      rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+    have hDval : (((2 * N + 1 : ℕ) : ℝ)) = 2 * (N : ℝ) + 1 := by push_cast; ring
+    rw [hDval, hQN]
+    have hdiv : (N : ℝ) / (paramP N * (2 * (N : ℝ) + 1)) ≤ 1 / paramP N := by
+      have hDpos : (0 : ℝ) < 2 * (N : ℝ) + 1 := by positivity
+      rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < paramP N * (2 * (N : ℝ) + 1)) hPpos]
+      nlinarith
+    calc 54 * ((N : ℝ) / paramP N) / (2 * (N : ℝ) + 1)
+        = 54 * ((N : ℝ) / (paramP N * (2 * (N : ℝ) + 1))) := by field_simp
+      _ ≤ 54 * (1 / paramP N) := mul_le_mul_of_nonneg_left hdiv (by norm_num)
+      _ = 54 / paramP N := by ring
+  have hA : (1 / M) * (C1' / paramP N) ≤ C1' * M / paramP N := by
+    have h1 : (1 / M) ≤ M := by
+      rw [div_le_iff₀ hMpos]
+      nlinarith [hM1]
+    calc (1 / M) * (C1' / paramP N) ≤ M * (C1' / paramP N) :=
+          mul_le_mul_of_nonneg_right h1 (div_nonneg hC1'nn (le_of_lt hPpos))
+      _ = C1' * M / paramP N := by field_simp
+  have hB : (1 / M) * ((m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
+      ≤ 54 * M / paramP N := by
+    have hmle : (m' : ℝ) ≤ M := by
+      have : ((m' : ℕ) : ℝ) ≤ ((m' + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ m'
+      simpa [hM] using this
+    have heq : (1 / M) * ((m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
+        = (m' : ℝ) * (54 * paramQ N / (((2 * N + 1 : ℕ) : ℝ))) := by
+      have hMne : M ≠ 0 := ne_of_gt hMpos
+      field_simp
+    rw [heq]
+    have hQnonneg : (0 : ℝ) ≤ 54 * paramQ N / (((2 * N + 1 : ℕ) : ℝ)) :=
+      div_nonneg (mul_nonneg (by norm_num) (le_of_lt hQpos)) (by positivity)
+    calc (m' : ℝ) * (54 * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))
+        ≤ M * (54 / paramP N) := mul_le_mul hmle hQbound hQnonneg (le_of_lt hMpos)
+      _ = 54 * M / paramP N := by field_simp
+  have hsplit : (1 / M) * (C1' / paramP N + (m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ))))
+      = (1 / M) * (C1' / paramP N)
+        + (1 / M) * ((m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := by
+    ring
+  calc |Uterm N (m' + 1) a| ≤ (1 / M) * ‖S‖ := hnorm
+    _ ≤ (1 / M) * (C1' / paramP N + (m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) :=
+        mul_le_mul_of_nonneg_left hSbound (by positivity)
+    _ = (1 / M) * (C1' / paramP N) + (1 / M) * ((m' : ℝ) * (54 * M * paramQ N / (((2 * N + 1 : ℕ) : ℝ)))) := hsplit
+    _ ≤ C1' * M / paramP N + 54 * M / paramP N := by linarith [hA, hB]
+    _ = (C1' + 54) * M / paramP N := by field_simp
+
+/-- **Lemma 17.9a (weighted class finite-truncation bound) for `m ≤ 2P` with an absolute
+constant**: `|T_m(a)| ≤ C m Q` for `1 ≤ m`, `2m ≤ Q` (no `log N` loss). -/
+lemma abs_Tterm_le_2P : ∃ C : ℝ, ∀ (N m : ℕ) (a : ℤ),
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N →
+    (paramP N) ^ 4 ≤ (N : ℝ) → 1 ≤ m → 2 * (m : ℝ) ≤ paramQ N →
+    |Tterm N m a| ≤ C * (m : ℝ) * paramQ N := by
+  obtain ⟨CU, hU⟩ := abs_Uterm_le_2P
+  refine ⟨max CU 0 + 19 / (2 * Real.pi), fun N m a hN hP2 hP4 hm hQ2m => ?_⟩
+  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hQnn : (0 : ℝ) ≤ paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hQeq : paramQ N = (N : ℝ) / paramP N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+  have hUmax : |Uterm N m a| ≤ max CU 0 * (m : ℝ) / paramP N := by
+    have h := hU N m a hN hP2 hP4 hm hQ2m
+    have hfac : (0 : ℝ) ≤ (m : ℝ) / paramP N := by positivity
+    have hle : CU * ((m : ℝ) / paramP N) ≤ max CU 0 * ((m : ℝ) / paramP N) :=
+      mul_le_mul_of_nonneg_right (le_max_left CU 0) hfac
+    calc |Uterm N m a| ≤ CU * (m : ℝ) / paramP N := h
+      _ = CU * ((m : ℝ) / paramP N) := by ring
+      _ ≤ max CU 0 * ((m : ℝ) / paramP N) := hle
+      _ = max CU 0 * (m : ℝ) / paramP N := by ring
+  have hVbound := abs_Vterm_le_2P N m a hN hP2 hP4 hm hQ2m
+  have hVle : 19 * (m : ℝ) * paramQ N / (2 * Real.pi)
+      ≤ (19 / (2 * Real.pi)) * (m : ℝ) * paramQ N := by
+    have heqv : (19 / (2 * Real.pi)) * (m : ℝ) * paramQ N
+        = 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by ring
+    rw [heqv]
+  have hprod : (N : ℝ) * (max CU 0 * (m : ℝ) / paramP N)
+      = max CU 0 * (m : ℝ) * paramQ N := by
+    rw [hQeq]
+    field_simp
+  calc |Tterm N m a| = |(N : ℝ) * Uterm N m a + Vterm N m a| := by rw [Tterm_eq]
+    _ ≤ |(N : ℝ) * Uterm N m a| + |Vterm N m a| := abs_add_le _ _
+    _ = (N : ℝ) * |Uterm N m a| + |Vterm N m a| := by
+        rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N : ℝ))]
+    _ ≤ (N : ℝ) * (max CU 0 * (m : ℝ) / paramP N)
+          + 19 * (m : ℝ) * paramQ N / (2 * Real.pi) := by
+        have h1 : (N : ℝ) * |Uterm N m a|
+            ≤ (N : ℝ) * (max CU 0 * (m : ℝ) / paramP N) :=
+          mul_le_mul_of_nonneg_left hUmax (by positivity : (0 : ℝ) ≤ (N : ℝ))
+        linarith [h1, hVbound]
+    _ ≤ max CU 0 * (m : ℝ) * paramQ N
+          + (19 / (2 * Real.pi)) * (m : ℝ) * paramQ N := by
+        rw [hprod]
+        linarith [hVle]
+    _ = (max CU 0 + 19 / (2 * Real.pi)) * (m : ℝ) * paramQ N := by ring
+
+/-- Uniform version of `sum_div_phi2_le`: the constant does not depend on the range `X`. -/
+lemma sum_div_phi2_le_uniform : ∃ C : Real, 0 < C ∧ ∀ X : Nat,
+    (∑ d ∈ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d),
+        (d : Real) / (phi2 d))
+      ≤ C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by
+  obtain ⟨C, hCpos, hunif⟩ := phi2_inv_pointwise_le_uniform
+  refine ⟨C, hCpos, ?_⟩
+  intro X
+  set S : Finset Nat := (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d) with hS
+  have hXR : (0 : Real) ≤ (X : Real) := Nat.cast_nonneg X
+  have hL : (0 : Real) ≤ Real.log ((X : Real) + 2) := Real.log_nonneg (by linarith)
+  have hterm : ∀ d ∈ S, (d : Real) / (phi2 d) ≤ C * (Real.log ((X : Real) + 2)) ^ 6 := by
+    intro d hd
+    rw [hS, Finset.mem_filter, Finset.mem_range] at hd
+    obtain ⟨hdX, hodd, hsq⟩ := hd
+    have h := hunif d hodd hsq
+    have hd1 : 1 ≤ d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hdpos : (0 : Real) < (d : Real) := by exact_mod_cast (by omega : 0 < d)
+    have hphi : 0 < phi2 d := phi2_pos hodd
+    have hdle : (d : Real) + 2 ≤ (X : Real) + 2 := by
+      have : (d : Real) ≤ (X : Real) := by exact_mod_cast (Nat.le_of_lt_succ hdX)
+      linarith
+    have hpos1 : (0 : Real) < (d : Real) + 2 := by positivity
+    have hlogle : Real.log ((d : Real) + 2) ≤ Real.log ((X : Real) + 2) :=
+      Real.log_le_log hpos1 hdle
+    have hpowle : (Real.log ((d : Real) + 2)) ^ 6 ≤ (Real.log ((X : Real) + 2)) ^ 6 :=
+      pow_le_pow_left₀ (Real.log_nonneg (by linarith)) hlogle 6
+    calc (d : Real) / (phi2 d)
+        = (d : Real) ^ 2 * (1 / ((d : Real) * phi2 d)) := by field_simp
+      _ ≤ (d : Real) ^ 2 * (C * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2) := by
+          apply mul_le_mul_of_nonneg_left h (by positivity)
+      _ = C * (Real.log ((d : Real) + 2)) ^ 6 := by field_simp
+      _ ≤ C * (Real.log ((X : Real) + 2)) ^ 6 := by
+          apply mul_le_mul_of_nonneg_left hpowle (le_of_lt hCpos)
+  calc (∑ d ∈ S, (d : Real) / (phi2 d))
+      ≤ ∑ d ∈ S, (C * (Real.log ((X : Real) + 2)) ^ 6) := Finset.sum_le_sum hterm
+    _ = (S.card : Real) * (C * (Real.log ((X : Real) + 2)) ^ 6) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ((X : Real) + 1) * (C * (Real.log ((X : Real) + 2)) ^ 6) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        have hcard : S.card ≤ X + 1 := by
+          rw [hS]
+          exact le_trans (Finset.card_filter_le _ _) (by simp)
+        exact_mod_cast hcard
+    _ = C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by ring
 
 
 /-- `Σ_{n<X+1} 1/n² ≤ 2` (the `n = 0` term is zero by convention). -/
@@ -9857,5 +9657,140 @@ lemma sum_div_phi2_le_linear : ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ,
         have hX : (0 : ℝ) ≤ (X : ℝ) := Nat.cast_nonneg X
         have he12 : (0 : ℝ) < Real.exp 12 := Real.exp_pos 12
         nlinarith
+
+/-- **Main term of Prop 17.9 with an absolute constant**: the main part of the `S`-weighted sum
+is `≤ C N` (no polylog loss), using Lemma 17.9a at `m = 2d ≤ 2P` with an absolute constant and
+the linear bounded mean `sum_{d≤P} d/phi2(d) ≤ C P`. -/
+theorem sw_main_complete_le_linear : ∃ C : ℝ, ∀ N : ℕ,
+    2 * paramP N * paramP N ≤ (N : ℝ) → 2 ≤ paramP N → (paramP N) ^ 4 ≤ (N : ℝ) →
+    ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+        (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C * (N : ℝ) := by
+  obtain ⟨CT, hCT⟩ := abs_Tterm_le_2P
+  obtain ⟨Cd, hCdpos, hCd⟩ := sum_div_phi2_le_linear
+  refine ⟨6 * max CT 0 * Cd, fun N hN hP2 hP4 => ?_⟩
+  classical
+  set Cs : Finset ℕ := ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+          (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N) with hCs
+  have hPpos : (0 : ℝ) < paramP N := paramP_pos N
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hNpos : (0 : ℝ) < (N : ℝ) := by nlinarith [hN, hP1]
+  have hQpos : (0 : ℝ) < paramQ N := by
+    have := paramQ_ge_two N hN
+    linarith
+  have hcube : (paramP N) ^ 3 ≤ paramQ N := paramP_cube_le_paramQ N hP4
+  have h4PQ : 4 * paramP N ≤ paramQ N := by
+    have hfac : (0 : ℝ) ≤ (paramP N - 2) * (paramP N + 2) :=
+      mul_nonneg (by linarith) (by linarith)
+    have hprod : (0 : ℝ) ≤ paramP N * ((paramP N - 2) * (paramP N + 2)) :=
+      mul_nonneg (le_of_lt hPpos) hfac
+    have hPP : 4 * paramP N ≤ (paramP N) ^ 3 := by nlinarith [hprod]
+    linarith [hcube]
+  have hterm : ∀ d ∈ Cs,
+      ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        ≤ (max CT 0) * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := by
+    intro d hd
+    have hd1 := Finset.mem_filter.mp hd
+    have h2d2P : ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N := hd1.2
+    have hodd : Odd d := (Finset.mem_filter.mp hd1.1).2.1
+    have hdpos : 1 ≤ d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have h2d1 : 1 ≤ 2 * d := by omega
+    have hQ2m : 2 * ((2 * d : ℕ) : ℝ) ≤ paramQ N := by
+      have h2 : 2 * ((2 * d : ℕ) : ℝ) ≤ 4 * paramP N := by linarith
+      linarith
+    have hT := hCT N (2 * d) (-(N : ℤ)) hN hP2 hP4 h2d1 hQ2m
+    have hTn : |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (max CT 0) * ((2 * d : ℕ) : ℝ) * paramQ N := by
+      have hfac : (0 : ℝ) ≤ ((2 * d : ℕ) : ℝ) * paramQ N := by positivity
+      have hle : CT * ((2 * d : ℕ) : ℝ) * paramQ N
+          ≤ (max CT 0) * ((2 * d : ℕ) : ℝ) * paramQ N := by
+        have h := mul_le_mul_of_nonneg_right (le_max_left CT 0) hfac
+        nlinarith [h]
+      linarith
+    have hphi : (0 : ℝ) < phi2 d := phi2_pos hodd
+    have hinvpos : (0 : ℝ) < 1 / (phi2 d : ℝ) := div_pos one_pos hphi
+    calc ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        = (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))| := by
+          rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hinvpos]
+      _ ≤ (1 / (phi2 d : ℝ)) * ((max CT 0) * ((2 * d : ℕ) : ℝ) * paramQ N) :=
+          mul_le_mul_of_nonneg_left hTn (le_of_lt hinvpos)
+      _ = (max CT 0) * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := by
+          push_cast
+          ring_nf
+  have hsum1 : ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ ∑ d ∈ Cs, (max CT 0) * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := by
+    calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        ≤ ∑ d ∈ Cs, ‖(1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖ :=
+          norm_sum_le _ _
+      _ ≤ ∑ d ∈ Cs, (max CT 0) * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) :=
+          Finset.sum_le_sum hterm
+  have hsum2 : (∑ d ∈ Cs, (max CT 0) * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))))
+      = 2 * (max CT 0) * paramQ N * (∑ d ∈ Cs, (d : ℝ) / (phi2 d : ℝ)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro d _
+    ring
+  set X : ℕ := Nat.floor (paramP N) + 1 with hX
+  have hsub : Cs ⊆ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d) := by
+    intro d hd
+    have hd1 := Finset.mem_filter.mp hd
+    have h2d2P : ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N := hd1.2
+    have hmem0 := Finset.mem_filter.mp hd1.1
+    have hodd : Odd d := hmem0.2.1
+    have hsq : Squarefree d := hmem0.2.2
+    have hdP : (d : ℝ) ≤ paramP N := by
+      have h2d : 2 * (d : ℝ) ≤ 2 * paramP N := by
+        have h := h2d2P
+        push_cast at h
+        linarith
+      linarith
+    have hdle : d ≤ Nat.floor (paramP N) := Nat.le_floor hdP
+    rw [Finset.mem_filter, Finset.mem_range]
+    refine ⟨?_, hodd, hsq⟩
+    rw [hX]
+    omega
+  have hdsum : (∑ d ∈ Cs, (d : ℝ) / (phi2 d : ℝ))
+      ≤ (∑ d ∈ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d),
+          (d : ℝ) / (phi2 d : ℝ)) := by
+    refine Finset.sum_le_sum_of_subset_of_nonneg hsub (fun i hi _ => ?_)
+    exact div_nonneg (by positivity) (le_of_lt (phi2_pos (Finset.mem_filter.mp hi).2.1))
+  have hXle : (X : ℝ) + 1 ≤ paramP N + 2 := by
+    have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le hPpos.le
+    rw [hX]
+    push_cast
+    linarith
+  have hQP : paramQ N * (paramP N + 2) ≤ 3 * (N : ℝ) := by
+    have hQN : paramQ N = (N : ℝ) / paramP N := by
+      rw [show paramQ N = (N : ℝ) / paramP N from rfl]
+    rw [hQN, div_mul_eq_mul_div, div_le_iff₀ hPpos]
+    nlinarith
+  have hcoef : (0 : ℝ) ≤ 2 * (max CT 0) * Cd := by
+    have h1 : (0 : ℝ) ≤ max CT 0 := le_max_right CT 0
+    have h2 : (0 : ℝ) ≤ Cd := le_of_lt hCdpos
+    exact mul_nonneg (mul_nonneg (by norm_num) h1) h2
+  have hcoef2 : (0 : ℝ) ≤ 2 * (max CT 0) * paramQ N := by
+    have h1 : (0 : ℝ) ≤ max CT 0 := le_max_right CT 0
+    exact mul_nonneg (mul_nonneg (by norm_num) h1) (le_of_lt hQpos)
+  calc ‖∑ d ∈ Cs, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ ∑ d ∈ Cs, (max CT 0) * paramQ N * (2 * ((d : ℝ) / (phi2 d : ℝ))) := hsum1
+    _ = 2 * (max CT 0) * paramQ N * (∑ d ∈ Cs, (d : ℝ) / (phi2 d : ℝ)) := hsum2
+    _ ≤ 2 * (max CT 0) * paramQ N
+          * (∑ d ∈ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d),
+              (d : ℝ) / (phi2 d : ℝ)) := by
+        apply mul_le_mul_of_nonneg_left hdsum hcoef2
+    _ ≤ 2 * (max CT 0) * paramQ N * (Cd * ((X : ℝ) + 1)) := by
+        apply mul_le_mul_of_nonneg_left _ hcoef2
+        exact hCd X
+    _ ≤ 2 * (max CT 0) * paramQ N * (Cd * (paramP N + 2)) := by
+        apply mul_le_mul_of_nonneg_left _ hcoef2
+        exact mul_le_mul_of_nonneg_left hXle (le_of_lt hCdpos)
+    _ = (2 * (max CT 0) * Cd) * (paramQ N * (paramP N + 2)) := by ring
+    _ ≤ (2 * (max CT 0) * Cd) * (3 * (N : ℝ)) :=
+        mul_le_mul_of_nonneg_left hQP hcoef
+    _ = 6 * max CT 0 * Cd * (N : ℝ) := by ring
+
 
 end Goldbach

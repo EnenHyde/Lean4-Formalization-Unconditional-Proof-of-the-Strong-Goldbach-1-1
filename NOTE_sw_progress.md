@@ -936,3 +936,10 @@ Item 63 (round 63). `sum_div_phi2_le_linear` PROVED: the `d/phi2(d)` bounded mea
 removes the `log^6` loss from the sharp main term.  Next: constant (`54`, no `log`) versions of
 the `_2P` chain, the constant main term, and the `d > P` tail (elementary route from section 55).
 Round 64 is the scheduled backup round (last backup r55).
+
+Item 64 (round 64). The `m <= 2P` chain is now CONSTANT (no log N): combined kernel bound 54,
+`sum_shift_..._2P`, `abs_Uterm_le_2P`, `abs_Tterm_le_2P`, and
+`sw_main_complete_le_linear : |sum_{2d<=2P} phi2(d)^{-1} T_{2d}(-N)| <= C N`.  The old log-lossy
+`sw_main_complete_le_sharp` was removed.  r64 backup archived (972.5 MB staged / 220.9 MB zip,
+sha256 42C3BB...).  Remaining: the `d > P` tail (elementary route, section 55) and the Ch20b
+axiom replacement.
