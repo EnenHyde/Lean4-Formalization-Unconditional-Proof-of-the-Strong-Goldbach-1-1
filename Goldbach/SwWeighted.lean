@@ -12438,4 +12438,105 @@ lemma Iq_eq_sum_integrals (N m J : ℕ) (Δ : ℝ) :
   intro j hj
   rw [intervalIntegral.integral_const_mul]
 
+
+/-! ## L3-c (termwise bound and small-`k` count)
+
+`norm_intervalIntegral_cexp_min_le` (`2Δ` at the resonance, `1/(π|k|)` otherwise) and
+`card_small_k_le_two` (at most two non-resonant small `|m(j+1)-N| < m` indices).
+-/
+
+/-- Pointwise bound for the single-exponential integral: `2Δ` at the resonance `k = 0`,
+`1/(π|k|)` otherwise. -/
+lemma norm_intervalIntegral_cexp_min_le (N m j : ℕ) (Δ : ℝ) (hΔ0 : 0 ≤ Δ) :
+    ‖∫ β in (-Δ)..Δ, e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) * β)‖
+      ≤ if ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0 then 2 * Δ
+        else 1 / (Real.pi * |(((m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)))|) := by
+  by_cases hk : ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) = 0
+  · rw [if_pos hk]
+    have hkR : ((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ) = 0 := by
+      rw [hk]; norm_num
+    rw [hkR]
+    have h := norm_intervalIntegral_cexp_le ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ))
+      (by linarith : -Δ ≤ Δ)
+    rw [hkR] at h
+    have h2 : Δ - (-Δ) = 2 * Δ := by ring
+    rw [h2] at h
+    simpa only [zero_mul, e_int] using h
+  · rw [if_neg hk]
+    have h := norm_intervalIntegral_cexp_symm_le ((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) hk Δ
+    have hcast : ((((m : ℤ) * ((j + 1 : ℕ) : ℤ) - (N : ℤ)) : ℤ) : ℝ)
+        = (m : ℝ) * ((j : ℝ) + 1) - (N : ℝ) := by push_cast; ring
+    rw [hcast] at h
+    simpa using h
+
+/-- At most two integers `j` can satisfy `|m(j+1) - N| < m`. -/
+lemma card_small_k_le_two (N m J : ℕ) (hm : 0 < m) :
+    ((Finset.range J).filter (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ))).card ≤ 2 := by
+  set Jlo : ℕ := N / m with hJlo
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hsub : (Finset.range J).filter (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ))
+      ⊆ ({Jlo - 1, Jlo} : Finset ℕ) := by
+    intro j hj
+    rw [Finset.mem_filter, Finset.mem_range] at hj
+    obtain ⟨hjJ, hjk⟩ := hj
+    obtain ⟨hlo, hhi⟩ := abs_lt.mp hjk
+    -- key facts about `N` and `Jlo`
+    have hdecomp : (N : ℝ) = (m : ℝ) * (Jlo : ℝ) + ((N % m : ℕ) : ℝ) := by
+      have hN : m * Jlo + N % m = N := by
+        rw [hJlo]
+        exact Nat.div_add_mod N m
+      exact_mod_cast hN.symm
+    have hmod0 : (0 : ℝ) ≤ ((N % m : ℕ) : ℝ) := Nat.cast_nonneg _
+    have hmodlt : ((N % m : ℕ) : ℝ) < (m : ℝ) := by exact_mod_cast Nat.mod_lt N hm
+    have h1 : (j + 1 : ℕ) ≤ Jlo + 1 := by
+      by_contra hc
+      push_neg at hc
+      have hcast : ((j + 1 : ℕ) : ℝ) ≥ ((Jlo : ℕ) : ℝ) + 2 := by
+        have : Jlo + 2 ≤ j + 1 := by omega
+        exact_mod_cast this
+      have hmul : (m : ℝ) * ((j : ℝ) + 1) ≥ (m : ℝ) * ((Jlo : ℝ) + 2) := by
+        have hcast2 : ((j : ℝ) + 1) ≥ (Jlo : ℝ) + 2 := by
+          have h : ((j + 1 : ℕ) : ℝ) = (j : ℝ) + 1 := by push_cast; ring
+          linarith [hcast, h]
+        nlinarith [hmR]
+      have hbound : (m : ℝ) * ((Jlo : ℝ) + 2)
+          = (m : ℝ) * (Jlo : ℝ) + 2 * (m : ℝ) := by ring
+      rw [hbound] at hmul
+      linarith
+    have h2 : Jlo ≤ j + 1 := by
+      by_contra hc
+      push_neg at hc
+      have hcast : ((j + 1 : ℕ) : ℝ) ≤ ((Jlo : ℕ) : ℝ) - 1 := by
+        have : j + 1 ≤ Jlo - 1 := by omega
+        have hpos : 1 ≤ Jlo := by omega
+        have h : ((Jlo - 1 : ℕ) : ℝ) = (Jlo : ℝ) - 1 := by
+          rw [Nat.cast_sub hpos]; norm_num
+        calc ((j + 1 : ℕ) : ℝ) ≤ ((Jlo - 1 : ℕ) : ℝ) := by exact_mod_cast this
+          _ = (Jlo : ℝ) - 1 := h
+      have hmul : (m : ℝ) * ((j : ℝ) + 1) ≤ (m : ℝ) * ((Jlo : ℝ) - 1) := by
+        have hcast2 : ((j : ℝ) + 1) ≤ (Jlo : ℝ) - 1 := by
+          have h : ((j + 1 : ℕ) : ℝ) = (j : ℝ) + 1 := by push_cast; ring
+          linarith [hcast, h]
+        nlinarith [hmR]
+      have hbound : (m : ℝ) * ((Jlo : ℝ) - 1) = (m : ℝ) * (Jlo : ℝ) - (m : ℝ) := by ring
+      rw [hbound] at hmul
+      linarith
+    have hmem : j ∈ ({Jlo - 1, Jlo} : Finset ℕ) := by
+      rw [Finset.mem_insert, Finset.mem_singleton]
+      have hpairs : (j + 1 = Jlo) ∨ (j + 1 = Jlo + 1) := by omega
+      rcases hpairs with h | h
+      · left
+        have h1 : 1 ≤ Jlo := by omega
+        omega
+      · right
+        omega
+    exact hmem
+  have hcard : ((Finset.range J).filter (fun j : ℕ => |(m : ℝ) * ((j : ℝ) + 1) - (N : ℝ)| < (m : ℝ))).card
+      ≤ ({Jlo - 1, Jlo} : Finset ℕ).card := Finset.card_le_card hsub
+  have hpair : ({Jlo - 1, Jlo} : Finset ℕ).card ≤ 2 := by
+    have h := Finset.card_insert_le (Jlo - 1) ({Jlo} : Finset ℕ)
+    rw [Finset.card_singleton] at h
+    simpa using h
+  linarith
+
 end Goldbach

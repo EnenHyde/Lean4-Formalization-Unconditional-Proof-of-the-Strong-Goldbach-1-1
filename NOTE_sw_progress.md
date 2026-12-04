@@ -1127,3 +1127,10 @@ Item 85 (round 83). L3-c prerequisites added to `Goldbach/SwWeighted.lean` (+87 
 6 root causes) in section 79. Plan for the L3-c discrete bound (sign split at i0=N/m+1, r=m i0-N,
 s=N-m(i0-1), target `‖I_q‖ <= 16 N log N/m²`) recorded in the same section. Remaining after L3-c:
 L3-d aligned assembly, L4, L5-2/3/4, L6, L7.
+
+Item 86 (round 84). L3-c termwise bound and small-`k` count added to `Goldbach/SwWeighted.lean`
+(+93 lines, build green 8752 jobs): `norm_intervalIntegral_cexp_min_le` (`2Δ` at resonance,
+`1/(π|k|)` otherwise) and `card_small_k_le_two` (`#{j<J : |m(j+1)-N| < m} <= 2`, via
+`j+1 ∈ {N/m, N/m+1}`). Error log (26 errors / 6 rounds, 9 root causes) in section 80.
+Remaining for L3-c: the large-`k` harmonic sum over the filtered set and the final assembly
+(`‖I_q‖ <= C N log N/m²`); then L3-d, L4, L5-2/3/4, L6, L7.

@@ -2826,3 +2826,55 @@ Error log round 83: 13 Lean errors over 5 compile rounds (4/3/2/3/1/0), 6 root c
 
 Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (prerequisites), L3-2 (easy), L5-1 COMPLETE.
 Remaining: L3-c discrete bound, L3-d aligned assembly, L4, L5-2/3/4, L6, L7.
+## 80. Round 84: L3-c termwise bound and the small-`k` count (at most two)
+
+Two new declarations in `Goldbach/SwWeighted.lean` (+93 lines, build 8752 jobs green):
+
+* `norm_intervalIntegral_cexp_min_le (N m j) (Δ) (0 ≤ Δ) :
+   ‖∫_{-Δ}^{Δ} e((m(j+1)-N)β) dβ‖
+     ≤ if m(j+1)-N = 0 then 2Δ else 1/(π|m(j+1)-N|)`.
+  This is the pointwise kernel bound for the `I_q` estimate: at the resonance `k = 0` only the
+  trivial `2Δ` bound is available, otherwise round-82's `1/(π|k|)` bound.
+  (Proof: `by_cases` on `k = 0`; `norm_intervalIntegral_cexp_le` with the `a ≤ b` argument, and
+  `norm_intervalIntegral_cexp_symm_le` + a cast computation via `push_cast; ring`.)
+* **`card_small_k_le_two (N m J) (0 < m) :
+   #{j < J : |m(j+1)-N| < m} ≤ 2`.**
+  This is what licenses bounding the resonant group of the `I_q` sum by `2·2Δ·J` (no need for a
+  fine count): `|m(j+1)-N| < m` forces `j+1 ∈ {N/m, N/m + 1}`. Proof: let `Jlo = N/m`; from
+  `abs_lt` get `N - m < m(j+1) < N + m`; use the decomposition
+  `N = m·Jlo + N % m` (`Nat.div_add_mod`, `Nat.mod_lt`) to derive `Jlo ≤ j+1 ≤ Jlo+1`, hence
+  `j ∈ {Jlo-1, Jlo}`, and bound the cardinality of that pair by `Finset.card_insert_le`.
+
+Plan for the last part of L3-c (next round). With `A_j = ∫ e(k_jβ)` and
+`|I_q| ≤ Σ_j (j+1)‖A_j‖`:
+  * resonant/exceptional group `|k_j| < m`: at most 2 indices, each `≤ 2Δ`, so
+    `≤ 4Δ·J = 8P/(qm) ≤ C·N L/m²` (using `m ∈ [2P, 2P²L²]` and `P³L² ≤ N`);
+  * large group `|k_j| ≥ m`: `‖A_j‖ ≤ 1/(π|k_j|)` and `(j+1) ≤ J`, so the contribution is
+    `≤ (J/π)·Σ_{|k_j|≥m} 1/|k_j|`, and the latter is bounded by the two shifted harmonic sums
+    (high: `r + m h`, low: `s + m h` with `r = m(N/m+1) - N ∈ [1,m]`,
+    `s = N - m(N/m) ∈ [0,m-1]`) via round-83 `sum_range_inv_add_mul_le`;
+  * combine: `‖I_q‖ ≤ C·N·(log N)/m²` uniformly in `q`, which is all L3-d/L4 need.
+
+Error log round 84: 26 Lean errors over 6 compile rounds (9/5/5/4/2/1/0), 9 root causes:
+  1. a `filter` predicate written as `(fun j => …)` where the body contains `(j : ℝ)` was elaborated
+     as a **Set**-filter (`do let a ← …; pure ↑a`) with `j : ℝ`: annotate the binder,
+     `(fun j : ℕ => …)`;
+  2. `norm_intervalIntegral_cexp_le` has implicit `{a b}`: pass only the `a ≤ b` proof (not the
+     endpoints);
+  3. `Nat.div_add_mod N m : m * (N/m) + N % m = N` — the orientation is `m * …` first, so the cast
+     proof needs `hN.symm`;
+  4. `Finset.card_insert_of_not_mem` no longer exists: use `Finset.card_insert_le` +
+     `Finset.card_singleton` (or `Finset.card_pair`);
+  5. rewriting `rw [show ((cast expr) : ℝ) = 0 from …]` fails because the elaborated coercion form
+     differs (`↑↑m * ↑↑(j+1) - ↑↑N`): instead rewrite the **goal's integrand** with the helper
+     `hkR` first, then `rw [hkR] at h`, and finish with `simpa only [zero_mul, e_int] using h`;
+  6. `abs_lt.mp` gives `-m < x ∧ x < m`; converting to Nat inequalities requires the decomposition
+     `N = m*(N/m) + N % m` plus `Nat.mod_lt`, and then `exact_mod_cast` + `linarith`/`nlinarith`;
+  7. for `j ∈ {Jlo-1, Jlo}` the **first** disjunct is `j = Jlo - 1` (check the order before
+     `left`/`right`);
+  8. `omega` needs an explicit `1 ≤ Jlo` fact to deduce `j = Jlo - 1` from `j + 1 = Jlo`;
+  9. `simpa` can over-simplify the integral side (`‖↑Δ + ↑Δ‖ * ‖e 0‖`) and break the match: fix
+     the goal first and use `simpa only [explicit lemma list] using h`.
+
+Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (termwise + count + expansion + harmonic),
+L3-2 (easy), L5-1 COMPLETE. Remaining: L3-c assembly, L3-d, L4, L5-2/3/4, L6, L7.
