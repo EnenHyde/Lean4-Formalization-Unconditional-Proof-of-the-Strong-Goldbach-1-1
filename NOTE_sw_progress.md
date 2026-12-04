@@ -900,3 +900,11 @@ Item 58 (round 57-58). Absent-pole minor-arc bound DONE, see NOTE_chain_after_ch
 `_of_Q2` lemma (case `poleDen m b <= P`) this closes the Lemma 17.9a kernel bound for every
 `m <= 2P`.  Next: `U/V/T`-term bounds with the log constant, then the sharp main term and the
 `d > P` tail.
+
+Item 59 (round 59). Lemma 17.9a for `m <= 2P` COMPLETE: `abs_Tterm_le_2P` gives
+`|T_m(a)| <= C log(2N+2) mQ` for every `1 <= m` with `2m <= Q`; supporting lemmas
+`norm_integral_minorArcs_dirichletKernel_shift_le_2P`,
+`sum_shift_dirichletKernel_bound_2P`, `abs_Uterm_le_2P`, `abs_Vterm_le_2P`,
+`norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2`.  See
+NOTE_chain_after_ch13.md section 53.  Next: sharp Sw main term with `sum_div_phi2_le`,
+then the `d > P` tail.

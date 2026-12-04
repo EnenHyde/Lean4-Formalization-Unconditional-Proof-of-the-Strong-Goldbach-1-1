@@ -1488,3 +1488,60 @@ in Windows PowerShell (default ANSI decoding corrupted the Greek delta into CJK)
 with the file tools, UTF-8 only; (b) `python -c @'...'@` here-strings lose embedded double quotes
 -- write the patch script to a file and run it.
 
+## 53. Round 59: `U`/`V`/`T`-term bounds for `m <= 2P` PROVED (Lemma 17.9a, `2m <= Q`)
+
+Eight new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+
+Kernel-shift side:
+* `one_le_log_two_mul_add_two (N) (1 <= N)` : `1 <= log(2N+2)`;
+* `norm_integral_minorArcs_dirichletKernel_shift_le_2P (N m b) ... (2m <= Q)`:
+  `|int_sw D_N(.+b/m)| <= 50 log(2N+2) mQ/(2N+1)`; proved by `by_cases poleDen m b <= P`
+  (36-constant `_of_Q2` lemma in the first case, round-58 absent-pole lemma in the second,
+  using `36 <= 50 log(2N+2)`);
+* `sum_shift_dirichletKernel_bound_2P` : the `b`-sum of the `U`-term, same shape as the old
+  `sum_shift_dirichletKernel_bound` but with `50 log(2N+2)` in place of 36 and `2m <= Q`
+  instead of `m <= P`.
+
+Derivative side (`V`-term, needed because the `b = 0` term is not covered by the shifted bounds):
+* `sum_norm_intervalIntegral_majorArc_deriv_le_zero_of_Q2` : arc sum for `D_N'` (zero shift),
+  `<= 16 m P^3`, same proof as the `m <= P` version but with
+  `norm_integral_majorArc_dirichletKernelDeriv_le_of_Q2`;
+* `norm_integral_minorArcs_dirichletKernelDeriv_le_zero_of_Q2` : `|int_sw D_N'| <= 19 mQ`;
+* `abs_Vterm_le_2P` : `|V_m(a)| <= 19 mQ/(2pi)` for `1 <= m`, `2m <= Q` (uses
+  `norm_integral_minorArcs_dirichletKernelDeriv_le_of_Q2` for `b >= 1`).
+
+Assembly:
+* `abs_Uterm_le_2P` : `|U_m(a)| <= C log(2N+2) m/P` for `1 <= m`, `2m <= Q`
+  (constant `max C1 0 + 50` with `C1` from `norm_integral_minorArcs_dirichletKernel_bound`,
+  so no sign assumption on `C1` is needed: for the `b = 0` term `|int_sw D_N| <= C1/P`, and
+  `(1/M)(m' 50 log M Q/(2N+1)) <= 50 log/P <= 50 log M/P`);
+* `abs_Tterm_le_2P` : **Lemma 17.9a in the form needed for the Sw main term**:
+  `|T_m(a)| <= C log(2N+2) m Q` for `1 <= m`, `2m <= Q` (i.e. `m <= 2P`), via
+  `T = N U + V`, `N (C log m/P) = C log m Q` since `Q = N/P`, and `19mQ/(2pi) <= (19/2pi) log mQ`.
+
+This removes the last `m <= P` restriction from the Lemma 17.9a chain: the finite class-sum
+bound `T_m(a) <= C log(2N+2) mQ` now holds for **all** `m <= 2P`.  The polylog factor is
+allowed by the paper's `L^{O(1)}`.
+
+Next (round 60): sharp main term `sum_div_phi2_le` + `abs_Tterm_le_2P` =>
+`sum_{d<=P} (1/phi2(d)) |T_{2d}| <= C N (log N)^{O(1)}`; then rewrite `sw_main_d_le`/
+`sw_mid_d_le`/`sw_main_complete_le`; then the `d > P` tail (Prop 17.9 Step 2); then replace
+`Sw_weighted_kappa_sum_axiom` in Chapter20b.  (Round 60 also: full `lake build` check.)
+
+Error log round 59: 8 Lean errors, all mechanical:
+  1. extractor block for `abs_Vterm_le` swallowed the `Uterm`/`Tterm` definitions and `Tterm_eq`
+     (three "already declared" errors); fixed by ending the block at `noncomputable def Uterm`;
+  2. wrong replacement target for a call split across lines (`..._shift_le (m' + 1)` vs
+     `..._shift_le N (m' + 1)`), leaving `hmP` unknown; fixed by replacing the full call site
+     and `hmP -> hQ2m`;
+  3. `exact_mod_cast` cannot prove `1 <= N` from `(2:ℝ) <= (N:ℝ)` in Nat; go through
+     `2 <= N` + `omega`;
+  4. `div_nonneg (by positivity)` failed on `(m:ℝ)`; use `exact_mod_cast` for `0 < m`;
+  5. `mul_le_mul hmfrac ...` expected `m' <= M`, not `m'/M <= 1`; use `hmle`;
+  6. `field_simp; ring` -> "No goals to be solved" (field_simp closes);
+  7. `abs_add` is named `abs_add_le` in this Mathlib;
+  8. one generator-side corruption (Lean text inserted into the Python source without string
+     quotes) -> SyntaxError, repaired by wrapping it in `tterm = '''...'''`.
+Tooling notes: keep using the write tool / Python for any file with non-ASCII (PowerShell
+text round-trips corrupt it), and always decode generator strings (no raw `r'''` for Lean code).
+
