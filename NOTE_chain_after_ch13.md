@@ -3870,3 +3870,8 @@ BACKUP r134: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r134-20261205.zip` (228.9 MB; s
 
 New lemma `R1_eq_kappa_swapped` (Chapter19b): `R1 N = sum_{k in Icc (2-N) N} kappa(k) * sum_{rho in zetaZeros} (m_rho/(L rho)) (N+k)^rho` -- the k-outermost form matching the spectral representation `V31 = sum_k kappa(k) rConv(k-N)`; this is the first step of the new route (compare k-term-wise with PR contour identities) instead of constructing component major-arc main terms.`kappaComplex != kappa` definitionally (test dropped).
 
+
+## 118. Round 135 (spectral representation with real kappa)
+
+`V31_eq_kappa_sum` (Chapter19b): `V31 N = sum_{k in range(2N+1)} kappa(k-N) * rConv(k-N)`, obtained from `spectral_representation_complex` by replacing `kappaComplex` with the real `kappa` (via `kappaComplex_eq_kappa`, Ch20b; Chapter19b now imports `Chapter20b_TypeITargets`). Together with `R1_eq_kappa_swapped` (r134) both sides of `V31 - R1` are now k-outermost sums with the same `kappa` coefficients; remaining step: the index change `range(2N+1) -> Icc(2-N) N` and termwise difference bound.
+

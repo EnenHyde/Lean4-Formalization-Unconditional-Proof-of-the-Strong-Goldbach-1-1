@@ -1,6 +1,7 @@
 import Goldbach.PerronD31
 import Goldbach.Chapter12n_VminMajor
 import Goldbach.Chapter12n_Vmajor
+import Goldbach.Chapter20b_TypeITargets
 
 /-!
 # Chapter 19b: component-level major-arc analysis of `V^(3,1)`
@@ -114,3 +115,14 @@ lemma R1_eq_kappa_swapped (N : ℕ) :
   apply Finset.sum_congr rfl
   intro ρ hρ
   ring
+
+open Goldbach
+
+/-- Spectral representation with `kappa` (real) instead of `kappaComplex`. -/
+lemma V31_eq_kappa_sum (N : ℕ) :
+    V31 N = ∑ k ∈ Finset.range (2 * N + 1),
+      (kappa N ((k : ℤ) - (N : ℤ)) : ℂ) * rConv N ((k : ℤ) - (N : ℤ)) := by
+  rw [spectral_representation_complex]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [kappaComplex_eq_kappa]
