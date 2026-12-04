@@ -721,3 +721,32 @@ lemma convCum_eq_perronVert_add_error (N M : ℕ) (hM1 : 1 ≤ M)
     rw [convCum_eq_half N M hM1, ← Finset.sum_filter]
   rw [hsum] at htr
   exact htr
+
+open Goldbach MeasureTheory
+
+/-- The minor-arc weight `kappa` is bounded by one in absolute value. -/
+lemma abs_kappa_le_one (N : ℕ) (k : ℤ) : |kappa N k| ≤ 1 := by
+  have hre : kappa N k = (kappaComplex N k).re := (kappaComplex_re N k).symm
+  rw [hre]
+  have hnorm : ‖kappaComplex N k‖ ≤ 1 := by
+    unfold kappaComplex
+    have h1 : ‖∫ α in minorArcs N, e ((k : ℝ) * α)‖
+        ≤ ∫ α in minorArcs N, ‖e ((k : ℝ) * α)‖ :=
+      MeasureTheory.norm_integral_le_integral_norm _
+    have h2 : ∫ α in minorArcs N, ‖e ((k : ℝ) * α)‖ = volume.real (minorArcs N) := by
+      simp only [norm_e_eq_one]
+      rw [MeasureTheory.setIntegral_const]
+      simp
+    have h3 : volume.real (minorArcs N) ≤ 1 := by
+      have hsub : minorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1.1, hx.1.2⟩
+      have hIcc : volume.real (Set.Icc (0 : ℝ) 1) = 1 := by
+        simp [MeasureTheory.measureReal_def, Real.volume_Icc]
+      calc volume.real (minorArcs N) ≤ volume.real (Set.Icc (0 : ℝ) 1) :=
+            MeasureTheory.measureReal_mono hsub (by simp)
+        _ = 1 := hIcc
+    calc ‖∫ α in minorArcs N, e ((k : ℝ) * α)‖
+        ≤ ∫ α in minorArcs N, ‖e ((k : ℝ) * α)‖ := h1
+      _ = volume.real (minorArcs N) := h2
+      _ ≤ 1 := h3
+  calc |(kappaComplex N k).re| ≤ ‖kappaComplex N k‖ := Complex.abs_re_le_norm _
+    _ ≤ 1 := hnorm

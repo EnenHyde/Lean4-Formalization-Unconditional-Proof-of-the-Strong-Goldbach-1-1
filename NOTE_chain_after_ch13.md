@@ -4031,3 +4031,8 @@ Now `V31` is EXACTLY the Abel-transformed cumulative Perron sum; next: insert th
 
 This is the PR truncation inserted at the half-integer point: `convCum` is now the perronVert sum plus an explicit `O(...)` error, ready to be substituted into the Abel form of `V31` (r164).
 
+
+## 144. Round 167 (kappa bounded by one)
+
+`abs_kappa_le_one`: `|kappa N k| <= 1` for all integers `k`. Proof: `kappa = Re(kappaComplex)`; `||kappaComplex|| <= int_{minorArcs} ||e(k a)|| = volume.real(minorArcs) <= volume.real(Icc 0 1) = 1` (`norm_e_eq_one`, `setIntegral_const`, `measureReal_mono`); then `|Re z| <= ||z||` (`Complex.abs_re_le_norm`). Needed for the error terms `sum_M |kappa-difference| * error(M)` in the Abel form of `V31` (r164), where each weight is bounded by 2.
+
