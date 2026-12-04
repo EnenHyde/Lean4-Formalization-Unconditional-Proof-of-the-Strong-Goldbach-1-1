@@ -151,4 +151,26 @@ tail summation -> delete `Sw_weighted_kappa_sum_axiom` (then rewire Ch20b, full 
      was written and then reverted: the user requires no extra hypotheses beyond what the
      original proposition allows. FIX: prove the paper's lemmas in their original
      unconditional form; auxiliary real-analysis lemmas may carry their own interval
-     constants (as in the paper's Lemma 18.7a) but the target statements must be unconditional.
+     constants (as in the paper's Lemma 18.7a) but the target statements must be unconditional.﻿
+## 7. Round 8: first tail-generalisation lemmas proved (building green)
+
+Added to Goldbach/SwWeighted.lean (both 0-sorry, no new axioms):
+
+* pole_left_distToInteger_ge_of_Q2 : for 1 <= b < m with 2m <= paramQ N,
+  on x in [1/Q, poleNum/poleDen - Delta_{poleDen}] one has
+  distToInteger (x + b/m) >= 1/(poleDen * Q).
+  (Generalises the paper's Lemma-17.9a-geometry lemma from m <= P to m <= Q/2.)
+* pole_right_distToInteger_ge_of_Q2 : same on x in [poleNum/poleDen + Delta_{poleDen}, 1 - 1/Q].
+
+These are exactly the two pole-free pieces needed for the *shifted-kernel* bound of the tail
+class sum with modulus m = 2d in the range P < d <= Q/4 (i.e. 2m <= Q).
+Next: generalise the piece-integral bounds (
+orm_intervalIntegral_dirichletKernel_pole_left_le,
+_pole_right_le) to the 2m <= Q form, then the major-arc per-arc bound, then assemble the
+generalised 
+orm_integral_minorArcs_dirichletKernel_shift_le for m up to Q/2;
+the remaining range m > Q/2 needs the paper's separate treatment (poles near the window edges).
+
+Error log round 8: 1 failed build (the first generalisation of pole_right_distToInteger_ge
+kept the derived hQ2m line while the hypothesis was removed -> linarith failure;
+fixed by re-adding hQ2m as an explicit hypothesis and deleting the derived line).

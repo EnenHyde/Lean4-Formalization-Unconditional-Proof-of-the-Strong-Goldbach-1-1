@@ -2266,6 +2266,100 @@ lemma pole_left_distToInteger_ge (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤
       exact hx.2
     linarith
 
+lemma pole_left_distToInteger_ge_of_Q2 (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) {x : ℝ}
+    (hx : x ∈ Set.Icc (1 / paramQ N)
+      (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))) :
+    1 / ((poleDen m b : ℝ) * paramQ N) ≤ distToInteger (x + (b : ℝ) / (m : ℝ)) := by
+  have hm0 : 0 < m := by omega
+  have hq0 : 0 < poleDen m b := poleDen_pos m b hm0
+  have hPpos : 0 < paramP N := by linarith [paramP_ge_one N]
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by exact_mod_cast hq0
+  have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by exact_mod_cast hq0
+  set Δ : ℝ := 1 / ((poleDen m b : ℝ) * paramQ N) with hΔdef
+  have hΔparam : paramDelta N (poleDen m b) = Δ := rfl
+  -- pole identities
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_pos : 0 < (b : ℝ) / (m : ℝ) :=
+    div_pos (by exact_mod_cast (by omega : 0 < b)) hmR
+  have hbm_le : (b : ℝ) / (m : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [div_le_iff₀ hmR]
+    have hb1 : (b : ℝ) ≤ (m : ℝ) - 1 := by
+      have h2 : (b : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast (by omega : b + 1 ≤ m)
+      linarith
+    have hmul : (1 - 1 / (m : ℝ)) * (m : ℝ) = (m : ℝ) - 1 := by field_simp
+    rw [hmul]; linarith
+  have hp_ge : 1 / (m : ℝ) ≤ poleNum m b / (poleDen m b : ℝ) := by
+    rw [hp_eq]; linarith
+  -- Δ is tiny
+  have hΔleQ : Δ ≤ 1 / paramQ N := by
+    rw [hΔdef]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N) hQpos]
+    nlinarith [hq0_one, hQpos]
+  have hΔle2m : Δ ≤ 1 / (2 * (m : ℝ)) := by
+    rw [hΔdef]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    nlinarith [hQ2m, hq0R, hmR]
+  have hΔhalf : Δ ≤ 1 / 2 := by
+    have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm0
+    have h2m : (2 : ℝ) ≤ 2 * (m : ℝ) := by linarith
+    calc Δ ≤ 1 / (2 * (m : ℝ)) := hΔle2m
+      _ ≤ 1 / 2 := by
+          rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (m : ℝ)) (by norm_num : (0 : ℝ) < 2)]
+          linarith
+  -- `1/m - 1/Q ≥ Δ`
+  have hkey : Δ ≤ 1 / (m : ℝ) - 1 / paramQ N := by
+    rw [hΔdef]
+    have hone : 1 / (m : ℝ) - 1 / paramQ N = (paramQ N - (m : ℝ)) / ((m : ℝ) * paramQ N) := by
+      field_simp
+    rw [hone]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < (m : ℝ) * paramQ N)]
+    have hQm : (m : ℝ) ≤ paramQ N - (m : ℝ) := by linarith [hQ2m]
+    have h1 : (m : ℝ) ≤ (paramQ N - (m : ℝ)) * (poleDen m b : ℝ) := by
+      have h2 : (paramQ N - (m : ℝ)) * 1 ≤ (paramQ N - (m : ℝ)) * (poleDen m b : ℝ) :=
+        mul_le_mul_of_nonneg_left hq0_one (by linarith)
+      linarith
+    nlinarith [h1, hQpos, hmR]
+  have hQm_le : (1 : ℝ) / paramQ N ≤ 1 / (m : ℝ) := by
+    rw [div_le_div_iff₀ hQpos hmR]
+    linarith
+  -- the endpoints
+  have hy1_0 : 0 ≤ 1 / paramQ N + (b : ℝ) / (m : ℝ) := by positivity
+  have hy1_1 : 1 / paramQ N + (b : ℝ) / (m : ℝ) ≤ 1 := by nlinarith [hQm_le, hbm_le]
+  have hy2_0 : 0 ≤ 1 - Δ := by linarith [hΔhalf]
+  have hy2_1 : 1 - Δ ≤ 1 := by
+    have hΔ0 : 0 ≤ Δ := by rw [hΔdef]; positivity
+    linarith
+  -- `x + b/m` sits between the two endpoints and inside `[0,1]`
+  have hx0 : 0 ≤ x + (b : ℝ) / (m : ℝ) := by
+    have h1 : (0 : ℝ) < 1 / paramQ N := by positivity
+    linarith [hx.1, hbm_pos]
+  have hx1 : x + (b : ℝ) / (m : ℝ) ≤ 1 := by
+    have h1 : x ≤ (1 - (b : ℝ) / (m : ℝ)) - Δ := by
+      rw [hΔparam, hp_eq] at hx
+      exact hx.2
+    linarith
+  rw [distToInteger_eq_min_sub _ hx0 hx1]
+  apply le_min
+  · -- `Δ ≤ x + b/m`
+    linarith [hx.1, hΔleQ]
+  · -- `Δ ≤ 1 - (x + b/m)`
+    have h1 : x ≤ (1 - (b : ℝ) / (m : ℝ)) - Δ := by
+      rw [hΔparam, hp_eq] at hx
+      exact hx.2
+    linarith
+
 /-- **Right pole-free piece.**  On `[p + Δ_{q₀}, 1 − 1/Q]` (where `p = 1 − b/m` is the pole and
 `q₀ = poleDen m b`), the shifted point `α + b/m` stays at distance `≥ Δ_{q₀} = 1/(q₀Q)`
 from the integers.  Together with `pole_left_distToInteger_ge` this covers the two pole-free
@@ -2287,6 +2381,74 @@ lemma pole_right_distToInteger_ge (N m b : ℕ) (hN : 2 * paramP N * paramP N �
     linarith [hN]
   have hQpos : 0 < paramQ N := by linarith
   have hQ2m : 2 * (m : ℝ) ≤ paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by exact_mod_cast hq0
+  have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by exact_mod_cast hq0
+  set Δ : ℝ := 1 / ((poleDen m b : ℝ) * paramQ N) with hΔdef
+  have hΔparam : paramDelta N (poleDen m b) = Δ := rfl
+  have hΔ0 : 0 ≤ Δ := by rw [hΔdef]; positivity
+  have hΔ2m : Δ ≤ 1 / (2 * (m : ℝ)) := by
+    rw [hΔdef]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    nlinarith [hQ2m, hq0R, hmR]
+  have hΔ1m : Δ ≤ 1 / (m : ℝ) := by
+    have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm0
+    have h2m : (2 : ℝ) ≤ 2 * (m : ℝ) := by linarith
+    calc Δ ≤ 1 / (2 * (m : ℝ)) := hΔ2m
+      _ ≤ 1 / (m : ℝ) := by
+          rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (m : ℝ)) hmR]
+          linarith
+  -- pole identities
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_le : (b : ℝ) / (m : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [div_le_iff₀ hmR]
+    have hb1 : (b : ℝ) ≤ (m : ℝ) - 1 := by
+      have h2 : (b : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast (by omega : b + 1 ≤ m)
+      linarith
+    have hmul : (1 - 1 / (m : ℝ)) * (m : ℝ) = (m : ℝ) - 1 := by field_simp
+    rw [hmul]; linarith
+  have hp_ge : 1 / (m : ℝ) ≤ poleNum m b / (poleDen m b : ℝ) := by
+    rw [hp_eq]; linarith [hbm_le]
+  -- transform the hypothesis once
+  rw [hΔparam, hp_eq] at hx
+  -- the shifted point minus one
+  have hz_ge : Δ ≤ x + (b : ℝ) / (m : ℝ) - 1 := by linarith [hx.1]
+  have hz_le1 : x + (b : ℝ) / (m : ℝ) - 1 ≤ 1 := by
+    have hm_inv_pos : (0 : ℝ) < 1 / (m : ℝ) := by positivity
+    have hQinv_pos : (0 : ℝ) < 1 / paramQ N := by positivity
+    linarith [hx.2, hbm_le, hm_inv_pos, hQinv_pos]
+  have hz_0 : 0 ≤ x + (b : ℝ) / (m : ℝ) - 1 := le_trans hΔ0 hz_ge
+  -- `1`-periodicity reduces the window to `(0,1)`
+  have hdist_eq : distToInteger (x + (b : ℝ) / (m : ℝ))
+      = distToInteger (x + (b : ℝ) / (m : ℝ) - 1) := by
+    have h := distToInteger_add_int (x + (b : ℝ) / (m : ℝ) - 1) 1
+    rw [show x + (b : ℝ) / (m : ℝ) - 1 + ((1 : ℤ) : ℝ) = x + (b : ℝ) / (m : ℝ) from by
+      push_cast; ring] at h
+    exact h
+  rw [hdist_eq, distToInteger_eq_min_sub _ hz_0 hz_le1]
+  apply le_min
+  · exact hz_ge
+  · -- `Δ ≤ 1 − (x + b/m − 1)`: here `1/Q + 1/m ≥ Δ`
+    have hQpos1 : (0 : ℝ) < 1 / paramQ N := by positivity
+    linarith [hx.2, hbm_le, hΔ1m, hQpos1]
+
+lemma pole_right_distToInteger_ge_of_Q2 (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) {x : ℝ}
+    (hx : x ∈ Set.Icc (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b))
+      (1 - 1 / paramQ N)) :
+    1 / ((poleDen m b : ℝ) * paramQ N) ≤ distToInteger (x + (b : ℝ) / (m : ℝ)) := by
+  have hm0 : 0 < m := by omega
+  have hq0 : 0 < poleDen m b := poleDen_pos m b hm0
+  have hPpos : 0 < paramP N := by linarith [paramP_ge_one N]
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
   have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
   have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by exact_mod_cast hq0
   have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by exact_mod_cast hq0
