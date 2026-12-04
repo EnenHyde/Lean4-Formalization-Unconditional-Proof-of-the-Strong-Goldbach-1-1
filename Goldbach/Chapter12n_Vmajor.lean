@@ -113,4 +113,39 @@ lemma FES_majorArc_one_zero_decomp (N : ℕ) (hstrict : 2 * paramP N * paramP N 
   rw [MeasureTheory.integral_Icc_eq_integral_Ioc]
 
 
+/-- **Arc decomposition of `V_ℳ`** (the `F·E_S` analogue of `Cmin_majorArcs_decomp`):
+`V_ℳ = Σ_{(q,a)} e(−Na/q)∫_{−Δ_q}^{Δ_q} F(a/q+β)E_S(a/q+β)e(−Nβ)dβ`,
+with the `(1,0)` arc (where `e(−Na/q)=1`) written separately. -/
+lemma Vmin_majorArcs_decomp_arcs (N : ℕ) (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    Vmin (minorArcs N) N
+      = ∑ p ∈ (majorArcIndex N).filter (fun p => 1 ≤ p.2),
+          e (-(N:ℝ) * ((p.2:ℝ)/(p.1:ℝ))) *
+            (∫ β in (-(paramDelta N p.1))..(paramDelta N p.1),
+              F N ((p.2:ℝ)/(p.1:ℝ) + β) * ES N ((p.2:ℝ)/(p.1:ℝ) + β) * e (-(N:ℝ)*β))
+        + (∫ β in (-(paramDelta N 1))..(paramDelta N 1),
+              F N β * ES N β * e (-(N:ℝ)*β)) := by
+  have hP1 : (1:ℝ) ≤ paramP N := paramP_ge_one N
+  have hfloor : 1 ≤ Nat.floor (paramP N) := Nat.le_floor (by exact_mod_cast hP1)
+  have hcont : Continuous (fun α : ℝ => F N α * ES N α * e (-(N:ℝ)*α)) :=
+    ((continuous_F N).mul (continuous_ES N)).mul (by unfold e; fun_prop)
+  rw [Vmin_eq_integral_majorArcs N]
+  rw [majorArc_integral_decomp_gen N hstrict (fun α => F N α * ES N α * e (-(N:ℝ)*α)) hcont]
+  rw [← Finset.sum_filter_add_sum_filter_not (majorArcIndex N) (fun p => 1 ≤ p.2)]
+  -- a = 0 part
+  rw [show (∑ p ∈ (majorArcIndex N).filter (fun p => ¬ 1 ≤ p.2),
+              ∫ α in majorArc N p.1 p.2, F N α * ES N α * e (-(N:ℝ)*α))
+        = (∫ β in (-(paramDelta N 1))..(paramDelta N 1),
+            F N β * ES N β * e (-(N:ℝ)*β)) from by
+    rw [majorArcIndex_filter_zero N hfloor, Finset.sum_singleton]
+    exact FES_majorArc_one_zero_decomp N hstrict]
+  -- a ≥ 1 part
+  congr 1
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [Finset.mem_filter] at hp
+  obtain ⟨hpIdx, hp2⟩ := hp
+  obtain ⟨h1, h2, h3, h4⟩ := mem_majorArcIndex.mp hpIdx
+  exact FES_single_arc N p.1 p.2 (le_of_lt hstrict) h1 hp2 h3
+
+
 end Goldbach

@@ -521,3 +521,33 @@ Decision postponed to round 25 after checking how much of Chapter 9 (PNT error, 
 non-coprime part) is reusable for (11.9).
 
 Error log round 24: 0 Lean errors (both lemmas verified in the first scratch iteration).
+
+## 21. Round 25: V_ℳ arc decomposition PROVED + concrete sub-plan for Theorem 12.2
+
+Added to `Goldbach/Chapter12n_Vmajor.lean` (build 8726 jobs):
+`Vmin_majorArcs_decomp_arcs` (hstrict : 2P² < N):
+`V_ℳ = Σ_{p ∈ majorArcIndex, 1 ≤ p.2} e(−Na/q)·∫_{−Δ_q}^{Δ_q} F(a/q+β)E_S(a/q+β)e(−Nβ)dβ
+        + ∫_{−Δ₁}^{Δ₁} F(β)E_S(β)e(−Nβ)dβ`
+(the `F·E_S` analogue of `Cmin_majorArcs_decomp`).
+
+Confirmed route: Theorem 12.3 has NO independent proof in the paper (it is deduced from 12.1+12.2),
+so `V_ℳ` must be computed directly from the arc expansions of `F` and `E_S`; the paper's
+`ℱ`-based route (a) is the only faithful one.
+
+Missing formal inputs identified (paper §11.4, §12.2):
+  M1. Lemma 10.9: `∫_{−Δ_q}^{Δ_q} vΦ_j e(−Nβ)dβ = j! N (1 + O(qQL/N))` (j = 1,2).
+      Not yet in the package (only `mainTerm_approx_v` for `F` itself).  Proof idea (self-contained
+      real analysis): write the integrand as a double/triple integral over `t` and use
+      `∫_{−Δ}^{Δ} e(β(m-N))dβ` concentration at `m = N` (Dirichlet-kernel style), giving
+      `∫_2^N log(N/t)dt = N(1+O(1/N))` for j=1 and `∫_2^N log²(N/t)dt = 2N(1+O(1/N))` for j=2.
+  M2. Eq. (11.5): bound for `E_{S₀} = S₀ − (μ/φ)(v/L + Φ₁/L²)`.
+      Ingredients already in the package: `S0_char_decomposition`, `charRemainder0`, and the
+      E_F analogues of the principal/PNT, Vinogradov–Korobov and non-coprime bounds
+      (Ch11b-e: `EF_principal_bound`, `EF_nonprincipal_bound`, `charRemainder_norm_le`).
+      Needed anew: the `T_{χ₀}^{(0)}` expansion up to `Φ₂/L³` (paper Lemma 9.5).
+  M3. Assembly: `RS = E_{S₀} − E_F/L`; main term `Σ_q (μ²c_q/φ²)(N/L²)` with Lemma 10.4
+      truncation; `Φ₂` term controlled by M1 with j=2; the remaining errors by absolute values
+      (verified on paper: each of the three error scales gives `o(N/L²)`; e.g.
+      `P·L·N e^{−c√L}/L = o(N/L²)` and the Φ₂-remainder by M1's cancellation).
+
+Error log round 25: 0 Lean errors (decomposition verified in the first scratch iteration).
