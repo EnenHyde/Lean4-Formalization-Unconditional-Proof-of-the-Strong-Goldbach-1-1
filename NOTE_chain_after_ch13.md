@@ -423,3 +423,35 @@ Error log round 21: 6 Lean errors in the scratch iteration:
   4. `linarith` in the final `1/P - 1/N <= 1/P` step needs `0 <= 1/N` supplied.
 Remaining for closing the Sw tail: the inner class-sum bound of L2251-2255
 (`|T_{2d}| << N*1_{2d|N} + N L^{O(1)}/d`), i.e. the b-sum Ramanujan absorption (plan R-a/R-b).
+
+## 18. Round 22: manuscript re-read for the Sw Step-2 gap + inventory of the C^(1,1) route
+
+(a) Manuscript L2237-2261 (Prop 17.9 Step 2) re-read.  The terse step is at L2251-2255:
+    the class sum is written as a shifted-kernel integral, the whole-circle part gives
+    `N*1_{d|N}`, and the "arc-endpoint b-sum is absorbed through the Ramanujan sums
+    sum_{q<=P} c_q(N)/q and sum_{q<=P} q c_q(N) (the latter by the effective Mertens bound)".
+    The manuscript does NOT spell out the absorption computation; this is a paper-level gap
+    (like the §21.1 (1,1) row).  Our generalised shifted-kernel bounds (rounds 8-11) give only
+    absolute-value estimates (too lossy, round 12), so closing this step needs the exact
+    b-sum/endpoint expansion, i.e. a new analytic argument beyond the manuscript.
+
+(b) Inventory of the C^(1,1) route (Ch20b/Ch21 material, largely already formalised):
+    * `C11_eq_kappa_real_conv`, `C11_re_eq_N_kappa_sum_add_error`, `C11_im_zero'`,
+      `C11_norm_eq_abs_re'` (Ch20b) reduce `C_m^(1,1) = o(N)` to
+      `E(N) = sum_{|k|<=N} kappa(k) (rConv11(N,k).re - (k-1)) = o(N)`;
+    * the main part `N*sum kappa + sum kappa(k)(k-1)` is already PROVED o(N)
+      (`C11_main_part_tendsto_zero`, Ch20b L274) using
+      `symPartialSum_kappa_mul_sub_one` (Ch21 L4254) and `kappa_total_sum_bound` (Ch21 L4270);
+    * the paper (L3362) bounds the remaining error by the "signed weighted bound" of Lemma 18.7a:
+      the error term is `sum_k kappa(k)(N+k) e^{-c L^{1/8}} L^{O(1)}`, killed by `sum k kappa(k) = 0`
+      (exact, `symPartialSum_odd_eq_zero`) and `sum_{|k|<=N} kappa = O(1/P)`.
+    The remaining formalisation target is therefore: an exact/reliable bound on
+      `c_k - (N+k-1)`, `c_k = sum_{m+n=N+k, m,n<=N} Lambda_1(m) Lambda_1(n)`,
+    with the correct signed-weight structure (Lambda_1 mean u+o(u) with the truncation error
+    `M_1(U) << e^{-cL^{1/8}}`).
+(c) Also recorded: the exact arithmetic side is needed — for `k>0` the restricted count is
+    `N-k+1`, not `N+k-1`; the difference is `2-2k` and cancels against the exact odd-moment
+    vanishing `sum k kappa(k)=0`, leaving only `O(1)` boundary terms.  This supports the
+    paper's final `O(N/P)` and we do NOT need the paper's (loose) per-k main-term claim.
+
+Error log round 22: 0 Lean errors (research round: manuscript re-read + codebase inventory).
