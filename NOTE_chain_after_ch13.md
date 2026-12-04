@@ -3833,3 +3833,8 @@ major-arc analysis of `F3 * E1`. No new axioms, no sorry (11 axioms).
 
 `arc_integral_f31_eq_interval` (PerronD31.lean): for nontrivial arcs (`1 <= q`, `1 <= a < q`), `int_{majorArc N q a} F3 E1 e(-N a)` equals the interval integral over `(a/q - Delta, a/q + Delta)`; direct instantiation of `majorArc_integral_eq_interval`. The central arc `(1,0)` (`a = 0`) needs separate treatment (the `a = 0` condition fails `1 <= a`), which is the next block.
 
+
+## 111. Round 125 (BACKUP r125)
+
+BACKUP r125: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r125-20261205.zip` (228.6 MB; staging 18,136 files / 1,018.5 MB; sha256 6C7C94B25237FC322049E247353B96C41E817E0DB656D489788B1858482CABEA). Snapshot: 84,541 lines, 0 sorry, 11 axioms, build 8765, verify 82/82, HEAD 1a82064.
+
