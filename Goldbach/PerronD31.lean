@@ -3019,3 +3019,70 @@ theorem tildeD31_phi_contour_fixed_rect :
   · exact zetaZeros_rect_mem
   · exact oneAdd_zetaZeros_rect_mem
 
+open Goldbach
+open Filter
+open scoped Topology
+
+/-- Rearrangement of PR Bridge 3c: `VminComp - R1 = (D31Conv - R1) - (major-arc integral)`. -/
+lemma VminComp_sub_R1_eq (N : ℕ) :
+    VminComp (majorArcs N) N 3 1 - R1 N
+      = ((∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N)
+        - ∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α) := by
+  rw [VminComp_eq_D31Conv_sub_major]
+  ring
+
+/-- **Reduction of `Vmin_31_perron_axiom` to two explicit asymptotic statements.** -/
+lemma Vmin_31_of_conv_and_major
+    (hconv : Tendsto (fun N : ℕ =>
+        ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (hmajor : Tendsto (fun N : ℕ =>
+        ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
+          / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ =>
+        ‖VminComp (majorArcs N) N 3 1 - R1 N‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+          (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖
+        / ((N : ℝ) / logN N)
+      + ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
+        / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using hconv.add hmajor
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
+  · filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := by
+      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+      positivity
+    exact div_nonneg (norm_nonneg _) hden.le
+  · filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := by
+      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+      positivity
+    rw [VminComp_sub_R1_eq N]
+    have h1 : ‖((∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N)
+          - ∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
+        ≤ ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖
+          + ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖ :=
+      norm_sub_le _ _
+    calc ‖((∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+            (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N)
+          - ∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
+          / ((N : ℝ) / logN N)
+        ≤ (‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖
+            + ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖)
+            / ((N : ℝ) / logN N) := by
+          apply div_le_div_of_nonneg_right h1 hden.le
+      _ = ‖(∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+              (if m + n = N then D31Coeff N (m, n) else 0)) - R1 N‖
+              / ((N : ℝ) / logN N)
+            + ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
+              / ((N : ℝ) / logN N) := by ring
+

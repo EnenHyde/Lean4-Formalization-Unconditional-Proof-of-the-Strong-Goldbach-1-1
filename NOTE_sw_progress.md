@@ -1310,3 +1310,9 @@ Item 111 (round 111). Toward `Vmin_31_perron_axiom`: appended to `PerronD31.lean
 (concrete-parameter PR Bridge 2 on the rectangle `[-1/2,3] x [-21,21]`). Build green (PerronD31
 8751, full 8765 jobs); 0 sorry; axioms unchanged (13). Remaining: connect Bridge 3c conv term to the
 contour representation and use `Vremainder_o` for the major-arc term.
+
+Item 112 (round 112). `Vmin_31_perron_axiom` reduced (in `PerronD31.lean`) via
+`VminComp_sub_R1_eq` + `Vmin_31_of_conv_and_major` to two explicit asymptotics:
+`D31Conv - R1 = o(N/L)` and `int_{majorArcs} F3E1e(-Na) = o(N/L)`. Build green (8751/8765 jobs),
+0 sorry, 13 axioms. Next: discharge the major-arc statement via `Vremainder_o` and the conv
+statement via PR Perron truncation.

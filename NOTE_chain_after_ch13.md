@@ -3767,3 +3767,17 @@ edge was first chosen as `a = 1/4` while the finite zero model only guarantees `
 model cannot assert `1/4 < Re` without RH-type information, and `1 + rho` needs `b > 2` plus
 `rho.re < 1`); fixed by choosing `a = -1/2` and `b = 3`, using only the strip bounds
 `0 < Re < 1` from `zetaZerosUpTo_subset_strip` and `|Im| <= 20` from `mem_zetaZerosUpTo`.
+
+## 104. Round 112 (`Vmin_31_perron_axiom` reduced to two explicit asymptotics)
+
+Two new lemmas appended to `Goldbach/PerronD31.lean` (build green: PerronD31 8751, full 8765 jobs):
+
+* `VminComp_sub_R1_eq`: rearrangement of PR Bridge 3c,
+  `VminComp - R1 = (D31Conv - R1) - int_{majorArcs} F3 E1 e(-N a)`;
+* `Vmin_31_of_conv_and_major`: **reduction of the axiom**: if
+  (i) `||D31Conv - R1|| / (N/L) -> 0` (the Perron/convolution part) and
+  (ii) `||int_{majorArcs} F3 E1 e(-N a)|| / (N/L) -> 0` (the major-arc part),
+  then `||VminComp - R1|| / (N/L) -> 0`, i.e. the conclusion of `Vmin_31_perron_axiom`.
+
+Hence the axiom is now reduced to two concrete tendsto statements (to be proved from
+`Vremainder_o` and the PR contour/Perron machinery); no new axioms, no sorry (13 axioms, 0 sorry).
