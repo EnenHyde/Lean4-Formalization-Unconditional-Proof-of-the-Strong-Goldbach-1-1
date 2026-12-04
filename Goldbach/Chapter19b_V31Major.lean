@@ -1,5 +1,6 @@
 import Goldbach.PerronD31
 import Goldbach.Chapter12n_VminMajor
+import Goldbach.Chapter12n_Vmajor
 
 /-!
 # Chapter 19b: component-level major-arc analysis of `V^(3,1)`
@@ -18,3 +19,34 @@ lemma F3_periodic (N : ℕ) (α : ℝ) : F3 N (α + 1) = F3 N α := by
   apply Finset.sum_congr rfl
   intro n hn
   rw [Goldbach.VminMajor.e_shift_nat]
+
+open Goldbach
+
+/-- `e (-(N*x))` is unchanged by shifts `x -> x + 1`. -/
+lemma e_neg_mul_add_one (N : ℕ) (α : ℝ) :
+    e (-(N : ℝ) * (α + 1)) = e (-(N : ℝ) * α) := by
+  have h : -(N : ℝ) * (α + 1) = -(N : ℝ) * α + (-(N : ℝ)) := by ring
+  have h1 : e (-(N : ℝ)) = 1 := by
+    have hcast : (-(N : ℝ)) = ((-(N : ℤ) : ℤ) : ℝ) := by push_cast; ring
+    rw [hcast, e_int]
+  rw [h, ← e_add, h1, mul_one]
+
+/-- The `(3,1)` integrand is 1-periodic. -/
+lemma f31_periodic (N : ℕ) (α : ℝ) :
+    F3 N (α + 1) * E1 N (α + 1) * e (-(N : ℝ) * (α + 1))
+      = F3 N α * E1 N α * e (-(N : ℝ) * α) := by
+  rw [F3_periodic, E1_periodic, e_neg_mul_add_one]
+
+/-- Central-arc integral of the `(3,1)` component as an interval integral. -/
+lemma central_arc_integral_f31 (N : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    (∫ α in majorArc N 1 0, F3 N α * E1 N α * e (-(N : ℝ) * α))
+      = ∫ β in Set.Icc (-(paramDelta N 1)) (paramDelta N 1),
+          F3 N β * E1 N β * e (-(N : ℝ) * β) := by
+  refine integral_majorArc_one_zero_general N hN hstrict
+    (fun α : ℝ => F3 N α * E1 N α * e (-(N : ℝ) * α)) ?_ ?_
+  · exact ((continuous_F3 N).mul (continuous_E1 N)).mul
+      (continuous_e.comp (continuous_const.mul continuous_id))
+  · intro x
+    exact f31_periodic N x

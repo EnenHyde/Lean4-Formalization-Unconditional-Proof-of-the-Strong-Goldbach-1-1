@@ -3843,3 +3843,8 @@ BACKUP r125: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r125-20261205.zip` (228.6 MB; s
 
 Created `Goldbach/Chapter19b_V31Major.lean` (imports `PerronD31` + `Chapter12n_VminMajor`) as the home of the component-level (3,1) major-arc analysis; first lemma `F3_periodic : F3 N (a+1) = F3 N a` (via `Goldbach.VminMajor.e_shift_nat`), needed for the central-arc integral form `integral_majorArc_one_zero_general`. Module registered in `Goldbach.lean`; build green (module 8753 jobs, full **8766** jobs).
 
+
+## 113. Round 127 (f31 periodicity + central-arc integral form)
+
+In `Chapter19b_V31Major`: `e_neg_mul_add_one` (`e (-(N*a)) = e (-(N*(a+1)))` via `e_add`/`e_int`), `f31_periodic` (1-periodicity of the (3,1) integrand), and `central_arc_integral_f31`: the central-arc integral equals `int_{Icc (-Delta_1) Delta_1} F3 E1 e` (via `integral_majorArc_one_zero_general`). Import `Chapter12n_Vmajor` added (for `E1_periodic`). Build green; next: combine central/non-central arcs into the full arc-sum identity and start the main-term `Vmain31`.
+
