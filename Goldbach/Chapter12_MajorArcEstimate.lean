@@ -27,7 +27,11 @@ lemma Imin_eq_Cmin_div_add_Vmin (N : ℕ) (hN : 1 < N) :
   rw [h]
   ring
 
-/-! ## Theorem 12.1 / 12.2 (core major-arc estimates, temporarily axioms) -/
+/-! ## Bounds used by Theorems 12.1 / 12.2
+
+Theorem 12.1 (`C_𝔐`) is proved in `Chapter12b`–`Chapter12m`.
+Theorem 12.2 (`Vmin_major_arc`) is proved in `Chapter12m_FejerGcd` from the
+`F·ES` decomposition in `Chapter12n_VminMajor`. -/
 
 open scoped BigOperators
 open Complex Classical
@@ -105,11 +109,6 @@ lemma singularSeries_le_linear :
     have hpos : (0:ℝ) ≤ (N:ℝ) := by positivity
     nlinarith
   linarith [hstep, hfin]
-
-
-/-- **Original Theorem 12.2**: `V_𝔐 = (𝔖(N)N/L²)(1+o(1))` (axiom, to be proved). -/
-axiom Vmin_major_arc :
-    Filter.Tendsto (fun N : ℕ => (‖Vmin (minorArcs N) N - (singularSeries N * (N : ℝ) / (logN N)^2)‖ : ℝ) / ((N : ℝ) / (logN N)^2)) Filter.atTop (nhds 0)
 
 noncomputable section
 
