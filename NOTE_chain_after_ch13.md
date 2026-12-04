@@ -3904,3 +3904,8 @@ Three lemmas in Chapter19b:
 
 This closes the structural reduction: the axiom is now exactly a bound on this explicit termwise sum. Note: final `ring` in `sum_range_two_eq` had to be `ring_nf` (associativity of three-term complex sum).
 
+
+## 123. Round 140 (FULL-BUILD inspection round)
+
+Scheduled every-40-round full check (r100 -> r140): lake build **8767 jobs green**; axiom declarations **11** (5 interface + 6 classical); `sorry` **0**; `verify.ps1` **83/83**; `#print axioms strong_goldbach_conjecture` = 9 named axioms (`Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom`, `pnt_effective`, `pnt_third_order`, `siegel_walfisz`, `sum_log_sq_primes`, `VK.vinogradov_korobov_L_bound`) + propext/Classical.choice/Quot.sound. Package 63 modules / 64 files / 84,792 lines. HEAD a5798f4.
+
