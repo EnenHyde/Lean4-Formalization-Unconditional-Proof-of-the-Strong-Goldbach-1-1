@@ -327,3 +327,16 @@ lemma convDiag_eq_zero_of_gt (N M : ℕ) (h : 2 * N < M) : convDiag N M = 0 := b
   have h2 := (Finset.mem_Icc.mp hp'.2).2
   have hne : p.1 + p.2 ≠ M := by omega
   simp [hne]
+
+open Goldbach
+
+/-- `convCum` vanishes for `M ≤ 2` (every index has `m + n ≥ 2`). -/
+lemma convCum_eq_zero_of_le_two (N M : ℕ) (h : M ≤ 2) : convCum N M = 0 := by
+  unfold convCum
+  apply Finset.sum_eq_zero
+  intro p hp
+  have hp' := Finset.mem_product.mp hp
+  have h1 := (Finset.mem_Icc.mp hp'.1).1
+  have h2 := (Finset.mem_Icc.mp hp'.2).1
+  have hlt : ¬ p.1 + p.2 < M := by omega
+  simp [hlt]

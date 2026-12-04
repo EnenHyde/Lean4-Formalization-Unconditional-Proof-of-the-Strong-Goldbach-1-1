@@ -3938,3 +3938,10 @@ In Chapter19b: `convCum N M = sum_{p in D31Idx N, m+n < M} D31Coeff`, `convDiag 
 
 In Chapter19b: `convCum_eq_sum_convDiag`: `convCum N M = sum_{L in range M} convDiag N L` (`Finset.sum_comm` + `Finset.sum_ite_eq` + `simp`); `convDiag_eq_zero_of_gt`: `2N < M` implies `convDiag N M = 0` (index-box bound). Together with r148 (`convDiag = convCum succ - convCum`) this gives the two-way conversion between cumulative and diagonal D31 sums needed for the Abel summation against `kappa`.
 
+
+## 129. Round 151 (convCum vanishes for M <= 2)
+
+`convCum_eq_zero_of_le_two`: for `M <= 2` the cumulative D31 sum is zero (each index has `m+n >= 2`). Boundary fact for the Abel summation (lower end of the `convCum(N+j)` chain).
+
+Failed experiment this round: the nested-sum form `convDiag = sum_m sum_n if m+n=M` could not be obtained by `rw [Finset.sum_product]` because the target ends up with `Finset.product` while the lemma pattern uses `s x s t` notation; next time use term-level `exact Finset.sum_product ...` or rewrite `Finset.product` to the `x`-notation first.
+
