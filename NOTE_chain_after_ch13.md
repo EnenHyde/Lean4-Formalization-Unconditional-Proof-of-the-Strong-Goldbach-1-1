@@ -3988,3 +3988,8 @@ Plan for the reindexing (next rounds): prove `rConv_eq_convDiag` by (i) removing
 
 This closes the arithmetic-to-`c31Conv` identification: `rConv N (M-N) = sum_{m+n=M} Lambda3(m) rho(n) = convDiag N M`, so the r139 termwise identity now reads `V31 - R1 = sum_j kappa(j) (convDiag N (N+j) - sum_rho ...)` with `convDiag` tied to the Perron cumulative sums via r148/r150/r157.
 
+
+## 137. Round 160 (V31 as kappa-weighted convDiag sum)
+
+`V31_eq_sum_convDiag` (Chapter19b): for `2 <= N`, `V31 N = sum_{j in Icc (2-N) N} kappa(j) * convDiag N ((N+j).toNat)`, obtained from `V31_eq_sum_Icc` (r139) and `rConv_eq_convDiag` (r159) with the `toNat` index normalisation (`(N + (K-N)).toNat = K`, `omega`). Now `V31` is a `kappa`-weighted sum of the SAME diagonal D31 coefficients defined by `convDiag`, which the r148/r150/r157 lemmas connect to the Perron cumulative sums.
+

@@ -506,3 +506,29 @@ lemma rConv_eq_convDiag (N M : ℕ) (hM1 : 2 ≤ M) :
       rw [if_pos hprime]
       ring
   rw [hL, hR, hbij]
+
+open Goldbach
+
+/-- `V31` as a `kappa`-weighted sum of diagonal D31 coefficients. -/
+lemma V31_eq_sum_convDiag (N : ℕ) (hN : 2 ≤ N) :
+    V31 N = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * convDiag N (((N : ℤ) + j).toNat) := by
+  rw [V31_eq_sum_Icc N hN]
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [Finset.mem_Icc] at hj
+  have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+  have hcast : ((((N : ℤ) + j).toNat : ℤ)) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+  have h2 : 2 ≤ ((N : ℤ) + j).toNat := by omega
+  have h := rConv_eq_convDiag N (((N : ℤ) + j).toNat) h2
+  have hj' : (((((N : ℤ) + j).toNat : ℤ) - (N : ℤ))) = j := by omega
+  have hr : rConv N j = convDiag N (((N : ℤ) + j).toNat) := by
+    rw [← hj']
+    have hidx : ((N : ℤ) + ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ))).toNat
+        = ((N : ℤ) + j).toNat := by
+      rw [show (N : ℤ) + ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ))
+          = (((N : ℤ) + j).toNat : ℤ) by ring]
+      omega
+    rw [hidx]
+    exact h
+  rw [hr]
