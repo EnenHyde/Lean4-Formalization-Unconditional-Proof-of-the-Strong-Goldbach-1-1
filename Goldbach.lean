@@ -53,4 +53,6 @@ import Goldbach.Definitions
 import Goldbach.Literature
 import Goldbach.Main
 import Goldbach.Mertens
+import Goldbach.PerronContour
+import Goldbach.PerronD31
 import Goldbach.ZetaZeros

@@ -960,6 +960,134 @@ lemma dirichlet_kernel_integral_Icc_subinterval_le (Q M : ℝ) (hQ2 : 2 < Q) (hM
     have hB : 0 ≤ 2 * Q / M := by positivity
     simp [hB]
 
+/-- On a major arc inside the window `[1/Q, 1-1/Q]` (away from the two `q=1`
+endpoints), the Dirichlet kernel is bounded by `P`: the witness denominator
+satisfies `q ≥ 2`, so `dist(α,ℤ) ≥ 1/q - 1/(qQ) ≥ 1/(2P)` and
+`|sin πα| ≥ 1/P`, whence `‖D_J α‖ ≤ 1/|sin πα| ≤ P`.  This is the sharp
+pointwise input that makes the major-arc contribution `o(1)` (Lemma 18.7a). -/
+lemma dirichletKernel_norm_le_P_of_mem_majorArc_window (N J : ℕ)
+    (hQ2 : 2 < paramQ N) (α : ℝ)
+    (hαM : α ∈ majorArcs N) (hαW : α ∈ Set.Icc (1 / paramQ N) (1 - 1 / paramQ N))
+    (hne1 : α ≠ 1 / paramQ N) (hne2 : α ≠ 1 - 1 / paramQ N) :
+    ‖dirichletKernel J α‖ ≤ paramP N := by
+  obtain ⟨hα0, hα1, q, hq1, hqP, a, haq, hc, hdist⟩ := hαM
+  have hqpos : 0 < q := by omega
+  have hqR : 0 < (q : ℝ) := by exact_mod_cast hqpos
+  have hQpos : 0 < paramQ N := by linarith
+  have hP1 : 1 ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := by linarith
+  have hqP' : (q : ℝ) ≤ paramP N := hqP
+  have hq2 : 2 ≤ q := by
+    by_contra h
+    have hq1' : q = 1 := by omega
+    subst hq1'
+    have ha0 : a = 0 := by omega
+    subst ha0
+    have hδ : arcHalfWidth N 1 = 1 / paramQ N := by simp [arcHalfWidth, paramQ]
+    rw [hδ] at hdist
+    have hdist' : distToInteger α ≤ 1 / paramQ N := by
+      simpa [Nat.cast_one, div_one, zero_div, sub_zero] using hdist
+    rw [distToInteger_le_iff_of_unit α (1 / paramQ N) hα0 hα1] at hdist'
+    rcases hdist' with h | h
+    · exact hne1 (le_antisymm h hαW.1)
+    · exact hne2 (le_antisymm hαW.2 (by linarith))
+  have hcenter : 1 / (q : ℝ) ≤ distToInteger ((a : ℝ) / (q : ℝ)) := by
+    have h := center_separation q 1 a 0 (by omega) (by norm_num) haq (by norm_num) hc
+      (by simp [Nat.Coprime]) (by intro h; have := congrArg Prod.fst h; simp at this; omega)
+    simpa [Nat.cast_one, mul_one, zero_div, sub_zero] using h
+  have htri : distToInteger ((a : ℝ) / (q : ℝ)) ≤ distToInteger α + distToInteger (α - (a : ℝ) / (q : ℝ)) := by
+    have h := distToInteger_add_le α ((a : ℝ) / (q : ℝ) - α)
+    rw [show α + ((a : ℝ) / (q : ℝ) - α) = (a : ℝ) / (q : ℝ) by ring] at h
+    rw [show (a : ℝ) / (q : ℝ) - α = -(α - (a : ℝ) / (q : ℝ)) by ring, distToInteger_neg] at h
+    exact h
+  have hδq : arcHalfWidth N q = 1 / ((q : ℝ) * paramQ N) := by simp [arcHalfWidth, paramQ]
+  have hdistα : 1 / (q : ℝ) - 1 / ((q : ℝ) * paramQ N) ≤ distToInteger α := by
+    rw [hδq] at hdist
+    linarith [hcenter, htri]
+  have hhalf : 1 / (2 * paramP N) ≤ distToInteger α := by
+    have h1 : 1 / (q : ℝ) - 1 / ((q : ℝ) * paramQ N) = (1 - 1 / paramQ N) / (q : ℝ) := by
+      field_simp
+    rw [h1] at hdistα
+    have h1m : 1 / 2 ≤ 1 - 1 / paramQ N := by
+      have h : 1 / paramQ N ≤ 1 / 2 := by
+        rw [div_le_div_iff₀ hQpos (by norm_num : (0 : ℝ) < 2)]
+        linarith
+      linarith
+    have hstep : (1 / 2) / (q : ℝ) ≤ distToInteger α :=
+      le_trans (div_le_div_of_nonneg_right h1m hqR.le) hdistα
+    have hstep3 : 1 / (2 * paramP N) ≤ (1 / 2) / (q : ℝ) := by
+      rw [show (1 / 2) / (q : ℝ) = 1 / (2 * (q : ℝ)) by ring]
+      exact one_div_le_one_div_of_le (by positivity : 0 < 2 * (q : ℝ)) (by linarith [hqP'])
+    linarith
+  have hsin : 1 / paramP N ≤ |Real.sin (Real.pi * α)| := by
+    have h := abs_sin_ge_two_mul_distToInteger α
+    have h2 : 2 * (1 / (2 * paramP N)) ≤ 2 * distToInteger α :=
+      mul_le_mul_of_nonneg_left hhalf (by norm_num)
+    have h2' : 2 * (1 / (2 * paramP N)) = 1 / paramP N := by field_simp
+    linarith
+  have heα : e α ≠ 1 := by
+    intro he
+    have hdistpos : 0 < distToInteger α :=
+      lt_of_lt_of_le (by positivity : 0 < 1 / (2 * paramP N)) hhalf
+    rw [e] at he
+    rw [show (2 * Real.pi * Complex.I * α) = ((2 * Real.pi * α : ℝ) : ℂ) * Complex.I from by push_cast; ring] at he
+    rw [Complex.exp_eq_one_iff] at he
+    rcases he with ⟨n, hn⟩
+    have hαn : α = (n : ℝ) := by
+      apply Complex.ofReal_injective
+      apply mul_right_cancel₀ (show (2 * Real.pi * Complex.I : ℂ) ≠ 0 from
+        mul_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.mpr (by norm_num))
+          (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero)
+      simpa [mul_comm, mul_assoc, mul_left_comm] using hn
+    rw [hαn, distToInteger_intCast] at hdistpos
+    linarith
+  have habs := dirichletKernel_abs_le J α heα
+  have hsinpos : 0 < |Real.sin (Real.pi * α)| :=
+    lt_of_lt_of_le (by positivity : 0 < 1 / paramP N) hsin
+  calc
+    ‖dirichletKernel J α‖ ≤ 1 / |Real.sin (Real.pi * α)| := habs
+    _ ≤ paramP N := by
+      rw [div_le_iff₀ hsinpos]
+      have h := mul_le_mul_of_nonneg_left hsin hPpos.le
+      rwa [mul_one_div, div_self hPpos.ne'] at h
+
+/-- `e α ≠ 1` whenever `dist(α,ℤ) > 0`. -/
+lemma e_ne_one_of_distToInteger_pos (α : ℝ) (h : 0 < distToInteger α) : e α ≠ 1 := by
+  intro he
+  rw [e] at he
+  rw [show (2 * Real.pi * Complex.I * α) = ((2 * Real.pi * α : ℝ) : ℂ) * Complex.I from by push_cast; ring] at he
+  rw [Complex.exp_eq_one_iff] at he
+  rcases he with ⟨n, hn⟩
+  have hαn : α = (n : ℝ) := by
+    apply Complex.ofReal_injective
+    apply mul_right_cancel₀ (show (2 * Real.pi * Complex.I : ℂ) ≠ 0 from
+      mul_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.mpr (by norm_num))
+        (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero)
+    simpa [mul_comm, mul_assoc, mul_left_comm] using hn
+  rw [hαn, distToInteger_intCast] at h
+  linarith
+
+/-- Real form of the sharp pointwise bound: `|sin(π(2J+1)α)/sin(πα)| ≤ P` on a
+major arc inside the window, away from the two `q=1` endpoints. -/
+lemma abs_sin_ratio_le_P_of_mem_majorArc_window (N J : ℕ) (hQ2 : 2 < paramQ N) (α : ℝ)
+    (hαM : α ∈ majorArcs N) (hαW : α ∈ Set.Icc (1 / paramQ N) (1 - 1 / paramQ N))
+    (hne1 : α ≠ 1 / paramQ N) (hne2 : α ≠ 1 - 1 / paramQ N) :
+    |Real.sin (Real.pi * ((2 * J + 1 : ℕ) : ℝ) * α) / Real.sin (Real.pi * α)| ≤ paramP N := by
+  have hQpos : 0 < paramQ N := by linarith
+  have hα0' : 0 < α := lt_of_lt_of_le (by positivity : 0 < 1 / paramQ N) hαW.1
+  have hα1' : α < 1 := lt_of_le_of_lt hαW.2 (by have h := one_div_pos.mpr hQpos; linarith : 1 - 1 / paramQ N < 1)
+  have hdistpos : 0 < distToInteger α := by
+    rw [distToInteger_eq_min_sub α hα0'.le hα1'.le]
+    exact lt_min hα0' (by linarith)
+  have heα : e α ≠ 1 := e_ne_one_of_distToInteger_pos α hdistpos
+  have hre := dirichletKernel_re_closed_form J α heα
+  have hnorm := dirichletKernel_norm_le_P_of_mem_majorArc_window N J hQ2 α hαM hαW hne1 hne2
+  calc
+    |Real.sin (Real.pi * ((2 * J + 1 : ℕ) : ℝ) * α) / Real.sin (Real.pi * α)|
+        = |(dirichletKernel J α).re| := by rw [hre]
+    _ ≤ ‖dirichletKernel J α‖ := Complex.abs_re_le_norm _
+    _ ≤ paramP N := hnorm
+
 theorem dirichlet_kernel_truncation (N : ℕ) (hN : 0 < N) :
     natBigO (fun J : ℕ => |symPartialSum J (fun k => kappa N k)|)
          (fun J : ℕ => paramQ N / (J : ℝ)) := by
@@ -1101,6 +1229,633 @@ theorem dirichlet_kernel_truncation (N : ℕ) (hN : 0 < N) :
       rw [hsym_zero (Nat.floor x)]
       norm_num
     simp [hf]
+
+/-- **Sharp Lemma 18.7a transient bound.**  `|Σ_{|k|≤J} κ(k)| ≤ 2Q/(2J+1) + 2P(P+1)/Q`,
+with an implied constant *independent of the arc count* (unlike the `3^n` union-bound
+form `dirichlet_kernel_truncation`).  The window contributes `2Q/(2J+1)` by one
+integration by parts; the major arcs inside the window contribute at most
+`P · |𝔐| ≤ 2P(P+1)/Q`, using the sharp pointwise bound `‖D_J‖ ≤ P` there.
+At `J = N` this is `≪ 1/P + P³/N → 0`, the input needed for the faithful `s=2`
+residue cancellation. -/
+theorem dirichlet_kernel_truncation_sharp (N J : ℕ) (hN : 0 < N)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    |symPartialSum J (fun k => kappa N k)| ≤
+      2 * paramQ N / ((2 * J + 1 : ℕ) : ℝ) + 2 * paramP N * (paramP N + 1) / paramQ N := by
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hP1 : 1 ≤ paramP N := paramP_ge_one N
+  have hQ2 : 2 < paramQ N := by
+    have hQ : paramQ N = (N : ℝ) / paramP N := by simp [paramQ, paramP, arcScale, arcCutoff]
+    rw [hQ, lt_div_iff₀ hPpos]
+    have hPP : paramP N ≤ paramP N * paramP N := by
+      have := mul_le_mul_of_nonneg_left hP1 hPpos.le
+      simpa using this
+    nlinarith [hstrict, hPP]
+  let Q : ℝ := paramQ N
+  let M : ℝ := ((2 * J + 1 : ℕ) : ℝ)
+  let f : ℝ → ℝ := fun α => Real.sin (Real.pi * M * α) / Real.sin (Real.pi * α)
+  have hQpos : 0 < Q := by dsimp [Q]; linarith
+  have hQ2Q : 2 < Q := by dsimp [Q]; exact hQ2
+  have h1Qpos : 0 < 1 / Q := one_div_pos.mpr hQpos
+  have hMpos : 0 < M := by dsimp [M]; positivity
+  have hsym : symPartialSum J (fun k => kappa N k) = ∫ α in minorArcs N, f α := by
+    simpa [f, M] using (symPartialSum_eq_sin_integral N J hN)
+  have hf_cont : ContinuousOn f (Set.Icc (1 / Q) (1 - 1 / Q)) := by
+    dsimp [f]
+    change ContinuousOn (fun α => Real.sin (Real.pi * M * α) * (Real.sin (Real.pi * α))⁻¹) (Set.Icc (1 / Q) (1 - 1 / Q))
+    refine ContinuousOn.mul (by fun_prop) (ContinuousOn.inv₀ (by fun_prop) ?_)
+    intro α hα
+    have hpos : 0 < |Real.sin (Real.pi * α)| := lt_of_lt_of_le (by positivity) (sin_pi_ge_two_div_Q hQ2Q hα)
+    exact abs_pos.mp hpos
+  have hf_int : MeasureTheory.IntegrableOn f (Set.Icc (1 / Q) (1 - 1 / Q)) := hf_cont.integrableOn_Icc
+  have hIcc_bound : |(∫ α in Set.Icc (1 / Q) (1 - 1 / Q), f α)| ≤ 2 * Q / M := by
+    have hle : (1 : ℝ) / Q ≤ 1 - 1 / Q := by
+      rw [le_sub_iff_add_le, ← two_mul, mul_one_div, div_le_one hQpos]
+      linarith
+    rw [setIntegral_Icc_eq_intervalIntegral hle f]
+    simpa [f, M, Q] using interval_dirichlet_integral_le N J hQ2
+  have hS_meas : MeasurableSet (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) :=
+    (majorArcs_measurable N).inter measurableSet_Icc
+  have hf_int_S : MeasureTheory.IntegrableOn f (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) :=
+    hf_int.mono_set Set.inter_subset_right
+  have hminor_eq : minorArcs N = Set.Icc (1 / Q) (1 - 1 / Q) \ majorArcs N := by
+    ext α
+    constructor
+    · intro hα
+      exact ⟨minorArcs_subset_Icc N hα, hα.2⟩
+    · intro hα
+      rcases hα with ⟨hαIcc, hαnm⟩
+      unfold minorArcs
+      exact ⟨⟨le_trans h1Qpos.le hαIcc.1, le_trans hαIcc.2 (by linarith [h1Qpos] : 1 - 1 / Q ≤ 1)⟩, hαnm⟩
+  have hdiff : ∫ α in minorArcs N, f α =
+      (∫ α in Set.Icc (1 / Q) (1 - 1 / Q), f α) -
+      (∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), f α) := by
+    rw [hminor_eq]
+    rw [show Set.Icc (1 / Q) (1 - 1 / Q) \ majorArcs N =
+        Set.Icc (1 / Q) (1 - 1 / Q) \ (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) by
+      ext α
+      simp]
+    exact MeasureTheory.setIntegral_sdiff (μ := MeasureTheory.volume) hS_meas hf_int Set.inter_subset_right
+  -- sharp major-arc bound: |∫_{𝔐∩window} f| ≤ P · |𝔐| ≤ 2P(P+1)/Q
+  have hvolM_le : MeasureTheory.volume (majorArcs N) ≤ ENNReal.ofReal (2 / Q * (paramP N + 1)) := by
+    simpa [Q] using volume_majorArcs_le N hstrict
+  have hvolM_ne : MeasureTheory.volume (majorArcs N) ≠ ⊤ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvolM_le
+  have hvolS_ne : MeasureTheory.volume (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) ≠ ⊤ :=
+    ne_top_of_le_ne_top hvolM_ne (MeasureTheory.measure_mono Set.inter_subset_left)
+  have hae : ∀ᵐ α ∂(MeasureTheory.volume : MeasureTheory.Measure ℝ),
+      α ∈ majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q) → |f α| ≤ paramP N := by
+    have hT0 : MeasureTheory.volume ({1 / Q, 1 - 1 / Q} : Set ℝ) = 0 :=
+      ((Set.finite_singleton (1 - 1 / Q)).insert (1 / Q)).measure_zero MeasureTheory.volume
+    have hnull : ∀ᵐ α ∂(MeasureTheory.volume : MeasureTheory.Measure ℝ),
+        α ∉ ({1 / Q, 1 - 1 / Q} : Set ℝ) := MeasureTheory.compl_mem_ae_iff.mpr hT0
+    filter_upwards [hnull] with α hα
+    intro hS
+    have hne1 : α ≠ 1 / Q := by intro h; apply hα; simp [h]
+    have hne2 : α ≠ 1 - 1 / Q := by intro h; apply hα; simp [h]
+    simpa [f, M, Q] using
+      abs_sin_ratio_le_P_of_mem_majorArc_window N J hQ2 α hS.1 hS.2 hne1 hne2
+  have h1 : |∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), f α| ≤
+      ∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), |f α| :=
+    MeasureTheory.abs_integral_le_integral_abs (μ := MeasureTheory.volume.restrict _) (f := f)
+  have h2 : (∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), |f α|) ≤
+      ∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), (paramP N : ℝ) :=
+    MeasureTheory.setIntegral_mono_on_ae hf_int_S.abs (MeasureTheory.integrableOn_const hvolS_ne) hS_meas hae
+  have h3 : (∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), (paramP N : ℝ)) =
+      paramP N * MeasureTheory.volume.real (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) := by
+    rw [MeasureTheory.setIntegral_const, smul_eq_mul, mul_comm]
+  have hrealS : MeasureTheory.volume.real (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) ≤
+      MeasureTheory.volume.real (majorArcs N) :=
+    MeasureTheory.measureReal_mono Set.inter_subset_left hvolM_ne
+  have hc_nonneg : 0 ≤ 2 / Q * (paramP N + 1) := by positivity
+  have hrealM : MeasureTheory.volume.real (majorArcs N) ≤ 2 / Q * (paramP N + 1) := by
+    rw [MeasureTheory.measureReal_def]
+    have h := (ENNReal.toReal_le_toReal hvolM_ne ENNReal.ofReal_ne_top).mpr hvolM_le
+    rwa [ENNReal.toReal_ofReal hc_nonneg] at h
+  have hmajor_sharp : |∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), f α| ≤
+      paramP N * (2 / Q * (paramP N + 1)) := by
+    calc
+      |∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), f α|
+          ≤ ∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), |f α| := h1
+      _ ≤ ∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), (paramP N : ℝ) := h2
+      _ = paramP N * MeasureTheory.volume.real (majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q)) := h3
+      _ ≤ paramP N * (2 / Q * (paramP N + 1)) :=
+        mul_le_mul_of_nonneg_left (le_trans hrealS hrealM) hPpos.le
+  calc
+    |symPartialSum J (fun k => kappa N k)| = |∫ α in minorArcs N, f α| := by rw [hsym]
+    _ = |(∫ α in Set.Icc (1 / Q) (1 - 1 / Q), f α) -
+        (∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), f α)| := by rw [hdiff]
+    _ ≤ |(∫ α in Set.Icc (1 / Q) (1 - 1 / Q), f α)| +
+        |∫ α in majorArcs N ∩ Set.Icc (1 / Q) (1 - 1 / Q), f α| := abs_sub _ _
+    _ ≤ 2 * Q / M + paramP N * (2 / Q * (paramP N + 1)) := add_le_add hIcc_bound hmajor_sharp
+    _ = 2 * paramQ N / ((2 * J + 1 : ℕ) : ℝ) + 2 * paramP N * (paramP N + 1) / paramQ N := by
+      dsimp [Q, M]
+      ring
+
+/-- `1/P → 0` (`P = e^{L^{1/4}} → ∞`). -/
+lemma tendsto_one_div_paramP_zero :
+    Filter.Tendsto (fun N : ℕ => 1 / paramP N) Filter.atTop (nhds 0) := by
+  have hP : Filter.Tendsto (fun N : ℕ => paramP N) Filter.atTop Filter.atTop := arcCutoff_tendsto_atTop
+  have h := tendsto_inv_atTop_zero.comp hP
+  simpa only [one_div, paramP, Function.comp_def] using h
+
+/-- **Lemma 18.7a at `J = N`: the symmetric κ-sum tends to 0.**  This is the
+transient input `Φ(1) ≪ 1/P → 0` (up to two boundary coefficients) needed for the
+faithful `s = 2` residue cancellation.  It follows from the sharp bound
+`dirichlet_kernel_truncation_sharp` squeezed by `5/P → 0`. -/
+theorem symPartialSum_kappa_tendsto_zero :
+    Filter.Tendsto (fun N : ℕ => symPartialSum N (fun k => kappa N k)) Filter.atTop (nhds 0) := by
+  have h5 : Filter.Tendsto (fun N : ℕ => (5 : ℝ) / paramP N) Filter.atTop (nhds 0) := by
+    have h := tendsto_one_div_paramP_zero.const_mul (5 : ℝ)
+    simpa only [mul_one_div, mul_zero] using h
+  refine squeeze_zero_norm' ?_ h5
+  filter_upwards [Goldbach.EvenMoment.eventually_paramP_pow4_le', Filter.eventually_gt_atTop 4] with N hP4 hN4
+  have hNpos : 0 < N := by omega
+  have hP1 : 1 ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hN4' : (4 : ℝ) < (N : ℝ) := by exact_mod_cast hN4
+  have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hQpos : 0 < paramQ N := by
+    have hQ : paramQ N = (N : ℝ) / paramP N := by simp [paramQ, paramP, arcScale, arcCutoff]
+    rw [hQ]; positivity
+  have hstrict : 2 * paramP N * paramP N < (N : ℝ) := by
+    by_contra h
+    have hge : (N : ℝ) ≤ 2 * paramP N * paramP N := by linarith [not_lt.mp h]
+    have h1 : (N : ℝ) ^ 2 ≤ (2 * paramP N * paramP N) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) hge 2
+    have h2 : (2 * paramP N * paramP N) ^ 2 = 4 * paramP N ^ 4 := by ring
+    nlinarith [h1, h2, hP4, hN4']
+  have hbound := dirichlet_kernel_truncation_sharp N N hNpos hstrict
+  have hQ : paramQ N = (N : ℝ) / paramP N := by simp [paramQ, paramP, arcScale, arcCutoff]
+  have hterm1 : 2 * paramQ N / ((2 * N + 1 : ℕ) : ℝ) ≤ 1 / paramP N := by
+    have hcast : ((2 * N + 1 : ℕ) : ℝ) = 2 * (N : ℝ) + 1 := by push_cast; ring
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < ((2 * N + 1 : ℕ) : ℝ)) hPpos, hQ, hcast]
+    field_simp
+    nlinarith
+  have hterm2 : 2 * paramP N * (paramP N + 1) / paramQ N ≤ 4 / paramP N := by
+    rw [hQ]
+    have h1 : 2 * paramP N * (paramP N + 1) / ((N : ℝ) / paramP N) =
+        2 * paramP N ^ 2 * (paramP N + 1) / (N : ℝ) := by
+      field_simp
+    rw [h1]
+    have h2 : 2 * paramP N ^ 2 * (paramP N + 1) / (N : ℝ) ≤ 4 * paramP N ^ 3 / (N : ℝ) := by
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      nlinarith [hP1, sq_nonneg (paramP N)]
+    have h3 : 4 * paramP N ^ 3 / (N : ℝ) ≤ 4 / paramP N := by
+      rw [div_le_div_iff₀ hNposR hPpos]
+      nlinarith [hP4]
+    linarith
+  have hsum : 2 * paramQ N / ((2 * N + 1 : ℕ) : ℝ) +
+      2 * paramP N * (paramP N + 1) / paramQ N ≤ 5 / paramP N := by
+    have h : 1 / paramP N + 4 / paramP N = 5 / paramP N := by ring
+    linarith [hterm1, hterm2]
+  have hnorm : ‖symPartialSum N (fun k => kappa N k)‖ ≤ 5 / paramP N := by
+    rw [Real.norm_eq_abs]
+    exact le_trans hbound hsum
+  exact hnorm
+
+/-- The symmetric partial sum is the sum over the integer interval `[-J, J]`. -/
+lemma symPartialSum_eq_sum_Icc (J : ℕ) (f : ℤ → ℝ) :
+    symPartialSum J f = ∑ m ∈ Finset.Icc (-(J:ℤ)) (J:ℤ), f m := by
+  rw [← sum_range_sym J f, Int.Icc_eq_finset_map, Finset.sum_map]
+  have hcard : ((J:ℤ) + 1 - -(J:ℤ)).toNat = 2 * J + 1 := by
+    have h : (J:ℤ) + 1 - -(J:ℤ) = ((2 * J + 1 : ℕ) : ℤ) := by push_cast; ring
+    rw [h, Int.toNat_natCast]
+  rw [hcard]
+  apply Finset.sum_congr rfl
+  intro k hk
+  simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
+  congr 1
+  push_cast
+  ring
+
+/-- **Range rearrangement at `s = 1`.**  `Φ(1)` is the symmetric κ-sum minus the two
+boundary coefficients `κ(-N)` and `κ(1-N)`: the interval `[2-N, N]` omits exactly `-N`
+and `1-N` from the full symmetric range `[-N, N]`.  Since `(N+k)^{1-1} = 1`, `Φ(1)` is a
+plain κ-sum, so this isolates the transient `Φ(1) ≪ 1/P → 0` of Lemma 18.7a. -/
+lemma residuePhi_one_eq_symPartialSum_sub (N : ℕ) (hN : 1 ≤ N) :
+    residuePhi N 1 =
+      (symPartialSum N (fun k => kappa N k) : ℂ)
+        - (kappa N (-(N:ℤ)) : ℂ) - (kappa N (1 - (N:ℤ)) : ℂ) := by
+  have hN' : (1:ℤ) ≤ (N:ℤ) := by exact_mod_cast hN
+  have hPhi : residuePhi N 1 =
+      ∑ k ∈ Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ), (kappa N k : ℂ) := by
+    unfold residuePhi
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [show (1:ℂ) - 1 = 0 by ring, Complex.cpow_zero, mul_one]
+  have hSym : (symPartialSum N (fun k => kappa N k) : ℂ) =
+      ∑ m ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N m : ℂ) := by
+    rw [symPartialSum_eq_sum_Icc N (fun k => kappa N k), Complex.ofReal_sum]
+  have hset : Finset.Icc (-(N:ℤ)) (N:ℤ) =
+      insert (-(N:ℤ)) (insert (1 - (N:ℤ)) (Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ))) := by
+    ext x
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  have hmem1 : (1 - (N:ℤ)) ∉ Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ) := by
+    simp only [Finset.mem_Icc]
+    omega
+  have hmem2 : (-(N:ℤ)) ∉ insert (1 - (N:ℤ)) (Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ)) := by
+    simp only [Finset.mem_insert, Finset.mem_Icc]
+    omega
+  have hsplit : (∑ m ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N m : ℂ)) =
+      (kappa N (-(N:ℤ)) : ℂ) + (kappa N (1 - (N:ℤ)) : ℂ)
+        + ∑ k ∈ Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ), (kappa N k : ℂ) := by
+    rw [hset, Finset.sum_insert hmem2, Finset.sum_insert hmem1]
+    ring
+  rw [hPhi, hSym, hsplit]
+  ring
+
+/-! ## Boundary coefficients vanish and `Φ(1) → 0` (Lemma 18.7a transient) -/
+
+/-- Eventually `2P² < N` (from `P⁴ ≤ N` and `N > 4`). -/
+lemma eventually_two_mul_paramP_sq_lt :
+    ∀ᶠ N : ℕ in Filter.atTop, 2 * paramP N * paramP N < (N:ℝ) := by
+  filter_upwards [Goldbach.EvenMoment.eventually_paramP_pow4_le', Filter.eventually_gt_atTop 4]
+    with N hP4 hN4
+  have hN4' : (4:ℝ) < (N:ℝ) := by exact_mod_cast hN4
+  by_contra h
+  have hge : (N:ℝ) ≤ 2 * paramP N * paramP N := by linarith [not_lt.mp h]
+  have h1 : (N:ℝ) ^ 2 ≤ (2 * paramP N * paramP N) ^ 2 :=
+    pow_le_pow_left₀ (by positivity) hge 2
+  have h2 : (2 * paramP N * paramP N) ^ 2 = 4 * paramP N ^ 4 := by ring
+  nlinarith [h1, h2, hP4, hN4']
+
+/-- The major-arc measure bound `2(P+1)/Q` is eventually `≤ 4/P` (using `P⁴ ≤ N`). -/
+lemma two_mul_paramP_add_one_div_paramQ_le_four_div_paramP (N : ℕ)
+    (hP4 : paramP N ^ 4 ≤ (N:ℝ)) :
+    2 * (paramP N + 1) / paramQ N ≤ 4 / paramP N := by
+  have hP1 : 1 ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hNpos : (0:ℝ) < (N:ℝ) := by
+    have h : (0:ℝ) < paramP N ^ 4 := pow_pos hPpos 4
+    linarith
+  have hQ : paramQ N = (N:ℝ) / paramP N := by simp [paramQ, paramP, arcScale, arcCutoff]
+  have hQpos : 0 < paramQ N := by rw [hQ]; positivity
+  have hnum : 2 * (paramP N + 1) ≤ 2 * paramP N * (paramP N + 1) := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hP1) (show (0:ℝ) ≤ paramP N + 1 by positivity)]
+  have hstep1 : 2 * (paramP N + 1) / paramQ N ≤ 2 * paramP N * (paramP N + 1) / paramQ N :=
+    div_le_div_of_nonneg_right hnum hQpos.le
+  have hstep2 : 2 * paramP N * (paramP N + 1) / paramQ N ≤ 4 / paramP N := by
+    rw [hQ]
+    have h1 : 2 * paramP N * (paramP N + 1) / ((N:ℝ) / paramP N) =
+        2 * paramP N ^ 2 * (paramP N + 1) / (N:ℝ) := by field_simp
+    rw [h1]
+    have h2 : 2 * paramP N ^ 2 * (paramP N + 1) / (N:ℝ) ≤ 4 * paramP N ^ 3 / (N:ℝ) := by
+      apply div_le_div_of_nonneg_right _ hNpos.le
+      nlinarith [hP1, sq_nonneg (paramP N)]
+    have h3 : 4 * paramP N ^ 3 / (N:ℝ) ≤ 4 / paramP N := by
+      rw [div_le_div_iff₀ hNpos hPpos]
+      nlinarith [hP4]
+    linarith
+  linarith
+
+/-- For `k ≠ 0`, `|κ(k)| ≤ |𝔐| ≤ 2(P+1)/Q`: the minor-arc cosine integral equals
+minus the major-arc one (`∫_{[0,1]} = 0`), and `|cos| ≤ 1`. -/
+lemma abs_kappa_le_measureReal_majorArcs (N : ℕ) (k : ℤ) (hk : k ≠ 0)
+    (hstrict : 2 * paramP N * paramP N < (N:ℝ)) :
+    |kappa N k| ≤ 2 * (paramP N + 1) / paramQ N := by
+  have hκ : kappa N k = -∫ α in majorArcs N, Real.cos (2 * Real.pi * (k:ℝ) * α) := by
+    have h1 : kappa N k = ∫ α in minorArcs N, Real.cos (2 * Real.pi * (k:ℝ) * α) := by
+      simp [kappa, e_re, mul_assoc]
+    rw [h1, integral_minorArcs_eq_neg_majorArcs N k hk]
+  have hvol := volume_majorArcs_le N hstrict
+  have hne : MeasureTheory.volume (majorArcs N) ≠ ⊤ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvol
+  have hlt : MeasureTheory.volume (majorArcs N) < ⊤ :=
+    lt_of_le_of_lt hvol ENNReal.ofReal_lt_top
+  have hQpos : 0 < paramQ N := by linarith [paramQ_gt_one N (le_of_lt hstrict)]
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hnorm : ‖∫ α in majorArcs N, Real.cos (2 * Real.pi * (k:ℝ) * α)‖
+      ≤ 1 * MeasureTheory.volume.real (majorArcs N) :=
+    MeasureTheory.norm_setIntegral_le_of_norm_le_const hlt (fun x _ => by
+      rw [Real.norm_eq_abs]; exact Real.abs_cos_le_one _)
+  rw [one_mul] at hnorm
+  have hreal : MeasureTheory.volume.real (majorArcs N) ≤ 2 / paramQ N * (paramP N + 1) := by
+    rw [MeasureTheory.measureReal_def]
+    have h2 : (ENNReal.ofReal (2 / paramQ N * (paramP N + 1))).toReal =
+        2 / paramQ N * (paramP N + 1) := ENNReal.toReal_ofReal (by positivity)
+    have hle := (ENNReal.toReal_le_toReal hne ENNReal.ofReal_ne_top).mpr hvol
+    rwa [h2] at hle
+  have heq : 2 / paramQ N * (paramP N + 1) = 2 * (paramP N + 1) / paramQ N := by ring
+  rw [hκ, abs_neg, ← Real.norm_eq_abs]
+  linarith [hnorm, hreal, heq]
+
+/-- Any eventually-nonzero integer index gives a vanishing κ-coefficient:
+`κ_N(k_N) → 0` (squeezed by `4/P → 0`). -/
+lemma kappa_boundary_tendsto_zero (k : ℕ → ℤ) (hk : ∀ᶠ N : ℕ in Filter.atTop, k N ≠ 0) :
+    Filter.Tendsto (fun N : ℕ => kappa N (k N)) Filter.atTop (nhds 0) := by
+  have h4 : Filter.Tendsto (fun N : ℕ => (4:ℝ) / paramP N) Filter.atTop (nhds 0) := by
+    have h := tendsto_one_div_paramP_zero.const_mul (4:ℝ)
+    simpa only [mul_one_div, mul_zero] using h
+  refine squeeze_zero_norm' ?_ h4
+  filter_upwards [hk, eventually_two_mul_paramP_sq_lt,
+    Goldbach.EvenMoment.eventually_paramP_pow4_le'] with N hkN hstrict hP4
+  have hbound := abs_kappa_le_measureReal_majorArcs N (k N) hkN hstrict
+  have hle := two_mul_paramP_add_one_div_paramQ_le_four_div_paramP N hP4
+  rw [Real.norm_eq_abs]
+  linarith [hbound, hle]
+
+/-- **Lemma 18.7a transient at `s = 1`: `Φ(1) → 0`.**  Combining the range
+rearrangement `Φ(1) = Σ_{|k|≤N} κ − κ(-N) − κ(1-N)` with the symmetric-sum limit
+`symPartialSum_kappa_tendsto_zero` and the vanishing boundary coefficients. -/
+theorem residuePhi_tendsto_zero :
+    Filter.Tendsto (fun N : ℕ => residuePhi N 1) Filter.atTop (nhds 0) := by
+  have hb1 : Filter.Tendsto (fun N : ℕ => kappa N (-(N:ℤ))) Filter.atTop (nhds 0) :=
+    kappa_boundary_tendsto_zero (fun N => -(N:ℤ)) (by
+      filter_upwards [Filter.eventually_gt_atTop 0] with N hN
+      have hN0 : (N:ℤ) ≠ 0 := by exact_mod_cast hN.ne'
+      intro h; apply hN0; linarith)
+  have hb2 : Filter.Tendsto (fun N : ℕ => kappa N (1 - (N:ℤ))) Filter.atTop (nhds 0) :=
+    kappa_boundary_tendsto_zero (fun N => 1 - (N:ℤ)) (by
+      filter_upwards [Filter.eventually_gt_atTop 1] with N hN
+      have hN1 : (N:ℤ) ≠ 1 := by exact_mod_cast (by omega : N ≠ 1)
+      intro h; apply hN1; linarith)
+  have hreal : Filter.Tendsto (fun N : ℕ =>
+      symPartialSum N (fun k => kappa N k) - kappa N (-(N:ℤ)) - kappa N (1 - (N:ℤ)))
+      Filter.atTop (nhds 0) := by
+    have := (symPartialSum_kappa_tendsto_zero.sub hb1).sub hb2
+    simpa using this
+  have hcast : Filter.Tendsto (fun N : ℕ =>
+      (symPartialSum N (fun k => kappa N k) - kappa N (-(N:ℤ)) - kappa N (1 - (N:ℤ)) : ℂ))
+      Filter.atTop (nhds 0) := by
+    have := (Complex.continuous_ofReal.tendsto (0:ℝ)).comp hreal
+    simpa only [Function.comp_def, Complex.ofReal_sub, Complex.ofReal_zero] using this
+  refine hcast.congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+  rw [residuePhi_one_eq_symPartialSum_sub N hN]
+
+/-! ## The `s = 2` weighted residue (Lemma 18.7a weighted form, Theorem 18.7) -/
+
+/-- The odd first moment vanishes **exactly**: `Σ_{|k|≤N} k·κ(k) = 0`, since `κ` is even
+(`kappa_even`) so `k·κ(k)` is odd (`symPartialSum_odd_eq_zero`). -/
+lemma symPartialSum_kappa_mul_k_eq_zero (N : ℕ) :
+    symPartialSum N (fun k => (k:ℝ) * kappa N k) = 0 := by
+  apply symPartialSum_odd_eq_zero
+  intro k
+  simp only [Int.cast_neg, kappa_even]
+  ring
+
+/-- **Weighted form at `s = 2` (paper line 2573/2575).**  Since `(N+k)^{2-1} = N+k` and
+the odd moment vanishes, `Φ(2) = N·Σ_{|k|≤N} κ − κ(1-N)`: the full symmetric weighted sum
+is `N·S`, and the actual range `[2-N, N]` omits `-N` (weight `0`) and `1-N` (weight `1`). -/
+lemma residuePhi_two_eq (N : ℕ) (hN : 1 ≤ N) :
+    residuePhi N 2 =
+      (N:ℂ) * (symPartialSum N (fun k => kappa N k) : ℂ) - (kappa N (1 - (N:ℤ)) : ℂ) := by
+  have hN' : (1:ℤ) ≤ (N:ℤ) := by exact_mod_cast hN
+  have hPhi2 : residuePhi N 2 =
+      ∑ k ∈ Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ), (kappa N k : ℂ) * ((N:ℂ) + (k:ℂ)) := by
+    unfold residuePhi
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [show (2:ℂ) - 1 = 1 by ring, Complex.cpow_one]
+  have hset : Finset.Icc (-(N:ℤ)) (N:ℤ) =
+      insert (-(N:ℤ)) (insert (1 - (N:ℤ)) (Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ))) := by
+    ext x
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  have hmem1 : (1 - (N:ℤ)) ∉ Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ) := by
+    simp only [Finset.mem_Icc]; omega
+  have hmem2 : (-(N:ℤ)) ∉ insert (1 - (N:ℤ)) (Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ)) := by
+    simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+  have hodd : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (k:ℂ) * (kappa N k : ℂ)) = 0 := by
+    have h := symPartialSum_kappa_mul_k_eq_zero N
+    have h2 : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (k:ℂ) * (kappa N k : ℂ)) =
+        (symPartialSum N (fun k => (k:ℝ) * kappa N k) : ℂ) := by
+      rw [symPartialSum_eq_sum_Icc N (fun k => (k:ℝ) * kappa N k), Complex.ofReal_sum]
+      apply Finset.sum_congr rfl
+      intro k hk
+      push_cast
+      ring
+    rw [h2, h]
+    simp
+  have hS : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N k : ℂ)) =
+      (symPartialSum N (fun k => kappa N k) : ℂ) := by
+    rw [symPartialSum_eq_sum_Icc N (fun k => kappa N k), Complex.ofReal_sum]
+  have hsplit : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N k : ℂ) * ((N:ℂ) + (k:ℂ))) =
+      (N:ℂ) * (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N k : ℂ))
+        + ∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (k:ℂ) * (kappa N k : ℂ) := by
+    have h1 : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N k : ℂ) * ((N:ℂ) + (k:ℂ))) =
+        ∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ),
+          ((N:ℂ) * (kappa N k : ℂ) + (k:ℂ) * (kappa N k : ℂ)) := by
+      apply Finset.sum_congr rfl
+      intro k hk
+      ring
+    rw [h1, Finset.sum_add_distrib, ← Finset.mul_sum]
+  have hfull : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N k : ℂ) * ((N:ℂ) + (k:ℂ))) =
+      (N:ℂ) * (symPartialSum N (fun k => kappa N k) : ℂ) := by
+    rw [hsplit, hodd, add_zero, hS]
+  have hpeel : (∑ k ∈ Finset.Icc (-(N:ℤ)) (N:ℤ), (kappa N k : ℂ) * ((N:ℂ) + (k:ℂ))) =
+      (kappa N (1 - (N:ℤ)) : ℂ)
+        + ∑ k ∈ Finset.Icc ((2:ℤ) - (N:ℤ)) (N:ℤ), (kappa N k : ℂ) * ((N:ℂ) + (k:ℂ)) := by
+    rw [hset, Finset.sum_insert hmem2, Finset.sum_insert hmem1]
+    push_cast
+    ring
+  rw [hfull] at hpeel
+  rw [hPhi2, hpeel]
+  ring
+
+/-- **`Φ(2) = o(N)`** (the provable asymptotic of the weighted bound `Φ(2) ≪ N/P`):
+`Φ(2)/N = Σ_{|k|≤N} κ − κ(1-N)/N → 0`, combining `residuePhi_two_eq` with the symmetric-sum
+limit and the vanishing boundary coefficient. -/
+theorem residuePhi_two_div_N_tendsto_zero :
+    Filter.Tendsto (fun N : ℕ => residuePhi N 2 / (N:ℂ)) Filter.atTop (nhds 0) := by
+  have hS : Filter.Tendsto (fun N : ℕ => (symPartialSum N (fun k => kappa N k) : ℂ))
+      Filter.atTop (nhds 0) := by
+    have := (Complex.continuous_ofReal.tendsto (0:ℝ)).comp symPartialSum_kappa_tendsto_zero
+    simpa only [Function.comp_def, Complex.ofReal_zero] using this
+  have hb : Filter.Tendsto (fun N : ℕ => (kappa N (1 - (N:ℤ)) : ℂ)) Filter.atTop (nhds 0) := by
+    have hb2 := kappa_boundary_tendsto_zero (fun N => 1 - (N:ℤ)) (by
+      filter_upwards [Filter.eventually_gt_atTop 1] with N hN
+      have hN1 : (N:ℤ) ≠ 1 := by exact_mod_cast (by omega : N ≠ 1)
+      intro h; apply hN1; linarith)
+    have := (Complex.continuous_ofReal.tendsto (0:ℝ)).comp hb2
+    simpa only [Function.comp_def, Complex.ofReal_zero] using this
+  have hinv : Filter.Tendsto (fun N : ℕ => (1:ℂ) / (N:ℂ)) Filter.atTop (nhds 0) := by
+    have hr : Filter.Tendsto (fun N : ℕ => (1:ℝ) / (N:ℝ)) Filter.atTop (nhds 0) := by
+      have h := tendsto_inv_atTop_zero.comp
+        (tendsto_natCast_atTop_atTop (R := ℝ))
+      simpa only [one_div, Function.comp_def] using h
+    have := (Complex.continuous_ofReal.tendsto (0:ℝ)).comp hr
+    simpa only [Function.comp_def, Complex.ofReal_div, Complex.ofReal_one,
+      Complex.ofReal_natCast, Complex.ofReal_zero] using this
+  have hprod : Filter.Tendsto (fun N : ℕ => (kappa N (1 - (N:ℤ)) : ℂ) * (1 / (N:ℂ)))
+      Filter.atTop (nhds 0) := by
+    have := hb.mul hinv
+    simpa using this
+  have hdiff : Filter.Tendsto (fun N : ℕ =>
+      (symPartialSum N (fun k => kappa N k) : ℂ) - (kappa N (1 - (N:ℤ)) : ℂ) * (1 / (N:ℂ)))
+      Filter.atTop (nhds 0) := by
+    have := hS.sub hprod
+    simpa using this
+  refine hdiff.congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+  have hNpos : (N:ℂ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
+  rw [residuePhi_two_eq N hN]
+  field_simp
+
+/-! ## The genuine `s = 2` simple-pole residue is `o(N/L²)` (Theorem 18.7, eq (18.5)) -/
+
+/-- `(log N)² / P → 0` (`P = e^{(log N)^{1/4}}`), local copy of the rate needed to multiply the
+sharp transient `Φ(2) ≪ N/P` by `L²/N`. -/
+lemma tendsto_logN_sq_div_paramP_zero :
+    Filter.Tendsto (fun N : ℕ => (logN N) ^ 2 / paramP N) Filter.atTop (nhds 0) := by
+  have hlog : Filter.Tendsto (fun N : ℕ => Real.log (N : ℝ)) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hquarter : Filter.Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ (1/4 : ℝ))
+      Filter.atTop Filter.atTop :=
+    (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 1/4)).comp hlog
+  have h8 : Filter.Tendsto (fun x : ℝ => x ^ 8 / Real.exp x) Filter.atTop (nhds 0) :=
+    (Real.isLittleO_pow_exp_atTop (n := 8)).tendsto_div_nhds_zero
+  have hcomp : Filter.Tendsto
+      (fun N : ℕ => ((Real.log (N : ℝ)) ^ (1/4 : ℝ)) ^ 8
+        / Real.exp ((Real.log (N : ℝ)) ^ (1/4 : ℝ))) Filter.atTop (nhds 0) := h8.comp hquarter
+  refine hcomp.congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 2] with N hN
+  have hL : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast hN)
+  unfold logN paramP arcCutoff
+  rw [← Real.rpow_natCast, ← Real.rpow_mul (le_of_lt hL)]
+  norm_num
+
+/-- Pointwise `2P² < N` from `P⁴ ≤ N` and `N > 4`. -/
+lemma two_mul_paramP_sq_lt_of_pow4_le (N : ℕ) (hP4 : paramP N ^ 4 ≤ (N:ℝ)) (hN4 : 4 < N) :
+    2 * paramP N * paramP N < (N:ℝ) := by
+  have hN4' : (4:ℝ) < (N:ℝ) := by exact_mod_cast hN4
+  by_contra h
+  have hge : (N:ℝ) ≤ 2 * paramP N * paramP N := by linarith [not_lt.mp h]
+  have h1 : (N:ℝ) ^ 2 ≤ (2 * paramP N * paramP N) ^ 2 :=
+    pow_le_pow_left₀ (by positivity) hge 2
+  have h2 : (2 * paramP N * paramP N) ^ 2 = 4 * paramP N ^ 4 := by ring
+  nlinarith [h1, h2, hP4, hN4']
+
+/-- **Sharp transient rate `|Σ_{|k|≤N} κ| ≤ 5/P`** (Lemma 18.7a at `J = N`), pointwise form.
+Refactors the bound used in `symPartialSum_kappa_tendsto_zero` so the rate can be reused. -/
+lemma symPartialSum_kappa_abs_le_five_div_paramP (N : ℕ)
+    (hP4 : paramP N ^ 4 ≤ (N:ℝ)) (hN4 : 4 < N) :
+    |symPartialSum N (fun k => kappa N k)| ≤ 5 / paramP N := by
+  have hNpos : 0 < N := by omega
+  have hP1 : 1 ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hstrict := two_mul_paramP_sq_lt_of_pow4_le N hP4 hN4
+  have hbound := dirichlet_kernel_truncation_sharp N N hNpos hstrict
+  have hQ : paramQ N = (N : ℝ) / paramP N := by simp [paramQ, paramP, arcScale, arcCutoff]
+  have hterm1 : 2 * paramQ N / ((2 * N + 1 : ℕ) : ℝ) ≤ 1 / paramP N := by
+    have hcast : ((2 * N + 1 : ℕ) : ℝ) = 2 * (N : ℝ) + 1 := by push_cast; ring
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < ((2 * N + 1 : ℕ) : ℝ)) hPpos, hQ, hcast]
+    field_simp
+    nlinarith
+  have hterm2 : 2 * paramP N * (paramP N + 1) / paramQ N ≤ 4 / paramP N := by
+    rw [hQ]
+    have h1 : 2 * paramP N * (paramP N + 1) / ((N : ℝ) / paramP N) =
+        2 * paramP N ^ 2 * (paramP N + 1) / (N : ℝ) := by field_simp
+    rw [h1]
+    have h2 : 2 * paramP N ^ 2 * (paramP N + 1) / (N : ℝ) ≤ 4 * paramP N ^ 3 / (N : ℝ) := by
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      nlinarith [hP1, sq_nonneg (paramP N)]
+    have h3 : 4 * paramP N ^ 3 / (N : ℝ) ≤ 4 / paramP N := by
+      rw [div_le_div_iff₀ hNposR hPpos]
+      nlinarith [hP4]
+    linarith
+  have hsum : 2 * paramQ N / ((2 * N + 1 : ℕ) : ℝ) +
+      2 * paramP N * (paramP N + 1) / paramQ N ≤ 5 / paramP N := by
+    have h : 1 / paramP N + 4 / paramP N = 5 / paramP N := by ring
+    linarith [hterm1, hterm2]
+  exact le_trans hbound hsum
+
+/-- **Sharp transient `‖Φ(2)‖ ≤ 9N/P`** (Lemma 18.7a weighted form, `j = 0`).
+From `Φ(2) = N·S − κ(1-N)` (`residuePhi_two_eq`), `|S| ≤ 5/P` and `|κ(1-N)| ≤ 4/P`. -/
+lemma residuePhi_two_norm_le (N : ℕ) (hN1 : 1 ≤ N)
+    (hP4 : paramP N ^ 4 ≤ (N:ℝ)) (hN4 : 4 < N) :
+    ‖residuePhi N 2‖ ≤ 9 * (N:ℝ) / paramP N := by
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hNposR : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hN1R : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN1
+  have hS := symPartialSum_kappa_abs_le_five_div_paramP N hP4 hN4
+  have hstrict := two_mul_paramP_sq_lt_of_pow4_le N hP4 hN4
+  have hkne : (1 - (N:ℤ)) ≠ 0 := by
+    have hNne1 : (N:ℤ) ≠ 1 := by exact_mod_cast (by omega : N ≠ 1)
+    intro h; apply hNne1; linarith
+  have hb := abs_kappa_le_measureReal_majorArcs N (1 - (N:ℤ)) hkne hstrict
+  have hb4 : |kappa N (1 - (N:ℤ))| ≤ 4 / paramP N :=
+    le_trans hb (two_mul_paramP_add_one_div_paramQ_le_four_div_paramP N hP4)
+  have hEq := residuePhi_two_eq N hN1
+  have hnorm : ‖residuePhi N 2‖
+      ≤ (N:ℝ) * |symPartialSum N (fun k => kappa N k)| + |kappa N (1 - (N:ℤ))| := by
+    rw [hEq]
+    calc ‖(N:ℂ) * (symPartialSum N (fun k => kappa N k) : ℂ) - (kappa N (1 - (N:ℤ)) : ℂ)‖
+        ≤ ‖(N:ℂ) * (symPartialSum N (fun k => kappa N k) : ℂ)‖
+          + ‖(kappa N (1 - (N:ℤ)) : ℂ)‖ := norm_sub_le _ _
+      _ = (N:ℝ) * |symPartialSum N (fun k => kappa N k)| + |kappa N (1 - (N:ℤ))| := by
+          rw [norm_mul, norm_natCast, Complex.norm_real, Complex.norm_real,
+            Real.norm_eq_abs, Real.norm_eq_abs]
+  calc ‖residuePhi N 2‖
+      ≤ (N:ℝ) * |symPartialSum N (fun k => kappa N k)| + |kappa N (1 - (N:ℤ))| := hnorm
+    _ ≤ (N:ℝ) * (5 / paramP N) + 4 / paramP N :=
+        add_le_add (mul_le_mul_of_nonneg_left hS hNposR.le) hb4
+    _ = (5 * (N:ℝ) + 4) / paramP N := by ring
+    _ ≤ 9 * (N:ℝ) / paramP N := by
+        apply div_le_div_of_nonneg_right _ hPpos.le
+        nlinarith [hN1R]
+
+/-- **Theorem 18.7, `s = 2` simple-pole residue (eq (18.5), first line).**
+The genuine residue `-(M₁(U)+c₀/L)·Φ(2)` of `D̃₃₁·Φ` at `s = 2` is `o(N/L²)`:
+`‖(M₁(U)+c₀/L)·Φ(2)‖/(N/L²) → 0`.  This is the `s = 2` companion of Ch19's
+`residue_cancellation_at_one`, and upgrades the regularized proxy `tildeD31 N 2` to the literal
+simple-pole residue using the sharp transient `Φ(2) ≪ N/P` (`residuePhi_two_norm_le`) together
+with the bounded pole coefficient `|M₁(U)+c₀/L| ≤ 1+|c₀|` and `L²/P → 0`. -/
+theorem residue_cancellation_at_two :
+    Filter.Tendsto (fun N : ℕ =>
+        ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2‖
+          / ((N : ℝ) / (logN N) ^ 2)) Filter.atTop (nhds 0) := by
+  have hP : Filter.Tendsto (fun N : ℕ => paramP N) Filter.atTop Filter.atTop :=
+    arcCutoff_tendsto_atTop
+  have hM := M1U_tendsto_zero_real.comp hP
+  have hM1b : ∀ᶠ N : ℕ in Filter.atTop, |M1U (paramP N)| ≤ 1 := by
+    have h := hM.eventually (Metric.ball_mem_nhds (0:ℝ) zero_lt_one)
+    filter_upwards [h] with n hn
+    have h2 : |M1U (paramP n)| < 1 := by
+      have h3 : dist (M1U (paramP n)) 0 < 1 := Metric.mem_ball.mp hn
+      rwa [Real.dist_eq, sub_zero] at h3
+    exact le_of_lt h2
+  have hg : Filter.Tendsto
+      (fun N : ℕ => (9 * (1 + |constC0|)) * ((logN N) ^ 2 / paramP N)) Filter.atTop (nhds 0) := by
+    simpa using tendsto_logN_sq_div_paramP_zero.const_mul (9 * (1 + |constC0|))
+  refine squeeze_zero_norm' ?_ hg
+  filter_upwards [hM1b, Goldbach.EvenMoment.eventually_paramP_pow4_le',
+    Filter.eventually_gt_atTop 4, Filter.eventually_ge_atTop 3] with N hM1 hP4 hN4 hN3
+  have hN1 : 1 ≤ N := by omega
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hL1 : 1 ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN3
+    have h := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hden : (0:ℝ) < (N:ℝ) / (logN N) ^ 2 := by positivity
+  have hNposR : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hPhi2 := residuePhi_two_norm_le N hN1 hP4 hN4
+  have hcoeff : ‖(M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)‖ ≤ 1 + |constC0| := by
+    have h1 : ‖(M1U (paramP N : ℝ) : ℂ)‖ = |M1U (paramP N)| := by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+    have h2 : ‖(constC0 : ℂ) / (logN N : ℂ)‖ = |constC0| / logN N := by
+      rw [norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+        abs_of_pos hLpos]
+    calc ‖(M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)‖
+        ≤ ‖(M1U (paramP N : ℝ) : ℂ)‖ + ‖(constC0 : ℂ) / (logN N : ℂ)‖ := norm_add_le _ _
+      _ = |M1U (paramP N)| + |constC0| / logN N := by rw [h1, h2]
+      _ ≤ 1 + |constC0| := by
+        have hb : |constC0| / logN N ≤ |constC0| := div_le_self (abs_nonneg _) hL1
+        linarith
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hden.le)]
+  calc ‖((M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2‖
+        / ((N:ℝ) / (logN N) ^ 2)
+      = ‖(M1U (paramP N : ℝ) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)‖ * ‖residuePhi N 2‖
+        / ((N:ℝ) / (logN N) ^ 2) := by rw [norm_mul]
+    _ ≤ (1 + |constC0|) * (9 * (N:ℝ) / paramP N) / ((N:ℝ) / (logN N) ^ 2) := by
+        apply div_le_div_of_nonneg_right _ hden.le
+        exact mul_le_mul hcoeff hPhi2 (norm_nonneg _) (by positivity)
+    _ = (9 * (1 + |constC0|)) * ((logN N) ^ 2 / paramP N) := by
+        field_simp [hNposR.ne', hPpos.ne', pow_ne_zero 2 hLpos.ne']
 
 /-! ## Auxiliary bounds for the residue-cancellation estimate (Theorem 18.7) -/
 

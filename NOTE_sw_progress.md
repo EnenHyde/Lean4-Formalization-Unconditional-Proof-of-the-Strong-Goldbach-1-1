@@ -1280,3 +1280,13 @@ part of the middle range is `o(N/L)`. CRITICAL re-analysis in section 99: the th
 (`32N(L+4) sum_d D(2d)/(d phi2 d)`) cannot be closed by norm bounds (primorial `N` makes
 `sum_{q<=P} gcd(q,N)/phi2(q)` astronomically large), so the Ramanujan/Mertens cancellation of
 (2253)-(2255) must be formalized for the remaining SW tail.
+
+Item 110 (round 110). GitHub PR #17 (support files, Perron contour-shift for D31/Appendix B)
+reviewed and merged: +5184 lines (PerronContour.lean, PerronD31.lean, Ch18 +755, Ch19 +233,
+SwWeighted +44), no sorry, no new axioms (14 unchanged); key new theorems depend only on
+[propext, Classical.choice, Quot.sound] (residue_cancellation_at_two also on pnt_effective).
+Conflict resolved in SwWeighted tail (kept ours, appended PR lemma); new modules added to root
+imports. Full build green 8765 jobs; package 62 modules / 63 files / 84,406 lines; verify 82/82.
+PR reduces Vmin_31_perron_axiom to its retained analytic core but does not remove it.
+Incident: WriteAllText with null truncated Goldbach.lean (recovered from git). Next:
+Vmin_31 core; Sw (2255) still pending.

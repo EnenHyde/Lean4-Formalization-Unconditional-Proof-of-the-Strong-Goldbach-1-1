@@ -15075,4 +15075,48 @@ lemma sw_tailMiddle_easy_le : ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ᶠ N : ℕ
   linarith [hA, hB, hcombine]
 
 
+/-- **Variable-distance Dirichlet-kernel transient bound** (per-gap form of Lemma 18.7a):
+if `[a,b]` stays at distance `≥ δ` from the integers (`0 < δ < 1/2`), then
+`‖∫_a^b D_J‖ ≤ 2/(δ·(2J+1))`.
+
+This is the fixed-`1/Q` engine `intervalIntegral_dirichletKernel_sin_dist_le` instantiated at
+`Q = 1/δ`, i.e. made parametric in the *actual* distance of the interval from the integers.  It is
+the per-component tool for the minor-arc transient `Σ_{|k|≤J}κ(k) = ∫_𝔪 D_J` (Lemma 18.7a):
+a Farey gap at distance `≈1/q` contributes `≪ q/J`, so summing over the `≪P²` gaps gives
+`≪ P³/J`, which at `J=N` is `P³/N = o(1)` — enough for the sharp `Φ(1) ≪ 1/P`.  The remaining
+inputs for the full Lemma 18.7a are the finite-interval decomposition of `𝔪` and the Farey count
+`Σ_{q≤P} q·φ(q) ≪ P³`, not yet formalized here.  (Perron/residue route; unrelated to the Sw axiom.) -/
+lemma norm_intervalIntegral_dirichletKernel_dist_var_le (J : ℕ) {a b : ℝ} (δ : ℝ)
+    (hδ : 0 < δ) (hδ2 : δ < 1 / 2) (hab : a ≤ b)
+    (hdist : ∀ x ∈ Set.Icc a b, δ ≤ distToInteger x) :
+    ‖∫ x in a..b, dirichletKernel J x‖ ≤ 2 / (δ * ((2 * J + 1 : ℕ) : ℝ)) := by
+  have hQ2 : 2 < 1 / δ := by
+    rw [lt_div_iff₀ hδ]; linarith
+  have hsin_ne : ∀ x ∈ Set.Icc a b, Real.sin (Real.pi * x) ≠ 0 := by
+    intro x hx
+    have hpos : 0 < distToInteger x := lt_of_lt_of_le hδ (hdist x hx)
+    have h2 := abs_sin_ge_two_mul_distToInteger x
+    have habs : 0 < |Real.sin (Real.pi * x)| := by nlinarith
+    exact (abs_pos.mp habs)
+  have hpt : Set.EqOn (fun x : ℝ => dirichletKernel J x)
+      (fun x : ℝ =>
+        ((Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ) * x)) / Real.sin (Real.pi * x) : ℝ) : ℂ))
+      (Set.uIcc a b) := by
+    intro x hx
+    have hxI : x ∈ Set.Icc a b := by simpa [Set.uIcc_of_le hab] using hx
+    exact dirichletKernel_eq_sin J x (hsin_ne x hxI)
+  have hnormeq : ‖∫ x in a..b, dirichletKernel J x‖
+      = |∫ x in a..b,
+          Real.sin (Real.pi * (((2 * J + 1 : ℕ) : ℝ)) * x) / Real.sin (Real.pi * x)| := by
+    rw [intervalIntegral.integral_congr hpt, intervalIntegral.integral_ofReal, Complex.norm_real]
+    simpa only [mul_assoc, Real.norm_eq_abs]
+  rw [hnormeq]
+  have h := intervalIntegral_dirichletKernel_sin_dist_le J (1 / δ) hQ2 hab
+    (fun x hx => by simpa only [one_div, inv_inv] using hdist x hx)
+  have hR : 2 * (1 / δ) / ((2 * J + 1 : ℕ) : ℝ) = 2 / (δ * ((2 * J + 1 : ℕ) : ℝ)) := by
+    field_simp
+  rw [hR] at h
+  exact h
+
+
 end Goldbach

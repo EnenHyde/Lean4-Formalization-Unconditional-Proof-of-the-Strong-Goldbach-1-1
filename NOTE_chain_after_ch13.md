@@ -3630,3 +3630,53 @@ Error log round 109: ~12 errors / 6 compile rounds, root causes:
    monotonicity (`logN_pos` only gives `0 < log N`).
 7. PowerShell glue again merged `exact ... refine ...` into one line (tactics leaked into the previous
    subgoal) -- always add explicit newlines in replacements.
+
+## 100. Round 110 (GitHub PR #17 reviewed and merged: Perron contour-shift support for D31 / Appendix B)
+
+Fetched `git fetch origin pull/17/head:pr-17`: PR head 9d0f2b4 "Add genuine Perron contour-shift
+synthesis for D31 (Appendix B)", based on 47db1a8 (our r107). Diff vs main: +5184 lines, pure
+insertions (no deletions):
+* new `Goldbach/PerronContour.lean`: rectangle contour, edge integrability, `D31*Phi` entire
+  => zero rectangle boundary;
+* new `Goldbach/PerronD31.lean`: six-layer residue inventory of `tildeD31`; skeleton A
+  (full-rectangle difference bridge `D31_sub_tildeD31_phi_full_residue`), skeleton B
+  (superposition contour shift `tildeD31_phi_vertSeg_shift`, `D31_phi_vertSeg_shift`), skeleton C
+  (horizontal decay engines `horizSeg_rhoLayer_phi_norm_le`, `horizSeg_zeroLayer_phi_norm_le`);
+* `Chapter18_PoleCancellation.lean` +755 (sharp Dirichlet-kernel truncation,
+  `residuePhi_tendsto_zero`, `residue_cancellation_at_two`);
+* `Chapter19_ZeroResidual.lean` +233;
+* `SwWeighted.lean` +44 (`norm_intervalIntegral_dirichletKernel_dist_var_le`, the variable-distance
+  kernel transient bound; the PR itself notes it is unrelated to the Sw axiom).
+
+Logic-chain review (done before merge):
+* no `sorry` and no new `axiom` declarations: package sorry count 0, axiom declarations still 14;
+* `#print axioms` of the key new results: `D31_sub_tildeD31_phi_full_residue`,
+  `tildeD31_phi_vertSeg_shift`, `D31_phi_vertSeg_shift`, `horizSeg_rhoLayer_phi_norm_le`,
+  `dirichlet_kernel_truncation_sharp`, `residuePhi_tendsto_zero` depend only on
+  [propext, Classical.choice, Quot.sound]; `residue_cancellation_at_two` additionally on
+  `pnt_effective` (retained classical axiom);
+* the PR reduces `Vmin_31_perron_axiom` to the retained analytic core (major-arc asymptotics +
+  contour-shift error); the axiom itself is NOT removed by this PR (Ch20b unchanged) -- it is support
+  material for axiom B1;
+* new modules are declared in the root namespace (no `namespace Goldbach` wrapper); no name
+  collisions (full build passes);
+* the SwWeighted addition is a correct parametric instantiation of the existing
+  `intervalIntegral_dirichletKernel_sin_dist_le`; it does not touch the Sw tail.
+
+Merge: repo branch `merge-pr17`; the only conflict was the tail of `SwWeighted.lean` (both sides
+pure insertions) -- resolved by keeping our current tail and appending the PR's 44-line lemma. Both
+new modules were added to the root `Goldbach.lean` import list.
+
+Verification after merge: `lake build Goldbach.PerronD31` green (8751 jobs); full `lake build`
+green **8765 jobs**; package now 62 modules / 63 files / **84,406 lines**; 0 sorry; 14 axiom
+declarations; `verify.ps1` OK 82/82.
+
+Incident/error log: `[System.IO.File]::WriteAllText(path, )` silently truncated
+`Goldbach.lean` to 0 bytes (a failed string operation had left the new content ``);
+recovered with `git show main:Goldbach.lean`. Lessons: (a) .NET file APIs need absolute paths here
+(relative paths resolve against the process CWD, not the PowerShell location -- this is the same trap
+that triggered the empty content); (b) guard ` -ne ` before `WriteAllText`.
+
+Next: (1) work on the retained core of `Vmin_31_perron_axiom` (major-arc asymptotics + contour-shift
+error); (2) the Sw axiom still needs the (2253)-(2255) Ramanujan/Mertens cancellation (section 99).
+PR #17 does not change the axiom count.
