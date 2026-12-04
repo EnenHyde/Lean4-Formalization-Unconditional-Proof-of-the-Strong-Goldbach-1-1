@@ -2732,3 +2732,51 @@ Error log round 81: 13 Lean errors over 6 compile/build rounds (5/2/1/3/2/0), 7 
      project (`h.2.2`).
 
 Status: L1, L2a, L2b, L2c-1, L2c-2, L3-2 (easy half), L5-1 all COMPLETE. Next: L3 proper.
+## 78. Round 82: L3-a and L3-b -- symmetric integral norm bound and the Ramanujan `a`-sum
+
+Six new declarations in `Goldbach/SwWeighted.lean` (+153 lines, build 8752 jobs green):
+
+* **L3-a** `norm_intervalIntegral_cexp_symm_le (k ≠ 0) (Δ) :
+   ‖∫_{-Δ}^{Δ} e(k x) dx‖ <= 1/(π|k|)`.
+  Proof: FTC with the primitive `e(k y)·(2πik)⁻¹` (derivative computed by
+  `HasDerivAt.congr_deriv`), then `‖e(kΔ) − e(−kΔ)‖ ≤ 2` and `‖2πik‖ = 2π|k|`; this is the
+  `1/(π|k|)` half of the two-sided bound for `|I_q|` (the `2Δ_q` half was round 79).
+* **L3-b**:
+  * `sum_coprime_reindex (q >= 2) (f) : Σ_{(a,q)=1} f(q-a) = Σ_{(a,q)=1} f a`
+    (`Finset.sum_bij` with `a ↦ q − a`; coprimality preserved because
+    `gcd(q−a,q) = gcd(a,q)` via `Nat.dvd_sub` + `Nat.sub_sub_self` + `Nat.dvd_gcd`).
+  * `e_im_eq_sin (x) : (e x).im = sin(2πx)` (`Complex.exp_im` after `exp_re/exp_im` on
+    `z = ↑(2πx)·I`).
+  * `ramanujanSumGeo_im_zero (q >= 2) (k) : (ramanujanSumGeo q k).im = 0` -- the geometric
+    Ramanujan sum is *real*: the sine sum is equal to its own negative by `a ↦ q − a`
+    (`Real.sin_add_int_mul_two_pi` + `Real.sin_neg`).
+  * `ramanujanSumGeo_eq_ofReal_ramanujanSum (q >= 2) (k) :
+     ramanujanSumGeo q k = ((ramanujanSum q |k| : ℝ) : ℂ)` (real part: Ch17
+    `ramanujanSumGeo_re_eq`; imaginary part: the previous lemma).
+  * `norm_ramanujanSumGeo_le_gcd (q >= 2) (k) : ‖ramanujanSumGeo q k‖ <= gcd(q, |k|)`
+    (from Ch17 `ramanujanSum_abs_le_gcd`), i.e. the aligned-arc `a`-sum satisfies the Ramanujan
+    cancellation bound.
+
+Error log round 82: 21 Lean errors over 3 compile rounds (11/7/3/0), 7 root causes:
+  1. the first attempt treated the `a`-sum via `starRingEnd ℂ`/conjugation with nested
+     `rw [show … from by rw [show … from by …]]`: too fragile. Replaced by the **sine form**
+     (`(e x).im = sin (2πx)`) plus the antisymmetry periodicity lemma
+     `Real.sin_add_int_mul_two_pi` (which already absorbs integer multiples of `2π`);
+  2. `Nat.pos_or_zero` does not exist and `k.toNat` makes no sense for `k : ℤ`; the norm
+     computation should use `abs_mul` + `abs_of_pos (0 < 2π)` (do NOT assume `(k:ℝ) > 0`);
+  3. `Nat.gcd_sub_left` does not exist in Mathlib: prove `Nat.Coprime (q-a) q` from
+     `Nat.Coprime a q` with `Nat.dvd_sub`, `Nat.sub_sub_self`, `Nat.dvd_gcd`, `Nat.dvd_one`.
+     NOTE: the package **already has** `coprime_sub_left_of_lt` (Ch17 line 5097) — the duplicate
+     declaration error caught this; always grep the package before adding such helpers;
+  4. `Real.cos_int_mul_pi (2*k)` returns `cos (↑(2*k)*π)` while the goal has `cos (2*↑k*π)`
+     (cast mismatch); avoid entirely by using `Real.sin_add_int_mul_two_pi`;
+  5. three "No goals to be solved": `rw [hEq, …, abs_of_pos …]`, `field_simp` and
+     `rw [e_im_eq_sin]` can each *close* a goal definitionally, so a following `ring` fails —
+     remove the redundant tactic;
+  6. introducing `set S := filter …` and then rewriting membership creates friction; keep the
+     filter written out in the statements and `unfold` the definition instead;
+  7. `Nat.dvd_sub` needs both divisibility hypotheses and (in this form) composes with
+     `Nat.sub_sub_self` to turn `q - (q - a)` into `a`.
+
+Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-2 (easy), L5-1 COMPLETE. Remaining: the
+`I_q` discrete estimate (L3-c), the aligned-arc assembly (L3-d), L4, L5-2/3/4, L6, L7.

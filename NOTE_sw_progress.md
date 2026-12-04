@@ -1112,3 +1112,11 @@ and `MeasureTheory.norm_setIntegral_le_of_norm_le_const` in the package file).
 Completed so far: L1, L2a, L2b, L2c-1, L2c-2, L3-2(easy), L5-1. Next: L3 proper (exact sin
 integral formula, complex Ramanujan a-sum, I_q bound, aligned-arc assembly), then L4, L5-2/3/4,
 L6, L7.
+
+Item 84 (round 82). L3-a/L3-b added to `Goldbach/SwWeighted.lean` (+153 lines, build green
+8752 jobs): `norm_intervalIntegral_cexp_symm_le` (`‖∫_{-Δ}^{Δ} e(kx)‖ <= 1/(π|k|)`),
+`sum_coprime_reindex`, `e_im_eq_sin`, `ramanujanSumGeo_im_zero` (geometric Ramanujan sum is
+real), `ramanujanSumGeo_eq_ofReal_ramanujanSum`, `norm_ramanujanSumGeo_le_gcd`
+(`‖Σ_{(a,q)=1}e(ka/q)‖ <= gcd(q,|k|)`). Error log (21 errors / 3 rounds, 7 root causes) in
+section 78. Remaining: L3-c (`I_q` discrete estimate), L3-d (aligned assembly), L4, L5-2/3/4,
+L6, L7.

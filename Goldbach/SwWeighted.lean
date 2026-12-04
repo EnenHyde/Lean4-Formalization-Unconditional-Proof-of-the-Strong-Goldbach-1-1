@@ -12181,4 +12181,166 @@ lemma nonaligned_arc_sum_le (N m J : ℕ) (hm : 1 ≤ m)
         linarith
     _ = 4 * (J : ℝ) * (paramP N) ^ 3 / (N : ℝ) := by ring
 
+
+/-! ## L3-a/L3-b: symmetric integral norm bound and the Ramanujan `a`-sum
+
+`norm_intervalIntegral_cexp_symm_le` (`1/(π|k|)`), `sum_coprime_reindex` (a -> q-a),
+`e_im_eq_sin`, `ramanujanSumGeo_im_zero` (the geometric Ramanujan sum is real),
+`ramanujanSumGeo_eq_ofReal_ramanujanSum`, and `norm_ramanujanSumGeo_le_gcd`.
+-/
+
+/-! ## L3-a: the norm bound for the symmetric interval integral of `e(k x)` -/
+
+lemma norm_intervalIntegral_cexp_symm_le (k : ℤ) (hk : k ≠ 0) (Δ : ℝ) :
+    ‖∫ x in (-Δ)..Δ, e ((k : ℝ) * x)‖ ≤ 1 / (Real.pi * |(k : ℝ)|) := by
+  have hkR : (k : ℝ) ≠ 0 := by exact_mod_cast hk
+  have hC : (2 * Real.pi * Complex.I * (k : ℝ)) ≠ 0 := by
+    have hEq : (2 * Real.pi * Complex.I * (k : ℝ))
+        = (((2 * Real.pi * (k : ℝ)) : ℝ) : ℂ) * Complex.I := by push_cast; ring
+    rw [hEq]
+    exact mul_ne_zero (Complex.ofReal_ne_zero.mpr (by positivity)) Complex.I_ne_zero
+  have hderiv : ∀ x : ℝ, HasDerivAt
+      (fun y : ℝ => e ((k : ℝ) * y) * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹)
+      (e ((k : ℝ) * x)) x := by
+    intro x
+    have h1 := hasDerivAt_e_mul ((k : ℝ)) x
+    have h2 := h1.mul_const ((2 * Real.pi * Complex.I * (k : ℝ))⁻¹)
+    have hder : (2 * Real.pi * Complex.I * (k : ℝ) * e ((k : ℝ) * x))
+        * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹ = e ((k : ℝ) * x) := by
+      rw [show (2 * Real.pi * Complex.I * (k : ℝ) * e ((k : ℝ) * x))
+          * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹
+          = (2 * Real.pi * Complex.I * (k : ℝ)) * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹
+            * e ((k : ℝ) * x) from by ring]
+      rw [mul_inv_cancel₀ hC, one_mul]
+    exact h2.congr_deriv hder
+  have hint : IntervalIntegrable (fun x : ℝ => e ((k : ℝ) * x)) MeasureTheory.volume (-Δ) Δ :=
+    (e_continuous.comp (continuous_const.mul continuous_id)).intervalIntegrable _ _
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun y : ℝ => e ((k : ℝ) * y) * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹)
+    (f' := fun x : ℝ => e ((k : ℝ) * x)) (fun x _ => hderiv x) hint
+  rw [hFTC]
+  have hfact : e ((k : ℝ) * Δ) * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹
+        - e ((k : ℝ) * (-Δ)) * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹
+      = (e ((k : ℝ) * Δ) - e ((k : ℝ) * (-Δ))) * (2 * Real.pi * Complex.I * (k : ℝ))⁻¹ := by
+    ring
+  rw [hfact, norm_mul, norm_inv]
+  have hnum : ‖e ((k : ℝ) * Δ) - e ((k : ℝ) * (-Δ))‖ ≤ 2 := by
+    calc ‖e ((k : ℝ) * Δ) - e ((k : ℝ) * (-Δ))‖
+        ≤ ‖e ((k : ℝ) * Δ)‖ + ‖e ((k : ℝ) * (-Δ))‖ := norm_sub_le _ _
+      _ = 2 := by rw [norm_e, norm_e]; norm_num
+  have hCnorm : ‖(2 * Real.pi * Complex.I * (k : ℝ))‖ = 2 * Real.pi * |(k : ℝ)| := by
+    have hEq : (2 * Real.pi * Complex.I * (k : ℝ))
+        = (((2 * Real.pi * (k : ℝ)) : ℝ) : ℂ) * Complex.I := by push_cast; ring
+    rw [hEq, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, mul_one,
+      abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)]
+  rw [hCnorm]
+  have hpos : (0 : ℝ) < 2 * Real.pi * |(k : ℝ)| := by
+    have : (0 : ℝ) < |(k : ℝ)| := by rw [abs_pos]; exact hkR
+    positivity
+  calc ‖e ((k : ℝ) * Δ) - e ((k : ℝ) * (-Δ))‖ * (2 * Real.pi * |(k : ℝ)|)⁻¹
+      ≤ 2 * (2 * Real.pi * |(k : ℝ)|)⁻¹ := by
+        apply mul_le_mul_of_nonneg_right hnum (by positivity)
+    _ = 1 / (Real.pi * |(k : ℝ)|) := by
+        field_simp
+
+/-! ## L3-b: the aligned-arc `a`-sum is the (real) Ramanujan sum -/
+
+/-- Reindexing `a ↦ q - a` on the reduced residues mod `q`. -/
+lemma sum_coprime_reindex (q : ℕ) (hq : 2 ≤ q) (f : ℕ → ℝ) :
+    (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), f (q - a))
+      = ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), f a := by
+  have hqpos : 0 < q := by omega
+  have hmem : ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      a ≠ 0 ∧ a < q ∧ Nat.Coprime a q := by
+    intro a ha
+    rw [Finset.mem_filter, Finset.mem_range] at ha
+    refine ⟨?_, ha.1, ha.2⟩
+    rintro rfl
+    have h1 : q = 1 := by simpa using ha.2
+    omega
+  refine Finset.sum_bij (fun a ha => q - a) ?_ ?_ ?_ ?_
+  · intro a ha
+    obtain ⟨ha0, halt, hcop⟩ := hmem a ha
+    rw [Finset.mem_filter, Finset.mem_range]
+    exact ⟨by omega, coprime_sub_left_of_lt halt hcop⟩
+  · intro a1 ha1 a2 ha2 heq
+    obtain ⟨h10, h1lt, -⟩ := hmem a1 ha1
+    obtain ⟨h20, h2lt, -⟩ := hmem a2 ha2
+    have h11 : q - (q - a1) = a1 := Nat.sub_sub_self h1lt.le
+    have h22 : q - (q - a2) = a2 := Nat.sub_sub_self h2lt.le
+    rw [← h11, ← h22, heq]
+  · intro b hb
+    obtain ⟨hb0, hblt, hcop⟩ := hmem b hb
+    refine ⟨q - b, ?_, ?_⟩
+    · rw [Finset.mem_filter, Finset.mem_range]
+      exact ⟨by omega, coprime_sub_left_of_lt hblt hcop⟩
+    · exact Nat.sub_sub_self hblt.le
+  · intro a ha
+    rfl
+
+/-- `(e x).im = sin (2π x)`. -/
+lemma e_im_eq_sin (x : ℝ) : (e x).im = Real.sin (2 * Real.pi * x) := by
+  have hEq : e x = Complex.exp (((2 * Real.pi * x : ℝ)) * Complex.I) := by
+    unfold e
+    congr 1
+    push_cast
+    ring
+  have hre : ((((2 * Real.pi * x : ℝ)) : ℂ) * Complex.I).re = 0 := by simp
+  have him : ((((2 * Real.pi * x : ℝ)) : ℂ) * Complex.I).im = 2 * Real.pi * x := by
+    simp [Complex.mul_im]
+  rw [hEq, Complex.exp_im, hre, him]
+  simp
+
+/-- The geometric Ramanujan sum is real: `(ramanujanSumGeo q k).im = 0` (`q >= 2`). -/
+lemma ramanujanSumGeo_im_zero (q : ℕ) (k : ℤ) (hq : 2 ≤ q) :
+    (ramanujanSumGeo q k).im = 0 := by
+  unfold ramanujanSumGeo
+  rw [Complex.im_sum]
+  have hterm : ∀ a : ℕ, (e (((k : ℝ) * (a : ℝ) / (q : ℝ)))).im
+      = Real.sin (2 * Real.pi * ((k : ℝ) * (a : ℝ) / (q : ℝ))) := by
+    intro a
+    rw [e_im_eq_sin]
+  rw [Finset.sum_congr rfl (fun a _ => hterm a)]
+  -- antisymmetry of the sine sum
+  have hre : (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        Real.sin (2 * Real.pi * ((k : ℝ) * (a : ℝ) / (q : ℝ))))
+      = ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          Real.sin (2 * Real.pi * ((k : ℝ) * ((q - a : ℕ) : ℝ) / (q : ℝ))) := by
+    exact (sum_coprime_reindex q hq
+      (fun a => Real.sin (2 * Real.pi * ((k : ℝ) * (a : ℝ) / (q : ℝ))))).symm
+  have hneg : (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        Real.sin (2 * Real.pi * ((k : ℝ) * ((q - a : ℕ) : ℝ) / (q : ℝ))))
+      = - ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          Real.sin (2 * Real.pi * ((k : ℝ) * (a : ℝ) / (q : ℝ))) := by
+    rw [← Finset.sum_neg_distrib]
+    apply Finset.sum_congr rfl
+    intro a ha
+    rw [Finset.mem_filter, Finset.mem_range] at ha
+    obtain ⟨halt, hcop⟩ := ha
+    have hcast : ((q - a : ℕ) : ℝ) = (q : ℝ) - (a : ℝ) := by
+      rw [Nat.cast_sub halt.le]
+    have harg : 2 * Real.pi * ((k : ℝ) * ((q : ℝ) - (a : ℝ)) / (q : ℝ))
+        = -(2 * Real.pi * ((k : ℝ) * (a : ℝ) / (q : ℝ))) + (k : ℝ) * (2 * Real.pi) := by
+      field_simp
+      ring
+    rw [hcast, harg, Real.sin_add_int_mul_two_pi, Real.sin_neg]
+  linarith
+
+/-- `ramanujanSumGeo q k = ramanujanSum q |k|` (as a complex number), for `q >= 2`. -/
+lemma ramanujanSumGeo_eq_ofReal_ramanujanSum (q : ℕ) (k : ℤ) (hq : 2 ≤ q) :
+    ramanujanSumGeo q k = ((ramanujanSum q (Int.natAbs k) : ℝ) : ℂ) := by
+  have hqpos : 0 < q := by omega
+  apply Complex.ext
+  · rw [Complex.ofReal_re]
+    exact ramanujanSumGeo_re_eq q k hqpos
+  · rw [Complex.ofReal_im]
+    exact ramanujanSumGeo_im_zero q k hq
+
+/-- Norm bound: `‖ramanujanSumGeo q k‖ <= gcd(q, |k|)` for `q >= 2`. -/
+lemma norm_ramanujanSumGeo_le_gcd (q : ℕ) (k : ℤ) (hq : 2 ≤ q) :
+    ‖ramanujanSumGeo q k‖ ≤ (Nat.gcd q (Int.natAbs k) : ℝ) := by
+  rw [ramanujanSumGeo_eq_ofReal_ramanujanSum q k hq]
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  exact ramanujanSum_abs_le_gcd q (Int.natAbs k)
+
 end Goldbach
