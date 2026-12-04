@@ -1322,3 +1322,6 @@ Item 115 (round 115). Deleted `C33_o_of_N`(+`C33_bound`) and `Sw_weighted_kappa_
 
 Item 116 (round 116). BACKUP r116 created (228.6 MB, staging 1,018.5 MB, sha256 7674AA36...308A), snapshot state 84,487 lines / 0 sorry / 11 axioms / build 8765 / verify 82-82.
 
+
+Item 119 (round 119). Component-level glue for Vmin_31 in PerronD31: `VminComp_major_eq_01_sub` and `major_eq_conv_sub` (interface between Bridge 3b/3c and the F3*E1 major-arc analysis). Build 8751/8765 green, 11 axioms, 0 sorry.
+

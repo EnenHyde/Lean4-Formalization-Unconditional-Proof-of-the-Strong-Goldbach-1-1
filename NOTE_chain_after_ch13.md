@@ -3808,3 +3808,13 @@ BACKUP r116 created: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r116-20261205.zip`
 README-BACKUP updated (repo commit 4c38b94). Snapshot state: 62 modules / 63 files / 84,487 lines,
 0 sorry, **11 axioms** (5 interface + 6 classical), full build 8765 jobs, verify 82/82.
 Script `D:\_work\backup_r116.ps1`, stage `D:\_backup_staging_r116`.
+
+## 107. Round 119 (component-level glue for `Vmin_31`)
+
+Two glue lemmas appended to `Goldbach/PerronD31.lean` (compile green; PerronD31 8751, full 8765):
+
+* `VminComp_major_eq_01_sub`: `VminComp(3,1) = ∫_0^1 F3 E1 e(-N a) - ∫_{majorArcs} F3 E1 e(-N a)`;
+* `major_eq_conv_sub`: `∫_{majorArcs} F3 E1 e(-N a) = D31Conv - VminComp(3,1)`.
+
+These fix the exact interface between the PR Bridge 3b/3c and the (to-be-built) component-level
+major-arc analysis of `F3 * E1`. No new axioms, no sorry (11 axioms).

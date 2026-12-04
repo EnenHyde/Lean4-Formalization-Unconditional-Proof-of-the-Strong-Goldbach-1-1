@@ -61,10 +61,10 @@ Source file index - English edition, Chapters 1-22
      43  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
    1178  Goldbach/PerronContour.lean
-   3088  Goldbach/PerronD31.lean
+   3109  Goldbach/PerronD31.lean
   15122  Goldbach/SwWeighted.lean
     295  Goldbach/ZetaZeros.lean
      58  Goldbach.lean
   -------  ----
-  84487  total (63 Lean files)
+  84508  total (63 Lean files)
 

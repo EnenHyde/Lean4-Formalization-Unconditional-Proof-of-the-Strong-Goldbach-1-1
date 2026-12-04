@@ -3086,3 +3086,24 @@ lemma Vmin_31_of_conv_and_major
             + ‖∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)‖
               / ((N : ℝ) / logN N) := by ring
 
+open Goldbach
+
+/-- Component-level decomposition: `VminComp(3,1)` is the full-circle integral minus the
+major-arc integral. -/
+lemma VminComp_major_eq_01_sub (N : ℕ) :
+    VminComp (majorArcs N) N 3 1
+      = (∫ α in (0 : ℝ)..1, F3 N α * E1 N α * e (-(N : ℝ) * α))
+        - ∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α) :=
+  eq_sub_iff_add_eq.mpr (F3_E1_full_eq_VminComp_add_major N).symm
+
+/-- The major-arc integral of the `(3,1)` component equals the `D31` convolution minus
+`VminComp(3,1)`. -/
+lemma major_eq_conv_sub (N : ℕ) :
+    ∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α)
+      = (∑ m ∈ Finset.range (N + 1), ∑ n ∈ Finset.range (N + 1),
+          (if m + n = N then D31Coeff N (m, n) else 0))
+        - VminComp (majorArcs N) N 3 1 := by
+  have hb := F3_E1_full_eq_VminComp_add_major N
+  have hd := F3_E1_integral01_eq_D31Conv N
+  rw [hd] at hb
+  exact eq_sub_iff_add_eq.mpr (by rw [add_comm]; exact hb.symm)
