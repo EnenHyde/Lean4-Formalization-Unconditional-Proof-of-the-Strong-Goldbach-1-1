@@ -6508,4 +6508,144 @@ lemma filter_multiples_two_mul_eq_image (N d : ℕ) (hd : 1 ≤ d) :
     have h2 : d * t ≤ d * (N / d) := Nat.mul_le_mul_left d htle
     nlinarith
 
+/-- Membership in `singularPrimes`. -/
+lemma mem_singularPrimes {M p : Nat} :
+    p ∈ singularPrimes M ↔ p < M + 1 ∧ p.Prime ∧ 2 < p ∧ p ∣ M := by
+  rw [singularPrimes]
+  simp only [Finset.mem_filter, Finset.mem_range]
+
+/-- Factor bound: for a prime `p ≥ 3`, `1 + 1/(p-2) ≤ (p/(p-1))^2`. -/
+lemma one_add_inv_p_sub_two_le (p : Nat) (hp3 : 3 ≤ p) :
+    (1 : Real) + 1 / ((p : Real) - 2) ≤ ((p : Real) / ((p : Real) - 1)) ^ 2 := by
+  have hp3R : (3 : Real) ≤ (p : Real) := by exact_mod_cast hp3
+  have h2 : (0 : Real) < (p : Real) - 2 := by linarith
+  have h1 : (0 : Real) < (p : Real) - 1 := by linarith
+  have hkey : (0 : Real) ≤ (p : Real) ^ 2 - 3 * (p : Real) + 1 := by nlinarith
+  field_simp
+  nlinarith [hkey]
+
+/-- `1 ≤ p/(p-1)` for primes `p`. -/
+lemma one_le_p_div_pred (p : Nat) (hp : p.Prime) :
+    (1 : Real) ≤ (p : Real) / ((p : Real) - 1) := by
+  have hp2 : (2 : Real) ≤ (p : Real) := by exact_mod_cast hp.two_le
+  have h1 : (0 : Real) < (p : Real) - 1 := by linarith
+  rw [le_div_iff₀ h1]
+  linarith
+
+/-- The `phi2`-Euler product is `O((log M)^2)` (Mertens' third theorem). -/
+lemma prod_one_add_inv_two_le_log_sq (M : Nat) :
+    ∃ C : Real, 0 < C ∧
+      (∏ p ∈ singularPrimes M, (1 + 1 / ((p : Real) - 2)))
+        ≤ C * (Real.log ((M : Real) + 2)) ^ 2 := by
+  obtain ⟨C₀, hC₀pos, hC₀⟩ := mertens_third_theorem
+  by_cases hM0 : M = 0
+  · -- `M = 0`: the product is empty; the constant `C₀^2 + 3` is large enough
+    subst hM0
+    refine ⟨C₀ ^ 2 + 4, by positivity, ?_⟩
+    have hprod_one : (∏ p ∈ singularPrimes 0, (1 + 1 / ((p : Real) - 2))) = 1 := by
+      apply Finset.prod_eq_one
+      intro p hp
+      rw [mem_singularPrimes] at hp
+      have hp0 : p = 0 := by omega
+      subst hp0
+      exact absurd hp.2.1 Nat.not_prime_zero
+    rw [hprod_one]
+    have hlog2 : (1/2 : Real) < Real.log 2 := by
+      have h := Real.log_two_gt_d9
+      linarith
+    have hlogsq : (1/4 : Real) < (Real.log 2) ^ 2 := by nlinarith
+    have hCge : (4 : Real) ≤ C₀ ^ 2 + 4 := by nlinarith [sq_nonneg C₀]
+    rw [show (↑(0 : Nat) : Real) + 2 = 2 by norm_num]
+    nlinarith
+  · -- `M ≥ 1`
+    refine ⟨C₀ ^ 2 + 4, by positivity, ?_⟩
+    have hfac : ∀ p ∈ singularPrimes M,
+        (1 : Real) + 1 / ((p : Real) - 2) ≤ ((p : Real) / ((p : Real) - 1)) ^ 2 := by
+      intro p hp
+      rw [mem_singularPrimes] at hp
+      obtain ⟨-, hpprime, hp2, -⟩ := hp
+      have hp3 : 3 ≤ p := by
+        have := hpprime.two_le
+        omega
+      exact one_add_inv_p_sub_two_le p hp3
+    have hnonneg : ∀ p ∈ singularPrimes M, (0 : Real) ≤ 1 + 1 / ((p : Real) - 2) := by
+      intro p hp
+      rw [mem_singularPrimes] at hp
+      obtain ⟨-, hpprime, hp2, -⟩ := hp
+      have hp3 : 3 ≤ p := by
+        have := hpprime.two_le
+        omega
+      have hp3R : (3 : Real) ≤ (p : Real) := by exact_mod_cast hp3
+      have h2 : (0 : Real) < (p : Real) - 2 := by linarith
+      positivity
+    have hprod : (∏ p ∈ singularPrimes M, (1 + 1 / ((p : Real) - 2)))
+        ≤ (∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1))) ^ 2 := by
+      calc (∏ p ∈ singularPrimes M, (1 + 1 / ((p : Real) - 2)))
+          ≤ ∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1)) ^ 2 :=
+            Finset.prod_le_prod hnonneg hfac
+        _ = (∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1))) ^ 2 := by
+            rw [Finset.prod_pow]
+    have hsub : singularPrimes M ⊆ (Finset.range (M + 2)).filter Nat.Prime := by
+      intro p hp
+      rw [mem_singularPrimes] at hp
+      obtain ⟨hpr, hpprime, -, -⟩ := hp
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hpprime⟩
+    have hfac1 : ∀ p ∈ (Finset.range (M + 2)).filter Nat.Prime,
+        (1 : Real) ≤ (p : Real) / ((p : Real) - 1) := by
+      intro p hp
+      obtain ⟨-, hpprime⟩ := Finset.mem_filter.mp hp
+      exact one_le_p_div_pred p hpprime
+    have hnonnegS : ∀ p ∈ singularPrimes M,
+        (0 : Real) ≤ (p : Real) / ((p : Real) - 1) := by
+      intro p hp
+      rw [mem_singularPrimes] at hp
+      obtain ⟨-, hpprime, -, -⟩ := hp
+      have hp2 : (2 : Real) ≤ (p : Real) := by exact_mod_cast hpprime.two_le
+      have h1 : (0 : Real) < (p : Real) - 1 := by linarith
+      positivity
+    have hmono : (∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1)))
+        ≤ ∏ p ∈ (Finset.range (M + 2)).filter Nat.Prime,
+            ((p : Real) / ((p : Real) - 1)) :=
+      Finset.prod_le_prod_of_subset_of_one_le hsub hnonnegS
+        (fun p hpT _ => hfac1 p hpT)
+    have hMge : 2 ≤ M + 1 := by omega
+    have hMert : (∏ p ∈ (Finset.range (M + 2)).filter Nat.Prime,
+          ((p : Real) / ((p : Real) - 1))) ≤ C₀ * Real.log (((M + 1 : Nat) : Real)) := by
+      have h := hC₀ (M + 1) hMge
+      have hrewrite : (∏ p ∈ (Finset.range (M + 2)).filter Nat.Prime,
+            ((p : Real) / ((p : Real) - 1)))
+          = (∏ p ∈ (Finset.range (M + 2)).filter Nat.Prime,
+              ((1 : Real) - 1 / (p : Real))⁻¹) := by
+        apply Finset.prod_congr rfl
+        intro p hp
+        obtain ⟨-, hpprime⟩ := Finset.mem_filter.mp hp
+        have hp2 : (2 : Real) ≤ (p : Real) := by exact_mod_cast hpprime.two_le
+        have hp0 : (0 : Real) < (p : Real) := by linarith
+        have hpne : (1 : Real) - 1 / (p : Real) = ((p : Real) - 1) / (p : Real) := by
+          field_simp
+        rw [hpne, inv_div]
+      rw [hrewrite]
+      exact h
+    have hlog1 : Real.log (((M + 1 : Nat) : Real)) ≤ Real.log ((M : Real) + 2) := by
+      rw [show (((M + 1 : Nat) : Real)) = (M : Real) + 1 from by push_cast; ring]
+      apply Real.log_le_log (by positivity)
+      linarith
+    have hlogpos : (0 : Real) ≤ Real.log ((M : Real) + 2) := Real.log_nonneg (by linarith)
+    have hC₀nn : (0 : Real) ≤ C₀ := le_of_lt hC₀pos
+    have hmain : (∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1)))
+        ≤ C₀ * Real.log ((M : Real) + 2) :=
+      le_trans (le_trans hmono hMert)
+        (mul_le_mul_of_nonneg_left hlog1 hC₀nn)
+    have hprodnn : (0 : Real) ≤ ∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1)) :=
+      Finset.prod_nonneg (fun p hp => hnonnegS p hp)
+    have hClog : (0 : Real) ≤ C₀ * Real.log ((M : Real) + 2) := mul_nonneg hC₀nn hlogpos
+    have hsq : (∏ p ∈ singularPrimes M, ((p : Real) / ((p : Real) - 1))) ^ 2
+        ≤ (C₀ * Real.log ((M : Real) + 2)) ^ 2 := by nlinarith
+    have hgoal : (C₀ * Real.log ((M : Real) + 2)) ^ 2
+        ≤ (C₀ ^ 2 + 4) * (Real.log ((M : Real) + 2)) ^ 2 := by
+      have hlogsq : (0 : Real) ≤ (Real.log ((M : Real) + 2)) ^ 2 := sq_nonneg _
+      nlinarith [sq_nonneg C₀]
+    exact le_trans hprod (le_trans hsq hgoal)
+
+
 end Goldbach

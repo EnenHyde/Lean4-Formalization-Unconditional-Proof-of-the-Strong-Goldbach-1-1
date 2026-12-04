@@ -236,3 +236,35 @@ Error log round 13: ~8 Lean errors in the uncommitted draft (destructuring, fiel
 1 environment issue (PowerShell BOM in scratch file -> strip U+FEFF);
 1 build-state issue: after a failed build the `Goldbach.SwWeighted` olean is gone, so
 `lake env lean scratch.lean` needs a `lake build Goldbach.SwWeighted` first.
+
+## 10. Round 14: A7 first lemma PROVED (`prod_one_add_inv_two_le_log_sq`)
+
+Added to `Goldbach/SwWeighted.lean` (0 sorry, no new axioms):
+* `mem_singularPrimes : p in singularPrimes M <-> p < M+1 and p.Prime and 2 < p and p | M`
+* `one_add_inv_p_sub_two_le : for p >= 3, 1 + 1/(p-2) <= (p/(p-1))^2`
+* `one_le_p_div_pred : Nat.Prime p -> 1 <= p/(p-1)`
+* `prod_one_add_inv_two_le_log_sq : exists C>0, forall M,
+     prod_{p in singularPrimes M} (1 + 1/(p-2)) <= C * (log (M+2))^2`
+  (factor bound + monotone comparison to the full prime product + Mertens' third theorem
+   `mertens_third_theorem`; constant C = C_0^2 + 4, with the M=0 case handled separately.)
+
+This is the core of A7's Euler-product estimate (paper L2274 style); it feeds
+`sum_{d|M} mu^2(d)/phi_2(d) << L^{O(1)}` and the d-tail sums of L2261.
+
+Error log round 14 (Lean iteration from scratch, 8 build errors total, all fixed):
+  1. `forall p in s, ...` is invalid; must be `forall p ∈ s, ...`.
+  2. The big-operator notation `prod p in s, f` is NOT accepted in this toolchain;
+     use `prod p ∈ s, f` (only the `∈`-form works).
+  3. `exists C : R, ...` is a tactic keyword; the propositional form is `∃ C : R, ...`.
+  4. `1 + 1/(p-2) <= (p/(p-1))^2` should be proved by `field_simp; nlinarith [p^2-3p+1 >= 0]`
+     (the first `rw [div_add']` attempt failed).
+  5. `Finset.prod_le_prod_of_subset_of_one_le` signature is
+     `(h : s ⊆ t) (nonneg on s) (forall i ∈ t, i ∉ s -> 1 <= f i)`.
+  6. `Finset.eq_empty_iff_forall_not_mem` does not exist in this toolchain; instead prove the
+     product equals 1 via `Finset.prod_eq_one` (for the M=0 branch).
+  7. `rcases M` in the middle of the proof renames M and breaks all later terms; handle M=0
+     as a separate top-level case (`by_cases hM0 : M = 0`).
+  8. `field_simp` sometimes already closes the goal, making the following `ring` error
+     ("No goals to be solved").
+Environment: scratch iteration via `lake env lean _scratch.lean` is fast but requires a
+previous successful `lake build Goldbach.SwWeighted` (failed builds delete the olean).
