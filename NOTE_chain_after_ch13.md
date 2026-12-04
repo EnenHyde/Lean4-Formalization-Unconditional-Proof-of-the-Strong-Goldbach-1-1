@@ -3916,3 +3916,10 @@ BACKUP r143: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r143-20261205.zip` (229.0 MB; s
 
 Skeleton B facts (PerronD31): `D31_phi_vertSeg_shift`: for the ENTIRE `D31 * Phi`, `vertSeg b = vertSeg a + horizSeg T - horizSeg (-T)` (no residues), so the vertical segments are T-independent up to the `O(1/T)` horizontal decay (Skeleton C). `tildeD31_phi_vertSeg_shift`: same identity plus `2 pi i` times the full six-layer residue inventory (including `R1`). Consequence: combining the two gives exactly the `D31 - tildeD31` full-rectangle residue bridge; for the V31 route the remaining task is to identify `vertSeg(D31 * Phi)` (limit) with the weighted convolution cumulative sums coming from `D31_phi_perronVert_sum` and then with `V31 = sum_j kappa(j) rConv(j)`.
 
+
+## 125. Round 146 (Phi(1+rho) expansion over kappa basis; contour-object inventory)
+
+`residuePhi_one_add` (Chapter19b): `residuePhi N (1+rho) = sum_{k in Icc (2-N) N} kappa(k) (N+k)^rho` (`unfold residuePhi`, `congr 2`, `ring` on the exponent). This is the expansion that identifies the inner sum of the r139 termwise identity with `Phi(1+rho)` and hence with `R1`.
+
+Contour-object inventory (PerronD31/PerronContour): `vertSeg f c T = I * int_{-T}^{T} f(c+it) dt` (NO `/s`), while `perronNum y s = exp(s log y) = y^s` and `perronVert` uses the kernel `y^s/s`; `residuePhi_eq_perronNum` gives `Phi(s) = sum_k (kappa(k)/(N+k)) perronNum(N+k,s)`. Consequently: (a) Skeleton B/`vertSeg` of `D31*Phi` (no `/s`) carries the residues and `R1`; (b) `D31_phi_perronVert_sum` (with `/s`) yields kappa-weighted CUMULATIVE sums `sum_k kappa(k)/(N+k) C(N+k)`; (c) `V31 = sum_j kappa(j) c_{N+j}` is a DIAGONAL sum. The closure still needs an Abel/difference step plus the `1/(N+k)` weight bookkeeping between (b) and (c) -- this is the remaining analytic core, recorded for the next session.
+

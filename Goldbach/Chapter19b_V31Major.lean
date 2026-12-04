@@ -248,3 +248,16 @@ lemma V31_sub_R1_eq_sum (N : ℕ) (hN : 2 ≤ N) :
   apply Finset.sum_congr rfl
   intro k hk
   rw [mul_sub]
+
+open Goldbach
+
+/-- `Φ(1+ρ)` expanded over the `κ`-basis: `Φ(1+ρ) = Σ_k κ(k)(N+k)^ρ`. -/
+lemma residuePhi_one_add (N : ℕ) (ρ : ℂ) :
+    residuePhi N (1 + ρ)
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N k : ℂ) * ((N : ℂ) + (k : ℂ)) ^ ρ := by
+  unfold residuePhi
+  apply Finset.sum_congr rfl
+  intro k hk
+  congr 2
+  ring
