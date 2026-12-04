@@ -979,3 +979,25 @@ Error log round 41: 2 Lean errors, both known traps:
   1. `HasDerivAt.sub` produces the point-free function `((fun _ ↦ log N) - Real.log)` and real-function
      instances differ, so `simpa` fails: rewrite explicitly with `hfun : ... := rfl`, then `rw [zero_sub]`;
   2. `rw [Real.log_div]` under a lambda-application needs `show` first (beta-reducing the goal).
+
+## 38. Round 42: new module `Chapter12p_PhiKernel` + rectangle finiteness for the Fubini swaps
+
+New module `Goldbach/Chapter12p_PhiKernel.lean` (imports `Chapter14_Vaughan` for `v`, `e`,
+`continuous_e` and `Chapter12o_KernelIntegrals` for the sinc-kernel toolkit; build 8713 jobs):
+* `uIoc_subset_uIcc_abs (D)`: `uIoc (−D) D ⊆ uIcc (−(|D|+1)) (|D|+1)`;
+* `uIoc_subset_uIcc_N (N) (0≤N)`: `uIoc 0 N ⊆ uIcc (−1) (N+1)`;
+* `volume_uIoc_prod_lt_top (Δ N) (0≤N)`:
+  `volume (uIoc (−Δ) Δ ×ˢ uIoc 0 N) < ∞`
+  (via `isCompact_uIcc.prod` + `IsCompact.measure_lt_top`), the integrability side condition for
+  `MeasureTheory.intervalIntegral_intervalIntegral_swap`.
+
+Next (round 43): in `Chapter12p_PhiKernel`, prove the first Fubini swap
+`∫_β v N β · e(βs) = ∫_u ∫_β e(β(u+s))` (integrand `e(β(u+s))` is continuous on the
+rectangle, so `IntegrableOn` follows from boundedness), then iterate for `Φ_j` to get
+`∫_{−Δ}^{Δ} vΦ_j e(−Nβ) = ∫_2^N log^j(N/t) [∫_{t−N}^{t} K_Δ] dt`.
+
+Error log round 42: 5 Lean errors, all in the rectangle-subset estimates:
+  1. `uIoc_of_le` requires `−Δ ≤ Δ`, false for arbitrary `Δ`: work with `uIoc_subset_uIcc` and
+     `uIcc_subset_uIcc` instead (no case split);
+  2. negative `N`: `uIoc 0 N ⊆ Icc (−1) (N+1)` needs `0 ≤ N` as a hypothesis (added);
+  3. the min/max bounds need the correct side of `neg_abs_le` / `le_abs_self`.
