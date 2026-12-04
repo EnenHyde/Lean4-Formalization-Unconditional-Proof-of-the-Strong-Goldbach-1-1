@@ -34,10 +34,10 @@ shared definitions and the cited theorems that the numbered chapters build on.
 (8762 jobs)`，0 error。56 个 Lean 模块（`Goldbach/` 55 个 + `Goldbach.lean`）、58,842 行全部
 通过类型检查；从定义到最终组装的整条链已在 Lean 中搭好。
 
-**整包含 0 处 `sorry`。** 尚未形式化的解析数论步骤以 **8 条有文档说明的 interface axiom**
+**整包含 0 处 `sorry`。** 尚未形式化的解析数论步骤以 **7 条有文档说明的 interface axiom**
 引入（paper Thm 12.2 / Thm 15.7 / Thm 15.9 / Prop 17.9 / Thm 19.7 / Thm 19.8 / Prop 21.6 /
-V^(3,1) Perron 桥），另以 7 条经典外部公理（PNT、PNT3、sum_log_sq、totient、Siegel–Walfisz、
-VK、Perron）为输入。最终定理
+V^(3,1) Perron 桥），另以 6 条经典外部公理（PNT、PNT3、sum_log_sq、totient、Siegel–Walfisz、
+VK）为输入。最终定理
 `Goldbach/Main.lean:strong_goldbach_conjecture` 已完整写出并通过类型检查。
 
 **承重审计（`#print axioms strong_goldbach_conjecture`）**：最终定理实际依赖 5 条 interface

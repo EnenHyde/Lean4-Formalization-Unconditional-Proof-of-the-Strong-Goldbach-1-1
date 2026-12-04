@@ -3720,3 +3720,23 @@ PR #17 does not change the axiom count.
 **Verification state after merge + normalization:** full `lake build` green **8765 jobs** (62 modules /
 63 files / 84,406 lines, 0 sorry, 14 axiom declarations); `verify.ps1` OK 82/82; main pushed at
 `1791efd` (merge) with the normalization follow-up commit.
+
+## 102. Round 110 (axiom deletion: `perron_representation_axiom` removed; docs + REPRODUCE.md)
+
+Audit result: `perron_representation_axiom` (Ch18, classical truncated Perron formula) and its
+wrapper theorem `perron_representation` had **no proof consumers** -- all other mentions are
+docstrings (Ch19, Ch20c, PerronD31); the sharp `Vmin_31` route uses the explicit hypothesis
+`hperron` instead, and PR #17 supplies the genuine contour-shift machinery. The axiom and wrapper
+were therefore deleted (replaced by a historical note). **Package axiom declarations: 13**
+(6 classical external + 7 interface), down from 14; `sorry` still 0.
+`#print axioms strong_goldbach_conjecture` is unchanged in kind (the removed axiom was already
+absent from the main chain). Full `lake build` green **8765 jobs**.
+
+Docs updated: `AUDIT_ASSUMPTIONS.md` (custom axioms 13, classical 6, interface 7, perron row marked
+DELETED), `FIDELITY.md` (Theorem 18.5 row), `README.md` (interface axiom count 8 -> 7, classical
+7 -> 6). New `REPRODUCE.md` documents the exact toolchain, build/verify commands and expected
+state (62 modules + root, 84,406 lines, 0 sorry, 13 axioms) so the snapshot is independently
+reproducible.
+
+Also created for the user's request: a **separate reproducible archive** (see round-110 backup
+archive with `REPRODUCE.md` included; staging ~1 GB as for earlier backups).

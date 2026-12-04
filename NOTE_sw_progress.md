@@ -1298,3 +1298,9 @@ axiom was removed (`Vmin_31_perron_axiom` at Chapter19:644 unchanged, `perron_re
 unchanged; axiom count still 14). Remaining to wire it: identify tildeD31 layers with R1/Phi, supply
 major-arc asymptotics, then the contour-shift error. Line-ending churn from a PowerShell re-assembly was
 normalized. Full build 8765 jobs; verify 82/82.
+
+Item 110c (round 110). `perron_representation_axiom` DELETED (no proof consumers; wrapper too):
+axiom declarations 14 -> **13** (6 classical + 7 interface), 0 sorry, full build 8765 jobs. Docs
+(AUDIT/FIDELITY/README) updated; new `REPRODUCE.md` with exact reproduction steps and expected
+state. A separate reproducible ~1GB archive is being created (r110-repro backup) including
+`toolchain/lean.exe` and `REPRODUCE.md`.

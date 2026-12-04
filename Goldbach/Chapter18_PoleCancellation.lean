@@ -164,17 +164,12 @@ theorem tildeD_pole_structure (N : ℕ) :
     MeromorphicAt (tildeD31 N) 2 ∧ MeromorphicAt (tildeD33 N) 2 :=
   ⟨tildeD31_meromorphic N 2, tildeD33_meromorphic N 2⟩
 
-/-- Theorem 18.5 (truncated Perron representation): classical unconditional Perron formula
-    (Appendix B.1, Perron 1908) in truncated form (Appendix B.3, Landau 1909) combined with the
-    residue theorem (Cauchy, classical); both are user-approved external axioms. -/
-axiom perron_representation_axiom (N : ℕ) :
-    natBigO (fun N : ℕ => ‖V31 N - (1 / (2 * Real.pi * Complex.I)) * D31 N 2 * residuePhi N 2‖)
-         (fun N : ℕ => (N : ℝ) * paramP N)
-
-theorem perron_representation (N : ℕ) :
-    natBigO (fun N : ℕ => ‖V31 N - (1 / (2 * Real.pi * Complex.I)) * D31 N 2 * residuePhi N 2‖)
-         (fun N : ℕ => (N : ℝ) * paramP N) := by
-  exact perron_representation_axiom N
+/- **Historical note (axiom removed in round 110).** The classical truncated Perron formula
+was previously admitted as `perron_representation_axiom` and wrapped by `perron_representation`.
+An audit showed that this axiom and its wrapper had **no proof consumers** (only docstring mentions
+in Chapter19/20c/PerronD31); the sharp `Vmin_31` route uses the explicit hypothesis `hperron`
+instead, and PR #17 provides the genuine contour-shift machinery. The axiom is therefore removed;
+it is no longer part of the 13 axioms of this development. -/
 
 /-- Oscillatory integral: `|∫_a^b sin x / x| ≤ 2/a` for `0 < a ≤ b`. -/
 lemma integral_sin_div_le (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :

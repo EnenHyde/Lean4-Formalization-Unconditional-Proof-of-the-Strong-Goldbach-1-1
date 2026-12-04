@@ -111,7 +111,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Proposition 18.1 | `L3t_norm_bound` | `Goldbach/Chapter18_PoleCancellation.lean:97` | proved |
 | Lemma 18.4a | `tildeD31_pole_data` | `Goldbach/Chapter18_PoleCancellation.lean:144` | proved |
 | Lemma 18.4a | `tildeD_pole_structure` | `Goldbach/Chapter18_PoleCancellation.lean:163` | proved |
-| Theorem 18.5 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:170` | proved |
+| Theorem 18.5 | `perron_representation` | (removed in round 110: the axiom was unused; PR #17 supplies conditional contour machinery) |
 | Lemma 18.7a | `symPartialSum_eq_sin_integral` | `Goldbach/Chapter18_PoleCancellation.lean:715` | proved |
 | Lemma 18.7a | `interval_dirichlet_integral_le` | `Goldbach/Chapter18_PoleCancellation.lean:724` | proved |
 | Lemma 19.1 | `residuePhi_norm_le` | `Goldbach/Chapter19_ZeroResidual.lean:32` | proved |

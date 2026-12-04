@@ -48,9 +48,9 @@ theorem strong_goldbach_of_finite_check (M : ℕ)
 which makes the missing finite verification an explicit input.  **The classical all-even-`N` form is
 not claimed.**
 
-## 2. Custom axioms (15) and whether they are provable
+## 2. Custom axioms (13) and whether they are provable
 
-### 2a. Classical inputs (7)
+### 2a. Classical inputs (6)
 
 | Axiom | Statement | Provable? |
 |---|---|---|
@@ -60,7 +60,7 @@ not claimed.**
 | `totient_sum_estimate` (Lit.:235) | `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | elementary; provable in principle |
 | `siegel_walfisz` (Lit.:246) | Siegel–Walfisz theorem (ineffective) | true classical theorem; **not** in mathlib; the source of ineffectivity of `N₀` |
 | `vinogradov_korobov_L_bound` (Ch9a:47) | pointwise Vinogradov–Korobov bound for Dirichlet L-sums | true classical theorem; not in mathlib |
-| `perron_representation_axiom` (Ch18:156) | truncated Perron formula with residue theorem (only `O(N·P)` error) | true classical complex analysis; not formalized |
+| ~~`perron_representation_axiom` (Ch18:156)~~ | ~~truncated Perron formula with residue theorem~~ | **DELETED (round 110): the axiom had no proof consumers; the sharp `Vmin_31` route uses the explicit hypothesis `hperron`, and PR #17 supplies genuine contour machinery.** |
 
 ### 2b. ~~Classical fact about opaque data~~ (now proved and deleted)
 
@@ -68,7 +68,7 @@ not claimed.**
 |---|---|---|
 | ~~`zeta_zeros_critical_strip`~~ | ~~`∀ ρ ∈ zetaZeros, 0 < ρ.re ∧ ρ.re < 1`~~ | **DELETED (proved).** `Chapter18` defines `zetaZeros` as the concrete finite model `Goldbach.zetaZerosUpTo 20` (actual ζ-zeros in the box `-1 ≤ Re ≤ 2`, `|Im| ≤ 20`), and `Chapter19.zeta_zeros_critical_strip` is now a theorem (`Goldbach.zetaZerosUpTo_subset_strip`), resting on the zero classification `riemannZeta_eq_zero_trivial_or_strip`. Custom axioms: **16 → 15**. |
 
-### 2c. Paper results packaged as interface axioms (8)
+### 2c. Paper results packaged as interface axioms (7)
 
 These are the paper's own claims; they are **not proved** in the package.  Each one is
 "provable in principle" only by completing the corresponding analytic proof:
