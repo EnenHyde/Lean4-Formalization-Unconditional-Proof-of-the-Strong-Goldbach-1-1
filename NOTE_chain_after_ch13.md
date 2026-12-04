@@ -2230,3 +2230,31 @@ Error log round 74: 1 Lean error (in the general reduction, a membership hypothe
 `rw` before being passed to the majorant hypothesis: save the original membership first).  The
 abandoned large-range attempt produced no committed code.
 
+## 69. Round 75: log truncation lemma (range-split ingredient 1)
+
+One new declaration in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `log_succ_two_le_log_add (N d) (2 <= N) (d <= N) : log (d + 2) <= log N + 2`.
+  Proof: `log(d+2) <= log(N+2) <= log(2N) = log N + log 2 <= log N + 2`
+  (the middle step needs `N >= 2`; `log 2 <= 2` from `log x <= x-1`).
+
+This is the `log^6` truncation needed in the section-67 range-split estimates: it lets
+`log^6(d+2) <= (log N + 2)^6` uniformly for `d <= N`, which after the pointwise bound
+`1/(d phi2(d)) <= Ck log^6(d+2)/d^2` turns the weighted tail sums into pure power sums
+`sum_{d>D} 1/d^2` / `sum_{d>D} 1/d`.
+
+Next small lemmas (rounds 76+), in the order fixed at round 74:
+1. `sum_inv_sq_tail_le (D X) (1 <= D) : sum_{d in (range(X+1)).filter (D<d)} 1/d^2 <= 2/D`
+   (telescoping `1/d^2 <= 2/(D d)`, `sum_{d=D+1}^{X} 2/(d(d+1)) = 2/(D+1) - 2/(X+1)`);
+2. `sum_inv_range_le_log (X) : sum_{d<X+1} 1/d <= 1 + log X` (Mathlib harmonic bounds);
+3. the pointwise majorant lemmas for the two ranges and the assembly with
+   `sum_div_phi2_tail_le_of_pointwise`.
+
+Error log round 75: 3 Lean errors in the first draft, 2 root causes:
+  1. the split `log(N+2) <= log(2N)` needs `N >= 2` (at `N = 1`, `N+2 = 3 > 2 = 2N`); the hypothesis
+     was strengthened to `2 <= N` (all applications have `N >= 100`);
+  2. `pow_le_pow_left_0` takes the exponent as its third explicit argument
+     (`pow_le_pow_left_0 h0 hab 6`), not inferred; and a `field_simp` in the `1/phi2 = (1/(d phi2)) * d`
+     identity needed the nonzero hypotheses `d != 0`, `phi2 d != 0` supplied first.  The two-lemma
+     draft was reduced to the log-truncation lemma for this round to keep the commit buildable.
+

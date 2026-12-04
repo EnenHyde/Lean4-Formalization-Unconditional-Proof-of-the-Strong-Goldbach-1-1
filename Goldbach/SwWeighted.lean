@@ -11146,4 +11146,22 @@ lemma sum_div_phi2_tail_le_of_pointwise (N : ℕ) (f : ℕ → ℝ)
     ring
   exact le_trans hsum (le_of_eq hsplit)
 
+
+/-- For `d <= N` and `2 <= N`, `log (d+2) <= log N + 2`. -/
+lemma log_succ_two_le_log_add (N d : ℕ) (hN : 2 ≤ N) (hd : d ≤ N) :
+    Real.log ((d : ℝ) + 2) ≤ Real.log (N : ℝ) + 2 := by
+  have hN2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hNpos : (0 : ℝ) < (N : ℝ) := by linarith
+  have h1 : Real.log ((d : ℝ) + 2) ≤ Real.log ((N : ℝ) + 2) :=
+    Real.log_le_log (by positivity) (by exact_mod_cast (Nat.add_le_add_right hd 2))
+  have h2 : Real.log ((N : ℝ) + 2) ≤ Real.log ((N : ℝ) * 2) := by
+    apply Real.log_le_log (by positivity)
+    linarith
+  have h3 : Real.log ((N : ℝ) * 2) = Real.log (N : ℝ) + Real.log 2 :=
+    Real.log_mul (by positivity) (by norm_num)
+  have h4 : Real.log 2 ≤ 2 := by
+    have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+    linarith
+  linarith
+
 end Goldbach

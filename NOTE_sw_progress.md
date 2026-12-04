@@ -1004,3 +1004,8 @@ pointwise majorant `N*1_{2d|N} + N*f(d)`.  This is the right interface for the s
 split (sharp majorant for P<d<=d0, crude majorant for d>d0); the two resulting weighted sums are
 already handled by rounds 66/71 lemmas.  The one-shot large-range proof attempt was too large and
 was deliberately split into small lemmas for the next rounds.
+
+Item 75 (round 75). `log_succ_two_le_log_add (2<=N) (d<=N) : log(d+2) <= log N + 2` -- the log^6
+truncation for the range-split tail estimates.  Next: `sum_inv_sq_tail_le`,
+`sum_inv_range_le_log`, then the two pointwise majorants and the assembly with
+`sum_div_phi2_tail_le_of_pointwise`.
