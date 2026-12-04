@@ -1099,3 +1099,40 @@ lemma sum_exp_neg_bound (c : ℝ) (hc : 0 < c) :
           simp only [Real.log_exp]
           rw [← Real.exp_add]
   nlinarith [hfirst, hsecond, hy_le]
+
+open Goldbach Filter
+
+/-- Exact formula for the main-term residual, in terms of `K` (where `M = K+1`). -/
+lemma main_residual_eq (K : ℕ) (hK : 1 ≤ K) :
+    ((K : ℝ) + 1) - ∑ n ∈ Finset.range (K + 1),
+        (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+      = 1 - (K : ℝ) * Real.log (((K : ℝ) + 1) / (K : ℝ))
+        + (1 / 2 * Real.log (2 * (K : ℝ)) + Real.log (Stirling.stirlingSeq K)) := by
+  have hsum := sum_range_mul_log_sub K
+  have hfac := log_factorial_sub_main_eq K hK
+  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  have hK1pos : (0 : ℝ) < (K : ℝ) + 1 := by positivity
+  have hfac' : Real.log ((Nat.factorial K : ℕ) : ℝ)
+      = ((K : ℝ) * Real.log (K : ℝ) - (K : ℝ))
+        + (1 / 2 * Real.log (2 * (K : ℝ)) + Real.log (Stirling.stirlingSeq K)) := by
+    linarith [hfac]
+  rw [hsum, hfac', Real.log_div hK1pos.ne' hKpos.ne']
+  ring
+
+/-- `0 ≤ K log((K+1)/K) ≤ 1`. -/
+lemma mul_log_ratio_bounds (K : ℕ) (hK : 1 ≤ K) :
+    0 ≤ (K : ℝ) * Real.log (((K : ℝ) + 1) / (K : ℝ)) ∧
+      (K : ℝ) * Real.log (((K : ℝ) + 1) / (K : ℝ)) ≤ 1 := by
+  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  have hlog_nn : 0 ≤ Real.log (((K : ℝ) + 1) / (K : ℝ)) := by
+    apply Real.log_nonneg
+    rw [le_div_iff₀ hKpos]; linarith
+  have hlog_le : Real.log (((K : ℝ) + 1) / (K : ℝ)) ≤ ((K : ℝ) + 1) / (K : ℝ) - 1 :=
+    Real.log_le_sub_one_of_pos (by positivity)
+  constructor
+  · exact mul_nonneg (le_of_lt hKpos) hlog_nn
+  · have hmul := mul_le_mul_of_nonneg_left hlog_le (le_of_lt hKpos)
+    have heq : (K : ℝ) * (((K : ℝ) + 1) / (K : ℝ) - 1) = 1 := by
+      field_simp
+      ring
+    linarith [hmul, heq]
