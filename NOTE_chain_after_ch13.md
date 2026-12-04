@@ -2428,7 +2428,7 @@ Six new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build
   This identity is exact (the `k = 0` slot is booked correctly because
   `kappa(0) = |minorArcs| = Re int_{minorArcs} 1`).
 
-Syntax notes (round-77 code errors, 8 + 5 + 2 + 1 = 16 errors over 4 compile rounds):
+Syntax notes (round-77 code errors: 20 errors over 8 compile rounds, i.e. 8/5/2/1/1/1/1/1):
   1. `omega` cannot reason about `Nat.div` terms: to prove `i < 2*N/m + 1` one must first obtain
      the *linear* inequality `i <= 2*N/m` (via `Nat.le_div_iff_mul_le` applied to `i*m <= 2*N`)
      and only then call `omega`;
