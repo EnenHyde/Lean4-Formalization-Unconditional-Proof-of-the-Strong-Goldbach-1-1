@@ -3863,3 +3863,10 @@ In `Chapter19b_V31Major`: `e_neg_mul_add_one` (`e (-(N*a)) = e (-(N*(a+1)))` via
 
 `vaughanF_component_three` and `vaughanE_component_one` (Chapter19b): `vaughanF_component 3 = F3` and `vaughanE_component 1 = E1` (definitional, `rfl`). These let the (3,1) component lemmas (stated with `F3`/`E1`) be used where the component API (`vaughanF_component`) is expected.
 
+
+## 117. Round 134 (BACKUP r134; R1 with kappa-outermost sum)
+
+BACKUP r134: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r134-20261205.zip` (228.9 MB; staging 18,152 files / 1,024.6 MB; sha256 B84D8E3B3EC18AF62EC4FCB10D4B0712A73AE14B5B0BA5284204865F1A6B55C5).
+
+New lemma `R1_eq_kappa_swapped` (Chapter19b): `R1 N = sum_{k in Icc (2-N) N} kappa(k) * sum_{rho in zetaZeros} (m_rho/(L rho)) (N+k)^rho` -- the k-outermost form matching the spectral representation `V31 = sum_k kappa(k) rConv(k-N)`; this is the first step of the new route (compare k-term-wise with PR contour identities) instead of constructing component major-arc main terms.`kappaComplex != kappa` definitionally (test dropped).
+

@@ -99,3 +99,18 @@ open Goldbach
 lemma vaughanF_component_three (N : ℕ) (α : ℝ) : vaughanF_component 3 N α = F3 N α := rfl
 
 lemma vaughanE_component_one (N : ℕ) (α : ℝ) : vaughanE_component 1 N α = E1 N α := rfl
+
+open Goldbach
+
+/-- `R1` re-written with the sum over `k` outermost (swap of the `k`-sum and the zero-sum). -/
+lemma R1_eq_kappa_swapped (N : ℕ) :
+    R1 N = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N k : ℂ) * ∑ ρ ∈ zetaZeros,
+        ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * ((N : ℂ) + (k : ℂ)) ^ ρ := by
+  rw [R1_eq_kappa_zero_sum, Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro ρ hρ
+  ring
