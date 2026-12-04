@@ -3491,3 +3491,20 @@ the fix is to state the intermediate fact `0 < x` first and pass it as the *firs
 are in place; the proof structure is complete.
 Next round (101): fix these 2 errors, insert `sw_tailLarge_tendsto_zero`, build, then L5-middle
 (`P < d <= D0`) and the final Tendsto/L7.
+
+## 95. Round 102 (log-limit lemmas for `sw_tailLarge_tendsto_zero` inserted)
+
+Three new declarations in `Goldbach/SwWeighted.lean` (+~90 lines, build green 8752 jobs):
+`tendsto_loglog_pow_div_log (K)` (`((loglog N)+2)^K / log N -> 0`),
+`tendsto_log_pow_seven_div_sqrt`, `tendsto_inv_logN`. The main lemma
+`sw_tailLarge_tendsto_zero` (`(2C2/L^2) * tailLargeSum / (N/L) -> 0`) is complete in structure in
+`_scratch100.lean` but still has one unsolved goal at the end (the final squeeze's exact statement
+pairing `hnn`/`hbound` with the majorant; likely needs the bound rewritten as
+`2*C*twin*(...)` with explicit `mul_assoc` normalisation or a `calc`). It is NOT inserted yet.
+Error log round 102 (~8 errors / 5 compile rounds, 6 root causes) in section 94 continuation:
+`rpow_pos_of_pos`/`rpow_nonneg` argument order; `x^(1/2) <= x` via
+`Real.rpow_le_rpow_of_exponent_le`; `const_mul` gives `nhds (a*0)` -- use `by simpa` with
+`mul_zero`/`add_zero`; `hsum` associativity `(A+B)+C` vs `A+(B+C)`;
+`Real.sq_sqrt` instead of `Real.mul_self_sqrt` after `field_simp`; `0 <= 1/phi2 d` needs
+`phi2_nonneg` (still only a local `have` -- should be promoted to a package lemma).
+Next: finish/inject `sw_tailLarge_tendsto_zero`, promote `phi2_nonneg`, then L5-middle.

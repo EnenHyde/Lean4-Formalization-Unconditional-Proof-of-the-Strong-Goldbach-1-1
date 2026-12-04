@@ -14555,4 +14555,128 @@ lemma sw_tailLarge_le : ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ᶠ N : ℕ in at
   exact le_trans hmain hfinal
 
 
+
+
+open Filter
+open scoped Topology
+
+/-- `(log (log N) + 2)^K / log N -> 0`. -/
+lemma tendsto_loglog_pow_div_log (K : ℕ) :
+    Tendsto (fun N : ℕ => (Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N) atTop (nhds 0) := by
+  have hlog : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hbase : Tendsto (fun x : ℝ => (Real.log x) ^ K / x) atTop (nhds 0) := by
+    have h1 : Tendsto (fun x : ℝ => (Real.log x) ^ ((K : ℕ) : ℝ) / x ^ ((1 : ℝ) / 2))
+        atTop (nhds 0) :=
+      (isLittleO_log_rpow_rpow_atTop (K : ℝ) (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero
+    have h1' : Tendsto (fun x : ℝ => (Real.log x) ^ K / x ^ ((1 : ℝ) / 2)) atTop (nhds 0) := by
+      simpa [Real.rpow_natCast] using h1
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h1' ?_ ?_
+    · filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with x hx
+      have hlog0 : 0 ≤ Real.log x := Real.log_nonneg hx
+      exact div_nonneg (pow_nonneg hlog0 K) (by linarith : (0 : ℝ) ≤ x)
+    · filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with x hx
+      have hlog0 : 0 ≤ Real.log x := Real.log_nonneg hx
+      have hpos : (0 : ℝ) < x ^ ((1 : ℝ) / 2) := Real.rpow_pos_of_pos (by linarith) _
+      have hxpos : (0 : ℝ) < x := by linarith
+      have hle : (1 : ℝ) / x ≤ 1 / x ^ ((1 : ℝ) / 2) := by
+        rw [div_le_div_iff₀ hxpos hpos]
+        have h1' : (1 : ℝ) ≤ x ^ ((1 : ℝ) / 2) := Real.one_le_rpow hx (by norm_num)
+        have hsq : x ^ ((1 : ℝ) / 2) ≤ x := by
+          have h := Real.rpow_le_rpow_of_exponent_le hx (by norm_num : (1 : ℝ) / 2 ≤ 1)
+          simpa using h
+        nlinarith
+      calc (Real.log x) ^ K / x = (Real.log x) ^ K * (1 / x) := by ring
+        _ ≤ (Real.log x) ^ K * (1 / x ^ ((1 : ℝ) / 2)) :=
+            mul_le_mul_of_nonneg_left hle (pow_nonneg hlog0 K)
+        _ = (Real.log x) ^ K / x ^ ((1 : ℝ) / 2) := by ring
+  have hcomp : Tendsto (fun N : ℕ => (Real.log (Real.log (N : ℝ))) ^ K / logN N) atTop (nhds 0) := by
+    have := hbase.comp hlog
+    simpa [logN, Function.comp_def] using this
+  have hinv : Tendsto (fun N : ℕ => (logN N)⁻¹) atTop (nhds 0) := by
+    have hL : Tendsto (fun N : ℕ => logN N) atTop atTop := by
+      have h := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+      simpa [logN, Function.comp_def] using h
+    exact tendsto_inv_atTop_zero.comp hL
+  have hmaj : Tendsto (fun N : ℕ => (2 : ℝ) ^ K *
+      ((Real.log (Real.log (N : ℝ))) ^ K / logN N + 2 ^ K * (logN N)⁻¹)) atTop (nhds 0) := by
+    have h2 : Tendsto (fun N : ℕ => 2 ^ K * (logN N)⁻¹) atTop (nhds 0) :=
+      by
+        simpa using hinv.const_mul ((2 : ℝ) ^ K)
+    have hsum := hcomp.add h2
+    simpa using hsum.const_mul ((2 : ℝ) ^ K)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hmaj ?_ ?_
+  · filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hL1 : (1 : ℝ) ≤ logN N := by
+      have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+      have hlog3 : (1 : ℝ) < Real.log 3 := by
+        have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+        rwa [Real.log_exp] at h
+      have h := Real.log_le_log (by norm_num : (0 : ℝ) < 3) h3
+      have h4 : (3 : ℝ) ≤ (N : ℝ) := h3
+      have h5 : Real.log 3 ≤ Real.log (N : ℝ) := Real.log_le_log (by norm_num) h4
+      simpa [logN] using (lt_of_lt_of_le hlog3 h5).le
+    have hlog0 : 0 ≤ Real.log (Real.log (N : ℝ)) := Real.log_nonneg (by simpa [logN] using hL1)
+    have hden : 0 < logN N := by linarith
+    exact div_nonneg (by positivity) (le_of_lt hden)
+  · filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hL1 : (1 : ℝ) ≤ logN N := by
+      have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+      have hlog3 : (1 : ℝ) < Real.log 3 := by
+        have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+        rwa [Real.log_exp] at h
+      have h5 : Real.log 3 ≤ Real.log (N : ℝ) := Real.log_le_log (by norm_num) h3
+      simpa [logN] using (lt_of_lt_of_le hlog3 h5).le
+    have hLpos : (0 : ℝ) < logN N := by linarith
+    have hlog0 : 0 ≤ Real.log (Real.log (N : ℝ)) := Real.log_nonneg (by simpa [logN] using hL1)
+    have hpow : (Real.log (Real.log (N : ℝ)) + 2) ^ K
+        ≤ (2 : ℝ) ^ K * ((Real.log (Real.log (N : ℝ))) ^ K + 2 ^ K) := by
+      have hb : Real.log (Real.log (N : ℝ)) + 2
+          ≤ 2 * max (Real.log (Real.log (N : ℝ))) 2 := by
+        have h1' := le_max_left (Real.log (Real.log (N : ℝ))) (2 : ℝ)
+        have h2' := le_max_right (Real.log (Real.log (N : ℝ))) (2 : ℝ)
+        linarith
+      have hp : (Real.log (Real.log (N : ℝ)) + 2) ^ K
+          ≤ (2 * max (Real.log (Real.log (N : ℝ))) 2) ^ K :=
+        pow_le_pow_left₀ (by linarith) hb K
+      have hm : (max (Real.log (Real.log (N : ℝ))) 2) ^ K
+          ≤ (Real.log (Real.log (N : ℝ))) ^ K + 2 ^ K := by
+        rcases le_total (Real.log (Real.log (N : ℝ))) 2 with h | h
+        · rw [max_eq_right h]
+          exact le_add_of_nonneg_left (by positivity)
+        · rw [max_eq_left h]
+          exact le_add_of_nonneg_right (by positivity)
+      calc (Real.log (Real.log (N : ℝ)) + 2) ^ K
+          ≤ (2 * max (Real.log (Real.log (N : ℝ))) 2) ^ K := hp
+        _ = (2 : ℝ) ^ K * (max (Real.log (Real.log (N : ℝ))) 2) ^ K := mul_pow _ _ _
+        _ ≤ (2 : ℝ) ^ K * ((Real.log (Real.log (N : ℝ))) ^ K + 2 ^ K) :=
+            mul_le_mul_of_nonneg_left hm (by positivity)
+    calc (Real.log (Real.log (N : ℝ)) + 2) ^ K / logN N
+        ≤ (2 : ℝ) ^ K * ((Real.log (Real.log (N : ℝ))) ^ K + 2 ^ K) / logN N :=
+          div_le_div_of_nonneg_right hpow (le_of_lt hLpos)
+      _ = (2 : ℝ) ^ K *
+            ((Real.log (Real.log (N : ℝ))) ^ K / logN N + 2 ^ K * (logN N)⁻¹) := by
+          field_simp
+          try ring
+
+/-- `(log N)^7 / sqrt N -> 0`. -/
+lemma tendsto_log_pow_seven_div_sqrt :
+    Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ 7 / Real.sqrt (N : ℝ)) atTop (nhds 0) := by
+  have hF : Tendsto (fun x : ℝ => (Real.log x) ^ ((7 : ℕ) : ℝ) / x ^ ((1 : ℝ) / 2))
+      atTop (nhds 0) :=
+    (isLittleO_log_rpow_rpow_atTop (7 : ℝ) (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero
+  have hF' : Tendsto (fun x : ℝ => (Real.log x) ^ 7 / x ^ ((1 : ℝ) / 2)) atTop (nhds 0) := by
+    simpa [Real.rpow_natCast] using hF
+  have hcomp := hF'.comp tendsto_natCast_atTop_atTop
+  simpa [Function.comp_def, Real.sqrt_eq_rpow] using hcomp
+
+/-- `1/log N -> 0`. -/
+lemma tendsto_inv_logN : Tendsto (fun N : ℕ => (logN N)⁻¹) atTop (nhds 0) := by
+  have hL : Tendsto (fun N : ℕ => logN N) atTop atTop := by
+    have h := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+    simpa [logN, Function.comp_def] using h
+  exact tendsto_inv_atTop_zero.comp hL
+
+
+
 end Goldbach

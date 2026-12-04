@@ -1249,3 +1249,9 @@ package incl. `Goldbach.Main`). Package 78,700 lines, 0 sorry, 14 axioms. Also s
 `tendsto_log_pow_seven_div_sqrt`, `tendsto_inv_logN`); 2 remaining errors on
 `Real.rpow_pos_of_pos` argument order (see section 94). Next: round 101 fixes and inserts it, then
 L5-middle, final Tendsto, L7 (14 -> 13 axioms).
+
+Item 102 (round 102). Log-limit lemmas inserted in `Goldbach/SwWeighted.lean` (+~90 lines, build
+green 8752 jobs): `tendsto_loglog_pow_div_log`, `tendsto_log_pow_seven_div_sqrt`,
+`tendsto_inv_logN`. `sw_tailLarge_tendsto_zero` still has 1 unsolved goal in `_scratch100.lean`
+(final squeeze pairing); fixes identified (section 95). Next: finish it + insert, promote
+`phi2_nonneg` to a package lemma, then L5-middle. NOTE: next backup round is 107 (r98+9).
