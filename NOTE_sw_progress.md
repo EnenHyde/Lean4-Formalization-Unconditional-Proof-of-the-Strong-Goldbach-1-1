@@ -950,3 +950,10 @@ concrete constants are written down in NOTE_chain_after_ch13.md section 59
 (`sum_log_pow_six_div_sq_le` via `Real.log_le_rpow_div` + telescoping
 `d^(-3/2) <= 4(1/sqrt d - 1/sqrt(d+1))`; uniform divisor bound via
 `sum_divisors_phi2_eq_powerset` + `sum_inv_primeFactors_le_logloglog`).
+
+Item 66 (round 66). All tail ingredients are now proved:
+`sum_log_pow_six_div_sq_le` (convergent `sum log^6(d+2)/d^2`),
+`sum_inv_primeFactors_le_logloglog_self` (tight `sum_{p|N} 1/p <= C(log log log N + 1)`,
+self-contained from `mertens_second_nat`), and `sum_inv_phi2_dvd_le`
+(`sum_{d|N} 1/phi2(d) <= C (log log N + 2)^K`).  See NOTE_chain_after_ch13.md section 60.
+Next: assemble `sum_div_phi2_tail_le`, then `Sw = o(N/L)` and the Chapter20b axiom replacement.

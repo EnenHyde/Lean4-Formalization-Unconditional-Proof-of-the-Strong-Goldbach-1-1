@@ -1846,3 +1846,68 @@ Error log round 65: 1 Lean error: in the `hc = false` branch,
 `rw [if_neg hc, if_neg hc, sub_zero]` left `0 + erased = erased` unsolved; add `zero_add`.
 No tooling failures this round.
 
+## 60. Round 66: tail ingredients 2-4 PROVED (convergence, tight prime reciprocals, divisor bound)
+
+Three new lemmas in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `log_pow_six_le_sqrt`: `(log x)^6 <= 12^6 * sqrt x` for `x >= 1`
+  (`Real.log_le_rpow_div` with exponent `1/12`, then `(x^(1/12))^6 = x^(1/2)` via
+  `Real.rpow_natCast`/`Real.rpow_mul`/`Real.sqrt_eq_rpow`).
+* `inv_d_pow_three_half_le`: `1/(d sqrt d) <= 8 (1/sqrt d - 1/sqrt(d+1))` for `d >= 1`
+  (with `s = sqrt d`, `t = sqrt(d+1)`: `t - s = 1/(s+t)`, so `1/s - 1/t = 1/(s t (s+t))`, and
+  `t <= s+1` gives `s t (s+t) <= 8 s^3`).
+* `sum_log_pow_six_div_sq_le`: `exists C, forall X, sum_{d < X+1} (log(d+2))^6/d^2 <= C`
+  (telescoping `sum_{i<X} (1/sqrt(i+1) - 1/sqrt(i+2)) = 1 - 1/sqrt(X+1)`).
+* `sum_inv_primeFactors_le_logloglog_self`:
+  `exists C > 0, exists N0, forall N >= N0, sum_{p | N} 1/p <= C (log log log N + 1)`.
+  Proof (self-contained, **no Chapter12 dependency**): Mertens' second theorem
+  `sum_{p <= n} 1/p <= Cm + log log n` bounds the primes `p <= Y := floor(log N)`;
+  for the primes `p > Y` dividing `N`, the product of any `k` of them is `<= N` and each is
+  `>= Y+1`, so `k <= log N / log(Y+1)`; hence their reciprocal sum is
+  `<= k/Y <= log N/(Y log(Y+1)) <= 2`.  Total `<= Cm + log log log N + 2`.)
+* `sum_inv_phi2_dvd_le`: **uniform divisor bound**
+  `exists C > 0, exists K, exists N0, forall N >= N0,
+     sum_{d | N, d odd squarefree} 1/phi2(d) <= C (log log N + 2)^K`.
+  Proof: `sum_divisors_phi2_eq_powerset` gives the Euler product
+  `prod_{p in singularPrimes N}(1 + 1/(p-2))`; each factor is `<= exp(3/p)`; the exponent is
+  `3 sum_{p|N} 1/p <= 3 C (log log log N + 1)`; then
+  `exp(3C log log log N) = (log log N)^{3C} <= (log log N + 2)^K` with `K = ceil(3C) + 1`
+  (`Real.exp_mul`, `Real.exp_log`, `Real.rpow_le_rpow`, `Real.rpow_natCast`).
+
+**Tail assembly (next round).**  With `Tterm_two_mul_nonzero_le` (round 65) and
+`phi2_inv_pointwise_le_uniform` (`1/(d phi2(d)) <= C log^6(d+2)/d^2`):
+```
+sum_{d>P} (1/phi2(d)) |T_{2d}(-N)|
+  <= N * sum_{d|N} 1/phi2(d)                                    (the k = 0 part)
+     + 4(P+1)P [ N * sum_{d>P} 1/(d phi2(d)) + sum_{d>P} 1/phi2(d) ]
+  <= C N (log L)^K + 4P^2 C [ N K2 + L^7 ],
+```
+using `sum_log_pow_six_div_sq_le` for `sum 1/(d phi2(d)) <= C K2` and
+`sum_{d>P} 1/phi2(d) <= C L^6 sum_{d>P} 1/d <= C L^7` (with `L = log N`).
+After the outer `2C_2/L^2` all three pieces are `o(N/L)`.
+
+Error log round 66: about 38 Lean error reports over twelve compile rounds, 12 root causes:
+  1. `Nat.le_ceil`/`le_max` casts mixed ℕ/ℝ: `exact_mod_cast` on the `ℕ`-side first;
+  2. `Finset.sum_filter_add_sum_filter_not` works on the *filter of the negated predicate*; the
+     `Y < p` filter must be converted by `ext p; simp only [Finset.mem_filter, not_le]` first;
+  3. `div_le_div_iff_0` argument order for `1/p <= 1/Y` is `(0 < p) (0 < Y)`;
+  4. `∏ p ∈ T, p` in a real inequality elaborated as a *ℕ* product coerced to ℝ; annotate
+     `∏ p ∈ T, (p : ℝ)` and use `Nat.cast_prod`;
+  5. `rw [Finset.prod_const]` already closes `c^card = ∏ c`; a following `rfl` raised "No goals";
+  6. `Real.exp_mul` needs the argument in the form `x * y` with the right order
+     (`3*Cs*log t` must be commuted to `log t * (3*Cs)`);
+  7. `Real.log_le_log` is non-strict; strictness needs `Real.log_lt_log`;
+  8. `Real.log_nonneg h` needs `1 <= x`, not `0 <= x` (needed `log(log N) >= 1`, hence the
+     threshold was strengthened to `log N >= 3` so that `log(log N) >= log 3 >= 1`);
+  9. `Nat.ceil (...)+10`-style thresholds: extract `ceil <= N` via `Nat.le_add_right` and
+     `le_max_right`;
+ 10. the target of a `have` inside `Real.log_le_log`'s positivity proof is the *original* bound,
+     so the product-cast rewriting must produce exactly that bound (`le_trans hbig hprodcast`);
+ 11. `linarith` cannot multiply; `mul_nonneg` hints (e.g. `0 <= Cm * logloglogN`) are needed, and
+     the final product `(Cm+2)(t+1)` must be expanded by `ring` first;
+ 12. ratios like `log N/(Y log(Y+1)) <= 2` are easier with the cruder chain
+     `log N <= Y+1 <= 2Y <= 2Y log(Y+1)` than with a sharp `log 4 > 4/3` constant.
+Also: Chapter12m's `sum_inv_primeFactors_le_logloglog` turned out **not to be exported under any
+accessible name** (the file re-opens its namespace in a way that hides the second half), so the
+tight prime-reciprocal bound was reproved self-contained from `mertens_second_nat`.
+
