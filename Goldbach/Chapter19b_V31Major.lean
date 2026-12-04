@@ -279,3 +279,28 @@ lemma residuePhi_eq_cpow (N : ℕ) (s : ℂ) :
   congr 2
   push_cast
   ring
+
+open Goldbach
+
+/-- Cumulative `D31` coefficient sum: `C(M) = Σ_{m+n < M} c(m,n)`. -/
+noncomputable def convCum (N M : ℕ) : ℂ :=
+  ∑ p ∈ D31Idx N, if p.1 + p.2 < M then D31Coeff N p else 0
+
+/-- Diagonal `D31` coefficient sum: `c(M) = Σ_{m+n = M} c(m,n)` (equal to `c31Conv N M`). -/
+noncomputable def convDiag (N M : ℕ) : ℂ :=
+  ∑ p ∈ D31Idx N, if p.1 + p.2 = M then D31Coeff N p else 0
+
+/-- Diagonal sums are differences of consecutive cumulative sums. -/
+lemma convDiag_eq_sub (N M : ℕ) : convDiag N M = convCum N (M + 1) - convCum N M := by
+  unfold convDiag convCum
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro p hp
+  by_cases h : p.1 + p.2 = M
+  · have hlt : p.1 + p.2 < M + 1 := by omega
+    simp [h, hlt]
+  · by_cases hlt : p.1 + p.2 < M
+    · have hlt' : p.1 + p.2 < M + 1 := by omega
+      simp [h, hlt, hlt']
+    · have hlt' : ¬ p.1 + p.2 < M + 1 := by omega
+      simp [h, hlt, hlt']

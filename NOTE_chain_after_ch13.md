@@ -3928,3 +3928,8 @@ Contour-object inventory (PerronD31/PerronContour): `vertSeg f c T = I * int_{-T
 
 `residuePhi_eq_cpow` (Chapter19b): `Phi(s) = sum_{k in Icc (2-N) N} (kappa(k)/(N+k)) * (N+k)^s`, combining `residuePhi_eq_perronNum` with the EXISTING `perronNum_eq_cpow` (`perronNum y s = y^s` for `y > 0`). This gives the matching complex-power form on the contour side (needed to compare `Phi(1+rho)` expansions with the perronVert cumulative sums).
 
+
+## 127. Round 148 (cumulative vs diagonal D31 sums)
+
+In Chapter19b: `convCum N M = sum_{p in D31Idx N, m+n < M} D31Coeff`, `convDiag N M = sum_{p in D31Idx N, m+n = M} D31Coeff` and `convDiag_eq_sub`: `convDiag N M = convCum N (M+1) - convCum N M`. This is the Abel/difference step needed to pass from the Perron-side cumulative sums (`D31_perron_truncation`: `2 pi i * convCum N M`) to the diagonal coefficients `c_M` appearing in `V31 = sum_j kappa(j) c_{N+j}`. Next: identify `convDiag N M` with `rConv N (M-N)` (support/reindexing) and do the Abel summation against `kappa`.
+
