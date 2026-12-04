@@ -211,3 +211,28 @@ The generalised shift-kernel lemmas of rounds 8-11 stay as the "distant-arc" ing
 
 Error log round 12: 0 Lean errors (no code change); 1 literature-level correction of the plan
 (the shifted-kernel absolute bounds alone are insufficient for the tail).
+
+## 9. Round 13: A7 (number-theoretic tail sums) first draft - deferred to scratch iteration
+
+Goal of A7 (paper L2261, L2274):
+  * `sum_{d|N} mu^2(d)/phi_2(d) << L^{O(1)}`
+  * `sum_{d>X} mu^2(d)/(d phi_2(d)) << (log X)^{O(1)}/X`
+Key step (proved strategy, not yet formalised): the Euler product
+  `prod_{p | M, p>2} (1 + 1/(p-2)) <= (prod_{p | M} p/(p-1))^2 <= C (log M)^2`
+using the factor bound `1 + 1/(p-2) <= (p/(p-1))^2` (true for p >= 3, reduces to p^2-3p+1 >= 0)
+and Mertens' third theorem `prod_{p<=n}(1-1/p)^{-1} <= C log n` (already in `Goldbach/Mertens.lean`
+as `mertens_third_theorem`).
+Mertens/Axer assets found: `moebius_mul_sum_bound` in `Goldbach/AxerM1U.lean` IS paper (17.7)
+(`|sum_{m<=M} m mu(m)| <= C M^2 exp(-c sqrt(log M))`), so R-c needs no new work.
+
+Draft status: first draft of `prod_one_add_inv_two_le_log_sq` produced ~8 Lean errors
+(destructuring of `singularPrimes` membership: the flattened `obtain` patterns must match
+`p < M+1 ∧ (Nat.Prime p ∧ 2 < p ∧ p ∣ M)`; a few `field_simp`/`positivity`/`omega` slips).
+The draft was NOT committed; the package remains green (SwWeighted 8752 jobs).
+Next: iterate the lemma in a scratch file `_scratch.lean` with `lake env lean` (fast, oleans
+available) until clean, then insert into `SwWeighted.lean` and rebuild.
+
+Error log round 13: ~8 Lean errors in the uncommitted draft (destructuring, field_simp, omega);
+1 environment issue (PowerShell BOM in scratch file -> strip U+FEFF);
+1 build-state issue: after a failed build the `Goldbach.SwWeighted` olean is gone, so
+`lake env lean scratch.lean` needs a `lake build Goldbach.SwWeighted` first.
