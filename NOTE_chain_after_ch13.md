@@ -3344,3 +3344,57 @@ Error log round 95: 11 Lean errors over 5 compile rounds, 7 root causes:
      the `Finset.sum_congr` (`rw [if_pos hqm]` under the sum), not at the outer level.
 
 Next round (96): L5-2/3/4 (tail estimates), then L6/L7.
+
+## 91. Round 97 (L6-a decomposition + L5-large preparation)
+
+Four new declarations in `Goldbach/SwWeighted.lean` (+176 lines, build green 8752 jobs; scratch
+`_scratch97.lean` compiled first):
+
+* `sw_eq_mainPart_add_tailPart` (L6-a): exact decomposition
+  `symPartialSum N SwTerm = (2C2/L^2) * (mainSum + tailSum)`, where `mainSum` is the
+  `2d <= 2P` part (already `= o(N/L)` by `sw_mainPart_tendsto_zero`) and
+  `tailSum = sum_{d in tailIdx N} (1/phi2 d) T_{2d}(-N)`.
+  Proof: `Sw_eq_double_sum`, rewrite each inner sum by `Tterm_two_mul_eq_nat_form`, then
+  `Finset.sum_filter_add_sum_filter_not` (`tailIdx` is *definitionally* the complement filter).
+* `tendsto_log_pow_six_div_sqrt`: `(log N)^6 / sqrt N -> 0` (from
+  `isLittleO_log_rpow_rpow_atTop`; the real power is converted to the nat power by
+  `Real.rpow_natCast`).
+* `eventually_tailLargeIdx_D_le`: `D = ceil (P^2 (log N+2)^6) <= N` eventually
+  (`P^2 <= sqrt N` from `P^4 <= N`; `(log N)^6 <= sqrt N / 4096` eventually).
+* `tailLargeIdx_pointwise_le`: for `d in tailLargeIdx N`,
+  `|T_{2d}(-N)| <= N * 1_{2d|N} + 4(P+1)P(N/d+1)` (from `Tterm_two_mul_nonzero_le` and
+  `|kappa 0| <= 1`).
+
+Confirmed tail plan (from section 71): middle `P < d <= D0 = P^2 (log N+2)^6` via
+`Tterm_sharp_le` (`|T_{2d}| <= N 1_{2d|N} + 8P^3 + 64(N(L+4)/(2d)) sum_{q|2d,q<=P} gcd(q,N)`;
+the divisor factor is handled by the `q`-interchange and `1/(d phi2 d) <= C_k (log N)^6/d^2`,
+the `(log N)^6` loss being harmless because `P = e^{L^{1/4}}`); large `d > D0` via
+`Tterm_two_mul_nonzero_le` (weighted sum `<= N L^{O(1)} + 8 C_k N + O(P^2 (log N)^7) = o(N L)`).
+After multiplying by `2C2/L^2` this gives `o(N/L)`.
+
+Next: round 98 is the backup round (every 9 rounds: r71 -> r80 -> r89 -> r98); after that
+`sw_tailLarge_le` (summation of the pointwise bound), the middle range, the final `Tendsto`
+and L7 (replace the Ch20b axiom).
+
+Error log round 97 (9 errors / 3 compile rounds, 9 root causes):
+1. `isLittleO_log_rpow_rpow_atTop` produces `(log x)^((6:ℕ):ℝ)` (real power), not `(log x)^6`
+   (nat power) -- state the real power with `((6:ℕ):ℝ)` and rewrite with `Real.rpow_natCast`.
+2. `rw [show T = ...]` rewrites *all* occurrences of `T` (including those inside the target
+   RHS, because `T` also occurs there): again used the `calc ... := by congr 1; ring` pattern
+   instead of `rw [show]` (this is the Nth occurrence of this trap).
+3. `le_add_of_nonneg_left/right` orientation + metavariable typeclass stuck: use
+   `nlinarith [pow_nonneg h 6]` instead.
+4. `Real.log_mul` must be fed `hx : x != 0` and `hy : y != 0` in the order matching the
+   argument; with `log (2*N)` first `rw [mul_comm]`.
+5. `mul_le_mul h1 h2 hc hb`: the third argument must be `0 <= c` (here `0 <= (log(N+2))^6`,
+   not `0 < log(N+2)`); supply `by positivity`.
+6. `sqrt N * (sqrt N / 2) = N/2`: `Real.mul_self_sqrt` does not match until
+   `rw [<- mul_div_assoc]`.
+7. `Real.rpow_natCast` is unconditional, so `simp only [Real.rpow_natCast]` finishes the
+   real-power/nat-power match.
+8. `abs_add_le _ _` with two underscores can leave the carrier metavariable; give both args
+   explicitly.
+9. `exact_mod_cast hN2` fails when the goal is `(1:ℝ) <= (N:ℝ)` and `hN2 : 2 <= N`: use
+   `exact_mod_cast (by omega : 1 <= N)`.
+
+Status: 14 axioms -> 13 after L7. L1/L2/L3/L4/L6-a done; L5-large + L5-middle + L6-b remain.

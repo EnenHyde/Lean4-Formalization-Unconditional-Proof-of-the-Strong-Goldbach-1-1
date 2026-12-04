@@ -13961,4 +13961,181 @@ lemma Tterm_sharp_le (N m : ℕ) (hm : 2 ≤ m) (hN : 2 ≤ N)
     field_simp
   linarith [hrewrite]
 
+
+
+open Filter
+open scoped Topology
+
+/-! ## Round 97, L6-a: split `Sw` into the main part (`2d ≤ 2P`) and the tail (`tailIdx`) -/
+
+theorem sw_eq_mainPart_add_tailPart (N : ℕ) :
+    symPartialSum N (fun k => SwTerm N k) =
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        ((∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+              (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+            (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)))
+          + (∑ d ∈ tailIdx N, (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)))) := by
+  rw [Sw_eq_double_sum]
+  have hinner : ∀ d : ℕ,
+      (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+          kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)) = Tterm N (2 * d) (-(N : ℤ)) := by
+    intro d
+    rw [Tterm_two_mul_eq_nat_form]
+    exact Finset.sum_congr rfl (fun m _ => by ring)
+  have hcongr : (∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)),
+        (1 / (phi2 d : ℝ)) *
+          (∑ m ∈ (Finset.range (2 * N + 1)).filter (fun m => (2 * d) ∣ m),
+            kappa N ((m : ℤ) - (N : ℤ)) * (m : ℝ)))
+      = ∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)),
+          (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ)) :=
+    Finset.sum_congr rfl (fun d _ => by rw [hinner d])
+  rw [hcongr, tailIdx]
+  congr 1
+  exact (Finset.sum_filter_add_sum_filter_not _ _ _).symm
+
+/-! ## Round 97, L5-large: preparation -/
+
+/-- `(log N)^6 / sqrt N → 0`. -/
+lemma tendsto_log_pow_six_div_sqrt :
+    Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ)) atTop (nhds 0) := by
+  have hF : Tendsto (fun x : ℝ => (Real.log x) ^ ((6 : ℕ) : ℝ) / x ^ ((1 : ℝ) / 2))
+      atTop (nhds 0) :=
+    (isLittleO_log_rpow_rpow_atTop (6 : ℝ) (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero
+  have hcomp := hF.comp tendsto_natCast_atTop_atTop
+  refine hcomp.congr' ?_
+  filter_upwards with N
+  simp only [Function.comp_def, Real.sqrt_eq_rpow, Real.rpow_natCast]
+
+/-- `D = ceil (P^2 (log N + 2)^6) ≤ N` eventually. -/
+lemma eventually_tailLargeIdx_D_le : ∀ᶠ N : ℕ in atTop,
+    Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) ≤ N := by
+  have hsix := tendsto_log_pow_six_div_sqrt
+  have hsixev : ∀ᶠ N : ℕ in atTop,
+      (Real.log (N : ℝ)) ^ 6 ≤ Real.sqrt (N : ℝ) / 4096 := by
+    have h1 : ∀ᶠ N : ℕ in atTop,
+        (Real.log (N : ℝ)) ^ 6 / Real.sqrt (N : ℝ) ≤ 1 / 4096 :=
+      hsix.eventually (eventually_le_nhds (by norm_num : (0 : ℝ) < 1 / 4096))
+    filter_upwards [h1, Filter.eventually_ge_atTop 1] with N h1 hN
+    have hs : (0 : ℝ) < Real.sqrt (N : ℝ) :=
+      Real.sqrt_pos.mpr (by exact_mod_cast (by omega : 0 < N))
+    have hmul := mul_le_mul_of_nonneg_right h1 hs.le
+    rw [div_mul_cancel₀ _ hs.ne'] at hmul
+    calc (Real.log (N : ℝ)) ^ 6 ≤ (1 / 4096) * Real.sqrt (N : ℝ) := hmul
+      _ = Real.sqrt (N : ℝ) / 4096 := by ring
+  have hsqev : ∀ᶠ N : ℕ in atTop, (8192 : ℝ) ≤ Real.sqrt (N : ℝ) := by
+    have hs : Tendsto (fun N : ℕ => Real.sqrt (N : ℝ)) atTop atTop :=
+      Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+    exact hs.eventually (Filter.eventually_ge_atTop 8192)
+  have hP4ev : ∀ᶠ N : ℕ in atTop, (paramP N) ^ 4 ≤ (N : ℝ) :=
+    Goldbach.EvenMoment.eventually_paramP_pow4_le'
+  filter_upwards [hsixev, hsqev, hP4ev, Filter.eventually_ge_atTop 2] with N hsixN hsqN hP4 hN2
+  have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  -- `log (N+2) ≤ log N + 1`
+  have hL2le : Real.log ((N : ℝ) + 2) ≤ Real.log (N : ℝ) + 1 := by
+    have h2N : (N : ℝ) + 2 ≤ 2 * (N : ℝ) := by
+      have : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN2
+      linarith
+    have hpos : (0 : ℝ) < (N : ℝ) + 2 := by linarith
+    calc Real.log ((N : ℝ) + 2) ≤ Real.log (2 * (N : ℝ)) := Real.log_le_log hpos h2N
+      _ = Real.log (N : ℝ) + Real.log 2 := by
+          rw [mul_comm, Real.log_mul hNposR.ne' (by norm_num : (2 : ℝ) ≠ 0)]
+      _ ≤ Real.log (N : ℝ) + 1 := by
+          have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+          linarith
+  have hL2pos : (0 : ℝ) < Real.log ((N : ℝ) + 2) := Real.log_pos (by linarith)
+  -- `(log (N+2))^6 ≤ sqrt N / 2`
+  have hpow : (Real.log ((N : ℝ) + 2)) ^ 6 ≤ Real.sqrt (N : ℝ) / 2 := by
+    have h1 : (Real.log ((N : ℝ) + 2)) ^ 6 ≤ (Real.log (N : ℝ) + 1) ^ 6 :=
+      pow_le_pow_left₀ (le_of_lt hL2pos) hL2le 6
+    have h2 : (Real.log (N : ℝ) + 1) ^ 6 ≤ 64 * ((Real.log (N : ℝ)) ^ 6 + 1) := by
+      have hb : (Real.log (N : ℝ) + 1) ≤ 2 * max (Real.log (N : ℝ)) 1 := by
+        have h1' := le_max_left (Real.log (N : ℝ)) (1 : ℝ)
+        have h2' := le_max_right (Real.log (N : ℝ)) (1 : ℝ)
+        linarith
+      have hp : (Real.log (N : ℝ) + 1) ^ 6 ≤ (2 * max (Real.log (N : ℝ)) 1) ^ 6 :=
+        pow_le_pow_left₀ (by linarith) hb 6
+      have hm : (max (Real.log (N : ℝ)) 1) ^ 6 ≤ (Real.log (N : ℝ)) ^ 6 + 1 := by
+        rcases le_total (Real.log (N : ℝ)) 1 with h | h
+        · have hlog0 : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+          rw [max_eq_right h]
+          nlinarith [pow_nonneg hlog0 6]
+        · have hlog0 : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+          rw [max_eq_left h]
+          nlinarith [pow_nonneg hlog0 6]
+      calc (Real.log (N : ℝ) + 1) ^ 6 ≤ (2 * max (Real.log (N : ℝ)) 1) ^ 6 := hp
+        _ = 64 * (max (Real.log (N : ℝ)) 1) ^ 6 := by ring
+        _ ≤ 64 * ((Real.log (N : ℝ)) ^ 6 + 1) :=
+            mul_le_mul_of_nonneg_left hm (by norm_num)
+    calc (Real.log ((N : ℝ) + 2)) ^ 6 ≤ (Real.log (N : ℝ) + 1) ^ 6 := h1
+      _ ≤ 64 * ((Real.log (N : ℝ)) ^ 6 + 1) := h2
+      _ ≤ 64 * (Real.sqrt (N : ℝ) / 4096 + 1) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          linarith
+      _ = Real.sqrt (N : ℝ) / 64 + 64 := by ring
+      _ ≤ Real.sqrt (N : ℝ) / 2 := by linarith
+  -- `P^2 ≤ sqrt N`
+  have hP2le : (paramP N) ^ 2 ≤ Real.sqrt (N : ℝ) := by
+    have hP2nn : (0 : ℝ) ≤ (paramP N) ^ 2 := sq_nonneg _
+    have h : Real.sqrt ((paramP N) ^ 2 * (paramP N) ^ 2) ≤ Real.sqrt (N : ℝ) :=
+      Real.sqrt_le_sqrt (by nlinarith [hP4])
+    rwa [show (paramP N) ^ 2 * (paramP N) ^ 2 = ((paramP N) ^ 2) ^ 2 by ring,
+      Real.sqrt_sq hP2nn] at h
+  have hle : (paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6 ≤ (N : ℝ) := by
+    have h1 : (paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6
+        ≤ Real.sqrt (N : ℝ) * (Real.sqrt (N : ℝ) / 2) :=
+      mul_le_mul hP2le hpow (by positivity) (Real.sqrt_nonneg _)
+    have h2 : Real.sqrt (N : ℝ) * (Real.sqrt (N : ℝ) / 2) = (N : ℝ) / 2 := by
+      rw [← mul_div_assoc, Real.mul_self_sqrt (le_of_lt hNposR)]
+    rw [h2] at h1
+    linarith
+  exact Nat.ceil_le.mpr (le_trans hle (by linarith))
+
+/-- Pointwise sharp bound for the `d ∈ tailLargeIdx` region: the class sum has at most
+one small nonzero term, so the crude `T_m` bound is already `O(N P^2 / d)`. -/
+lemma tailLargeIdx_pointwise_le (N : ℕ) (hP2 : 2 ≤ paramP N)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    ∀ d ∈ tailLargeIdx N,
+      |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+          + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1) := by
+  intro d hd
+  rw [tailLargeIdx, Finset.mem_filter] at hd
+  obtain ⟨hdtail, -⟩ := hd
+  rw [mem_tailIdx_iff] at hdtail
+  obtain ⟨hdN, hodd, hsq, hbig⟩ := hdtail
+  have hd1 : 1 ≤ d := by
+    rcases hodd with ⟨k, hk⟩
+    omega
+  have hb := Tterm_two_mul_nonzero_le N d hd1 hP2 hstrict
+  have hkappa0 : |kappa N 0| ≤ 1 := kappa_zero_le_one N
+  have hNpos : (0 : ℝ) < (N : ℝ) := by
+    have h2 : (0 : ℝ) < 2 * paramP N * paramP N := by
+      have h3 : (0 : ℝ) < paramP N := paramP_pos N
+      positivity
+    linarith
+  have hb2 : |(if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)|
+      ≤ (N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0) := by
+    by_cases hc : (2 * d) ∣ N
+    · have hc' : ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) := by exact_mod_cast hc
+      rw [if_pos hc, if_pos hc']
+      rw [abs_mul, abs_of_nonneg hNpos.le]
+      nlinarith [abs_nonneg (kappa N 0), hkappa0, hNpos]
+    · have hc' : ¬ ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) := by
+        intro hh
+        exact hc (by exact_mod_cast hh)
+      rw [if_neg hc, if_neg hc', abs_zero, mul_zero]
+  have htri : |Tterm N (2 * d) (-(N : ℤ))|
+      ≤ |Tterm N (2 * d) (-(N : ℤ)) - (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)|
+        + |(if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)| := by
+    calc |Tterm N (2 * d) (-(N : ℤ))|
+        = |(Tterm N (2 * d) (-(N : ℤ)) - (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0))
+            + (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)| := by
+          congr 1
+          ring
+      _ ≤ |Tterm N (2 * d) (-(N : ℤ)) - (if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)|
+            + |(if (2 * d) ∣ N then (N : ℝ) * kappa N 0 else 0)| :=
+          abs_add_le _ _
+  linarith [htri, hb, hb2]
+
+
 end Goldbach

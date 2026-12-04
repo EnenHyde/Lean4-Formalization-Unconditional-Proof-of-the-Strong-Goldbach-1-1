@@ -1212,3 +1212,14 @@ Thus L1, L2, L3, L4 are all COMPLETE. Error log (11 errors / 5 rounds, 7 root ca
 section 90. Remaining: L5-2/3/4 (tail estimates: `Π(1+1/p) <= C loglog N`, `Σ gcd/q² <= Cσ(N)/N`,
 tail split at `D₀ = P²L²`), L6 (d-filter split + final Tendsto), L7 (Ch20b axiom replacement,
 full build, `#print axioms`, FIDELITY/AUDIT, verify/commit).
+
+Item 97 (round 97). L6-a + L5-large preparation in `Goldbach/SwWeighted.lean` (+176 lines, build
+green 8752 jobs): `sw_eq_mainPart_add_tailPart` (exact split `Sw = (2C2/L^2)(mainSum + tailSum)`
+with `tailSum = sum_{d in tailIdx N} (1/phi2 d) T_{2d}(-N)`), `tendsto_log_pow_six_div_sqrt`,
+`eventually_tailLargeIdx_D_le` (`D = ceil(P^2 (log N+2)^6) <= N` eventually) and
+`tailLargeIdx_pointwise_le` (`|T_{2d}(-N)| <= N 1_{2d|N} + 4(P+1)P(N/d+1)` on `tailLargeIdx`).
+Error log (9 errors / 3 compile rounds, 9 root causes) in section 91; the recurring trap
+`rw [show T = ...]` rewriting all occurrences of `T` appeared again (fix: `calc := by congr 1; ring`).
+Next: round 98 = backup round (new ~1G archive), then `sw_tailLarge_le` (summation with
+`sum_inv_phi2_dvd_le` + `sum_inv_mul_phi2_tailLarge_le`), the middle range `P < d <= D0` via
+`Tterm_sharp_le` + the `q`-interchange, the final `Tendsto`, and L7 (replace the Ch20b axiom).
