@@ -11850,4 +11850,155 @@ lemma sum_inv_mul_phi2_tailLarge_le (Ck : ℝ) (hCkpos : 0 < Ck)
         rw [hD]
         ring
 
+
+/-! ## L2c-2 (core): the non-aligned arc distance bound `‖1 - e(m α)‖ >= 2/q`
+
+`norm_one_sub_e_mul_div_ge` (`4/q` at a reduced shifted pole), `exists_majorArc_decomp`
+(`α = a/q + n + β`, `|β| <= Δ_q`), and `norm_one_sub_e_ge_on_majorArc`.
+-/
+
+/-! ## L2c-2: the non-aligned arcs contribute at most `4 J P^3 / N` -/
+
+/-- `‖1 - e (m a / q)‖ ≥ 4/q` for `q ∤ m`, `(a,q) = 1`, `q ≥ 2`. -/
+lemma norm_one_sub_e_mul_div_ge (m a q : ℕ) (hq : 2 ≤ q) (hcop : Nat.Coprime a q)
+    (hqm : ¬ q ∣ m) :
+    (4 : ℝ) / (q : ℝ) ≤ ‖1 - e ((m : ℝ) * (a : ℝ) / (q : ℝ))‖ := by
+  have hqpos : 0 < q := by omega
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hdist : (1 : ℝ) / (q : ℝ) ≤ distToInteger ((m : ℝ) * (a : ℝ) / (q : ℝ)) :=
+    one_div_le_distToInteger_mul_div m a q hq hcop hqm
+  have hsin := abs_sin_ge_two_mul_distToInteger ((m : ℝ) * (a : ℝ) / (q : ℝ))
+  rw [norm_one_sub_e]
+  have h2 : 2 * ((1 : ℝ) / (q : ℝ))
+      ≤ |Real.sin (Real.pi * ((m : ℝ) * (a : ℝ) / (q : ℝ)))| := by
+    calc 2 * ((1 : ℝ) / (q : ℝ)) = 2 * (1 / (q : ℝ)) := rfl
+      _ ≤ 2 * distToInteger ((m : ℝ) * (a : ℝ) / (q : ℝ)) := by linarith
+      _ ≤ |Real.sin (Real.pi * ((m : ℝ) * (a : ℝ) / (q : ℝ)))| := hsin
+  calc (4 : ℝ) / (q : ℝ) = 2 * (2 * ((1 : ℝ) / (q : ℝ))) := by ring
+    _ ≤ 2 * |Real.sin (Real.pi * ((m : ℝ) * (a : ℝ) / (q : ℝ)))| := by linarith
+
+/-- The decomposition of `α` on a major arc: `α = a/q + n + β` with `|β| ≤ Δ_q`. -/
+lemma exists_majorArc_decomp (N q a : ℕ) {α : ℝ} (hα : α ∈ majorArc N q a) :
+    ∃ n : ℤ, ∃ β : ℝ, |β| ≤ paramDelta N q ∧ α = (a : ℝ) / (q : ℝ) + (n : ℝ) + β := by
+  rw [majorArc] at hα
+  obtain ⟨-, -, hdist⟩ := hα
+  rw [distToInteger_le_iff_exists] at hdist
+  obtain ⟨n, hn⟩ := hdist
+  refine ⟨n, α - (a : ℝ) / (q : ℝ) - (n : ℝ), hn, ?_⟩
+  · ring
+
+/-- On a non-aligned major arc, `‖1 - e (m α)‖ ≥ 2/q`. -/
+lemma norm_one_sub_e_ge_on_majorArc (N m q a : ℕ) (hm : 1 ≤ m)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hcop : Nat.Coprime a q) (hqm : ¬ q ∣ m)
+    (hmP : (m : ℝ) * paramP N * 2 * Real.pi ≤ (N : ℝ)) :
+    ∀ α ∈ majorArc N q a, (2 : ℝ) / (q : ℝ) ≤ ‖1 - e ((m : ℝ) * α)‖ := by
+  intro α hα
+  have hqpos : 0 < q := by omega
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hNpos : 0 < (N : ℝ) := by nlinarith [paramP_ge_one N, hN]
+  have hNposN : 0 < N := by exact_mod_cast hNpos
+  have hdelta : paramDelta N q = paramP N / ((q : ℝ) * (N : ℝ)) := by
+    unfold paramDelta paramQ arcScale paramP
+    field_simp
+  obtain ⟨n, β, hβle, hαeq⟩ := exists_majorArc_decomp N q a hα
+  have hβle' : |β| ≤ paramP N / ((q : ℝ) * (N : ℝ)) := by rwa [← hdelta]
+  have hmn : e ((m : ℝ) * (n : ℝ)) = 1 := by
+    have hcast : (m : ℝ) * (n : ℝ) = (((m : ℤ) * n : ℤ) : ℝ) := by push_cast; ring
+    rw [hcast]
+    exact e_int _
+  have emα : e ((m : ℝ) * α) = e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * e ((m : ℝ) * β) := by
+    rw [hαeq]
+    have hsum : (m : ℝ) * ((a : ℝ) / (q : ℝ) + (n : ℝ) + β)
+        = ((m : ℝ) * ((a : ℝ) / (q : ℝ)) + (m : ℝ) * (n : ℝ)) + (m : ℝ) * β := by ring
+    rw [hsum, ← e_add, ← e_add, hmn, mul_one]
+  have hmain : (4 : ℝ) / (q : ℝ) ≤ ‖1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖ := by
+    have hcast : (m : ℝ) * ((a : ℝ) / (q : ℝ)) = (m : ℝ) * (a : ℝ) / (q : ℝ) := by ring
+    rw [hcast]
+    exact norm_one_sub_e_mul_div_ge m a q hq hcop hqm
+  have hsmall : ‖e ((m : ℝ) * β) - 1‖ ≤ 2 / (q : ℝ) := by
+    have hmβ_le : |(m : ℝ) * β| ≤ (m : ℝ) * (paramP N / ((q : ℝ) * (N : ℝ))) := by
+      rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (m : ℝ))]
+      exact mul_le_mul_of_nonneg_left hβle' (by positivity)
+    have hmβ_le2 : |(m : ℝ) * β| ≤ 1 / (2 * Real.pi * (q : ℝ)) := by
+      have h1 : (m : ℝ) * (paramP N / ((q : ℝ) * (N : ℝ)))
+          = (m : ℝ) * paramP N / ((q : ℝ) * (N : ℝ)) := by ring
+      rw [h1] at hmβ_le
+      have hstep : (m : ℝ) * paramP N / ((q : ℝ) * (N : ℝ))
+          ≤ 1 / (2 * Real.pi * (q : ℝ)) := by
+        rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (q : ℝ) * (N : ℝ))
+          (by positivity : (0 : ℝ) < 2 * Real.pi * (q : ℝ))]
+        nlinarith [mul_le_mul_of_nonneg_left hmP hqR.le, hqR, hNpos, Real.pi_pos]
+      linarith
+    have hmβ_abs : 2 * Real.pi * |(m : ℝ) * β| ≤ 1 := by
+      have hle : 2 * Real.pi * |(m : ℝ) * β| ≤ 2 * Real.pi * (1 / (2 * Real.pi * (q : ℝ))) :=
+        mul_le_mul_of_nonneg_left hmβ_le2 (by positivity)
+      have heq : 2 * Real.pi * (1 / (2 * Real.pi * (q : ℝ))) = 1 / (q : ℝ) := by
+        field_simp
+      rw [heq] at hle
+      have hq1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (by omega : 1 ≤ q)
+      have : 1 / (q : ℝ) ≤ 1 := by
+        rw [div_le_one hqR]
+        exact hq1
+      linarith
+    have h := e_norm_sub_le ((m : ℝ) * β) 0 (by simpa using hmβ_abs)
+    have h1 : e ((m : ℝ) * β) - e 0 = e ((m : ℝ) * β) - 1 := by
+      rw [show e (0 : ℝ) = 1 from by simpa using e_int 0]
+    rw [h1] at h
+    have hbound : 4 * Real.pi * |(m : ℝ) * β| ≤ 2 / (q : ℝ) := by
+      have hle : 4 * Real.pi * |(m : ℝ) * β| ≤ 4 * Real.pi * (1 / (2 * Real.pi * (q : ℝ))) :=
+        mul_le_mul_of_nonneg_left hmβ_le2 (by positivity)
+      have heq : 4 * Real.pi * (1 / (2 * Real.pi * (q : ℝ))) = 2 / (q : ℝ) := by
+        field_simp
+        norm_num
+      rw [heq] at hle
+      exact hle
+    have h2 : ‖e ((m : ℝ) * β) - 1‖ ≤ 4 * Real.pi * |(m : ℝ) * β - 0| := h
+    have h3 : |(m : ℝ) * β - 0| = |(m : ℝ) * β| := by ring_nf
+    rw [h3] at h2
+    linarith
+  rw [emα]
+  have hA : ‖e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖ = 1 := norm_e _
+  have hdecomp : (1 : ℂ) - e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * e ((m : ℝ) * β)
+      = (1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+        + e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * (1 - e ((m : ℝ) * β)) := by ring
+  rw [hdecomp]
+  have htri : ‖1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖
+      - ‖1 - e ((m : ℝ) * β)‖
+      ≤ ‖(1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+          + e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * (1 - e ((m : ℝ) * β))‖ := by
+    have h := norm_sub_norm_le (1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+      (-(e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * (1 - e ((m : ℝ) * β))))
+    have h2 : ‖-(e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * (1 - e ((m : ℝ) * β)))‖
+        = ‖1 - e ((m : ℝ) * β)‖ := by
+      rw [norm_neg, norm_mul, hA, one_mul]
+    rw [h2] at h
+    have harg : (1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+        - (-(e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * (1 - e ((m : ℝ) * β))))
+        = (1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+          + e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) * (1 - e ((m : ℝ) * β)) := by ring
+    rwa [harg] at h
+  have h1 : (1 : ℂ) - e ((m : ℝ) * β) = -(e ((m : ℝ) * β) - 1) := by ring
+  have hsmall' : ‖1 - e ((m : ℝ) * β)‖ ≤ 2 / (q : ℝ) := by
+    rw [h1, norm_neg]
+    exact hsmall
+  have key : (2 : ℝ) / (q : ℝ) ≤ ‖1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖
+      - ‖1 - e ((m : ℝ) * β)‖ := by
+    rw [div_le_iff₀ hqR]
+    have hm : (4 : ℝ) ≤ ‖1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖ * (q : ℝ) := by
+      have h := hmain
+      rw [div_le_iff₀ hqR] at h
+      exact h
+    have hs : ‖1 - e ((m : ℝ) * β)‖ * (q : ℝ) ≤ 2 := by
+      have h := hsmall'
+      rw [le_div_iff₀ hqR] at h
+      exact h
+    have hAB : (‖1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖ - ‖1 - e ((m : ℝ) * β)‖) * (q : ℝ)
+        = ‖1 - e ((m : ℝ) * ((a : ℝ) / (q : ℝ)))‖ * (q : ℝ)
+          - ‖1 - e ((m : ℝ) * β)‖ * (q : ℝ) := by ring
+    rw [hAB]
+    linarith
+  exact le_trans key htri
+
 end Goldbach

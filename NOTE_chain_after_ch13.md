@@ -2633,3 +2633,55 @@ Status: L2a complete (2 lemmas + membership helper), L2c-1 complete, L3-2 half c
 L5-1 complete. Next round (80) is a **backup round** (every 9 rounds since r71; new ~1G archive
 file including the patched `lean.exe`), then L2c-2 (the `4P^3` non-aligned arc sum), L3 (aligned
 arcs: `I_q` bound, Ramanujan collapse, exact sin formula), L4, L5-2..L5-4, L6, L7.
+## 76. Round 80: BACKUP r80 (new ~1G archive) + L2c-2 core (non-aligned arc distance bound)
+
+### Backup (round-80, every-9-rounds cadence r71 -> r80)
+Destination `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20261203\`:
+* NEW archive `goldbach-ch122-Ch1-22-WIP-Prop17.9-r80-20261204.zip`: **222.2 MB**,
+  sha256 `2F9B83EBB1FE8C0082EBFE986D1BFAFF717358FE9E0BE8ED2EEE6B593255AF46`
+  (sidecar `.zip.sha256` written; earlier r55/r64/r71 archives kept).
+* Staging tree `D:\_backup_staging_r80`: **17,836 files / 989.6 MB** (full package incl. prebuilt
+  oleans, dependency sources, repo copy, manuscript, `_work` scripts, and
+  `toolchain\lean.exe` + `lean_patched_4.33.1.exe` = the 360-safe PE-patched Lean).
+* Unpacked copy `goldbach-ch122` refreshed; `README-BACKUP.md` updated (r80, commit hash, sizes,
+  sha256, restore instructions).
+
+### Lean: L2c-2 core (+143 lines in `Goldbach/SwWeighted.lean`, build 8752 jobs green)
+* `norm_one_sub_e_mul_div_ge (m a q) (2<=q) (Nat.Coprime a q) (¬ q | m) :
+   4/q <= ‖1 - e (m a / q)‖`  (combines round-79 `norm_one_sub_e`,
+  `one_div_le_distToInteger_mul_div`, and the existing
+  `abs_sin_ge_two_mul_distToInteger` -- which already existed in Ch17 and was found by the audit
+  of round 79's two-pass component check).
+* `exists_majorArc_decomp (N q a) {α} (α ∈ majorArc N q a) : ∃ n β, |β| <= Δ_q ∧
+   α = a/q + n + β` (from `distToInteger_le_iff_exists`).
+* `norm_one_sub_e_ge_on_majorArc (N m q a) (hq : 2<=q) (hcop) (hqm) (hmP : m P 2π <= N) :
+   ∀ α ∈ majorArc N q a, 2/q <= ‖1 - e (m α)‖`.
+  Proof: split `e(mα) = e(m a/q) · e(m β)` (`e_add`, `e_int` for the integer multiple),
+  lower bound `‖1 - e(m a/q)‖ >= 4/q`, upper bound `‖e(m β) - 1‖ <= 4π|mβ| <= 2/q`
+  (using `|mβ| <= mΔ_q = mP/(qN)` and the hypothesis `2πmP <= N`), then the reverse triangle
+  inequality. This is the exact distance bound needed for the non-aligned arcs.
+
+Error log round 80: 13 Lean errors over 5 compile rounds (8/3/1/1/0), 8 root causes:
+  1. `field_simp; ring` fails with "No goals to be solved" when `field_simp` already closes the
+     goal; for field identities `by ring` alone suffices;
+  2. `linarith` cannot get `0 < N` from `2P² <= N` and `P >= 1` (needs the product): use
+     `nlinarith [paramP_ge_one N, hN]`;
+  3. `(m:ℝ) * ((a:ℝ)/(q:ℝ))` and `(m:ℝ)*(a:ℝ)/(q:ℝ)` are *not* definitionally equal
+     (associativity of multiplication vs division): state
+     `have hcast : (m:ℝ)*((a:ℝ)/(q:ℝ)) = (m:ℝ)*(a:ℝ)/(q:ℝ) := by ring` and `rw [hcast]`
+     before applying the lemma;
+  4. `rw [div_le_div_iff₀ _ _] at h ⊢` fails if the hypothesis' left side is not literally a
+     division (e.g. `|mβ| <= m * (P/(qN))`): first rewrite the right side to `m*P/(qN)` via a
+     `show ... from by ring` equation;
+  5. `e_norm_sub_le x 0 h` expects `2π|x-0| <= 1`: pass `by simpa using h`;
+  6. constant bookkeeping: `e_norm_sub_le` gives `4π|mβ|`, so to get `<= 2/q` the needed small
+     factor is `|mβ| <= 1/(2πq)` (not `2/(2πq)`); the hypothesis `2πmP <= N` gives both;
+  7. the final `linarith` mixing `4/q`, `2/q` and differences of norms failed with division
+     terms: clear denominators by `rw [div_le_iff₀ hqR]` / `rw [le_div_iff₀ hqR]` and prove the
+     multiplied form by `linarith` (division by a *variable* cast blocks linarith's
+     normalisation);
+  8. `calc` steps whose `by ring` follows a closing `field_simp` produce "No goals".
+
+Status: L2c-2 core done (distance bound); remaining L2c-2 tail: `‖geomWeight (e(mα))‖ <= 2Jq`,
+the per-arc integral bound `<= 4JP/N`, and the sum `<= 4JP³/N` using `volume_majorArc_pos`,
+`norm_setIntegral_le_of_norm_le_const` and `sum_eulerPhi_range_le_sq`. Next: finish L2c-2, then L3.

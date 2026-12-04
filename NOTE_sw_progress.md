@@ -1090,3 +1090,13 @@ when `q ∤ m`); L2c-1 `sum_range_cast_eq`, `eulerPhi_le_self`, `sum_eulerPhi_ra
 Error log (33 errors / 6 compile rounds, 9 root causes) is in section 75. Next round (80) is the
 backup round (every 9 rounds since r71: new ~1G archive including patched `lean.exe`), then
 L2c-2 (non-aligned arc sum <= 4P³), L3 (aligned arcs), L4, L5-2..4, L6, L7.
+
+Item 82 (round 80). BACKUP r80 created: NEW archive
+`goldbach-ch122-Ch1-22-WIP-Prop17.9-r80-20261204.zip` (222.2 MB, sha256
+2F9B83EBB1FE8C0082EBFE986D1BFAFF717358FE9E0BE8ED2EEE6B593255AF46), staged 17,836 files /
+989.6 MB, unpacked copy refreshed, README-BACKUP.md updated.
+Lean: L2c-2 core added to `Goldbach/SwWeighted.lean` (+143 lines, build green 8752 jobs):
+`norm_one_sub_e_mul_div_ge` (4/q bound), `exists_majorArc_decomp`, and
+`norm_one_sub_e_ge_on_majorArc` (`2/q <= ‖1 - e(m α)‖` on non-aligned major arcs, hypothesis
+`2π m P <= N`). Error log (13 errors / 5 compile rounds, 8 root causes) in section 76.
+Next: finish L2c-2 (`‖geomWeight‖ <= 2Jq`, per-arc integral `<= 4JP/N`, sum `<= 4JP³/N`).
