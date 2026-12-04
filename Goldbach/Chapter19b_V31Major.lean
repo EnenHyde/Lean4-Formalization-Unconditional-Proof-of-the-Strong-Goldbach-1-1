@@ -363,3 +363,39 @@ lemma convDiag_eq_zero_of_lt_two (N M : ℕ) (h : M < 2) : convDiag N M = 0 := b
   have h2 := (Finset.mem_Icc.mp hp'.2).1
   have hne : p.1 + p.2 ≠ M := by omega
   simp [hne]
+
+open Goldbach
+
+lemma inner_sum_ite (N M m : ℕ) (f : ℕ → ℂ) :
+    (∑ n ∈ Finset.Icc 1 N, (if m + n = M then f n else (0 : ℂ)))
+      = if 1 ≤ M - m ∧ M - m ≤ N then f (M - m) else 0 := by
+  have hterm : ∀ n : ℕ, 1 ≤ n →
+      (if m + n = M then f n else (0 : ℂ)) = (if n = M - m then f n else 0) := by
+    intro n hn1
+    by_cases hn : m + n = M
+    · have hmle : m ≤ M := by
+        rw [← hn]; exact Nat.le_add_right m n
+      have hsum : m + (M - m) = M := Nat.add_sub_of_le hmle
+      have hnm : n = M - m := by
+        have h' : n + m = M := by rw [Nat.add_comm]; exact hn
+        exact Nat.eq_sub_of_add_eq h'
+      rw [if_pos hn, if_pos hnm]
+    · have hnm : n ≠ M - m := by
+        intro he
+        have hmle : m ≤ M := by omega
+        have hsum : m + (M - m) = M := Nat.add_sub_of_le hmle
+        apply hn
+        rw [he, hsum]
+      rw [if_neg hn, if_neg hnm]
+  have hsum_eq : ∀ n ∈ Finset.Icc 1 N,
+      (if m + n = M then f n else (0 : ℂ)) = (if n = M - m then f n else 0) := by
+    intro n hn
+    rw [Finset.mem_Icc] at hn
+    exact hterm n hn.1
+  by_cases h : 1 ≤ M - m ∧ M - m ≤ N
+  · rw [if_pos h]
+    rw [Finset.sum_congr rfl hsum_eq]
+    rw [Finset.sum_ite_eq', if_pos (by simpa [Finset.mem_Icc] using h)]
+  · rw [if_neg h]
+    rw [Finset.sum_congr rfl hsum_eq]
+    rw [Finset.sum_ite_eq', if_neg (by simpa [Finset.mem_Icc] using h)]

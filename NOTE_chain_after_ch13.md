@@ -3957,3 +3957,10 @@ BACKUP r152: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r152-20261205.zip` (229.1 MB; s
 
 `convDiag_eq_zero_of_lt_two`: for `M < 2` the diagonal D31 sum is zero (`m+n >= 2` in the index box). Completes the lower-boundary facts for the diagonal/cumulative chain (`convCum` zero for `M <= 2`, r151; `convDiag` zero for `M < 2` and `M > 2N`, r153/r150).
 
+
+## 132. Round 155 (inner sum collapse -- the r154 blocker resolved)
+
+`inner_sum_ite` (Chapter19b): `sum_{n in Icc 1 N} (if m+n=M then f n else 0) = if 1 <= M-m /\ M-m <= N then f (M-m) else 0`. Resolution of the r154 blocker: (i) `Nat.eq_sub_of_add_eq` needs the hypothesis as `n + m = M` (use `Nat.add_comm`); (ii) `m + (M-m) = M` via `Nat.add_sub_of_le`; (iii) the pointwise equivalence MUST be restricted to `1 <= n` (for `n = 0` it is false when `m > M`); (iv) `Finset.sum_eq_single` avoided entirely, replaced by `Finset.sum_ite_eq'` after rewriting the condition to `n = M - m`.
+
+Lesson: for Nat subtraction rewrites use `Nat.eq_sub_of_add_eq`/`Nat.add_sub_of_le`, never `omega` on `n = M - m`.
+
