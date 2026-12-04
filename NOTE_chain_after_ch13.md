@@ -3964,3 +3964,8 @@ BACKUP r152: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r152-20261205.zip` (229.1 MB; s
 
 Lesson: for Nat subtraction rewrites use `Nat.eq_sub_of_add_eq`/`Nat.add_sub_of_le`, never `omega` on `n = M - m`.
 
+
+## 133. Round 156 (convDiag as a single sum over m)
+
+`convDiag_eq_single_sum` (Chapter19b): `convDiag N M = sum_{m in Icc 1 N} (if 1 <= M-m /\ M-m <= N then D31Coeff N (m, M-m) else 0)`, obtained from `convDiag_eq_nested_sum` (r152) and `inner_sum_ite` (r155). Now `convDiag` has the same shape as `rConv` (both single sums over one index with the other determined); the remaining step is the `sum_bij` identification `rConv N (M-N) = convDiag N M`.
+

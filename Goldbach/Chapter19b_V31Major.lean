@@ -399,3 +399,13 @@ lemma inner_sum_ite (N M m : ℕ) (f : ℕ → ℂ) :
   · rw [if_neg h]
     rw [Finset.sum_congr rfl hsum_eq]
     rw [Finset.sum_ite_eq', if_neg (by simpa [Finset.mem_Icc] using h)]
+
+open Goldbach
+
+lemma convDiag_eq_single_sum (N M : ℕ) :
+    convDiag N M = ∑ m ∈ Finset.Icc 1 N,
+      (if 1 ≤ M - m ∧ M - m ≤ N then D31Coeff N (m, M - m) else 0) := by
+  rw [convDiag_eq_nested_sum]
+  apply Finset.sum_congr rfl
+  intro m hm
+  exact inner_sum_ite N M m (fun n => D31Coeff N (m, n))
