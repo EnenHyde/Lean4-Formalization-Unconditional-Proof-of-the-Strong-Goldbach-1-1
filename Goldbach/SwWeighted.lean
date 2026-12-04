@@ -9304,4 +9304,197 @@ lemma norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent_const (N m b
           + 32 * (m : ℝ) * (paramP N) ^ 3 / M := by linarith [hI1b, hmidb, hI2b, hSb]
     _ ≤ 54 * (m : ℝ) * paramQ N / M := htotal
 
+
+/-- `Σ_{n<X+1} 1/n² ≤ 2` (the `n = 0` term is zero by convention). -/
+lemma sum_inv_sq_range_le (X : ℕ) :
+    (∑ n ∈ Finset.range (X + 1), (1 : ℝ) / (n : ℝ) ^ 2) ≤ 2 := by
+  rw [Finset.sum_range_succ']
+  have hzero : (1 : ℝ) / ((0 : ℕ) : ℝ) ^ 2 = 0 := by norm_num
+  rw [hzero]
+  simp only [zero_add, add_zero]
+  have htele : ∀ m : ℕ,
+      (∑ i ∈ Finset.range m, ((1 : ℝ) / ((i : ℝ) + 1) - 1 / ((i : ℝ) + 2)))
+        = 1 - 1 / ((m : ℝ) + 1) := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ k ih =>
+        rw [Finset.sum_range_succ, ih]
+        push_cast
+        field_simp
+        ring
+  have hterm : ∀ i ∈ Finset.range X,
+      (1 : ℝ) / (((i + 1 : ℕ) : ℝ)) ^ 2
+        ≤ 2 * ((1 : ℝ) / ((i : ℝ) + 1) - 1 / ((i : ℝ) + 2)) := by
+    intro i hi
+    have h1 : (0 : ℝ) < (i : ℝ) + 1 := by positivity
+    have h2 : (0 : ℝ) < (i : ℝ) + 2 := by positivity
+    push_cast
+    rw [show (2 : ℝ) * (1 / ((i : ℝ) + 1) - 1 / ((i : ℝ) + 2))
+          = 2 / (((i : ℝ) + 1) * ((i : ℝ) + 2)) by field_simp; ring]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < ((i : ℝ) + 1) ^ 2)
+      (by positivity : (0 : ℝ) < ((i : ℝ) + 1) * ((i : ℝ) + 2))]
+    nlinarith [h1, h2]
+  have hsum : (∑ i ∈ Finset.range X, (1 : ℝ) / (((i + 1 : ℕ) : ℝ)) ^ 2)
+      ≤ ∑ i ∈ Finset.range X,
+        2 * ((1 : ℝ) / ((i : ℝ) + 1) - 1 / ((i : ℝ) + 2)) :=
+    Finset.sum_le_sum hterm
+  have hfin : (∑ i ∈ Finset.range X,
+        2 * ((1 : ℝ) / ((i : ℝ) + 1) - 1 / ((i : ℝ) + 2))) ≤ 2 := by
+    rw [← Finset.mul_sum, htele X]
+    have hm : (0 : ℝ) ≤ 1 / ((X : ℝ) + 1) := by positivity
+    nlinarith
+  linarith [hsum, hfin]
+
+/-- The convergence weight: `Σ_{e odd squarefree ≤ X} ∏_{p | e} 2/(p(p-2)) ≤ exp 12`. -/
+lemma sum_geometric_weight_le (X : ℕ) :
+    (∑ e ∈ (Finset.range (X + 1)).filter (fun e => Odd e ∧ Squarefree e),
+        ∏ p ∈ e.primeFactors, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)))
+      ≤ Real.exp 12 := by
+  classical
+  set S : Finset ℕ := (Finset.range (X + 1)).filter (fun e => Odd e ∧ Squarefree e) with hS
+  set Ps : Finset ℕ := ((Finset.range (X + 1)).filter (fun p => p.Prime)).filter
+    (fun p => p ≠ 2) with hPs
+  have ha : ∀ p ∈ Ps, (0 : ℝ) ≤ (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)) := by
+    intro p hp
+    have hp' : p ∈ ((Finset.range (X + 1)).filter (fun p => p.Prime)) := (Finset.mem_filter.mp hp).1
+    have hpprime : p.Prime := (Finset.mem_filter.mp hp').2
+    have hpne2 : p ≠ 2 := (Finset.mem_filter.mp hp).2
+    have hp3 : 3 ≤ p := by
+      have h2 := hpprime.two_le
+      omega
+    have hpR : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp3
+    have hpos : (0 : ℝ) < (p : ℝ) * ((p : ℝ) - 2) := by nlinarith
+    positivity
+  have hinj : ∀ e₁ ∈ S, ∀ e₂ ∈ S, e₁.primeFactors = e₂.primeFactors → e₁ = e₂ := by
+    intro e₁ h₁ e₂ h₂ heq
+    have hs₁ : Squarefree e₁ := ((Finset.mem_filter.mp h₁).2).2
+    have hs₂ : Squarefree e₂ := ((Finset.mem_filter.mp h₂).2).2
+    rw [← Nat.prod_primeFactors_of_squarefree hs₁,
+      ← Nat.prod_primeFactors_of_squarefree hs₂, heq]
+  have himage : ∀ t ∈ S.image (fun e => e.primeFactors), t ⊆ Ps := by
+    intro t ht
+    rw [Finset.mem_image] at ht
+    obtain ⟨e, he, rfl⟩ := ht
+    intro p hp
+    rw [Nat.mem_primeFactors] at hp
+    obtain ⟨hpprime, hpdvd, hene⟩ := hp
+    have heS := Finset.mem_filter.mp he
+    have hodd : Odd e := heS.2.1
+    have hne2 : p ≠ 2 := by
+      intro h2
+      rw [h2] at hpdvd
+      exact hodd.not_two_dvd_nat hpdvd
+    have hepos : 0 < e := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hpmemrange : p ∈ Finset.range (X + 1) := by
+      rw [Finset.mem_range]
+      have hpX : p ≤ e := Nat.le_of_dvd hepos hpdvd
+      have heX : e < X + 1 := Finset.mem_range.mp heS.1
+      omega
+    rw [hPs, Finset.mem_filter, Finset.mem_filter]
+    exact ⟨⟨hpmemrange, hpprime⟩, hne2⟩
+  have hsum_image : (∑ e ∈ S, ∏ p ∈ e.primeFactors,
+        (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)))
+      = ∑ t ∈ S.image (fun e : ℕ => e.primeFactors),
+        ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)) := by
+    refine Finset.sum_bij'
+      (fun e _ => e.primeFactors) (fun t _ => ∏ p ∈ t, p) ?_ ?_ ?_ ?_ ?_
+    · intro e he
+      exact Finset.mem_image.mpr ⟨e, he, rfl⟩
+    · intro t ht
+      rw [Finset.mem_image] at ht
+      obtain ⟨e, he, rfl⟩ := ht
+      have heS := Finset.mem_filter.mp he
+      have hodd : Odd e := heS.2.1
+      have hsq : Squarefree e := heS.2.2
+      have hprod_eq : (∏ p ∈ e.primeFactors, p) = e :=
+        Nat.prod_primeFactors_of_squarefree hsq
+      have hprime : ∀ p ∈ e.primeFactors, p.Prime :=
+        fun p hp => (Nat.mem_primeFactors.mp hp).1
+      have hgt2 : ∀ p ∈ e.primeFactors, 2 < p := by
+        intro p hp
+        have hpp := hprime p hp
+        have hpdvd : p ∣ e := (Nat.mem_primeFactors.mp hp).2.1
+        have hne2 : p ≠ 2 := by
+          intro h2
+          rw [h2] at hpdvd
+          exact hodd.not_two_dvd_nat hpdvd
+        have := hpp.two_le
+        omega
+      rw [Finset.mem_filter, Finset.mem_range]
+      refine ⟨?_, odd_prod_primes hprime hgt2, squarefree_prod_primes hprime⟩
+      rw [hprod_eq]
+      exact Finset.mem_range.mp heS.1
+    · intro e he
+      exact Nat.prod_primeFactors_of_squarefree (Finset.mem_filter.mp he).2.2
+    · intro t ht
+      rw [Finset.mem_image] at ht
+      obtain ⟨e, he, rfl⟩ := ht
+      exact Nat.primeFactors_prod (fun p hp => (Nat.mem_primeFactors.mp hp).1)
+    · intro e he
+      rfl
+  rw [hsum_image]
+  have hle : (∑ t ∈ S.image (fun e : ℕ => e.primeFactors),
+        ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)))
+      ≤ ∑ t ∈ Ps.powerset,
+        ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)) := by
+    refine Finset.sum_le_sum_of_subset_of_nonneg
+      (f := fun t : Finset ℕ => ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))) ?_ ?_
+    · intro t ht
+      exact Finset.mem_powerset.mpr (himage t ht)
+    · intro t ht _
+      exact Finset.prod_nonneg (fun p hp => ha p ((Finset.mem_powerset.mp ht) hp))
+  refine le_trans hle ?_
+  rw [← Finset.prod_one_add]
+  have hfac : ∀ p ∈ Ps, (1 : ℝ) + (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))
+      ≤ Real.exp ((2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))) := by
+    intro p hp
+    have h := Real.add_one_le_exp ((2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)))
+    linarith
+  have hnonneg : ∀ p ∈ Ps, (0 : ℝ) ≤ 1 + (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)) := by
+    intro p hp
+    have := ha p hp
+    linarith
+  have hprod : (∏ p ∈ Ps, (1 + (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))))
+      ≤ ∏ p ∈ Ps, Real.exp ((2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))) :=
+    Finset.prod_le_prod hnonneg hfac
+  rw [← Real.exp_sum] at hprod
+  refine le_trans hprod ?_
+  apply Real.exp_le_exp.mpr
+  have hper : ∀ p ∈ Ps, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))
+      ≤ 6 / ((p : ℝ)) ^ 2 := by
+    intro p hp
+    have hp' : p ∈ ((Finset.range (X + 1)).filter (fun p => p.Prime)) := (Finset.mem_filter.mp hp).1
+    have hpprime : p.Prime := (Finset.mem_filter.mp hp').2
+    have hp3 : 3 ≤ p := by
+      have h2 := hpprime.two_le
+      have hne2 : p ≠ 2 := (Finset.mem_filter.mp hp).2
+      omega
+    have hpR : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp3
+    have hpRpos : (0 : ℝ) < (p : ℝ) := by linarith
+    have hden : (0 : ℝ) < (p : ℝ) * ((p : ℝ) - 2) := by nlinarith
+    rw [div_le_div_iff₀ hden (by positivity : (0 : ℝ) < (p : ℝ) ^ 2)]
+    nlinarith
+  have hsum_le : (∑ p ∈ Ps, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2)))
+      ≤ ∑ p ∈ Ps, 6 / ((p : ℝ)) ^ 2 := Finset.sum_le_sum hper
+  have hpsub : Ps ⊆ Finset.range (X + 1) := (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  have hsix : (∑ p ∈ Ps, 6 / ((p : ℝ)) ^ 2)
+      ≤ ∑ n ∈ Finset.range (X + 1), 6 / ((n : ℝ)) ^ 2 := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg hpsub
+    intro n hn _
+    positivity
+  have hsix2 : (∑ n ∈ Finset.range (X + 1), 6 / ((n : ℝ)) ^ 2) ≤ 12 := by
+    have h := sum_inv_sq_range_le X
+    have hsplit : (∑ n ∈ Finset.range (X + 1), 6 / ((n : ℝ)) ^ 2)
+        = 6 * (∑ n ∈ Finset.range (X + 1), (1 : ℝ) / ((n : ℝ)) ^ 2) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro n _
+      ring
+    rw [hsplit]
+    linarith
+  linarith [hsum_le, hsix, hsix2]
+
 end Goldbach

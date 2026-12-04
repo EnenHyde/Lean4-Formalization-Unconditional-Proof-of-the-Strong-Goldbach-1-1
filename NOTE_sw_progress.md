@@ -922,3 +922,10 @@ NOTE_chain_after_ch13.md section 55: the round-60 main term has a `log N` factor
 `sum_{d<=P} d/phi2(d) <= C P`.  The `d > P` tail can be done elementarily (k=0 split + pointwise
 `1/phi2` bound + divisor bound via `sum_inv_primeFactors_le_logloglog`); the earlier claim that
 Ramanujan-sum cancellation is required was wrong.
+
+Item 62 (round 62). Convergence lemmas for the linear bounded mean proved:
+`sum_inv_sq_range_le` (`sum 1/n^2 <= 2`) and `sum_geometric_weight_le`
+(`sum_{e odd squarefree <= X} prod_{p|e} 2/(p(p-2)) <= exp 12`).  These supply the two sums
+needed for `sum_div_phi2_le_linear : sum_{d<=P} d/phi2(d) <= C P` (which replaces the
+log^6-lossy `sum_div_phi2_le` in the sharp main term).  Next: the `(1*h)` convolution identity
+`d/phi2(d) = sum_{e|d} g(e)`, the double-sum swap and the multiple-count bound.

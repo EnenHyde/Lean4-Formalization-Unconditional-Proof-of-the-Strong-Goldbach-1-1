@@ -1641,3 +1641,57 @@ the insertion script was run twice (once directly, once through a `python -c`), 
 lemma in `SwWeighted.lean`; fixed by restoring the file from the repo mirror commit `9b3f9f3` and
 inserting once.
 
+## 56. Round 62: convergence lemmas for the LINEAR bounded mean of `d/phi2(d)`
+
+Two new lemmas in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `sum_inv_sq_range_le (X)`: `sum_{n < X+1} 1/n^2 <= 2`.  Proof: the `n = 0` term is `0`;
+  for `i >= 0`, `1/(i+1)^2 <= 2*(1/(i+1) - 1/(i+2))` (cross-multiplication
+  `(i+1)(i+2) <= 2(i+1)^2`), and the right side telescopes to `2*(1 - 1/(X+1)) <= 2`.
+* `sum_geometric_weight_le (X)`:
+  `sum_{e <= X, e odd squarefree} prod_{p | e} 2/(p(p-2)) <= exp 12`.
+  Proof: the map `e -> e.primeFactors` is injective on odd squarefree `e <= X` (via
+  `Nat.prod_primeFactors_of_squarefree`), with image inside the powerset of the odd primes
+  `<= X` (a prime divisor `p` of `e` satisfies `p <= e <= X`; `p != 2` since `e` is odd).
+  Hence the sum is `<= sum_{t in powerset(Ps)} prod_{p in t} 2/(p(p-2))`, which by
+  `Finset.prod_one_add` equals `prod_{p in Ps}(1 + 2/(p(p-2)))`; then
+  `1+x <= exp x` and `Real.exp_sum` give `<= exp(sum 2/(p(p-2)))`, and
+  `2/(p(p-2)) <= 6/p^2` for odd primes `p >= 3`, so the exponent is `<= 6 * sum 1/n^2 <= 12`.
+
+These are exactly the two ingredients for the **linear bounded mean**
+`sum_{d <= P, odd, squarefree} d/phi2(d) <= C P` needed to repair the round-60 main term:
+write `d/phi2(d) = prod_{p|d} p/(p-2) = prod_{p|d}(1 + 2/(p-2)) = sum_{e|d} g(e)` with
+`g(e) = prod_{p|e} 2/(p-2)` (the `(1*h)` convolution of the paper), swap the two sums:
+`sum_{d<=X} d/phi2(d) <= sum_{e<=X} g(e) * #{d<=X : e | d} <= sum_e g(e) (X/e + 1)`
+`= X sum_e g(e)/e + sum_e g(e)`, and `g(e)/e = prod_{p|e} 2/(p(p-2))` has the convergent
+weight bound just proved, while `sum_{e<=X} g(e) = sum_e e*g(e)/e <= X * sum_e g(e)/e`.
+So the mean is `<= C(X+1)` with `C` explicit (`2*exp 12`).
+
+Next (round 63): prove `d_div_phi2_eq_sum_divisors` (`d/phi2(d) = sum_{e in d.divisors} g(e)`)
+and the swap/count step `sum_{e<=X} (e | d) g(e) <= g(e)*(X/e+1)` (a `card_multiples`-type
+lemma, generalizing the existing `card_multiples_two_mul_le`), giving
+`sum_div_phi2_le_linear`; then the constant versions of the `_2P` chain.
+
+Error log round 62: 12 Lean error messages (8 root causes), all elaboration-level:
+  1-2. `Finset.sum_range_succ'` orientation: after rewriting the `n = 0` term the goal was
+     `sum + 0 <= 2` (used `simp only [add_zero]`; the `zero_add` argument became unused);
+  3. `div_le_div_iff_0` argument order: for `1/(i+1)^2 <= 2/((i+1)(i+2))` the first
+     denominator argument is `(i+1)^2`, not the product;
+  4. `omega` failed on `p <= e < X+1 -> p < X+1` inside a nested `have`; replaced by a direct
+     `Nat.le_of_dvd` + `Finset.mem_range.mp` composition;
+  5. `Finset.sum_image`'s implicit `f` is the *summand*, not the image function (the image
+     function is `g`), so the named-argument version elaborated the wrong function; replaced
+     the image-sum step by an explicit `Finset.sum_bij'` between `S` and `S.image` (as in the
+     existing `sum_divisors_phi2_eq_powerset`);
+  6. `Finset.sum_le_sum_of_subset_of_nonneg` did not unify because the goal's function had a
+     coerced form; fixed by providing `(f := ...)` explicitly and by using the same notation on
+     both sides;
+  7. `rw [Real.exp_sum]` has orientation `exp(sum) = prod exp`; needed `<- Real.exp_sum`;
+  8. `rw [mul_sum]` pattern did not match `sum 6/n^2` (not syntactically `sum (6 * f)`); fixed
+     with an explicit `sum_congr` rewriting `6/n^2` to `6 * (1/n^2)` first;
+  plus a field_simp residual (`i+2-(i+1)=1`) closed by `ring`, and an `exact heS.1` needing
+  `Finset.mem_range.mp`.
+Tooling: `Set-Content -Encoding UTF8` writes a BOM (Lean rejects `import` on line 1) and
+`lake env lean --run /dev/stdin` is not usable under PowerShell here-strings; keep using Python
+(UTF-8, no BOM) for all scratch/generator files.
+
