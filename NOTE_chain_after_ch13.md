@@ -290,3 +290,40 @@ to be obtained by a comparison/partial-summation argument against
 
 Error log round 15: 1 Lean error (final `rfl` in the summand-agreement step failed because
 `(p-2)^{-1}` and `1/(p-2)` are not definitionally equal; fixed with `rw [one_div]`).
+
+## 12. Round 16: strategy change for the A7 tail (simpler, still paper-based)
+
+Trying to bound `sum_{d <= Y, odd squarefree} 1/phi_2(d)` via the powerset/Euler-product identity
+hit Lean elaboration trouble with `Finset.sum_image`/`sum_bij'` over the map `d |-> d.primeFactors`
+(the function has type `Nat -> Finset Nat`, and Lean kept inserting coercions of the elements,
+producing 'do let a <- ...; pure ↑a' forms and typeclass mismatches).
+
+Simpler route found (avoids reindexing the *tail* sum):
+  For odd squarefree `d`:
+    `1/(d*phi_2(d)) = (d/phi_2(d)) / d^2`,
+    `d/phi_2(d) = prod_{p|d} p/(p-2) = prod (1 + 2/(p-2))`
+      `<= exp(sum_{p|d} 2/(p-2)) <= exp(6 * sum_{p|d} 1/p)`
+      `<= exp(6*(C + log log(d+2))) = C' * (log(d+2))^6`
+   using  `1/(p-2) <= 3/p` (p >= 3),  `1+x <= exp x`, and **`mertens_second_nat`**
+   (`sum_{p<=n} 1/p <= C + log log n`, already proved in `Goldbach/Mertens.lean`).
+  Then the tail bound follows from
+    `sum_{d>X} (log(d+2))^6 / d^2 <= C * (log(X+2))^6 / X`
+  (elementary dyadic/monotone comparison against `sum 1/d^2`).
+The round-15 divisor-sum identity `sum_divisors_phi2_eq_powerset` remains available (it is needed
+for the `d | 2N` part of L2259, not for the `d > P` tail).
+
+Assets confirmed available: `mertens_second_nat`, `mertens_third_theorem`, `moebius_mul_sum_bound`
+(= paper (17.7)), `Nat.prod_primeFactors_of_squarefree`, `Nat.primeFactors_prod`,
+`Finset.prod_dvd_prod_of_subset`, `Nat.prod_primeFactors_dvd`.
+
+Error log round 16 (scratch iteration, ~9 Lean errors, draft abandoned):
+  1. Writing `\uXXXX` escapes inside Python triple-quoted strings produced literal backslashes in
+     the Lean file -> "unexpected token '\'". FIX: always run the `\u`-decode regex after writing.
+  2. PowerShell `Set-Content -Encoding UTF8` adds a BOM (3rd occurrence); strip U+FEFF.
+  3. `Finset.sum_image` leaves its function implicit; supplying `(f := ...) (g := ...)` explicitly
+     still hit elaboration problems for the `Finset Nat`-valued map (coercion insertion).
+  4. `rw [Finset.sum_image]` on a sum whose summand is not syntactically `g (f x)` fails; rewrite
+     the summand into that shape first.
+  5. `simp only [singularPrimes, Finset.mem_filter, Finset.mem_range]` yields `p < M+1` (not a
+     membership), so `Finset.mem_range.mpr hpr` is needed afterwards.
+  6. `prod_le_prod_of_subset_of_one_le`'s third argument expects `i ∈ t -> i ∉ s -> 1 <= f i`.
