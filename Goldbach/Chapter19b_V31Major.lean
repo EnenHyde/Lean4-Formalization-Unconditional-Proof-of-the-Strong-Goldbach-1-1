@@ -758,3 +758,75 @@ lemma abs_kappa_sub_le_two (N : ℕ) (j : ℤ) : |kappa N (j - 1) - kappa N j| �
   calc |kappa N (j - 1) - kappa N j| ≤ |kappa N (j - 1)| + |kappa N j| := abs_sub _ _
     _ ≤ 1 + 1 := add_le_add (abs_kappa_le_one N (j - 1)) (abs_kappa_le_one N j)
     _ = 2 := by norm_num
+
+open Goldbach Filter
+
+/-- For arbitrary positive exponents: `e^{-c sqrt(log x)} = O((log x)^{-C})`. -/
+theorem exp_neg_c_sqrt_log_isBigO_pow (c C : ℝ) (hc : 0 < c) (_hC : 0 < C) :
+    BigO (fun x : ℝ => Real.exp (-c * Real.sqrt (Real.log x)))
+      (fun x : ℝ => (Real.log x) ^ (-C)) := by
+  have hm : ∃ m : ℕ, C ≤ (m : ℝ) ∧ m ≠ 0 := by
+    refine ⟨Nat.ceil C + 1, ?_, by simp⟩
+    have h : C ≤ (Nat.ceil C : ℝ) := Nat.le_ceil C
+    push_cast; linarith
+  obtain ⟨m, hmC, hm0⟩ := hm
+  have hmpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hm0
+  have hcm : 0 < c ^ (2 * m) := pow_pos hc _
+  have hev : ∀ᶠ u : ℝ in atTop, u ^ (2 * m) * Real.exp (-u) < c ^ (2 * m) := by
+    have hten : Tendsto (fun u : ℝ => u ^ (2 * m) * Real.exp (-u)) atTop (nhds 0) :=
+      Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (2 * m)
+    have h : ∀ᶠ u : ℝ in atTop, |u ^ (2 * m) * Real.exp (-u)| < c ^ (2 * m) := by
+      simpa [eventually_atTop, dist_eq_norm, sub_zero] using
+        (Metric.tendsto_atTop.mp hten (c ^ (2 * m)) hcm)
+    exact h.mono (fun u hu => lt_of_le_of_lt (le_abs_self _) hu)
+  have hsqrt : Tendsto (fun x : ℝ => Real.sqrt (Real.log x)) atTop atTop := by
+    change Tendsto ((fun x : ℝ => √x) ∘ Real.log) atTop atTop
+    exact Tendsto.comp Real.tendsto_sqrt_atTop Real.tendsto_log_atTop
+  have hscaled : Tendsto (fun x : ℝ => c * Real.sqrt (Real.log x)) atTop atTop :=
+    Tendsto.const_mul_atTop hc hsqrt
+  have hx : ∀ᶠ x : ℝ in atTop,
+      (c * Real.sqrt (Real.log x)) ^ (2 * m) * Real.exp (-(c * Real.sqrt (Real.log x)))
+        < c ^ (2 * m) :=
+    hscaled.eventually hev
+  rcases eventually_atTop.mp hx with ⟨a, ha⟩
+  refine ⟨1, max (Real.exp 1) a, by norm_num, ?_⟩
+  intro x hx0
+  have hxa : a ≤ x := le_of_max_le_right hx0
+  have hxexp : Real.exp 1 ≤ x := le_of_max_le_left hx0
+  have hxpos : 0 < x := by linarith [Real.exp_pos 1]
+  have hlog : 1 ≤ Real.log x := by
+    rw [← Real.exp_log hxpos] at hxexp
+    exact Real.exp_le_exp.mp hxexp
+  have hlogpos : 0 < Real.log x := by linarith
+  have hsq : Real.sqrt (Real.log x) ^ (2 * m) = (Real.log x) ^ m := by
+    rw [pow_mul, Real.sq_sqrt hlogpos.le]
+  have hlt : (Real.log x) ^ m * Real.exp (-c * Real.sqrt (Real.log x)) < 1 := by
+    have hlt0 := ha x hxa
+    rw [mul_pow, hsq] at hlt0
+    have hlt1 : c ^ (2 * m) * ((Real.log x) ^ m * Real.exp (-c * Real.sqrt (Real.log x)))
+        < c ^ (2 * m) * 1 := by
+      rw [mul_one]
+      calc c ^ (2 * m) * ((Real.log x) ^ m * Real.exp (-c * Real.sqrt (Real.log x)))
+          = c ^ (2 * m) * (Real.log x) ^ m * Real.exp (-c * Real.sqrt (Real.log x)) := by ring
+        _ < c ^ (2 * m) := by simpa [neg_mul] using hlt0
+    exact lt_of_mul_lt_mul_left hlt1 hcm.le
+  have hexp_le : Real.exp (-c * Real.sqrt (Real.log x)) ≤ (Real.log x) ^ (-C) := by
+    have hCm : C ≤ (m : ℝ) := hmC
+    have hpow : (Real.log x) ^ C ≤ (Real.log x) ^ m := by
+      have := Real.rpow_le_rpow_of_exponent_le hlog hCm
+      simpa [Real.rpow_natCast] using this
+    have h1 : (Real.log x) ^ C * Real.exp (-c * Real.sqrt (Real.log x)) ≤
+        (Real.log x) ^ m * Real.exp (-c * Real.sqrt (Real.log x)) :=
+      mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le
+    have h2 : (Real.log x) ^ C * Real.exp (-c * Real.sqrt (Real.log x)) < 1 :=
+      lt_of_le_of_lt h1 hlt
+    rw [Real.rpow_neg hlogpos.le, inv_eq_one_div]
+    rw [le_div_iff₀ (Real.rpow_pos_of_pos hlogpos C)]
+    rw [mul_comm]
+    linarith [h2]
+  have hexp_abs : |Real.exp (-c * Real.sqrt (Real.log x))|
+      = Real.exp (-c * Real.sqrt (Real.log x)) := abs_of_pos (Real.exp_pos _)
+  have hlog_abs : |(Real.log x) ^ (-C)| = (Real.log x) ^ (-C) :=
+    abs_of_pos (Real.rpow_pos_of_pos hlogpos (-C))
+  rw [hexp_abs, hlog_abs]
+  simpa using hexp_le

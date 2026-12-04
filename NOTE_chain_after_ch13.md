@@ -4061,3 +4061,8 @@ BACKUP r170: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r170-20261205.zip` (229.4 MB; s
 
 Strategy (from NOTE 146): `Vmin_31` needs Lemma 17.10a (R(k) decomposition) -- largest remaining block. Meanwhile start closing CLASSICAL axioms, which are elementary PNT consequences and independent of the R(k)/major-arc machinery. Reconnaissance for `sum_log_sq_primes`: (i) `chebyshevTheta_error_isBigO` already gives `theta x - x = O(x (log x)^{-4})` from `pnt_effective`; (ii) discrete Abel for `sum_p (log p)^2` reduces to `theta(N) log N - sum_{m<N} theta(m)(log(m+1)-log m)`; (iii) main sum `sum m (log(m+1)-log m) = N + O(log N)` needs Stirling bounds (mathlib `Stirling.le_log_factorial_stirling` lower bound; upper via `log_stirlingSeq_formula` + monotonicity); (iv) error terms need `e^{-c sqrt log} = O((log)^{-C})` for ARBITRARY C (existing lemma only for C = 4): generalize the proof of `exp_neg_c_sqrt_log_isBigO` with integer exponent `n >= 2C`.
 
+
+## 148. Round 171 (arbitrary-power exponential decay)
+
+`exp_neg_c_sqrt_log_isBigO_pow (c C : R) (hc : 0 < c) (hC : 0 < C)`: `BigO (e^{-c sqrt(log x)}) ((log x)^{-C})` for ARBITRARY real `C > 0` -- generalization of `Literature.exp_neg_c_sqrt_log_isBigO` (which only handles C = 4). Proof: pick `m >= C`; eventually `u^{2m} e^{-u} < c^{2m}`, giving `(log x)^m e^{-c sqrt(log x)} < 1` for large x; then `(log x)^C <= (log x)^m` (x >= 1, `rpow_le_rpow_of_exponent_le`) finishes. This supplies the 'any power of log' error conversion needed for `sum_log_sq_primes` (whose error is O(N (log N)^{-C}) for every C).
+
