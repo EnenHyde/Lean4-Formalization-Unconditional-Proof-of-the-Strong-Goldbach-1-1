@@ -4109,3 +4109,8 @@ With r174 this gives the main term `sum_{n<N} n (log(n+1)-log n) = N + O(log N)`
 
 These reduce the main-term residual to `1 - t + (1/2)log(2K) + log(stirlingSeq K)` with `t in [0,1]`, whose absolute value is `<= 1 + log(K+1) + |log(stirlingSeq K)| = O(log K)` (the full `main_residual_abs_le` proof hit tactic friction and is completed next round; scratch kept).
 
+
+## 155. Round 178 (main residual O(log M) bound -- complete)
+
+`main_residual_abs_le` (M>=4): `|M - sum_{n<M} n(log(n+1)-log n)| <= (3 + |log(stirlingSeq 1)| + |log sqrt pi|) * log M`. Combines r177 `main_residual_eq` with the bounds `0 <= t = K log((K+1)/K) <= 1` and `|log(stirlingSeq K)| <= |log(stirlingSeq 1)| + |log sqrt pi|` (monotonicity + `sqrt_pi_le_stirlingSeq`) and `(1/2)log(2K) <= log(K+1)`. This completes the main-term residual: `M - sum n Delta = O(log M)`.
+

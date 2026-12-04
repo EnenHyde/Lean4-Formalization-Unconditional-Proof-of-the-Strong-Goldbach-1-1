@@ -1136,3 +1136,87 @@ lemma mul_log_ratio_bounds (K : ℕ) (hK : 1 ≤ K) :
       field_simp
       ring
     linarith [hmul, heq]
+
+open Goldbach Filter
+
+/-- Residual bound: `|M - Σ_{n<M} n(log(n+1)-log n)| ≤ C log M` for `M ≥ 4`. -/
+lemma main_residual_abs_le (M : ℕ) (hM : 4 ≤ M) :
+    |(M : ℝ) - ∑ n ∈ Finset.range M,
+        (n : ℝ) * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))|
+      ≤ (3 + |Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)|)
+          * Real.log (M : ℝ) := by
+  set A : ℝ := |Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)| with hA
+  have hA0 : 0 ≤ A := by positivity
+  set K : ℕ := M - 1 with hKdef
+  have hK3 : 3 ≤ K := by omega
+  have hK1 : 1 ≤ K := by omega
+  have hMnat : M = K + 1 := by omega
+  have hKpos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (by omega : 0 < K)
+  have hcast : ((K + 1 : ℕ) : ℝ) = (K : ℝ) + 1 := by push_cast; ring
+  have hK3' : (3 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK3
+  have hlogKpos : 0 < Real.log ((K : ℝ) + 1) := Real.log_pos (by linarith)
+  have hlogK1 : 1 ≤ Real.log ((K : ℝ) + 1) := by
+    have h4 : (1 : ℝ) ≤ Real.log 4 := by
+      have hexp : Real.exp 1 ≤ (4:ℝ) := by linarith [Real.exp_one_lt_three]
+      have h := Real.log_le_log (Real.exp_pos 1) hexp
+      simpa [Real.log_exp] using h
+    have h4K : Real.log 4 ≤ Real.log ((K : ℝ) + 1) := by
+      apply Real.log_le_log (by norm_num)
+      have h4M : (4 : ℝ) ≤ ((K + 1 : ℕ) : ℝ) := by
+        rw [← hMnat]; exact_mod_cast hM
+      rwa [hcast] at h4M
+    linarith
+  rw [hMnat]
+  have hmain := main_residual_eq K hK1
+  rw [hcast]
+  rw [hmain]
+  have ht := mul_log_ratio_bounds K hK1
+  have ht_abs : |1 - (K : ℝ) * Real.log (((K : ℝ) + 1) / (K : ℝ))| ≤ 1 := by
+    rw [abs_le]; constructor <;> linarith [ht.1, ht.2]
+  have hsqrtpi_le : Real.sqrt Real.pi ≤ Stirling.stirlingSeq K :=
+    Stirling.sqrt_pi_le_stirlingSeq (by omega)
+  have hpi1 : (0 : ℝ) < Real.sqrt Real.pi :=
+    Real.sqrt_pos.mpr (by linarith [Real.pi_gt_three])
+  have hseq_le : Stirling.stirlingSeq K ≤ Stirling.stirlingSeq 1 := by
+    have h := Stirling.stirlingSeq'_antitone (Nat.zero_le (K - 1))
+    simpa [Function.comp, Nat.sub_add_cancel hK1] using h
+  have hseq_pos : 0 < Stirling.stirlingSeq K := lt_of_lt_of_le hpi1 hsqrtpi_le
+  have hlogseq_abs : |Real.log (Stirling.stirlingSeq K)| ≤ A := by
+    rw [hA, abs_le]
+    have h_ub : Real.log (Stirling.stirlingSeq K) ≤ |Real.log (Stirling.stirlingSeq 1)| :=
+      le_trans (Real.log_le_log hseq_pos hseq_le) (le_abs_self _)
+    have h_lb1 : Real.log (Real.sqrt Real.pi) ≤ Real.log (Stirling.stirlingSeq K) :=
+      Real.log_le_log hpi1 hsqrtpi_le
+    have h_lb2 : -|Real.log (Real.sqrt Real.pi)| ≤ Real.log (Real.sqrt Real.pi) := neg_abs_le _
+    constructor
+    · have hnn : 0 ≤ |Real.log (Stirling.stirlingSeq 1)| := abs_nonneg _
+      linarith
+    · have hnn : 0 ≤ |Real.log (Real.sqrt Real.pi)| := abs_nonneg _
+      linarith
+  have hpos2K : 0 < 1 / 2 * Real.log (2 * (K : ℝ)) := by
+    have hK3' : (3 : ℝ) ≤ (K : ℝ) := by exact_mod_cast hK3
+    have h2K : (1 : ℝ) < 2 * (K : ℝ) := by linarith
+    have : 0 < Real.log (2 * (K : ℝ)) := Real.log_pos h2K
+    linarith
+  have hlog2K : 1 / 2 * Real.log (2 * (K : ℝ)) ≤ Real.log ((K : ℝ) + 1) := by
+    have hpos : (0 : ℝ) < 2 * (K : ℝ) := by positivity
+    rw [Real.log_mul (by norm_num) (by positivity)]
+    have h1 : Real.log 2 ≤ Real.log ((K : ℝ) + 1) := by
+      apply Real.log_le_log (by norm_num); linarith
+    have h2 : Real.log (K : ℝ) ≤ Real.log ((K : ℝ) + 1) := by
+      apply Real.log_le_log hKpos; linarith
+    linarith
+  have htri : |1 - (K : ℝ) * Real.log (((K : ℝ) + 1) / (K : ℝ))
+        + (1 / 2 * Real.log (2 * (K : ℝ)) + Real.log (Stirling.stirlingSeq K))|
+      ≤ 1 + (1 / 2 * Real.log (2 * (K : ℝ)) + |Real.log (Stirling.stirlingSeq K)|) := by
+    have h1 := abs_add_le (1 - (K : ℝ) * Real.log (((K : ℝ) + 1) / (K : ℝ)))
+      (1 / 2 * Real.log (2 * (K : ℝ)) + Real.log (Stirling.stirlingSeq K))
+    have h2 : |1 / 2 * Real.log (2 * (K : ℝ)) + Real.log (Stirling.stirlingSeq K)|
+        ≤ 1 / 2 * Real.log (2 * (K : ℝ)) + |Real.log (Stirling.stirlingSeq K)| := by
+      have h := abs_add_le (1 / 2 * Real.log (2 * (K : ℝ))) (Real.log (Stirling.stirlingSeq K))
+      rwa [abs_of_pos hpos2K] at h
+    linarith [h1, h2, ht_abs]
+  have hfinal : 1 + (1 / 2 * Real.log (2 * (K : ℝ)) + |Real.log (Stirling.stirlingSeq K)|)
+      ≤ (3 + A) * Real.log ((K : ℝ) + 1) := by
+    nlinarith [hlog2K, hlogK1, hA0, hlogseq_abs]
+  linarith [htri, hfinal]
