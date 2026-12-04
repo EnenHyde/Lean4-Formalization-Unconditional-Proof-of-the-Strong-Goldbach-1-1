@@ -2921,3 +2921,44 @@ large-sum lemma + 2/1/1/1/1 in the small-sum lemma), 5 root causes:
 Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (expansion + harmonic + termwise + count +
 small-`k` contribution), L3-2 (easy), L5-1 COMPLETE. Remaining: L3-c large-group filtered
 harmonic sum + assembly, L3-d, L4, L5-2/3/4, L6, L7.
+## 82. Round 86: L3-c refined termwise bound; clean range-split plan for the large-`|k|` sum
+
+New declaration in `Goldbach/SwWeighted.lean` (+18 lines, build 8752 jobs green):
+
+* `norm_intervalIntegral_cexp_le_min (k ≠ 0) (Δ) (0 ≤ Δ) :
+   ‖∫_{-Δ}^{Δ} e(kβ) dβ‖ ≤ min (2Δ) (1/(π|k|))`
+  (both the trivial `2Δ` bound and the round-82 `1/(π|k|)` bound hold for `k ≠ 0`, so their
+  minimum does). This is the per-term input of the `I_q` split.
+
+**Plan simplified (important)**: the round-85 plan used `Finset.filter` on the large-`|k|` set,
+which forced awkward filtered-set reindexing. A cleaner route avoids filters entirely: split the
+range of `j` at `Jlo = N/m` *first* (`Finset.sum_range_add`, valid since `Jlo ≤ J = 2N/m`), then
+substitute
+  * low: `j < Jlo`, `h = Jlo - 1 - j`, `k_j = -(s + m h)` with `s = N - m*Jlo ∈ [0,m-1]`;
+  * high: `j = Jlo + h`, `k_j = r + m h` with `r = m - N` reduced form `r = m - s ∈ [1,m]`,
+and prove the pointwise bounds
+  * low: `(j+1)‖A_j‖ ≤ if h = 0 then Jlo·2Δ else Jlo/(π m h)`
+    (at `h = 0`, `|k| = s` may be `< m`, but `min (2Δ) (1/(π s)) ≤ 2Δ`; if `s = 0` the term is
+    exactly `Jlo·2Δ`; for `h ≥ 1`, `1/(π(s+mh)) ≤ 1/(π m h)`);
+  * high: `(Jlo+1+h)‖A_j‖ ≤ if h = 0 then (Jlo+1)·2Δ else (Jlo+1)/(π m h) + 1/(π m)`.
+Then `Finset.sum_range_reflect` turns `Σ_{j<Jlo} B(Jlo-1-j)` into `Σ_{h<Jlo} B h`, and the
+`h = 0` term of the harmonic part is automatically `0` because `1/0 = 0` in Lean — so the `2Δ`
+term is added separately without case work in the sum. Round-83's `sum_range_inv_add_mul_le`
+gives `Σ_{h<H}1/(m(h+1)) ≤ (2/m)(1+log N')`; conclusion:
+`‖I_q‖ ≤ 8P/(qm) + (4N/(πm²))(1+log(2N+4)) ≤ 32 N (log N + 4)/m²` under
+`P·m ≤ q·N·(log N + 1)`.
+
+Error log round 86: **0 Lean errors in the delivered lemma (first try)**, but 2 long drafts
+(~150 lines each, with `sorry` placeholders) were discarded without ever compiling. Lesson
+recorded: never write long proofs with placeholder `sorry`s (the project forbids `sorry` and the
+draft cannot be checked); instead split into ≤ 50-line fully compiled lemmas and compose.
+Root causes of the wasted effort:
+  1. filtered-set sums (`Finset.filter` + reindexing) are much harder in Lean than range splits;
+     restructure the analysis to use `Finset.sum_range_add` + `sum_range_reflect` instead;
+  2. the case `|k_j| < m` at the boundary index must be handled with `min (2Δ) (...)` (the
+     harmonic bound alone is false there), which is exactly why round-86's
+     `norm_intervalIntegral_cexp_le_min` is needed.
+
+Status: L1, L2a, L2b, L2c-1, L2c-2, L3-a, L3-b, L3-c (expansion + harmonic + termwise + count +
+small-`k` + refined min), L3-2 (easy), L5-1 COMPLETE. Remaining: L3-c low/high sum lemmas +
+assembly, L3-d, L4, L5-2/3/4, L6, L7.

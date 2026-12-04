@@ -1142,3 +1142,12 @@ Item 87 (round 85). L3-c small-`k` contribution added to `Goldbach/SwWeighted.le
 `‖I_q‖ ≤ 16 N (log N + 2)/m²`) is planned in section 81 (sign split `i ≤ N/m` / `i ≥ N/m+1` with
 `r = m - s`, `s = N mod m`). Error log (12 errors / 5 rounds, 5 root causes) in section 81.
 Remaining: L3-c large-group + assembly, L3-d, L4, L5-2/3/4, L6, L7.
+
+Item 88 (round 86). L3-c refined termwise bound added to `Goldbach/SwWeighted.lean` (+18 lines,
+build green 8752 jobs): `norm_intervalIntegral_cexp_le_min` (`k ≠ 0 ⟹ ‖∫ e(kβ)‖ ≤ min (2Δ)
+(1/(π|k|))`). The large-`|k|` sum is now planned WITHOUT filters (range split at `Jlo = N/m` via
+`Finset.sum_range_add` + `sum_range_reflect`; low `h = Jlo-1-j` with `k = -(s+mh)`, high
+`h = j-Jlo` with `k = r+mh`, `s = N mod m`, `r = m - s`; target `‖I_q‖ ≤ 32 N(log N+4)/m²`).
+Two long `sorry` drafts were discarded without compiling — lesson: only ≤50-line fully compiled
+lemmas. Error/lesson log in section 82. Remaining: L3-c low/high sums + assembly, L3-d, L4,
+L5-2/3/4, L6, L7.

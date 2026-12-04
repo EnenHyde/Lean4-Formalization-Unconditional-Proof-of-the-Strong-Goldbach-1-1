@@ -12609,4 +12609,23 @@ lemma sum_small_k_min_le (N m J q : ℕ) (hm : 0 < m) (hq : 0 < q) (hN : 0 < N)
     field_simp
     ring
 
+
+/-! ## L3-c (refined termwise bound: min of the two estimates)
+
+`norm_intervalIntegral_cexp_le_min`: for `k ≠ 0` the integral is bounded by
+`min (2Δ) (1/(π|k|))` (both bounds hold; needed for the `I_q` split).
+-/
+
+/-- For `k ≠ 0` the single-exponential integral is bounded by both `2Δ` and `1/(π|k|)`,
+hence by their minimum. -/
+lemma norm_intervalIntegral_cexp_le_min (k : ℤ) (hk : k ≠ 0) (Δ : ℝ) (hΔ0 : 0 ≤ Δ) :
+    ‖∫ β in (-Δ)..Δ, e ((k : ℝ) * β)‖ ≤ min (2 * Δ) (1 / (Real.pi * |(k : ℝ)|)) := by
+  have h1 : ‖∫ β in (-Δ)..Δ, e ((k : ℝ) * β)‖ ≤ 2 * Δ := by
+    have h := norm_intervalIntegral_cexp_le k (by linarith : -Δ ≤ Δ)
+    have h2 : Δ - (-Δ) = 2 * Δ := by ring
+    rwa [h2] at h
+  have h2 : ‖∫ β in (-Δ)..Δ, e ((k : ℝ) * β)‖ ≤ 1 / (Real.pi * |(k : ℝ)|) :=
+    norm_intervalIntegral_cexp_symm_le k hk Δ
+  exact le_min h1 h2
+
 end Goldbach
