@@ -4066,3 +4066,11 @@ Strategy (from NOTE 146): `Vmin_31` needs Lemma 17.10a (R(k) decomposition) -- l
 
 `exp_neg_c_sqrt_log_isBigO_pow (c C : R) (hc : 0 < c) (hC : 0 < C)`: `BigO (e^{-c sqrt(log x)}) ((log x)^{-C})` for ARBITRARY real `C > 0` -- generalization of `Literature.exp_neg_c_sqrt_log_isBigO` (which only handles C = 4). Proof: pick `m >= C`; eventually `u^{2m} e^{-u} < c^{2m}`, giving `(log x)^m e^{-c sqrt(log x)} < 1` for large x; then `(log x)^C <= (log x)^m` (x >= 1, `rpow_le_rpow_of_exponent_le`) finishes. This supplies the 'any power of log' error conversion needed for `sum_log_sq_primes` (whose error is O(N (log N)^{-C}) for every C).
 
+
+## 149. Round 172 (theta at integers; theta step)
+
+* `chebyshevTheta_natCast`: `theta(N) = sum_{p in range(N+1), prime} log p` (unfold + `Nat.floor_natCast`).
+* `chebyshevTheta_step`: `theta(n) - theta(n-1) = if n prime then log n else 0` (n >= 1) -- the prime-jump identity (`Finset.sum_filter` twice + `Finset.sum_range_succ` + `ring`).
+
+These are the two inputs for the discrete Abel identity `sum_{p<=N} (log p)^2 = theta(N) log N - sum_{n<N} theta(n)(log(n+1)-log n)` (next rounds).
+

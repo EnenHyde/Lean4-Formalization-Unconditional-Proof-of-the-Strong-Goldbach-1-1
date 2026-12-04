@@ -830,3 +830,22 @@ theorem exp_neg_c_sqrt_log_isBigO_pow (c C : ℝ) (hc : 0 < c) (_hC : 0 < C) :
     abs_of_pos (Real.rpow_pos_of_pos hlogpos (-C))
   rw [hexp_abs, hlog_abs]
   simpa using hexp_le
+
+open Goldbach
+
+/-- `chebyshevTheta` at an integer as a finite prime sum. -/
+lemma chebyshevTheta_natCast (N : ℕ) :
+    chebyshevTheta (N : ℝ)
+      = ∑ p ∈ (Finset.range (N + 1)).filter (fun p => p.Prime), Real.log (p : ℝ) := by
+  unfold chebyshevTheta
+  simp [Nat.floor_natCast]
+
+/-- The step of `chebyshevTheta` at an integer. -/
+lemma chebyshevTheta_step (n : ℕ) (hn : 1 ≤ n) :
+    chebyshevTheta (n : ℝ) - chebyshevTheta (((n - 1 : ℕ) : ℝ))
+      = if n.Prime then Real.log (n : ℝ) else 0 := by
+  rw [chebyshevTheta_natCast n, chebyshevTheta_natCast (n - 1)]
+  have hcast : n - 1 + 1 = n := by omega
+  rw [hcast]
+  rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_range_succ]
+  ring
