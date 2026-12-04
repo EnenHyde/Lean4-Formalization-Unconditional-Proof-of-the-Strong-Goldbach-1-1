@@ -1100,3 +1100,15 @@ Lean: L2c-2 core added to `Goldbach/SwWeighted.lean` (+143 lines, build green 87
 `norm_one_sub_e_ge_on_majorArc` (`2/q <= ‖1 - e(m α)‖` on non-aligned major arcs, hypothesis
 `2π m P <= N`). Error log (13 errors / 5 compile rounds, 8 root causes) in section 76.
 Next: finish L2c-2 (`‖geomWeight‖ <= 2Jq`, per-arc integral `<= 4JP/N`, sum `<= 4JP³/N`).
+
+Item 83 (round 81). L2c-2 COMPLETE in `Goldbach/SwWeighted.lean` (+171 lines, build green
+8752 jobs): `norm_geomWeight_le_on_majorArc` (`‖geomWeight J (e(mα))‖ <= 2Jq`),
+`norm_setIntegral_majorArc_geomWeight_le` (per arc `<= 4JP/N` via `volume_majorArc_pos` and
+`MeasureTheory.norm_setIntegral_le_of_norm_le_const`), and `nonaligned_arc_sum_le`
+(`Σ_{q<=P,q∤m} Σ_{(a,q)=1} ‖∫‖ <= 4JP³/N`, using `Nat.totient_eq_card_coprime` and
+`sum_eulerPhi_range_le_sq`). Error log (13 errors / 6 rounds, 7 root causes) in section 77;
+note the recurrence of the "volume not in scope" issue (must qualify `MeasureTheory.volume`
+and `MeasureTheory.norm_setIntegral_le_of_norm_le_const` in the package file).
+Completed so far: L1, L2a, L2b, L2c-1, L2c-2, L3-2(easy), L5-1. Next: L3 proper (exact sin
+integral formula, complex Ramanujan a-sum, I_q bound, aligned-arc assembly), then L4, L5-2/3/4,
+L6, L7.

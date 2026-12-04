@@ -2685,3 +2685,50 @@ Error log round 80: 13 Lean errors over 5 compile rounds (8/3/1/1/0), 8 root cau
 Status: L2c-2 core done (distance bound); remaining L2c-2 tail: `‖geomWeight (e(mα))‖ <= 2Jq`,
 the per-arc integral bound `<= 4JP/N`, and the sum `<= 4JP³/N` using `volume_majorArc_pos`,
 `norm_setIntegral_le_of_norm_le_const` and `sum_eulerPhi_range_le_sq`. Next: finish L2c-2, then L3.
+## 77. Round 81: L2c-2 COMPLETE -- the non-aligned arcs contribute at most `4 J P^3 / N`
+
+Three new declarations in `Goldbach/SwWeighted.lean` (+171 lines, build 8752 jobs green):
+
+* `norm_geomWeight_le_on_majorArc (N m q a J) (hq : 2<=q) (hcop) (hqm) (hmP : m P 2π <= N) :
+   ∀ α ∈ majorArc N q a, ‖geomWeight J (e (m α))‖ <= 2 J q`.
+  Proof: `abs_sum_range_succ_mul_cexp_le` gives `‖G_J‖ <= 4J/‖1 - e(mα)‖`; the round-80 bound
+  `‖1 - e(mα)‖ >= 2/q` gives `4J/‖1-e‖ <= 2Jq`. (Method: multiply through by the positive
+  denominator and use `le_of_mul_le_mul_right`, avoiding division in `linarith`.)
+* `norm_setIntegral_majorArc_geomWeight_le (...) (haq : a < q) :
+   ‖∫_{majorArc N q a} e(-Nα) geomWeight J (e(m α))‖ <= 4 J P / N`.
+  Proof: `volume_majorArc_pos` (exact arc volume `ofReal (2Δ_q)`), `Measure.real_def` +
+  `ENNReal.toReal_ofReal` (`paramDelta_pos`), pointwise bound `<= 2Jq` (`norm_mul`, `norm_e`),
+  `MeasureTheory.norm_setIntegral_le_of_norm_le_const`, then `2Jq·2Δ_q = 4JP/N`.
+* `nonaligned_arc_sum_le (N m J) (hm) (hN) (hmP) :
+   Σ_{q<=P, q∤m} Σ_{(a,q)=1} ‖∫_{majorArc N q a} ...‖ <= 4 J P^3 / N`.
+  Proof: per-arc `4JP/N`; the inner sum over the `φ(q)` coprimes is
+  `Nat.totient q · 4JP/N` (cardinality via `Nat.totient_eq_card_coprime` + `Nat.Coprime.symm`,
+  `eulerPhi q = (Nat.totient q : ℝ)` by `rfl`); the outer sum uses round-79
+  `sum_eulerPhi_range_le_sq` and `Nat.floor_le` + `pow_le_pow_left₀`.
+
+**L2c-2 is now COMPLETE** (distance bound, geometric bound, per-arc bound, total bound).
+Remaining for the SW axiom: L3 (exact `∫_{-Δ}^{Δ} e(kx) = sin(2πkΔ)/(πk)`, complex Ramanujan
+a-sum identity, `I_q` bound, aligned-arc assembly), L4 (sharp class-sum bound), L5-2/3/4
+(`Π(1+1/p) <= C loglog N`, `Σ gcd(q,N)/q² <= Cσ(N)/N`, tail split at `D_0`), L6 (d-filter split
++ limit), L7 (replace the axiom in Ch20b).
+
+Error log round 81: 13 Lean errors over 6 compile/build rounds (5/2/1/3/2/0), 7 root causes:
+  1. `(volume s).real` is invalid: `Measure.real` is a function of a *Measure*, not of a measure
+     value; write `MeasureTheory.Measure.real volume s` and use `Measure.real_def`;
+  2. `rw [div_le_iff₀ h]` has the wrong polarity for `a <= b/c` (that is `le_div_iff₀`); in any
+     case the robust route is `mul_le_mul_of_nonneg_right` + `div_mul_cancel₀` +
+     `le_of_mul_le_mul_right` (avoid division in `linarith`);
+  3. `positivity` cannot unfold opaque definitions: for `0 <= 2 * paramDelta N q` supply
+     `paramDelta_pos N q hNposN hqpos` + `linarith` explicitly;
+  4. `Finset.sum_mul` must be used in the `←` direction to rewrite `Σ (f * c)`, then `mul_comm`;
+  5. `field_simp; ring` gives "No goals" when `field_simp` already closes; the identity
+     `(4JP/N)·P² = 4JP³/N` is proved by `ring` alone (ring treats `N⁻¹` as an atom);
+  6. **recurrence of round 78**: in `SwWeighted.lean` neither `volume` nor
+     `norm_setIntegral_le_of_norm_le_const` is in scope (the file only has `open Complex
+     Classical`); scratch files with `open MeasureTheory` hide this. Qualify as
+     `MeasureTheory.volume` / `MeasureTheory.norm_setIntegral_le_of_norm_le_const`;
+  7. extracting a component of a nested filter hypothesis: avoid
+     `Finset.mem_filter.mp (by rwa [hQf] at hq)`; copy `hq`, rewrite to `Finset.mem_filter`, then
+     project (`h.2.2`).
+
+Status: L1, L2a, L2b, L2c-1, L2c-2, L3-2 (easy half), L5-1 all COMPLETE. Next: L3 proper.

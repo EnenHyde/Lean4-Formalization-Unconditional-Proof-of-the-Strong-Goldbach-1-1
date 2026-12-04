@@ -12001,4 +12001,184 @@ lemma norm_one_sub_e_ge_on_majorArc (N m q a : ℕ) (hm : 1 ≤ m)
     linarith
   exact le_trans key htri
 
+
+/-! ## L2c-2 (completion): the non-aligned arcs contribute at most `4 J P^3 / N`
+
+`norm_geomWeight_le_on_majorArc` (`<= 2Jq`), `norm_setIntegral_majorArc_geomWeight_le`
+(per arc `<= 4JP/N`, using `volume_majorArc_pos` and `norm_setIntegral_le_of_norm_le_const`),
+and `nonaligned_arc_sum_le` (sum `<= 4JP^3/N`, using `sum_eulerPhi_range_le_sq`).
+-/
+
+/-- On a non-aligned major arc, `‖geomWeight J (e (m α))‖ ≤ 2 J q`. -/
+lemma norm_geomWeight_le_on_majorArc (N m q a J : ℕ) (hm : 1 ≤ m)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q) (hcop : Nat.Coprime a q)
+    (hqm : ¬ q ∣ m) (hmP : (m : ℝ) * paramP N * 2 * Real.pi ≤ (N : ℝ)) :
+    ∀ α ∈ majorArc N q a, ‖geomWeight J (e ((m : ℝ) * α))‖ ≤ 2 * (J : ℝ) * (q : ℝ) := by
+  intro α hα
+  have hqpos : 0 < q := by omega
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hdist := norm_one_sub_e_ge_on_majorArc N m q a hm hN hq hcop hqm hmP α hα
+  have hnorm1 : ‖e ((m : ℝ) * α)‖ = 1 := norm_e _
+  have hne : e ((m : ℝ) * α) ≠ 1 := by
+    intro h
+    rw [h, sub_self, norm_zero] at hdist
+    have hpos : (0 : ℝ) < 2 / (q : ℝ) := by positivity
+    linarith
+  have hg := abs_sum_range_succ_mul_cexp_le J hne hnorm1
+  have hgeom : ‖geomWeight J (e ((m : ℝ) * α))‖ ≤ 4 * (J : ℝ) / ‖1 - e ((m : ℝ) * α)‖ := by
+    simpa [geomWeight] using hg
+  have hpos : 0 < ‖1 - e ((m : ℝ) * α)‖ := by
+    have h2 : (0 : ℝ) < 2 / (q : ℝ) := by positivity
+    linarith
+  have hmul1 : ‖geomWeight J (e ((m : ℝ) * α))‖ * ‖1 - e ((m : ℝ) * α)‖ ≤ 4 * (J : ℝ) := by
+    have h := mul_le_mul_of_nonneg_right hgeom (le_of_lt hpos)
+    rwa [div_mul_cancel₀ _ (ne_of_gt hpos)] at h
+  have hcoef : 2 * (J : ℝ) * (q : ℝ) * (2 / (q : ℝ)) = 4 * (J : ℝ) := by
+    field_simp
+    ring
+  have hstep : 2 * (J : ℝ) * (q : ℝ) * (2 / (q : ℝ))
+      ≤ 2 * (J : ℝ) * (q : ℝ) * ‖1 - e ((m : ℝ) * α)‖ :=
+    mul_le_mul_of_nonneg_left hdist (by positivity)
+  have hmul2 : 4 * (J : ℝ) ≤ 2 * (J : ℝ) * (q : ℝ) * ‖1 - e ((m : ℝ) * α)‖ := by
+    linarith
+  have hcomb : ‖geomWeight J (e ((m : ℝ) * α))‖ * ‖1 - e ((m : ℝ) * α)‖
+      ≤ (2 * (J : ℝ) * (q : ℝ)) * ‖1 - e ((m : ℝ) * α)‖ := by
+    linarith
+  exact le_of_mul_le_mul_right hcomb hpos
+
+/-- Per-arc bound: a non-aligned major arc contributes at most `4 J P / N`. -/
+lemma norm_setIntegral_majorArc_geomWeight_le (N m J q a : ℕ) (hm : 1 ≤ m)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q) (hcop : Nat.Coprime a q)
+    (hqm : ¬ q ∣ m) (haq : a < q) (hmP : (m : ℝ) * paramP N * 2 * Real.pi ≤ (N : ℝ)) :
+    ‖∫ α in majorArc N q a, e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖
+      ≤ 4 * (J : ℝ) * (paramP N) / (N : ℝ) := by
+  have hNpos : 0 < (N : ℝ) := by nlinarith [paramP_ge_one N, hN]
+  have hPpos : 0 < paramP N := paramP_pos N
+  have hqpos : 0 < q := by omega
+  have ha1 : 1 ≤ a := by
+    rcases Nat.eq_zero_or_pos a with h0 | h
+    · exfalso
+      subst h0
+      have hq1 : q = 1 := by simpa using hcop
+      omega
+    · exact h
+  have hdelta : paramDelta N q = paramP N / ((q : ℝ) * (N : ℝ)) := by
+    unfold paramDelta paramQ arcScale paramP
+    field_simp
+  have hvol : MeasureTheory.volume (majorArc N q a) = ENNReal.ofReal (2 * paramDelta N q) :=
+    volume_majorArc_pos N q a hN hqpos ha1 haq
+  have hfinite : MeasureTheory.volume (majorArc N q a) < ⊤ := by
+    rw [hvol]
+    exact ENNReal.ofReal_lt_top
+  have hNposN : 0 < N := by exact_mod_cast hNpos
+  have hreal : MeasureTheory.Measure.real MeasureTheory.volume (majorArc N q a) = 2 * paramDelta N q := by
+    rw [MeasureTheory.Measure.real_def, hvol]
+    exact ENNReal.toReal_ofReal (by
+      have h := paramDelta_pos N q hNposN hqpos
+      linarith)
+  have hpt : ∀ α ∈ majorArc N q a,
+      ‖e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖ ≤ 2 * (J : ℝ) * (q : ℝ) := by
+    intro α hα
+    rw [norm_mul, norm_e, one_mul]
+    exact norm_geomWeight_le_on_majorArc N m q a J hm hN hq hcop hqm hmP α hα
+  have hbound := MeasureTheory.norm_setIntegral_le_of_norm_le_const
+    (f := fun α : ℝ => e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α)))
+    (s := majorArc N q a) (μ := MeasureTheory.volume)
+    (C := 2 * (J : ℝ) * (q : ℝ)) hfinite hpt
+  rw [hreal, hdelta] at hbound
+  refine hbound.trans (le_of_eq ?_)
+  field_simp
+  ring
+
+/-- The non-aligned arcs contribute at most `4 J P^3 / N` in total. -/
+lemma nonaligned_arc_sum_le (N m J : ℕ) (hm : 1 ≤ m)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hmP : (m : ℝ) * paramP N * 2 * Real.pi ≤ (N : ℝ)) :
+    (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q ∧ ¬ q ∣ m),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖)
+      ≤ 4 * (J : ℝ) * (paramP N) ^ 3 / (N : ℝ) := by
+  have hNpos : 0 < (N : ℝ) := by nlinarith [paramP_ge_one N, hN]
+  have hPpos : 0 < paramP N := paramP_pos N
+  set Qf : Finset ℕ :=
+    (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q ∧ ¬ q ∣ m) with hQf
+  have hqP : ∀ q ∈ Qf, (q : ℝ) ≤ paramP N := by
+    intro q hq
+    rw [hQf, Finset.mem_filter, Finset.mem_range] at hq
+    have hfloor : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le (by positivity)
+    have hqle : q ≤ Nat.floor (paramP N) := by omega
+    calc (q : ℝ) ≤ (Nat.floor (paramP N) : ℝ) := by exact_mod_cast hqle
+      _ ≤ paramP N := hfloor
+  have hq2 : ∀ q ∈ Qf, 2 ≤ q := by
+    intro q hq
+    rw [hQf, Finset.mem_filter, Finset.mem_range] at hq
+    obtain ⟨-, hq0, hqm⟩ := hq
+    have hq1 : q ≠ 1 := by
+      intro h
+      subst h
+      exact hqm (one_dvd m)
+    omega
+  have hinner : ∀ q ∈ Qf,
+      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖)
+        ≤ eulerPhi q * (4 * (J : ℝ) * (paramP N) / (N : ℝ)) := by
+    intro q hq
+    have hq2' : 2 ≤ q := hq2 q hq
+    have hqmv : ¬ q ∣ m := by
+      have h := hq
+      rw [hQf, Finset.mem_filter] at h
+      exact h.2.2
+    have hterm : ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        ‖∫ α in majorArc N q a, e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖
+          ≤ 4 * (J : ℝ) * (paramP N) / (N : ℝ) := by
+      intro a ha
+      rw [Finset.mem_filter, Finset.mem_range] at ha
+      exact norm_setIntegral_majorArc_geomWeight_le N m J q a hm hN hq2' ha.2 hqmv ha.1 hmP
+    calc (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖)
+        ≤ ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            (4 * (J : ℝ) * (paramP N) / (N : ℝ)) := Finset.sum_le_sum hterm
+      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+            * (4 * (J : ℝ) * (paramP N) / (N : ℝ)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ = eulerPhi q * (4 * (J : ℝ) * (paramP N) / (N : ℝ)) := by
+          have hcard : ((((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℕ) : ℝ)
+              = eulerPhi q := by
+            rw [show eulerPhi q = (Nat.totient q : ℝ) from rfl]
+            congr 1
+            rw [Nat.totient_eq_card_coprime q]
+            congr 1
+            ext a
+            simp only [Finset.mem_filter, Finset.mem_range]
+            constructor
+            · rintro ⟨h1, h2⟩
+              exact ⟨h1, Nat.Coprime.symm h2⟩
+            · rintro ⟨h1, h2⟩
+              exact ⟨h1, Nat.Coprime.symm h2⟩
+          rw [hcard]
+  calc (∑ q ∈ Qf, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, e (-(N : ℝ) * α) * geomWeight J (e ((m : ℝ) * α))‖)
+      ≤ ∑ q ∈ Qf, eulerPhi q * (4 * (J : ℝ) * (paramP N) / (N : ℝ)) :=
+        Finset.sum_le_sum hinner
+    _ = (4 * (J : ℝ) * (paramP N) / (N : ℝ)) * (∑ q ∈ Qf, eulerPhi q) := by
+        rw [← Finset.sum_mul, mul_comm]
+    _ ≤ (4 * (J : ℝ) * (paramP N) / (N : ℝ)) * ((paramP N) ^ 2) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        have hsub : Qf ⊆ Finset.range (Nat.floor (paramP N) + 1) := by
+          intro q hq
+          rw [hQf, Finset.mem_filter] at hq
+          exact hq.1
+        have h1 : (∑ q ∈ Qf, eulerPhi q)
+            ≤ ∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), eulerPhi q :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun q _ _ => by
+            rw [show eulerPhi q = (Nat.totient q : ℝ) from rfl]
+            positivity)
+        have h2 : (∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), eulerPhi q)
+            ≤ ((Nat.floor (paramP N) : ℝ)) ^ 2 := sum_eulerPhi_range_le_sq (Nat.floor (paramP N))
+        have h3 : ((Nat.floor (paramP N) : ℝ)) ^ 2 ≤ (paramP N) ^ 2 := by
+          have hfloor : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le (by positivity)
+          exact pow_le_pow_left₀ (by positivity) hfloor 2
+        linarith
+    _ = 4 * (J : ℝ) * (paramP N) ^ 3 / (N : ℝ) := by ring
+
 end Goldbach
