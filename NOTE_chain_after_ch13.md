@@ -3923,3 +3923,8 @@ Skeleton B facts (PerronD31): `D31_phi_vertSeg_shift`: for the ENTIRE `D31 * Phi
 
 Contour-object inventory (PerronD31/PerronContour): `vertSeg f c T = I * int_{-T}^{T} f(c+it) dt` (NO `/s`), while `perronNum y s = exp(s log y) = y^s` and `perronVert` uses the kernel `y^s/s`; `residuePhi_eq_perronNum` gives `Phi(s) = sum_k (kappa(k)/(N+k)) perronNum(N+k,s)`. Consequently: (a) Skeleton B/`vertSeg` of `D31*Phi` (no `/s`) carries the residues and `R1`; (b) `D31_phi_perronVert_sum` (with `/s`) yields kappa-weighted CUMULATIVE sums `sum_k kappa(k)/(N+k) C(N+k)`; (c) `V31 = sum_j kappa(j) c_{N+j}` is a DIAGONAL sum. The closure still needs an Abel/difference step plus the `1/(N+k)` weight bookkeeping between (b) and (c) -- this is the remaining analytic core, recorded for the next session.
 
+
+## 126. Round 147 (Phi(s) in complex-power form)
+
+`residuePhi_eq_cpow` (Chapter19b): `Phi(s) = sum_{k in Icc (2-N) N} (kappa(k)/(N+k)) * (N+k)^s`, combining `residuePhi_eq_perronNum` with the EXISTING `perronNum_eq_cpow` (`perronNum y s = y^s` for `y > 0`). This gives the matching complex-power form on the contour side (needed to compare `Phi(1+rho)` expansions with the perronVert cumulative sums).
+

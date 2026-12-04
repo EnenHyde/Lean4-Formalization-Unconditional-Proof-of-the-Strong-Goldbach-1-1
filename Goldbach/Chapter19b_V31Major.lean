@@ -261,3 +261,21 @@ lemma residuePhi_one_add (N : ℕ) (ρ : ℂ) :
   intro k hk
   congr 2
   ring
+
+open Goldbach
+
+/-- `Φ(s) = Σ_k (κ(k)/(N+k))·(N+k)^s` (complex-power form). -/
+lemma residuePhi_eq_cpow (N : ℕ) (s : ℂ) :
+    residuePhi N s
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N k : ℂ) / ((N : ℂ) + (k : ℂ)) * ((N : ℂ) + (k : ℂ)) ^ s := by
+  rw [residuePhi_eq_perronNum]
+  apply Finset.sum_congr rfl
+  intro k hk
+  have hpos : (0 : ℝ) < (N : ℝ) + (k : ℝ) := by
+    have := phi_base_pos N k hk
+    simpa using this
+  rw [perronNum_eq_cpow ((N : ℝ) + (k : ℝ)) hpos]
+  congr 2
+  push_cast
+  ring
