@@ -2302,6 +2302,10 @@ Prop 17.7 (17.10), Lemma 17.7a (17.11), Remark 17.8, Prop 17.9 (17.12) with Step
 No Lean code was changed in this round (analysis round); the target `Goldbach.SwWeighted` stays
 green (8752 jobs).
 
+Conventions (as in the paper and in the package): throughout, N is a positive EVEN integer
+(the Goldbach target); L = log N; P = e^{L^{1/4}}; Q = N/P; the divisor sums run over ODD
+squarefree d. In particular there is no odd N and no even d anywhere below.
+
 1. Step 1 (Ramanujan expansion of S) -- verified, already formalized.
    For even M, S(M)/(2 C_2) = prod_{p | M, p > 2} (1 + 1/(p-2))
    = sum_{d | M, d odd, mu^2(d) = 1} 1/phi2(d)  (expand the Euler product over squarefree odd
@@ -2324,10 +2328,15 @@ green (8752 jobs).
    requires m <= Q.)  Lean: `abs_Tterm_le_2P` (hypothesis 2 m <= Q).
 
 4. (2255) is FALSE as a pointwise bound, so it must not be axiomatized or assumed.
-   For m = 2d with N/2 < d <= N the class {|k| <= N, k = -N (2d)} = {-N, 2d - N}, hence
-   T_{2d}(-N) = 2d kappa(2d - N); at d = N this is 2N kappa(N).  The paper itself uses
-   N kappa(N) << P tau(N) = P N^{o(1)} (line 2575), which is much larger than the claimed
-   N L^{O(1)}/d ~ L^{O(1)}.  So the uniform pointwise claim (2255) cannot hold, and the
+   For m = 2d with N/2 < d <= N (d odd, N even) the class {|k| <= N, k = -N (2d)}
+   = {-N, 2d - N}, hence T_{2d}(-N) = 2d kappa(2d - N).  Two valid instances:
+   * d near N/2 (say d = N/2 - 2): then 2d - N = O(1) is small, and by (17.11a)
+     kappa(2d-N) ~ (2P/N) tau(2d-N) log P, so T ~ 2d (2P/N) L^{O(1)} ~ 2 P L^{O(1)},
+     whereas the claimed bound is N L^{O(1)}/d ~ 2 L^{O(1)}: a gap of the order P;
+   * d near N: then |2d - N| ~ N and (17.2) gives |T| = 2d|kappa(2d-N)|
+     <= 2N P tau(2d-N)/(pi |2d-N|) ~ (2/pi) P tau, again P times the claimed L^{O(1)}.
+   (The paper's own line 2575 uses N kappa(N) << P tau(N) = P N^{o(1)}, consistent with
+   this.)  So the uniform pointwise claim (2255) cannot hold, and the
    sentence "the arc-endpoint b-sum is absorbed through the Ramanujan sums ... together with
    d > P" hides a cancellation that is not available.  Consequences:
    (a) the pointwise interface `sum_div_phi2_tail_le_of_class_bound` (which postulates (2255)
@@ -2392,3 +2401,60 @@ green (8752 jobs).
 
 Error log round 77: no Lean file was compiled in this round (analysis round), 0 Lean errors;
 the previously built target `Goldbach.SwWeighted` is green (8752 jobs).
+## 72. Round 77 (continued): L1 proved -- the exact geometric-integral identity for `T_m(−N)`
+
+Six new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs green):
+
+* `noncomputable def geomWeight (J : Nat) (x : Complex) : Complex := sum_{j<J} (j+1) x^{j+1}`
+  (the Abel form of `sum_{i<=J} i x^i`; this is the polynomial that the sharp-range bound controls).
+* `continuous_geomWeight (J)`.
+* `sum_range_cast_mul_pow_eq_geomWeight (J) (x) : sum_{i<=J} i x^i = geomWeight J x`
+  (the `i = 0` term vanishes; `Finset.sum_range_succ'` + `simp`).
+* `sum_range_filter_dvd_eq_sum_range_div (N m) (0<m) (f) :
+   sum_{j in [0,2N], m | j} f j = sum_{i <= 2N/m} f (m*i)`
+  (image of `range (2N/m+1)` under `i -> m*i` equals the filtered range; `Finset.sum_image`
+   + `Nat.le_div_iff_mul_le`, `Nat.div_mul_le_self`, `Nat.eq_of_mul_eq_mul_left`).
+* `integral_re_eq (s) (F) (IntegrableOn F s) : int_s (F a).re = (int_s F).re`
+  (`ContinuousLinearMap.integral_comp_comm` + `reCLM_apply`; see the syntax notes below).
+* **`Tterm_eq_geometric_integral (N m) (1 <= m)`**:
+  `Tterm N m (-N) = (m : R) * (int_{minorArcs N} e(-N a) * geomWeight (2*N/m) (e(m a))).re`.
+  Proof: (i) `Tterm` is the filtered sum over the multiples of `m` with weight `j` (the paper's
+  `T_m(-N) = sum_{k = -N (m), |k| <= N} (N+k) kappa(k)`); (ii) reindex as `i <= 2N/m` and expand
+  `kappa(k) = int_{minorArcs} (e(k a)).re`; (iii) exchange sum and integral
+  (`MeasureTheory.integral_finsetSum` + `integral_const_mul`); (iv) pointwise
+  `sum_i (m i) e((m i - N) a) = m e(-N a) sum_i i (e(m a))^i = m e(-N a) geomWeight (e(m a))`
+  using `e_add`, `e_nat_mul`; (v) move `re` out of the integral with `integral_re_eq` and
+  `integral_const_mul`, `Complex.mul_re`.
+  This identity is exact (the `k = 0` slot is booked correctly because
+  `kappa(0) = |minorArcs| = Re int_{minorArcs} 1`).
+
+Syntax notes (round-77 code errors, 8 + 5 + 2 + 1 = 16 errors over 4 compile rounds):
+  1. `omega` cannot reason about `Nat.div` terms: to prove `i < 2*N/m + 1` one must first obtain
+     the *linear* inequality `i <= 2*N/m` (via `Nat.le_div_iff_mul_le` applied to `i*m <= 2*N`)
+     and only then call `omega`;
+  2. rewriting inside an `if`-condition fails with "motive is not type correct" when the
+     Decidable instance depends on the rewritten term: use `by_cases h` and
+     `if_pos (hdvd.mpr h)` / `if_neg (fun hh => h (hdvd.mp hh))` with an explicit `↔` instead of
+     `rw [harg, Int.natCast_dvd_natCast]` under the `if`;
+  3. `kappa` is a def whose `.re` sits *inside* the integral, so `show ... rfl` fails on the
+     double cast `↑(↑(m*i) - ↑N) : ℝ`: use `unfold kappa; push_cast; rfl`;
+  4. after `rw [harg, ← e_add, e_nat_mul]` the goal still needs `ring` (the complex factors are
+     left in the order `x^i * y = y * x^i`);
+  5. continuity of `fun a => -(N*a)`: `continuous_const.mul continuous_id` is `fun x => c*x`, so
+     its negation (needed for `e_continuous.comp`) must be `.neg`;
+  6. `rw [← ContinuousLinearMap.integral_comp_comm ...]` does not fire on `.re` because
+     `reCLM z` and `z.re` are *not* definitionally equal; and `simpa` must not be used because
+     `ContinuousLinearMap.integral_comp_comm` is a simp lemma (it sends `int reCLM` back to
+     `reCLM int`, so `simpa` fails with a `Eq.symm` mismatch). Correct route: prove
+     `integral_re_eq` by `integral_comp_comm` followed by two controlled `rw [show ... from ...]`
+     using `funext fun a => (Complex.reCLM_apply (F a)).symm` and `(Complex.reCLM_apply _).symm`;
+  7. `MeasureTheory.integral_const_mul` needs the integrand in the exact form `r * f`:
+     `(m * e) * G` must first be reshaped to `m * (e * G)` with
+     `setIntegral_congr_fun` + `intro; ring`;
+  8. `calc` chains whose steps are connected by `_` placeholders can produce confusing
+     elaboration errors when a later step's lemma is a `rw`-style equality; replacing the final
+     `calc` by an explicit `have hfin : <exact statement> := by rw [...]; ...` fixed it.
+
+Status: `Goldbach/SwWeighted.lean` is 11460 lines; package 60 modules / 61 files (total to be
+regenerated); next: L2 (non-aligned arcs: `|1 - e(m a)| >= 1/q` on arcs with `q` not dividing
+`m`, and the `4 P^4` bound), then L3 (aligned arcs and the `I_q` bound).

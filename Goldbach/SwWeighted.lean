@@ -11260,4 +11260,201 @@ lemma sum_inv_phi2_tailIdx_le (Ck : ℝ) (hCkpos : 0 < Ck)
         rw [show L = Real.log (N : ℝ) from hL]
         ring
 
+
+/-! ## L1: the exact geometric-integral identity for the weighted class sum `T_m(−N)`
+
+This is the first step of the sharp-range bound (paper (2255) is not used):
+`T_m(−N) = m·Re ∫_𝔪 e(−Nα)·G_{2N/m}(e(mα)) dα`, `G_J(x) = Σ_{j<J} (j+1) x^{j+1}`.
+-/
+
+/-- The weighted geometric polynomial `G_J(x) = Σ_{j<J} (j+1) x^{j+1}`
+(the Abel/summation-by-parts form of `Σ_{i≤J} i x^i`). -/
+noncomputable def geomWeight (J : ℕ) (x : ℂ) : ℂ :=
+  ∑ j ∈ Finset.range J, ((j + 1 : ℕ) : ℂ) * x ^ (j + 1)
+
+lemma continuous_geomWeight (J : ℕ) : Continuous (fun x : ℂ => geomWeight J x) := by
+  unfold geomWeight
+  exact continuous_finsetSum _ (fun j _ => continuous_const.mul (continuous_id.pow (j + 1)))
+
+/-- `Σ_{i≤J} i x^i = G_J(x)` (the `i = 0` term vanishes). -/
+lemma sum_range_cast_mul_pow_eq_geomWeight (J : ℕ) (x : ℂ) :
+    (∑ i ∈ Finset.range (J + 1), (i : ℂ) * x ^ i) = geomWeight J x := by
+  rw [Finset.sum_range_succ']
+  simp [geomWeight]
+
+/-- Reindex a sum over the multiples of `m` in `[0,2N]` as a range sum. -/
+lemma sum_range_filter_dvd_eq_sum_range_div {M : Type*} [AddCommMonoid M]
+    (N m : ℕ) (hm : 0 < m) (f : ℕ → M) :
+    (∑ j ∈ (Finset.range (2 * N + 1)).filter (fun j => m ∣ j), f j)
+      = ∑ i ∈ Finset.range (2 * N / m + 1), f (m * i) := by
+  have hfilter : (Finset.range (2 * N / m + 1)).image (fun i => m * i)
+      = (Finset.range (2 * N + 1)).filter (fun j => m ∣ j) := by
+    ext j
+    simp only [Finset.mem_image, Finset.mem_range, Finset.mem_filter]
+    constructor
+    · rintro ⟨i, hi, rfl⟩
+      have h1 : m * i ≤ 2 * N := by
+        calc m * i ≤ m * (2 * N / m) := Nat.mul_le_mul_left m (by omega)
+          _ = 2 * N / m * m := Nat.mul_comm m _
+          _ ≤ 2 * N := Nat.div_mul_le_self (2 * N) m
+      exact ⟨by omega, ⟨i, rfl⟩⟩
+    · rintro ⟨hj, i, rfl⟩
+      have h2 : i * m ≤ 2 * N := by
+        calc i * m = m * i := Nat.mul_comm i m
+          _ ≤ 2 * N := by omega
+      have hle : i ≤ 2 * N / m := (Nat.le_div_iff_mul_le hm).mpr h2
+      exact ⟨by omega, by omega⟩
+  rw [← hfilter]
+  exact Finset.sum_image (fun x _ y _ hxy => Nat.eq_of_mul_eq_mul_left hm hxy)
+
+/-- The real part commutes with the set integral of an integrable complex function. -/
+lemma integral_re_eq (s : Set ℝ) (F : ℝ → ℂ) (h : MeasureTheory.IntegrableOn F s) :
+    ∫ α in s, (F α).re = (∫ α in s, F α).re := by
+  have h1 : ∫ α in s, Complex.reCLM (F α) = Complex.reCLM (∫ α in s, F α) :=
+    ContinuousLinearMap.integral_comp_comm (𝕜 := ℝ) Complex.reCLM h
+  rw [show (fun α : ℝ => (F α).re) = (fun α : ℝ => Complex.reCLM (F α)) from
+    funext fun α => (Complex.reCLM_apply (F α)).symm]
+  rw [show (∫ α in s, F α).re = Complex.reCLM (∫ α in s, F α) from
+    (Complex.reCLM_apply _).symm]
+  exact h1
+
+/-- Exact `k`-domain identity: the weighted class sum `T_m(−N)` is `m` times the real part of
+the single minor-arc integral of `e(−Nα)·G_{2N/m}(e(mα))`. -/
+lemma Tterm_eq_geometric_integral (N m : ℕ) (hm : 1 ≤ m) :
+    Tterm N m (-(N : ℤ))
+      = (m : ℝ) * (∫ α in minorArcs N,
+          e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re := by
+  have hmpos : 0 < m := hm
+  have hsub : minorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1.1, hx.1.2⟩
+  have hmeas : MeasurableSet (minorArcs N) := by
+    unfold minorArcs
+    exact measurableSet_Icc.diff (majorArcs_measurable N)
+  -- (1) `Tterm N m (−N)` as a filtered sum over the multiples of `m`, with weight `j`
+  have hT : Tterm N m (-(N : ℤ))
+      = ∑ j ∈ (Finset.range (2 * N + 1)).filter (fun j => m ∣ j),
+          (j : ℝ) * kappa N ((j : ℤ) - (N : ℤ)) := by
+    unfold Tterm
+    have step : ∀ j : ℕ,
+        (if ((m : ℤ) ∣ ((j : ℤ) - (N : ℤ) - -(N : ℤ)))
+          then ((N : ℝ) + (((j : ℤ) - (N : ℤ) : ℝ))) * kappa N ((j : ℤ) - (N : ℤ)) else 0)
+        = (if m ∣ j then (j : ℝ) * kappa N ((j : ℤ) - (N : ℤ)) else 0) := by
+      intro j
+      have harg : ((j : ℤ) - (N : ℤ) - -(N : ℤ)) = (j : ℤ) := by ring
+      have hw : (N : ℝ) + ((j : ℤ) - (N : ℤ) : ℝ) = (j : ℝ) := by push_cast; ring
+      have hdvd : ((m : ℤ) ∣ ((j : ℤ) - (N : ℤ) - -(N : ℤ))) ↔ m ∣ j := by
+        rw [harg, Int.natCast_dvd_natCast]
+      by_cases h : m ∣ j
+      · rw [if_pos (hdvd.mpr h), if_pos h, hw]
+      · rw [if_neg (fun hh => h (hdvd.mp hh)), if_neg h]
+    simp only [step]
+    rw [Finset.sum_filter]
+  -- (2) reindex as a range sum and expand each `κ` as a minor-arc integral
+  have hS : Tterm N m (-(N : ℤ))
+      = ∫ α in minorArcs N, ∑ i ∈ Finset.range (2 * N / m + 1),
+          ((m * i : ℕ) : ℝ) * (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re := by
+    rw [hT, sum_range_filter_dvd_eq_sum_range_div N m hmpos]
+    have hkap : ∀ i : ℕ, kappa N ((((m * i : ℕ)) : ℤ) - (N : ℤ))
+        = ∫ α in minorArcs N, (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re := by
+      intro i
+      unfold kappa
+      push_cast
+      rfl
+    simp only [hkap]
+    have hInt : ∀ i ∈ Finset.range (2 * N / m + 1), MeasureTheory.IntegrableOn
+        (fun α : ℝ => ((m * i : ℕ) : ℝ) * (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re)
+        (minorArcs N) := by
+      intro i _
+      have hcont : Continuous (fun α : ℝ =>
+          ((m * i : ℕ) : ℝ) * (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re) := by
+        apply Continuous.mul continuous_const
+        exact Complex.continuous_re.comp
+          (e_continuous.comp (continuous_const.mul continuous_id))
+      exact (hcont.integrableOn_Icc).mono_set hsub
+    rw [MeasureTheory.integral_finsetSum (Finset.range (2 * N / m + 1)) hInt]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [MeasureTheory.integral_const_mul]
+  -- (3) pointwise complex identity
+  have hpoint : ∀ α : ℝ,
+      (∑ i ∈ Finset.range (2 * N / m + 1),
+          (((m * i : ℕ) : ℝ) : ℂ) * e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α))
+        = (m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)) := by
+    intro α
+    have hterm : ∀ i : ℕ, e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)
+        = e (-((N : ℝ) * α)) * (e ((m : ℝ) * α)) ^ i := by
+      intro i
+      have harg : (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ)) * α
+          = (i : ℝ) * ((m : ℝ) * α) + -((N : ℝ) * α) := by push_cast; ring
+      rw [harg, ← e_add, e_nat_mul]
+      ring
+    calc (∑ i ∈ Finset.range (2 * N / m + 1),
+          (((m * i : ℕ) : ℝ) : ℂ) * e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α))
+        = ∑ i ∈ Finset.range (2 * N / m + 1),
+            ((m : ℂ) * e (-((N : ℝ) * α))) * ((i : ℂ) * (e ((m : ℝ) * α)) ^ i) := by
+          apply Finset.sum_congr rfl
+          intro i hi
+          rw [hterm i]
+          have hc : ((((m * i : ℕ) : ℝ) : ℂ)) = (m : ℂ) * (i : ℂ) := by push_cast; ring
+          rw [hc]; ring
+      _ = ((m : ℂ) * e (-((N : ℝ) * α))) *
+            (∑ i ∈ Finset.range (2 * N / m + 1), (i : ℂ) * (e ((m : ℝ) * α)) ^ i) := by
+          rw [Finset.mul_sum]
+      _ = (m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)) := by
+          rw [sum_range_cast_mul_pow_eq_geomWeight]
+  -- (4) real form of the pointwise identity
+  have hreal : ∀ α : ℝ,
+      (∑ i ∈ Finset.range (2 * N / m + 1),
+          ((m * i : ℕ) : ℝ) * (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re)
+        = ((m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re := by
+    intro α
+    have h1 : (∑ i ∈ Finset.range (2 * N / m + 1),
+          ((m * i : ℕ) : ℝ) * (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re)
+        = (∑ i ∈ Finset.range (2 * N / m + 1),
+          ((((m * i : ℕ) : ℝ) : ℂ) * e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α))).re := by
+      rw [Complex.re_sum]
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [Complex.mul_re]
+      simp
+    rw [h1, hpoint α]
+  -- (5) assemble
+  have hcontF : Continuous (fun α : ℝ =>
+      (m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))) := by
+    apply Continuous.mul (Continuous.mul continuous_const _) _
+    · exact e_continuous.comp ((continuous_const.mul continuous_id).neg)
+    · exact (continuous_geomWeight _).comp (e_continuous.comp (continuous_const.mul continuous_id))
+  have hintF : MeasureTheory.IntegrableOn (fun α : ℝ =>
+      (m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))) (minorArcs N) :=
+    (hcontF.integrableOn_Icc).mono_set hsub
+  rw [hS]
+  rw [show (∫ α in minorArcs N, ∑ i ∈ Finset.range (2 * N / m + 1),
+        ((m * i : ℕ) : ℝ) * (e (((((m * i : ℕ)) : ℤ) - (N : ℤ) : ℝ) * α)).re)
+      = ∫ α in minorArcs N,
+          ((m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re from by
+    apply MeasureTheory.setIntegral_congr_fun hmeas
+    intro α _
+    exact hreal α]
+  have hfin : (∫ α in minorArcs N,
+        ((m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re)
+      = (m : ℝ) * (∫ α in minorArcs N,
+          e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re := by
+    rw [integral_re_eq (minorArcs N) _ hintF]
+    rw [show (∫ α in minorArcs N,
+          (m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)))
+        = (m : ℂ) * (∫ α in minorArcs N,
+          e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))) from by
+      rw [show (fun α : ℝ =>
+            (m : ℂ) * e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)))
+          = (fun α : ℝ =>
+            (m : ℂ) * (e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)))) from
+        funext fun α => by ring]
+      rw [MeasureTheory.integral_const_mul]]
+    rw [show ((m : ℂ) * (∫ α in minorArcs N,
+            e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)))).re
+        = (m : ℝ) * (∫ α in minorArcs N,
+            e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re from by
+      rw [Complex.mul_re]
+      simp]
+  exact hfin
+
 end Goldbach

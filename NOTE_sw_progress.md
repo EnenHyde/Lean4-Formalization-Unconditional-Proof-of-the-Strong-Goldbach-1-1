@@ -1020,8 +1020,9 @@ Item 77 (round 77). Re-read Prop 17.9 + manual re-derivation (no Lean change thi
 Findings: (1) Step 1 and Step 3 of Prop 17.9 are correct and already formalized
 (`singularSeries_eq_divisor_sum`, and the main part `sw_mainPart_tendsto_zero` is proved);
 (2) Lemma 17.9a's distance argument gives the bound for all m <= Q/(2 pi), not only m <= 2P
-(this is `abs_Tterm_le_2P`); (3) the paper's pointwise (2255) is FALSE for d near N
-(since T_{2d}(-N) = 2d kappa(2d-N) and N kappa(N) << P tau(N) = P N^{o(1)} >> L^{O(1)}),
+(this is `abs_Tterm_le_2P`); (3) the paper's pointwise (2255) is FALSE for d in (N/2, N]
+(N even, d odd: T_{2d}(-N) = 2d kappa(2d-N); for d near N/2 this is ~ 2P L^{O(1)},
+for d near N it is ~ (2/pi) P tau(2d-N), both >> N L^{O(1)}/d ~ L^{O(1)}),
 so the interface `sum_div_phi2_tail_le_of_class_bound` must not be instantiated;
 (4) new elementary route to the Sw axiom: exact identity
 T_m = m * Re int_majorArcs e(-N alpha) G_J(e(m alpha)), G_J(x) = sum_{j<=J} j x^j,
@@ -1032,3 +1033,21 @@ which combined with the crude range (d > P^2 L^2, `Tterm_two_mul_nonzero_le`) yi
 Tail = sum_{d>P} (1/phi2) T_{2d} = o(N L), i.e. exactly the Sw axiom.
 Next: L1 `Tterm_eq_geometric_integral`, then L2 (non-aligned arcs), L3 (aligned I_q),
 L4 (sharp bound), L5 (tail split at D0), L6 (final limit).
+
+Item 78 (round 77, continued). L1 proved in `Goldbach/SwWeighted.lean` (+197 lines, build green
+8752 jobs): `geomWeight` (the Abel polynomial sum_{j<J}(j+1)x^{j+1}), `continuous_geomWeight`,
+`sum_range_cast_mul_pow_eq_geomWeight`, `sum_range_filter_dvd_eq_sum_range_div` (reindex the
+multiples of m in [0,2N]), `integral_re_eq` (Re commutes with the set integral), and
+`Tterm_eq_geometric_integral (1 <= m)`:
+`Tterm N m (-N) = m * (int_{minorArcs N} e(-N a) * geomWeight (2N/m) (e(m a))).re`.
+The identity is exact (the k=0 slot is `N kappa(0) = N |minorArcs|`).
+Syntax log for this round (16 Lean errors over 4 compile rounds) is in section 72: omega vs
+Nat.div; rewriting under `if` (Decidable motive); `show/rfl` on the double cast of `kappa`;
+missing `ring` after `e_add`/`e_nat_mul`; `.neg` for continuity of `-(N*a)`;
+`reCLM`/`.re` not definitionally equal and `integral_comp_comm` being a simp lemma (do not
+`simpa`); `integral_const_mul` needing the integrand exactly as `r * f`; and `calc`-elaboration
+confusion replaced by an explicit `have`.
+Next: L2 non-aligned arcs: on a major arc `I(q,a)` with q not dividing m one has
+`norm (1 - e(m a)) >= 1/q` (needs `2 pi m Delta_q <= 1/q`, i.e. m <= Q/pi), then
+`norm (geomWeight J (e(m a))) <= 4J/norm(1 - e(m a))` via `abs_sum_range_succ_mul_cexp_le`
+(already in the package), and the total contribution of these arcs is `<= 4 P^4`.
