@@ -672,3 +672,37 @@ Error log round 29: 5 Lean errors, all fixed:
      (requires the hypotheses `0 ≤ T`, `0 ≤ M`);
   5. beta-redex in `intervalIntegral.integral_congr`: insert a `change` to expose the summand, and
      use the FORWARD direction of `intervalIntegral.integral_const_mul` on the RHS integral.
+
+## 26. Round 30: splitting lemma PROVED; `M → ∞` (dominated convergence) drafted
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+`integral_split_M (T M)`:
+`∫_0^M (1−e^{−yT}(cos T+y sin T))/(1+y²) dy
+   = ∫_0^M (1+y²)⁻¹ − cos T·∫_0^M e^{−yT}/(1+y²)
+     − sin T·∫_0^M y e^{−yT}/(1+y²)`
+(continuity via `Continuous.inv₀` since `fun_prop` cannot prove `1+y² ≠ 0` on the nose;
+linearity via `integral_sub`/`integral_const_mul` with explicit `IntervalIntegrable` terms).
+
+Draft (saved at `D:\_work\dirichlet_draft_r30.lean`, not in the package) of the `M→∞` step:
+`Tendsto (fun M => ∫_0^T sin x(1−e^{−Mx})/x) atTop (nhds (∫_0^T sin x/x))`
+via Mathlib's `intervalIntegral.tendsto_integral_filter_of_dominated_convergence` with bound `1`
+(`|sin x| ≤ 1` and `0 ≤ 1−e^{−Mx} ≤ 1` for `x ≥ 0`).  Remaining Lean friction in the draft:
+  - `fun_prop` cannot prove `Continuous (fun x => sin x * ((1−e^{−Mx})/x))` (division by 0);
+    use `Measurable.div`/`Measurable.mul` + `.aestronglyMeasurable`;
+  - `ae_restrict_mem measurableSet_uIoc` needs explicit `(a := 0) (b := T)` arguments.
+
+Also planned for the right-hand limit (round 31):
+  * `∫_0^M (1+y²)⁻¹ = arctan M − arctan 0 → π/2`
+    (`integral_inv_one_add_sq`, `Real.tendsto_arctan_atTop` + `Filter.Tendsto.mono_right`);
+  * `∫_0^M e^{−yT}/(1+y²) → A(T) := ∫_{Ioi 0} ...` and similarly for
+    `y e^{−yT}/(1+y²) → B(T)` via `MeasureTheory.intervalIntegral_tendsto_integral_Ioi`
+    (integrability from `integrableOn_exp_mul_Ioi` by `Integrable.mono'`: `≤ e^{−yT}`,
+    resp. `≤ (1/2)e^{−yT}` since `y/(1+y²) ≤ 1/2`);
+  * final `T→∞`: `A(T) ≤ ∫_{Ioi 0} e^{−yT} = 1/T`, `B(T) ≤ 1/(2T)` (`integral_exp_mul_Ioi`),
+    so `cos T·A(T) + sin T·B(T) → 0` and the Dirichlet integral follows.
+
+Error log round 30: 6 Lean errors, all in the splitting lemma and fixed:
+  1. `fun_prop` cannot prove continuity of `(1+y²)⁻¹` / quotients: use
+     `Continuous.inv₀` with an explicit `∀ y, 1+y² ≠ 0` and rewrite division as inverse;
+  2. `integral_sub` bullets: pass the explicit `IntervalIntegrable` hypotheses (`hi1.sub (hi2.const_mul _)`
+     etc.) in the right order.

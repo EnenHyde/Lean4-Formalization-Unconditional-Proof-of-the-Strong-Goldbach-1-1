@@ -145,3 +145,43 @@ lemma fubini_sin_exp (T M : Real) (hT : 0 ≤ T) (hM : 0 ≤ M) :
   · subst hx0
     simp
   · rw [integral_exp_neg_mul_div M x hx0]
+
+/-- Splitting the `y`-integral at fixed `M`. -/
+lemma integral_split_M (T M : Real) :
+    (∫ y in (0:Real)..M, (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T))/(1+y^2))
+      = (∫ y in (0:Real)..M, (1+y^2)⁻¹)
+        - Real.cos T * (∫ y in (0:Real)..M, Real.exp (-(y*T))/(1+y^2))
+        - Real.sin T * (∫ y in (0:Real)..M, y * Real.exp (-(y*T))/(1+y^2)) := by
+  have hne : ∀ y : Real, (1+y^2) ≠ 0 := fun y => by positivity
+  have hsq : Continuous (fun y : Real => 1 + y^2) := by fun_prop
+  have hinv : Continuous (fun y : Real => (1+y^2)⁻¹) := hsq.inv₀ hne
+  have hexp : Continuous (fun y : Real => Real.exp (-(y*T))) := by fun_prop
+  have hcont1 : Continuous (fun y : Real => (1+y^2)⁻¹) := hinv
+  have hcont2 : Continuous (fun y : Real => Real.exp (-(y*T))/(1+y^2)) := by
+    rw [show (fun y : Real => Real.exp (-(y*T))/(1+y^2)) = fun y => Real.exp (-(y*T)) * (1+y^2)⁻¹ from by
+      funext y; rw [div_eq_mul_inv]]
+    exact hexp.mul hinv
+  have hcont3 : Continuous (fun y : Real => y * Real.exp (-(y*T))/(1+y^2)) := by
+    rw [show (fun y : Real => y * Real.exp (-(y*T))/(1+y^2)) = fun y => y * (Real.exp (-(y*T)) * (1+y^2)⁻¹) from by
+      funext y; rw [div_eq_mul_inv]; ring]
+    exact continuous_id.mul (hexp.mul hinv)
+  have hi1 : IntervalIntegrable (fun y : Real => (1+y^2)⁻¹) volume (0:Real) M :=
+    hcont1.intervalIntegrable _ _
+  have hi2 : IntervalIntegrable (fun y : Real => Real.exp (-(y*T))/(1+y^2)) volume (0:Real) M :=
+    hcont2.intervalIntegrable _ _
+  have hi3 : IntervalIntegrable (fun y : Real => y * Real.exp (-(y*T))/(1+y^2)) volume (0:Real) M :=
+    hcont3.intervalIntegrable _ _
+  have hsplit : (fun y : Real => (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T))/(1+y^2))
+      = fun y : Real => ((1+y^2)⁻¹ - Real.cos T * (Real.exp (-(y*T))/(1+y^2)))
+          - Real.sin T * (y * Real.exp (-(y*T))/(1+y^2)) := by
+    funext y
+    field_simp
+    ring
+  rw [hsplit]
+  rw [intervalIntegral.integral_sub]
+  · rw [intervalIntegral.integral_sub]
+    · rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+    · exact hi1
+    · exact hi2.const_mul _
+  · exact hi1.sub (hi2.const_mul _)
+  · exact hi3.const_mul _
