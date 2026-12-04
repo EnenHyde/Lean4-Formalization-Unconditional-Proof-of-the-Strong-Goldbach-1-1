@@ -929,3 +929,10 @@ Item 62 (round 62). Convergence lemmas for the linear bounded mean proved:
 needed for `sum_div_phi2_le_linear : sum_{d<=P} d/phi2(d) <= C P` (which replaces the
 log^6-lossy `sum_div_phi2_le` in the sharp main term).  Next: the `(1*h)` convolution identity
 `d/phi2(d) = sum_{e|d} g(e)`, the double-sum swap and the multiple-count bound.
+
+Item 63 (round 63). `sum_div_phi2_le_linear` PROVED: the `d/phi2(d)` bounded mean is LINEAR,
+`sum_{d<=X, odd, squarefree} d/phi2(d) <= (2 exp 12 + 2)(X+1)`, via the `(1*h)` convolution
+`d/phi2(d) = sum_{e|d} prod_{p|e} 2/(p-2)` and the round-62 convergent weight bound.  This
+removes the `log^6` loss from the sharp main term.  Next: constant (`54`, no `log`) versions of
+the `_2P` chain, the constant main term, and the `d > P` tail (elementary route from section 55).
+Round 64 is the scheduled backup round (last backup r55).

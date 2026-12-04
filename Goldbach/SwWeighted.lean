@@ -9497,4 +9497,365 @@ lemma sum_geometric_weight_le (X : ℕ) :
     linarith
   linarith [hsum_le, hsix, hsix2]
 
+
+/-- The `(1*h)` convolution weight `g(e) = ∏_{p | e} 2/(p-2)` (for odd squarefree `e` this is
+`2^omega(e)/φ₂(e)`). -/
+noncomputable def phi2ConvWeight (e : ℕ) : ℝ :=
+  ∏ p ∈ e.primeFactors, (2 : ℝ) / ((p : ℝ) - 2)
+
+/-- The convergent weight `g(e)/e = ∏_{p | e} 2/(p(p-2))`. -/
+noncomputable def phi2ConvWeightDiv (e : ℕ) : ℝ :=
+  ∏ p ∈ e.primeFactors, (2 : ℝ) / ((p : ℝ) * ((p : ℝ) - 2))
+
+lemma phi2ConvWeight_nonneg (e : ℕ) : 0 ≤ phi2ConvWeight e := by
+  unfold phi2ConvWeight
+  apply Finset.prod_nonneg
+  intro p hp
+  have hprime : p.Prime := (Nat.mem_primeFactors.mp hp).1
+  have hpge : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hprime.two_le
+  have hnonneg : (0 : ℝ) ≤ (p : ℝ) - 2 := by linarith
+  by_cases hzero : (p : ℝ) - 2 = 0
+  · simp [hzero]
+  · exact div_nonneg (by norm_num) (le_of_lt (lt_of_le_of_ne hnonneg (Ne.symm hzero)))
+
+lemma phi2ConvWeightDiv_nonneg (e : ℕ) : 0 ≤ phi2ConvWeightDiv e := by
+  unfold phi2ConvWeightDiv
+  apply Finset.prod_nonneg
+  intro p hp
+  have hprime : p.Prime := (Nat.mem_primeFactors.mp hp).1
+  have hpge : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hprime.two_le
+  have hnonneg : (0 : ℝ) ≤ (p : ℝ) - 2 := by linarith
+  by_cases hzero : (p : ℝ) - 2 = 0
+  · rw [hzero]
+    simp
+  · have hpos : (0 : ℝ) < (p : ℝ) - 2 := lt_of_le_of_ne hnonneg (Ne.symm hzero)
+    have hppos : (0 : ℝ) < (p : ℝ) := by linarith
+    exact div_nonneg (by norm_num) (le_of_lt (mul_pos hppos hpos))
+
+/-- The `(1*h)` convolution identity: `d/φ₂(d) = Σ_{e | d} g(e)` for odd squarefree `d`. -/
+lemma div_phi2_eq_sum_divisors {d : ℕ} (hodd : Odd d) (hsq : Squarefree d) :
+    (d : ℝ) / phi2 d = ∑ e ∈ d.divisors, phi2ConvWeight e := by
+  have hd0 : d ≠ 0 := by
+    rcases hodd with ⟨k, hk⟩
+    omega
+  have hprime : ∀ p ∈ d.primeFactors, p.Prime := fun p hp => (Nat.mem_primeFactors.mp hp).1
+  have hdprod : (d : ℝ) = ∏ p ∈ d.primeFactors, (p : ℝ) := by
+    simpa only [Nat.cast_prod] using
+      congrArg (fun n : ℕ => (n : ℝ))
+        (Nat.prod_primeFactors_of_squarefree hsq).symm
+  have hstep1 : (d : ℝ) / phi2 d = ∏ p ∈ d.primeFactors, ((p : ℝ) / ((p : ℝ) - 2)) := by
+    rw [hdprod, phi2]
+    exact (Finset.prod_div_distrib (s := d.primeFactors) (f := fun p : ℕ => (p : ℝ))
+      (g := fun p : ℕ => (p : ℝ) - 2)).symm
+  have hstep2 : ∏ p ∈ d.primeFactors, ((p : ℝ) / ((p : ℝ) - 2))
+      = ∏ p ∈ d.primeFactors, (1 + 2 / ((p : ℝ) - 2)) := by
+    apply Finset.prod_congr rfl
+    intro p hp
+    have hpd : p ∣ d := (Nat.mem_primeFactors.mp hp).2.1
+    have hpne2 : p ≠ 2 := by
+      intro h2
+      rw [h2] at hpd
+      exact hodd.not_two_dvd_nat hpd
+    have hne : (p : ℝ) - 2 ≠ 0 := by
+      intro h
+      have hpe : (p : ℝ) = 2 := by linarith
+      exact hpne2 (by exact_mod_cast hpe)
+    field_simp
+    ring
+  have hstep3 : ∏ p ∈ d.primeFactors, (1 + 2 / ((p : ℝ) - 2))
+      = ∑ t ∈ (d.primeFactors).powerset, ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) - 2) :=
+    Finset.prod_one_add (s := d.primeFactors) (f := fun p : ℕ => (2 : ℝ) / ((p : ℝ) - 2))
+  have hbij : (∑ t ∈ (d.primeFactors).powerset, ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) - 2))
+      = ∑ e ∈ d.divisors, phi2ConvWeight e := by
+    refine Finset.sum_bij'
+      (fun t _ => ∏ p ∈ t, p) (fun e _ => e.primeFactors) ?_ ?_ ?_ ?_ ?_
+    · -- image in divisors
+      intro t ht
+      rw [Finset.mem_powerset] at ht
+      have htvd : (∏ p ∈ t, p) ∣ d := by
+        have h1 : (∏ p ∈ t, p) ∣ ∏ p ∈ d.primeFactors, p :=
+          Finset.prod_dvd_prod_of_subset t d.primeFactors (fun p => p) ht
+        rwa [Nat.prod_primeFactors_of_squarefree hsq] at h1
+      rw [Nat.mem_divisors]
+      exact ⟨htvd, hd0⟩
+    · -- image in powerset
+      intro e he
+      rw [Nat.mem_divisors] at he
+      rw [Finset.mem_powerset]
+      intro p hp
+      have hpnd := Nat.mem_primeFactors.mp hp
+      exact Nat.mem_primeFactors.mpr ⟨hpnd.1, dvd_trans hpnd.2.1 he.1, hd0⟩
+    · -- left inverse
+      intro t ht
+      rw [Finset.mem_powerset] at ht
+      exact Nat.primeFactors_prod (fun p hp => hprime p (ht hp))
+    · -- right inverse
+      intro e he
+      rw [Nat.mem_divisors] at he
+      exact Nat.prod_primeFactors_of_squarefree (Squarefree.squarefree_of_dvd he.1 hsq)
+    · -- values agree
+      intro t ht
+      rw [Finset.mem_powerset] at ht
+      simp only [phi2ConvWeight]
+      rw [Nat.primeFactors_prod (fun p hp => hprime p (ht hp))]
+  calc (d : ℝ) / phi2 d = ∏ p ∈ d.primeFactors, ((p : ℝ) / ((p : ℝ) - 2)) := hstep1
+    _ = ∏ p ∈ d.primeFactors, (1 + 2 / ((p : ℝ) - 2)) := hstep2
+    _ = ∑ t ∈ (d.primeFactors).powerset, ∏ p ∈ t, (2 : ℝ) / ((p : ℝ) - 2) := hstep3
+    _ = ∑ e ∈ d.divisors, phi2ConvWeight e := hbij
+
+/-- Number of multiples of `e` in `[0, X]` is at most `X / e + 1`. -/
+lemma card_multiples_le (X e : ℕ) :
+    ((Finset.range (X + 1)).filter (fun d => e ∣ d)).card ≤ X / e + 1 := by
+  classical
+  rcases Nat.eq_zero_or_pos e with he0 | hepos
+  · subst he0
+    have hsing : (Finset.range (X + 1)).filter (fun d => (0 : ℕ) ∣ d) = {0} := by
+      ext d
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
+      constructor
+      · rintro ⟨-, h⟩
+        exact zero_dvd_iff.mp h
+      · intro h
+        subst h
+        exact ⟨Nat.succ_pos X, dvd_zero 0⟩
+    rw [hsing, Finset.card_singleton]
+    omega
+  · set s : Finset ℕ := (Finset.range (X + 1)).filter (fun d => e ∣ d) with hs
+    have hsub : s ⊆ (Finset.range (X / e + 1)).image (fun t => e * t) := by
+      intro d hd
+      obtain ⟨hdX, hedvd⟩ := Finset.mem_filter.mp hd
+      obtain ⟨t, ht⟩ := hedvd
+      rw [Finset.mem_image]
+      refine ⟨t, ?_, ?_⟩
+      · rw [Finset.mem_range]
+        have hdX' : d < X + 1 := Finset.mem_range.mp hdX
+        rw [ht] at hdX'
+        have htle : t ≤ X / e := by
+          rw [Nat.le_div_iff_mul_le hepos]
+          have h' : e * t ≤ X := by omega
+          rwa [mul_comm e t] at h'
+        exact Nat.lt_succ_of_le htle
+      · exact ht.symm
+    calc s.card ≤ ((Finset.range (X / e + 1)).image (fun t => e * t)).card :=
+          Finset.card_le_card hsub
+      _ ≤ (Finset.range (X / e + 1)).card := Finset.card_image_le
+      _ = X / e + 1 := Finset.card_range _
+
+/-- For odd squarefree `e >= 1`: `e * (g(e)/e) = g(e)`. -/
+lemma convWeight_mul_div {e : ℕ} (he : 1 ≤ e) (hsq : Squarefree e) :
+    (e : ℝ) * phi2ConvWeightDiv e = phi2ConvWeight e := by
+  have hprod : (e : ℝ) = ∏ p ∈ e.primeFactors, (p : ℝ) := by
+    simpa only [Nat.cast_prod] using
+      congrArg (fun n : ℕ => (n : ℝ))
+        (Nat.prod_primeFactors_of_squarefree hsq).symm
+  nth_rewrite 1 [hprod]
+  unfold phi2ConvWeightDiv phi2ConvWeight
+  rw [← Finset.prod_mul_distrib]
+  apply Finset.prod_congr rfl
+  intro p hp
+  have hprime : p.Prime := (Nat.mem_primeFactors.mp hp).1
+  by_cases h2 : p = 2
+  · subst h2
+    norm_num
+  · have hp3 : 3 ≤ p := by
+      have h2le := hprime.two_le
+      omega
+    have hpR : (3 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp3
+    have hden : (p : ℝ) * ((p : ℝ) - 2) ≠ 0 := by nlinarith
+    have hden2 : (p : ℝ) - 2 ≠ 0 := by nlinarith
+    field_simp
+
+lemma sum_convWeightDiv_le (X : ℕ) :
+    (∑ e ∈ (Finset.range (X + 1)).filter (fun e => Odd e ∧ Squarefree e),
+        phi2ConvWeightDiv e) ≤ Real.exp 12 := by
+  simpa [phi2ConvWeightDiv] using sum_geometric_weight_le X
+
+lemma sum_convWeight_le (X : ℕ) :
+    (∑ e ∈ (Finset.range (X + 1)).filter (fun e => Odd e ∧ Squarefree e),
+        phi2ConvWeight e) ≤ (X : ℝ) * Real.exp 12 := by
+  set S' : Finset ℕ := (Finset.range (X + 1)).filter (fun e => Odd e ∧ Squarefree e) with hS'
+  have hterm : ∀ e ∈ S', phi2ConvWeight e ≤ (X : ℝ) * phi2ConvWeightDiv e := by
+    intro e he
+    have heS := Finset.mem_filter.mp he
+    have hlt : e < X + 1 := Finset.mem_range.mp heS.1
+    have hodd : Odd e := heS.2.1
+    have hsq : Squarefree e := heS.2.2
+    have he1 : 1 ≤ e := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have heX : (e : ℝ) ≤ (X : ℝ) := by
+      have : e ≤ X := by omega
+      exact_mod_cast this
+    have hconv := convWeight_mul_div he1 hsq
+    have hGnn : (0 : ℝ) ≤ phi2ConvWeightDiv e := phi2ConvWeightDiv_nonneg e
+    calc phi2ConvWeight e = (e : ℝ) * phi2ConvWeightDiv e := hconv.symm
+      _ ≤ (X : ℝ) * phi2ConvWeightDiv e := mul_le_mul_of_nonneg_right heX hGnn
+  calc (∑ e ∈ S', phi2ConvWeight e)
+      ≤ ∑ e ∈ S', (X : ℝ) * phi2ConvWeightDiv e := Finset.sum_le_sum hterm
+    _ = (X : ℝ) * (∑ e ∈ S', phi2ConvWeightDiv e) := by
+        rw [Finset.mul_sum]
+    _ ≤ (X : ℝ) * Real.exp 12 := by
+        apply mul_le_mul_of_nonneg_left (sum_convWeightDiv_le X)
+        positivity
+
+/-- **Linear bounded mean**: `Σ_{d ≤ X, odd, squarefree} d/φ₂(d) ≤ C(X+1)` with an absolute
+constant.  Proof: `d/φ₂(d) = Σ_{e|d} g(e)` (`(1*h)` convolution), swap the two sums, and use the
+convergent weight bound `Σ_{e odd squarefree} g(e)/e ≤ exp 12` (round 62) together with
+`g(e) = e·(g(e)/e) ≤ X·(g(e)/e)` for `e ≤ X`. -/
+lemma sum_div_phi2_le_linear : ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ,
+    (∑ d ∈ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d),
+        (d : ℝ) / (phi2 d))
+      ≤ C * ((X : ℝ) + 1) := by
+  refine ⟨2 * Real.exp 12 + 2, by positivity, fun X => ?_⟩
+  set S : Finset ℕ := (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d) with hS
+  have hstep1 : (∑ d ∈ S, (d : ℝ) / (phi2 d))
+      = ∑ d ∈ S, ∑ e ∈ Finset.range (X + 1),
+          (if e ∣ d then phi2ConvWeight e else 0) := by
+    apply Finset.sum_congr rfl
+    intro d hd
+    have hdS := Finset.mem_filter.mp hd
+    have hodd : Odd d := hdS.2.1
+    have hsq : Squarefree d := hdS.2.2
+    have hd0 : d ≠ 0 := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hsub1 : (∑ e ∈ d.divisors, phi2ConvWeight e)
+        = ∑ e ∈ d.divisors, (if e ∣ d then phi2ConvWeight e else 0) := by
+      apply Finset.sum_congr rfl
+      intro e he
+      rw [if_pos (Nat.mem_divisors.mp he).1]
+    rw [div_phi2_eq_sum_divisors hodd hsq, hsub1]
+    refine Finset.sum_subset (s₁ := d.divisors) (s₂ := Finset.range (X + 1))
+      (f := fun e => if e ∣ d then phi2ConvWeight e else 0) ?_ ?_
+    · intro e he
+      rw [Finset.mem_range]
+      have he' : e ≤ d := Nat.divisor_le he
+      have hdX : d < X + 1 := Finset.mem_range.mp hdS.1
+      omega
+    · intro e _ hne
+      rw [if_neg]
+      intro h
+      exact hne (Nat.mem_divisors.mpr ⟨h, hd0⟩)
+  rw [hstep1, Finset.sum_comm]
+  have hterm : ∀ e ∈ Finset.range (X + 1),
+      (∑ d ∈ S, (if e ∣ d then phi2ConvWeight e else 0))
+        ≤ (if e ∈ S then phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1) else 0) := by
+    intro e he
+    by_cases heS : e ∈ S
+    · rw [if_pos heS]
+      have hinner : (∑ d ∈ S, (if e ∣ d then phi2ConvWeight e else 0))
+          = phi2ConvWeight e * ((((S.filter (fun d => e ∣ d)).card : ℕ) : ℝ)) := by
+        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+        ring
+      rw [hinner]
+      have hcard : (((S.filter (fun d => e ∣ d)).card : ℕ) : ℝ)
+          ≤ (((X / e : ℕ) : ℝ)) + 1 := by
+        have hcard' : (S.filter (fun d => e ∣ d)).card ≤ X / e + 1 := by
+          have hsub : S.filter (fun d => e ∣ d)
+              ⊆ (Finset.range (X + 1)).filter (fun d => e ∣ d) := by
+            intro d hd
+            rw [Finset.mem_filter] at hd ⊢
+            exact ⟨(by rw [hS] at hd; exact (Finset.mem_filter.mp hd.1).1), hd.2⟩
+          exact le_trans (Finset.card_le_card hsub) (card_multiples_le X e)
+        exact_mod_cast hcard'
+      exact mul_le_mul_of_nonneg_left hcard (phi2ConvWeight_nonneg e)
+    · rw [if_neg heS]
+      have hzero : (∑ d ∈ S, (if e ∣ d then phi2ConvWeight e else 0)) = 0 := by
+        apply Finset.sum_eq_zero
+        intro d hd
+        rw [if_neg]
+        intro hdvd
+        have hdS := Finset.mem_filter.mp hd
+        have hodd : Odd d := hdS.2.1
+        have hsq : Squarefree d := hdS.2.2
+        have hodd_e : Odd e := by
+          by_contra hno
+          have hev : Even e := Nat.not_odd_iff_even.mp hno
+          have h2e : 2 ∣ e := even_iff_two_dvd.mp hev
+          exact hodd.not_two_dvd_nat (dvd_trans h2e hdvd)
+        have hsq_e : Squarefree e := Squarefree.squarefree_of_dvd hdvd hsq
+        have herange : e ∈ Finset.range (X + 1) := by
+          rw [Finset.mem_range]
+          have hdpos : 0 < d := by
+            rcases hodd with ⟨k, hk⟩
+            omega
+          have hed : e ≤ d := Nat.le_of_dvd hdpos hdvd
+          have hdX : d < X + 1 := Finset.mem_range.mp hdS.1
+          omega
+        exact heS (by rw [hS]; exact Finset.mem_filter.mpr ⟨herange, hodd_e, hsq_e⟩)
+      rw [hzero]
+  have hswap : (∑ e ∈ Finset.range (X + 1),
+        ∑ d ∈ S, (if e ∣ d then phi2ConvWeight e else 0))
+      ≤ ∑ e ∈ Finset.range (X + 1),
+          (if e ∈ S then phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1) else 0) :=
+    Finset.sum_le_sum hterm
+  have hfilter : (∑ e ∈ Finset.range (X + 1),
+        (if e ∈ S then phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1) else 0))
+      = ∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1) := by
+    rw [← Finset.sum_filter]
+    congr 1
+    ext e
+    simp only [Finset.mem_filter]
+    constructor
+    · rintro ⟨-, heS⟩
+      exact heS
+    · intro heS
+      exact ⟨(by rw [hS] at heS; exact (Finset.mem_filter.mp heS).1), heS⟩
+  have hsplit : (∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1))
+      = (∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ)))
+        + ∑ e ∈ S, phi2ConvWeight e := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro e _
+    ring
+  have hpart1 : (∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ)))
+      ≤ (X : ℝ) * Real.exp 12 := by
+    have hterm1 : ∀ e ∈ S,
+        phi2ConvWeight e * (((X / e : ℕ) : ℝ)) ≤ (X : ℝ) * phi2ConvWeightDiv e := by
+      intro e he
+      have heS := Finset.mem_filter.mp he
+      have hodd : Odd e := heS.2.1
+      have hsq : Squarefree e := heS.2.2
+      have he1 : 1 ≤ e := by
+        rcases hodd with ⟨k, hk⟩
+        omega
+      have heposR : (0 : ℝ) < (e : ℝ) := by exact_mod_cast (by omega : 0 < e)
+      have hdivle : (((X / e : ℕ) : ℝ)) ≤ (X : ℝ) / (e : ℝ) := by
+        have h := Nat.div_mul_le_self X e
+        have hR : (((X / e : ℕ) : ℝ)) * (e : ℝ) ≤ (X : ℝ) := by exact_mod_cast h
+        rw [le_div_iff₀ heposR]
+        linarith
+      have hmul := mul_le_mul_of_nonneg_left hdivle (phi2ConvWeight_nonneg e)
+      have hconv := convWeight_mul_div he1 hsq
+      calc phi2ConvWeight e * (((X / e : ℕ) : ℝ))
+          ≤ phi2ConvWeight e * ((X : ℝ) / (e : ℝ)) := hmul
+        _ = (X : ℝ) * phi2ConvWeightDiv e := by
+            rw [← hconv]
+            have hkey : ∀ (c G Y : ℝ), c ≠ 0 → (c * G) * (Y / c) = Y * G := by
+              intro c G Y hc
+              field_simp
+            exact hkey (e : ℝ) (phi2ConvWeightDiv e) (X : ℝ) (ne_of_gt heposR)
+    calc (∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ)))
+        ≤ ∑ e ∈ S, (X : ℝ) * phi2ConvWeightDiv e := Finset.sum_le_sum hterm1
+      _ = (X : ℝ) * (∑ e ∈ S, phi2ConvWeightDiv e) := by rw [Finset.mul_sum]
+      _ ≤ (X : ℝ) * Real.exp 12 := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          have := sum_convWeightDiv_le X
+          rwa [← hS] at this
+  have hpart2 : (∑ e ∈ S, phi2ConvWeight e) ≤ (X : ℝ) * Real.exp 12 := by
+    have := sum_convWeight_le X
+    rwa [← hS] at this
+  calc (∑ e ∈ Finset.range (X + 1),
+        ∑ d ∈ S, (if e ∣ d then phi2ConvWeight e else 0))
+      ≤ ∑ e ∈ Finset.range (X + 1),
+          (if e ∈ S then phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1) else 0) := hswap
+    _ = ∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ) + 1) := hfilter
+    _ = (∑ e ∈ S, phi2ConvWeight e * (((X / e : ℕ) : ℝ)))
+          + ∑ e ∈ S, phi2ConvWeight e := hsplit
+    _ ≤ (X : ℝ) * Real.exp 12 + (X : ℝ) * Real.exp 12 := by linarith [hpart1, hpart2]
+    _ ≤ (2 * Real.exp 12 + 2) * ((X : ℝ) + 1) := by
+        have hX : (0 : ℝ) ≤ (X : ℝ) := Nat.cast_nonneg X
+        have he12 : (0 : ℝ) < Real.exp 12 := Real.exp_pos 12
+        nlinarith
+
 end Goldbach

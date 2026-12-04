@@ -1695,3 +1695,63 @@ Tooling: `Set-Content -Encoding UTF8` writes a BOM (Lean rejects `import` on lin
 `lake env lean --run /dev/stdin` is not usable under PowerShell here-strings; keep using Python
 (UTF-8, no BOM) for all scratch/generator files.
 
+## 57. Round 63: LINEAR bounded mean `Σ_{d≤X} d/φ₂(d) ≤ C(X+1)` PROVED
+
+Nine new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `phi2ConvWeight (e) = Σ_{...}` no: `phi2ConvWeight e = ∏_{p|e} 2/(p-2)` and
+  `phi2ConvWeightDiv e = ∏_{p|e} 2/(p(p-2)) = phi2ConvWeight e / e`, with nonnegativity lemmas;
+* `div_phi2_eq_sum_divisors {d} (Odd d) (Squarefree d)`:
+  `d/φ₂(d) = Σ_{e | d} phi2ConvWeight e` — the `(1*h)` convolution.  Proof:
+  `d = ∏_{p|d} p` (`Nat.prod_primeFactors_of_squarefree`), `φ₂(d) = ∏_{p|d}(p-2)`, so
+  `d/φ₂(d) = ∏ p/(p-2) = ∏ (1 + 2/(p-2))`, which by `Finset.prod_one_add` is
+  `Σ_{t ⊆ primeFactors d} ∏_{p∈t} 2/(p-2)`; the bijection `t ↦ ∏_{p∈t} p` with the divisors of
+  `d` (`Finset.sum_bij'`, using `Nat.primeFactors_prod` and
+  `Nat.prod_primeFactors_of_squarefree` for the two inverses) gives the claim.
+* `card_multiples_le (X e)`: `#{d ≤ X : e | d} ≤ X/e + 1` (the `e = 0` case is the singleton
+  `{0}`); generalization of `card_multiples_two_mul_le`.
+* `convWeight_mul_div {e} (1 ≤ e) (Squarefree e)`: `e * phi2ConvWeightDiv e = phi2ConvWeight e`
+  (uses `nth_rewrite 1` so that `e` is only rewritten in the leading factor).
+* `sum_convWeightDiv_le X`, `sum_convWeight_le X`: the two sums over odd squarefree `e ≤ X`,
+  bounded by `exp 12` and `X * exp 12` (round-62 `sum_geometric_weight_le`).
+* **`sum_div_phi2_le_linear`**: `∃ C > 0, ∀ X, Σ_{d≤X, odd, squarefree} d/φ₂(d) ≤ C(X+1)`
+  (with explicit `C = 2 exp 12 + 2`).  Proof: replace each term by its divisor sum, turn it into
+  a range-with-indicator sum, `Finset.sum_comm` the two sums, and for each `e` bound the inner
+  sum by `phi2ConvWeight e * #{d ≤ X : e | d}`: for `e ∈ S` (odd squarefree ≤ X) the count is
+  `≤ X/e + 1` (`card_multiples_le`); for `e ∉ S` all summands vanish (`e | d` with `d` odd
+  squarefree forces `e` odd squarefree, via `Nat.not_odd_iff_even` and
+  `Squarefree.squarefree_of_dvd`).  Then
+  `Σ_e g(e)(X/e + 1) = Σ_e g(e)·X/e + Σ_e g(e) ≤ X·exp 12 + X·exp 12`.
+
+This replaces the `log⁶`-lossy `sum_div_phi2_le` in the sharp main term: with it, once the
+constant (no `log N`) Lemma 17.9a chain is in place, the main term is
+`Σ_{2d≤2P}(1/φ₂)|T_{2d}| ≤ 2C·Q·Σ_{d≤P} d/φ₂(d) ≤ 2CC'(N+O(1))`, and after `2C₂/L²` this is
+`o(N/L)` (no polylog loss at all).
+
+Next (round 64): constant versions of the `_2P` chain (`_shift_le_2P`, `sum_shift_..._2P`,
+`abs_Uterm_le_2P`, `abs_Tterm_le_2P` with 54 instead of `50 log`), then the constant main term
+`sw_main_complete_le_linear`, then the tail.  Round 64 is also the scheduled backup round.
+
+Error log round 63: 33 error reports over five compile rounds, 10 root causes:
+  1. `set` with two syntactically equal definitions unifies them (`hS : S = S'`): the "second"
+     set `S'` was definitionally the same as `S`, which silently broke every rewrite; fixed by
+     using a single `S` everywhere;
+  2. cast of `Nat.prod_primeFactors_of_squarefree`: `rw [...]` + `simp only [Nat.cast_prod]` left
+     a reflexive goal unsolved; use `simpa only [Nat.cast_prod] using congrArg ... .symm`;
+  3. `omega` cannot see commutativity: `t * e ≤ X` vs `e * t < X+1`; rewrite `mul_comm` first;
+  4-5. `Finset.mem_divisors` is `Nat.mem_divisors`; `Finset.eq_empty_iff_forall_not_mem` does not
+     exist in this Mathlib (replaced by `Finset.sum_eq_zero` + `if_neg`);
+  6. `rw [Finset.sum_subset ...]` needs its LHS to have the same summand shape: first rewrite the
+     divisors-sum to the indicator shape with a `sum_congr`, then apply `sum_subset` (and note
+     its goal order: subset first, then the zero condition);
+  7. `conv_lhs => rw [hprod]` rewrote `e` inside `e.primeFactors` too; use
+     `nth_rewrite 1 [hprod]`, then `unfold` and `Finset.prod_mul_distrib`;
+  8. `rw [hconv]` vs `rw [<- hconv]` orientation (the lemma states `e*G = g`, the goal contains
+     `g`); and `ring_nf` cannot cancel `e * e⁻¹` without `e ≠ 0` -- factored the identity
+     `(c*G)*(Y/c) = Y*G` into a local `field_simp` lemma with the hypothesis `c ≠ 0`;
+  9. `rwa [hS] at this` orientation: `hS : S = filter`, so use `<- hS` to rewrite in a term
+     stated with the filter;
+ 10. `field_simp` closed the goal and the following `ring` raised "No goals to be solved".
+Tooling: `python -c` with embedded quotes keeps getting mangled by PowerShell; all generator and
+fix scripts are written to files with the write tool.
+
