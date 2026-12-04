@@ -383,3 +383,22 @@ Round 19 error log: 0 Lean errors (analysis/planning round; the simplification a
 previously planned dyadic-sum work).
 Next (round 20 = backup round): create the round-20 backup file, then implement the uniform
 pointwise lemma and the tail-sum lemma `sum_{P<d<=N} 1/(d phi_2(d)) <= C L^6/P`.
+
+## 16. Round 20: uniform pointwise lemma PROVED + backup r140
+
+Added to `Goldbach/SwWeighted.lean` (0 sorry, no new axioms):
+`phi2_inv_pointwise_le_uniform :
+   exists C>0, forall d, Odd d -> Squarefree d ->
+     1/(d*phi_2(d)) <= C*(log(d+2))^6/d^2`.
+Obtained by hoisting the two branch constants of the round-18 proof
+(`exp(6 C0)+1` and `max N 1^2+2`) into a single `Cbig = max ...`; the rest of the round-18 proof
+is unchanged. This removes the last obstacle to the A7 tail summation.
+Remaining for the tail: `sum_{P<d<=N, odd squarefree} 1/(d phi_2(d)) <= C L^6/P`, via
+`log(d+2) <= L` (d <= N) and `sum_{P<d<=N} 1/d^2 <= 1/P` (telescoping `1/((d-1)d)`).
+
+Backup: round-20 snapshot `goldbach-ch122-Ch1-22-WIP-Prop17.9-r140-20261204.zip`
+(219,603,753 bytes, sha256 36F72892..., 16,769 entries) in the desktop backup directory;
+previous r120 zip removed; README-BACKUP.md refreshed.
+Error log round 20: 0 Lean errors for the uniform lemma (mechanical restatement of the
+round-18 proof, one scratch iteration); backup bookkeeping: 1 re-zip necessary because the first
+staging happened before the lemma insertion.

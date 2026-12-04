@@ -6948,4 +6948,212 @@ lemma phi2_inv_pointwise_le (d : Nat) (hdOdd : Odd d) (hdSq : Squarefree d) :
     exact hstep
 
 
+/-- Pointwise bound for the tail weight: for odd squarefree `d`,
+`1/(d*phi_2(d)) <= C*(log(d+2))^6/d^2`. -/
+lemma phi2_inv_pointwise_le_uniform :
+    ∃ C : Real, 0 < C ∧ ∀ d : Nat, Odd d → Squarefree d →
+      1 / ((d : Real) * phi2 d)
+        ≤ C * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2 := by
+  obtain ⟨C₀, hC₀pos, N₀, hC₀⟩ := mertens_second_nat
+  set N : Nat := max N₀ 3 with hNdef
+  set Cbig : Real := max (Real.exp (6 * C₀) + 1) (max (N : Real) 1 ^ 2 + 2) with hCbigdef
+  have hCbigpos : (0 : Real) < Cbig := by rw [hCbigdef]; positivity
+  refine ⟨Cbig, hCbigpos, ?_⟩
+  intro d hdOdd hdSq
+  have hN₀ : N₀ ≤ N := le_max_left _ _
+  have hN3 : 3 ≤ N := le_max_right _ _
+  -- `d >= 1`
+  have hd1 : 1 ≤ d := by
+    rcases hdOdd with ⟨k, hk⟩
+    omega
+  have hdpos : (0 : Real) < (d : Real) := by exact_mod_cast (by omega : 0 < d)
+  have hdpos' : 0 < d := by omega
+  have hlog3 : (1 : Real) ≤ Real.log 3 := by
+    have h := Real.log_le_log (Real.exp_pos 1) (le_of_lt Real.exp_one_lt_three)
+    rwa [Real.log_exp] at h
+  have hlog3pos : (0 : Real) < Real.log 3 := by linarith
+  have hlog3pow : (1 : Real) ≤ (Real.log 3) ^ 6 := by
+    have h := pow_le_pow_left₀ (by norm_num : (0:Real) ≤ 1) hlog3 6
+    simpa using h
+  -- primes in `d.primeFactors` are at least 3
+  have hprime : ∀ p ∈ d.primeFactors, p.Prime := by
+    intro p hp
+    exact (Nat.mem_primeFactors.mp hp).1
+  have hpge3 : ∀ p ∈ d.primeFactors, 3 ≤ p := by
+    intro p hp
+    obtain ⟨hpprime, hpdvd, - ⟩ := Nat.mem_primeFactors.mp hp
+    have hne2 : p ≠ 2 := by
+      intro h2
+      rw [h2] at hpdvd
+      exact hdOdd.not_two_dvd_nat hpdvd
+    have := hpprime.two_le
+    omega
+  -- product of the map `p -> p/(p-2)`
+  have hd_prod : (d : Real) = ∏ p ∈ d.primeFactors, (p : Real) := by
+    have h := Nat.prod_primeFactors_of_squarefree hdSq
+    conv_lhs => rw [← h]
+    push_cast
+    rfl
+  have hphi_prod : phi2 d = ∏ p ∈ d.primeFactors, ((p : Real) - 2) := rfl
+  have hfac_pos : ∀ p ∈ d.primeFactors, (0 : Real) < (p : Real) - 2 := by
+    intro p hp
+    have hp3 : (3 : Real) ≤ (p : Real) := by exact_mod_cast hpge3 p hp
+    linarith
+  have hd_ratio : (d : Real) / phi2 d = ∏ p ∈ d.primeFactors, ((p : Real) / ((p : Real) - 2)) := by
+    rw [hd_prod, hphi_prod]
+    rw [Finset.prod_div_distrib]
+  -- each factor is at most `exp (2/(p-2))`
+  have hfac : ∀ p ∈ d.primeFactors,
+      (p : Real) / ((p : Real) - 2) ≤ Real.exp (2 / ((p : Real) - 2)) := by
+    intro p hp
+    have h2 : (0 : Real) < (p : Real) - 2 := hfac_pos p hp
+    have heq : (p : Real) / ((p : Real) - 2) = 1 + 2 / ((p : Real) - 2) := by
+      field_simp
+      ring
+    rw [heq]
+    have := Real.add_one_le_exp (2 / ((p : Real) - 2))
+    linarith
+  have hprod_exp : ∏ p ∈ d.primeFactors, ((p : Real) / ((p : Real) - 2))
+      ≤ Real.exp (∑ p ∈ d.primeFactors, 2 / ((p : Real) - 2)) := by
+    calc ∏ p ∈ d.primeFactors, ((p : Real) / ((p : Real) - 2))
+        ≤ ∏ p ∈ d.primeFactors, Real.exp (2 / ((p : Real) - 2)) :=
+          Finset.prod_le_prod (fun p hp => by
+            have h2 : (0 : Real) < (p : Real) - 2 := hfac_pos p hp
+            positivity) hfac
+      _ = Real.exp (∑ p ∈ d.primeFactors, 2 / ((p : Real) - 2)) := by
+          rw [Real.exp_sum]
+  -- the exponent is at most `6 * sum_{p|d} 1/p`
+  have hexp_le : (∑ p ∈ d.primeFactors, 2 / ((p : Real) - 2))
+      ≤ 6 * ∑ p ∈ d.primeFactors, (1 : Real) / (p : Real) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro p hp
+    have hp3 : (3 : Real) ≤ (p : Real) := by exact_mod_cast hpge3 p hp
+    have h1 : (0 : Real) < (p : Real) := by linarith
+    have h2 : (0 : Real) < (p : Real) - 2 := hfac_pos p hp
+    rw [show (6 : Real) * (1 / (p : Real)) = 6 / (p : Real) from by ring]
+    rw [div_le_div_iff₀ h2 h1]
+    nlinarith
+  -- the prime sum up to `d`
+  have hsub_range : d.primeFactors ⊆ (Finset.range (d + 1)).filter Nat.Prime := by
+    intro p hp
+    obtain ⟨hpprime, hpdvd, - ⟩ := Nat.mem_primeFactors.mp hp
+    have hp_d : p ≤ d := Nat.le_of_dvd hdpos' hpdvd
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hpprime⟩
+  have hsum_le : (∑ p ∈ d.primeFactors, (1 : Real) / (p : Real))
+      ≤ ∑ p ∈ (Finset.range (d + 1)).filter Nat.Prime, (1 : Real) / (p : Real) := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg hsub_range
+    intro p hp _
+    obtain ⟨-, hpprime⟩ := Finset.mem_filter.mp hp
+    have hp0 : (0 : Real) < (p : Real) := by exact_mod_cast hpprime.pos
+    positivity
+  by_cases hbig : N ≤ d
+  · -- large `d`: Mertens second
+    have hMert := hC₀ d (le_trans hN₀ hbig)
+    have hdle : (3 : Real) ≤ (d : Real) := by exact_mod_cast (le_trans hN3 hbig)
+    have hlogd_gt : (1 : Real) < Real.log ((d : Real)) := by
+      have h3gt : (1 : Real) < Real.log 3 := by
+        have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+        rwa [Real.log_exp] at h
+      have h1 : Real.log 3 ≤ Real.log ((d : Real)) :=
+        Real.log_le_log (by norm_num) hdle
+      linarith
+    have hloglogd_pos : (0 : Real) < Real.log (Real.log ((d : Real))) :=
+      Real.log_pos hlogd_gt
+    have hlogd_pos : (0 : Real) < Real.log ((d : Real)) := by linarith
+    -- exponent bound and exponentiation
+    have hexp_le2 : Real.exp (∑ p ∈ d.primeFactors, 2 / ((p : Real) - 2))
+        ≤ Real.exp (6 * (C₀ + Real.log (Real.log ((d : Real))))) := by
+      apply Real.exp_le_exp.mpr
+      have h6 : 6 * (∑ p ∈ d.primeFactors, (1 : Real) / (p : Real)) ≤ 6 * (C₀ + Real.log (Real.log ((d : Real)))) := by
+        apply mul_le_mul_of_nonneg_left _ (by norm_num)
+        exact le_trans hsum_le hMert
+      linarith
+    have hexp_split : Real.exp (6 * (C₀ + Real.log (Real.log ((d : Real)))))
+        = Real.exp (6 * C₀) * ((Real.log ((d : Real))) ^ 6) := by
+      rw [show (6 : Real) * (C₀ + Real.log (Real.log ((d : Real))))
+          = 6 * C₀ + 6 * Real.log (Real.log ((d : Real))) from by ring]
+      rw [Real.exp_add]
+      congr 1
+      rw [show (6 : Real) * Real.log (Real.log ((d : Real)))
+          = Real.log ((Real.log ((d : Real))) ^ 6) from by
+        rw [Real.log_pow]
+        push_cast
+        ring]
+      exact Real.exp_log (pow_pos hlogd_pos 6)
+    have hlog_mono : Real.log ((d : Real)) ≤ Real.log ((d : Real) + 2) := by
+      apply Real.log_le_log hdpos
+      linarith
+    have hlog_mono' : (Real.log ((d : Real))) ^ 6 ≤ (Real.log ((d : Real) + 2)) ^ 6 :=
+      pow_le_pow_left₀ (le_of_lt hlogd_pos) hlog_mono 6
+    -- assemble
+    have hmain : (d : Real) / phi2 d ≤ Real.exp (6 * C₀) * (Real.log ((d : Real) + 2)) ^ 6 := by
+      calc (d : Real) / phi2 d
+          = ∏ p ∈ d.primeFactors, ((p : Real) / ((p : Real) - 2)) := hd_ratio
+        _ ≤ Real.exp (∑ p ∈ d.primeFactors, 2 / ((p : Real) - 2)) := hprod_exp
+        _ ≤ Real.exp (6 * (C₀ + Real.log (Real.log ((d : Real))))) := hexp_le2
+        _ = Real.exp (6 * C₀) * ((Real.log ((d : Real))) ^ 6) := hexp_split
+        _ ≤ Real.exp (6 * C₀) * ((Real.log ((d : Real) + 2)) ^ 6) := by
+            apply mul_le_mul_of_nonneg_left _ (le_of_lt (Real.exp_pos _))
+            exact hlog_mono'
+    have hphi_pos : (0 : Real) < phi2 d := phi2_pos hdOdd
+    have hkey : 1 / ((d : Real) * phi2 d) = ((d : Real) / phi2 d) / (d : Real) ^ 2 := by
+      field_simp
+    rw [hkey]
+    have h1 : ((d : Real) / phi2 d) / (d : Real) ^ 2
+        ≤ (Real.exp (6 * C₀) * (Real.log ((d : Real) + 2)) ^ 6) / (d : Real) ^ 2 := by
+      apply div_le_div_of_nonneg_right hmain (by positivity)
+    refine h1.trans ?_
+    have hlog6nn : (0 : Real) ≤ (Real.log ((d : Real) + 2)) ^ 6 := by positivity
+    have hCbig_ge : Real.exp (6 * C₀) ≤ Cbig := by
+      rw [hCbigdef]
+      exact le_trans (le_add_of_nonneg_right (by norm_num : (0:Real) ≤ 1)) (le_max_left _ _)
+    apply div_le_div_of_nonneg_right _ (by positivity : (0:Real) ≤ (d:Real)^2)
+    nlinarith [hCbig_ge, hlog6nn]
+  · -- small `d`
+    have hdN : d < N := Nat.lt_of_not_le hbig
+    have hd_le : (d : Real) ≤ (N : Real) := by exact_mod_cast Nat.le_of_lt hdN
+    -- `1/(d*phi_2 d) <= 1`
+    have hphi_ge1 : (1 : Real) ≤ phi2 d := one_le_phi2 hdOdd
+    have hsmall : 1 / ((d : Real) * phi2 d) ≤ 1 := by
+      have hden : (1 : Real) ≤ (d : Real) * phi2 d := by
+        have hd1R : (1 : Real) ≤ (d : Real) := by exact_mod_cast hd1
+        nlinarith [hd1R, hphi_ge1]
+      rw [div_le_one (by linarith)]
+      exact hden
+    -- the right-hand side is at least 1
+    have hlog_ge : (Real.log 3) ^ 6 ≤ (Real.log ((d : Real) + 2)) ^ 6 := by
+      have hd1R : (1 : Real) ≤ (d : Real) := by exact_mod_cast hd1
+      have h3 : (3 : Real) ≤ (d : Real) + 2 := by linarith
+      have hlogd : Real.log 3 ≤ Real.log ((d : Real) + 2) := Real.log_le_log (by norm_num) h3
+      exact pow_le_pow_left₀ (le_of_lt hlog3pos) hlogd 6
+    have hCbig_ge : max (N : Real) 1 ^ 2 + 2 ≤ Cbig := by
+      rw [hCbigdef]; exact le_max_right _ _
+    refine hsmall.trans ?_
+    have hNpos : (0 : Real) < (N : Real) := by
+      have : (1 : Nat) ≤ N := le_trans (by norm_num : (1:Nat) ≤ 3) hN3
+      exact_mod_cast this
+    have hd2 : (d : Real) ^ 2 ≤ (N : Real) ^ 2 := by
+      have hmax : (N : Real) ≤ max (N : Real) 1 := le_max_left _ _
+      have hsqN : (d : Real) ^ 2 ≤ (N : Real) ^ 2 := by
+        have h0 : (0 : Real) ≤ (d : Real) := by positivity
+        nlinarith [hd_le]
+      have hsqmax : (N : Real) ^ 2 ≤ (max (N : Real) 1) ^ 2 := by
+        have h0 : (0 : Real) ≤ (N : Real) := le_of_lt hNpos
+        nlinarith [hmax]
+      linarith
+    have hClarge : (d : Real) ^ 2 ≤ Cbig := by
+      have hmax : (N : Real) ≤ max (N : Real) 1 := le_max_left _ _
+      have hNnn : (0 : Real) ≤ (N : Real) := le_of_lt hNpos
+      have hmaxnn : (0 : Real) ≤ max (N : Real) 1 := le_trans hNnn hmax
+      nlinarith [hd2, hmax, hmaxnn, hCbig_ge]
+    rw [div_eq_mul_inv]
+    have hstep : 1 ≤ Cbig * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2 := by
+      rw [le_div_iff₀ (by positivity : (0:Real) < (d:Real)^2)]
+      have h1 : (1:Real) ≤ (Real.log ((d : Real) + 2)) ^ 6 := le_trans hlog3pow hlog_ge
+      have h2 : (d : Real) ^ 2 ≤ Cbig := hClarge
+      nlinarith [h1, h2, hCbigpos]
+    exact hstep
+
+
 end Goldbach
