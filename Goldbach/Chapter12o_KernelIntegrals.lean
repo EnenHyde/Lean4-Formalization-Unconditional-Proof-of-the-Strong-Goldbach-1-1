@@ -1,0 +1,95 @@
+import Mathlib
+
+/-!
+# Chapter 12o: kernel integrals for Theorem 12.2 (Lemma 10.9 / Corollary 10.10)
+
+Self-contained real/complex analysis needed for the kernel values
+`∫_{−Δ}^{Δ} vΦ_j e(−Nβ)dβ = j!N(1+o(1))` (paper Lemma 10.9, Cor. 10.10).
+
+Current content:
+* `cexp_neg_add_I_mul`: pointwise identity `cexp((−y+i)x) = e^{−yx}(cos x + i sin x)`;
+* `integral_cexp_neg_add_I`: `∫_0^T e^{(−y+i)x}dx = (e^{(−y+i)T}−1)/(−y+i)`;
+* `im_closed_form`: the imaginary part of that closed form;
+* `integral_exp_neg_mul_sin`: `∫_0^T e^{−yx}sin x dx =
+  (1 − e^{−yT}(cos T + y sin T))/(1+y²)` for `y > 0`.
+-/
+
+open scoped BigOperators
+open MeasureTheory intervalIntegral
+
+noncomputable section
+/-- Pointwise: `cexp ((−y + i) x) = e^{-yx}(cos x + i sin x)`. -/
+lemma cexp_neg_add_I_mul (y x : Real) :
+    Complex.exp ((⟨-y, 1⟩ : Complex) * (x : Complex))
+      = ((Real.exp (-(y*x)) * Real.cos x : Real) : Complex)
+        + ((Real.exp (-(y*x)) * Real.sin x : Real) : Complex) * Complex.I := by
+  have hc : (⟨-y, 1⟩ : Complex) = ((-y : Real) : Complex) + 1 * Complex.I := by
+    apply Complex.ext <;> simp
+  rw [hc]
+  rw [show ((((-y : Real) : Complex) + 1 * Complex.I) * (x : Complex))
+      = ((-(y*x) : Real) : Complex) + ((x : Real) : Complex) * Complex.I from by push_cast; ring]
+  rw [Complex.exp_add, ← Complex.ofReal_exp, Complex.exp_ofReal_mul_I]
+  push_cast
+  ring
+
+/-- Complex integral: `∫_0^T e^{(-y+i)x} dx = (e^{(-y+i)T} − 1)/(−y+i)`. -/
+lemma integral_cexp_neg_add_I (T y : Real) :
+    (∫ x in (0:Real)..T, Complex.exp ((⟨-y, 1⟩ : Complex) * (x : Complex)))
+      = (Complex.exp ((⟨-y, 1⟩ : Complex) * (T : Complex)) - 1) / (⟨-y, 1⟩ : Complex) := by
+  have hc : (⟨-y, 1⟩ : Complex) ≠ 0 := by
+    intro h
+    have := congrArg Complex.im h
+    simp at this
+  rw [integral_exp_mul_complex hc]
+  simp
+
+/-- Imaginary part of the closed form. -/
+lemma im_closed_form (T y : Real) :
+    (((Complex.exp ((⟨-y, 1⟩ : Complex) * (T : Complex)) - 1) / (⟨-y, 1⟩ : Complex))).im
+      = (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T)) / (1 + y^2) := by
+  rw [cexp_neg_add_I_mul y T]
+  have hden : ((1 : Real) + y^2) ≠ 0 := by positivity
+  simp only [Complex.div_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im,
+    Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.normSq_apply]
+  have hnorm : (-y) * (-y) + 1 * 1 = 1 + y^2 := by ring
+  rw [hnorm]
+  field_simp
+  ring
+
+/-- `∫_0^T e^{-yx} sin x dx = (1 − e^{-yT}(cos T + y sin T))/(1+y^2)` for `0 < y`. -/
+lemma integral_exp_neg_mul_sin (T y : Real) (hy : 0 < y) :
+    (∫ x in (0:Real)..T, Real.exp (-(y*x)) * Real.sin x)
+      = (1 - Real.exp (-(y*T)) * (Real.cos T + y * Real.sin T)) / (1 + y^2) := by
+  -- pointwise identity of integrands
+  have hcongr : (∫ x in (0:Real)..T, Complex.exp ((⟨-y, 1⟩ : Complex) * (x : Complex)))
+      = ∫ x in (0:Real)..T, (((Real.exp (-(y*x)) * Real.cos x : Real)) : Complex)
+          + (((Real.exp (-(y*x)) * Real.sin x : Real)) : Complex) * Complex.I := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact cexp_neg_add_I_mul y x
+  -- linearity
+  have hcont1 : Continuous (fun x : Real => Real.exp (-(y*x)) * Real.cos x) := by fun_prop
+  have hcont2 : Continuous (fun x : Real => Real.exp (-(y*x)) * Real.sin x) := by fun_prop
+  have hlin : (∫ x in (0:Real)..T, (((Real.exp (-(y*x)) * Real.cos x : Real)) : Complex)
+          + (((Real.exp (-(y*x)) * Real.sin x : Real)) : Complex) * Complex.I)
+      = ((∫ x in (0:Real)..T, Real.exp (-(y*x)) * Real.cos x : Real) : Complex)
+        + ((∫ x in (0:Real)..T, Real.exp (-(y*x)) * Real.sin x : Real) : Complex) * Complex.I := by
+    rw [intervalIntegral.integral_add]
+    · rw [intervalIntegral.integral_ofReal, intervalIntegral.integral_mul_const,
+        intervalIntegral.integral_ofReal]
+    · exact (Complex.continuous_ofReal.comp hcont1).intervalIntegrable _ _
+    · exact ((Complex.continuous_ofReal.comp hcont2).mul continuous_const).intervalIntegrable _ _
+  have hcomplex := integral_cexp_neg_add_I T y
+  have hkey : ((∫ x in (0:Real)..T, Real.exp (-(y*x)) * Real.cos x : Real) : Complex)
+        + ((∫ x in (0:Real)..T, Real.exp (-(y*x)) * Real.sin x : Real) : Complex) * Complex.I
+      = (Complex.exp ((⟨-y, 1⟩ : Complex) * (T : Complex)) - 1) / (⟨-y, 1⟩ : Complex) := by
+    rw [← hlin, ← hcongr]
+    exact hcomplex
+  have him := congrArg Complex.im hkey
+  simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_zero, add_zero, zero_mul, sub_zero, mul_one,
+    Complex.ofReal_im] at him
+  rw [im_closed_form T y] at him
+  simpa using him
+

@@ -617,3 +617,26 @@ Also identified for the limit step:
 Error log round 27: ~5 Lean errors in the draft (all in derivative plumbing: `convert` on
 `HasDerivAt.sub` produces instance-mismatch goals; `field_simp` "made no progress" on the
 primitive-algebra goal). The arithmetic identity was independently verified.
+
+## 24. Round 28: inner kernel integral PROVED (complex-exponential route)
+
+New module `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs), 0 sorry / 0 axioms:
+* `cexp_neg_add_I_mul`: `cexp((−y+i)x) = e^{−yx}(cos x + i sin x)`;
+* `integral_cexp_neg_add_I`: `∫_0^T e^{(−y+i)x}dx = (e^{(−y+i)T}−1)/(−y+i)`
+  (from Mathlib's `integral_exp_mul_complex`);
+* `im_closed_form`: imaginary part `= (1 − e^{−yT}(cos T + y sin T))/(1+y²)`;
+* `integral_exp_neg_mul_sin (T y) (0<y)`:
+  `∫_0^T e^{−yx}sin x dx = (1 − e^{−yT}(cos T + y sin T))/(1+y²)`.
+The complex route works: pointwise identity + integral linearity (`integral_add`, `integral_ofReal`,
+`integral_mul_const`) + `congrArg Complex.im`; no derivative plumbing.
+
+Next in this module (round 29):
+* `∫_0^M e^{−xy}dy = (1−e^{−Mx})/x` (Mathlib `intervalIntegral.integral_comp_mul_left`);
+* finite-rectangle Fubini (`MeasureTheory.intervalIntegral_intervalIntegral_swap`) giving
+  `∫_0^T sin x (1−e^{−Mx})/x dx = ∫_0^M (1−e^{−yT}(cos T+y sin T))/(1+y²)dy`;
+* `M→∞` and `T→∞` limits: `A(T) ≤ 1/T`, `B(T) ≤ 1/T²`, `∫_{y>0}(1+y²)⁻¹ = π/2`;
+* Dirichlet integral `Tendsto (∫_0^T sin x/x) atTop (nhds (π/2))`.
+Error log round 28: 2 Lean errors, both fixed:
+  (1) `ext` does not apply to `ℂ` in this context - use `Complex.ext` explicitly;
+  (2) after `congrArg Complex.im` the goal has `0 + ∫ sin`; rewrite the closed-form imaginary part
+      into the hypothesis first, then `simpa`.
