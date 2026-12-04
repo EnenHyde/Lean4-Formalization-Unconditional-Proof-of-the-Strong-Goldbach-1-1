@@ -7156,4 +7156,149 @@ lemma phi2_inv_pointwise_le_uniform :
     exact hstep
 
 
+/-- Telescoping tail bound: `sum_{P < d <= N} 1/d^2 <= 1/P`. -/
+lemma sum_inv_sq_tail_le (N P : Nat) (hPN : P ≤ N) (hP : 1 ≤ P) :
+    (∑ d ∈ (Finset.range (N + 1)).filter (fun d => P < d), (1 : Real) / (d : Real) ^ 2)
+      ≤ 1 / (P : Real) := by
+  -- rewrite the filter as an interval
+  have hfilter : (Finset.range (N + 1)).filter (fun d => P < d) = Finset.Ico (P + 1) (N + 1) := by
+    ext d
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+    omega
+  rw [hfilter]
+  -- pointwise comparison with the telescoping kernel
+  have hbase : ∀ d ∈ Finset.Ico (P + 1) (N + 1),
+      (1 : Real) / (d : Real) ^ 2 ≤ 1 / (((d : Real) - 1) * (d : Real)) := by
+    intro d hd
+    simp only [Finset.mem_Ico] at hd
+    obtain ⟨hd1, - ⟩ := hd
+    have hd2 : (2 : Nat) ≤ d := by omega
+    have hd2R : (2 : Real) ≤ (d : Real) := by exact_mod_cast hd2
+    have hdpos : (0 : Real) < (d : Real) := by linarith
+    have hdm : (0 : Real) < (d : Real) - 1 := by linarith
+    rw [div_le_div_iff₀ (by positivity : (0:Real) < (d:Real)^2)
+      (by positivity : (0:Real) < ((d:Real)-1)*(d:Real))]
+    nlinarith
+  refine (Finset.sum_le_sum hbase).trans ?_
+  -- telescoping identity
+  have hmle : P + 1 ≤ N + 1 := by omega
+  have htel : (∑ d ∈ Finset.Ico (P + 1) (N + 1), (1 : Real) / (((d : Real) - 1) * (d : Real)))
+      = 1 / (P : Real) - 1 / (N : Real) := by
+    have hcongr : (∑ d ∈ Finset.Ico (P + 1) (N + 1), (1 : Real) / (((d : Real) - 1) * (d : Real)))
+        = ∑ d ∈ Finset.Ico (P + 1) (N + 1),
+            ((fun k : Nat => -(1 / (((k : Real)) - 1))) (d + 1)
+              - (fun k : Nat => -(1 / (((k : Real)) - 1))) d) := by
+      apply Finset.sum_congr rfl
+      intro d hd
+      simp only [Finset.mem_Ico] at hd
+      obtain ⟨hd1, - ⟩ := hd
+      have hd2 : (2 : Nat) ≤ d := by omega
+      have hdR : (2 : Real) ≤ (d : Real) := by exact_mod_cast hd2
+      have hdpos : (0 : Real) < (d : Real) := by linarith
+      have hdm : (0 : Real) < (d : Real) - 1 := by linarith
+      have hdm2 : (0 : Real) < ((d : Real) + 1) - 1 := by linarith
+      push_cast
+      field_simp
+      ring
+    rw [hcongr, Finset.sum_Ico_sub (fun k : Nat => -(1 / (((k : Real)) - 1))) hmle]
+    have hN1 : (0 : Real) < (N : Real) := by
+      have : (0 : Nat) < N := by omega
+      exact_mod_cast this
+    have hP1 : (0 : Real) < (P : Real) := by
+      have : (0 : Nat) < P := by omega
+      exact_mod_cast this
+    push_cast
+    ring_nf
+  rw [htel]
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : (0 : Nat) < N := by omega
+    exact_mod_cast this
+  have hPpos : (0 : Real) < (P : Real) := by
+    have : (0 : Nat) < P := by omega
+    exact_mod_cast this
+  have hNinv : (0 : Real) ≤ 1 / (N : Real) := by positivity
+  linarith
+
+/-- A7 tail sum: `sum_{P < d <= N, odd squarefree} 1/(d*phi_2(d)) <= C*(log(N+2))^6/P`. -/
+lemma phi2_inv_tail_le (N P : Nat) (hPN : P ≤ N) (hP : 1 ≤ P) :
+    ∃ C : Real, 0 < C ∧
+      (∑ d ∈ (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d),
+          1 / ((d : Real) * phi2 d))
+        ≤ C * (Real.log ((N : Real) + 2)) ^ 6 / (P : Real) := by
+  obtain ⟨C₀, hC₀pos, hunif⟩ := phi2_inv_pointwise_le_uniform
+  refine ⟨C₀, hC₀pos, ?_⟩
+  set L : Real := Real.log ((N : Real) + 2) with hLdef
+  have hLnn : 0 ≤ L := by
+    rw [hLdef]
+    have hN1 : (1 : Nat) ≤ N := le_trans hP hPN
+    have hN1R : (1 : Real) ≤ (N : Real) := by exact_mod_cast hN1
+    exact Real.log_nonneg (by linarith)
+  -- pointwise bound by the uniform estimate, replacing `log(d+2)` by `L`
+  have hterm : ∀ d ∈ (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d),
+      1 / ((d : Real) * phi2 d) ≤ C₀ * L ^ 6 / (d : Real) ^ 2 := by
+    intro d hd
+    simp only [Finset.mem_filter, Finset.mem_range] at hd
+    obtain ⟨hdR, hdP, hdOdd, hdSq⟩ := hd
+    have hpoint := hunif d hdOdd hdSq
+    have hdle : (d : Real) ≤ (N : Real) := by
+      have : d ≤ N := by omega
+      exact_mod_cast this
+    have hlogle : Real.log ((d : Real) + 2) ≤ L := by
+      rw [hLdef]
+      apply Real.log_le_log (by positivity)
+      linarith
+    have hd1 : (1 : Nat) ≤ d := by
+      rcases hdOdd with ⟨k, hk⟩
+      omega
+    have hlogpos : (0 : Real) ≤ Real.log ((d : Real) + 2) := by
+      apply Real.log_nonneg
+      have : (1 : Real) ≤ (d : Real) + 2 := by
+        have : (1 : Real) ≤ (d : Real) := by exact_mod_cast hd1
+        linarith
+      linarith
+    have hpow : (Real.log ((d : Real) + 2)) ^ 6 ≤ L ^ 6 :=
+      pow_le_pow_left₀ hlogpos hlogle 6
+    have hd2pos : (0 : Real) < (d : Real) ^ 2 := by positivity
+    calc 1 / ((d : Real) * phi2 d)
+        ≤ C₀ * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2 := hpoint
+      _ ≤ C₀ * L ^ 6 / (d : Real) ^ 2 := by
+          apply div_le_div_of_nonneg_right _ (le_of_lt hd2pos)
+          exact mul_le_mul_of_nonneg_left hpow (le_of_lt hC₀pos)
+  refine (Finset.sum_le_sum hterm).trans ?_
+  have hfactor : (∑ d ∈ (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d),
+        C₀ * L ^ 6 / (d : Real) ^ 2)
+      = C₀ * L ^ 6 * ∑ d ∈ (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d),
+          (1 : Real) / (d : Real) ^ 2 := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro d hd
+    ring
+  rw [hfactor]
+  -- reduce to the full `1/d^2` tail
+  have hsub : (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d)
+      ⊆ (Finset.range (N + 1)).filter (fun d => P < d) := by
+    intro d hd
+    simp only [Finset.mem_filter] at hd ⊢
+    exact ⟨hd.1, hd.2.1⟩
+  have hnonneg : ∀ d ∈ (Finset.range (N + 1)).filter (fun d => P < d),
+      (0 : Real) ≤ 1 / (d : Real) ^ 2 := by
+    intro d hd
+    positivity
+  have hle_tail : (∑ d ∈ (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d),
+        (1 : Real) / (d : Real) ^ 2)
+      ≤ 1 / (P : Real) :=
+    (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun d hd _ => hnonneg d hd)).trans
+      (sum_inv_sq_tail_le N P hPN hP)
+  have hC₀L : 0 ≤ C₀ * L ^ 6 := mul_nonneg (le_of_lt hC₀pos) (by positivity)
+  have hPpos : (0 : Real) < (P : Real) := by
+    have : (0 : Nat) < P := by omega
+    exact_mod_cast this
+  have hfinal : C₀ * L ^ 6 * (∑ d ∈ (Finset.range (N + 1)).filter (fun d => P < d ∧ Odd d ∧ Squarefree d),
+        (1 : Real) / (d : Real) ^ 2)
+      ≤ C₀ * L ^ 6 * (1 / (P : Real)) := by
+    apply mul_le_mul_of_nonneg_left hle_tail hC₀L
+  refine hfinal.trans ?_
+  rw [mul_one_div]
+
+
 end Goldbach

@@ -402,3 +402,24 @@ previous r120 zip removed; README-BACKUP.md refreshed.
 Error log round 20: 0 Lean errors for the uniform lemma (mechanical restatement of the
 round-18 proof, one scratch iteration); backup bookkeeping: 1 re-zip necessary because the first
 staging happened before the lemma insertion.
+
+## 17. Round 21: A7 tail sum PROVED (telescoping)
+
+Added to `Goldbach/SwWeighted.lean` (0 sorry, no new axioms):
+* `sum_inv_sq_tail_le (N P) (hPN : P <= N) (hP : 1 <= P)`:
+    `sum_{P<d<=N} 1/d^2 <= 1/P`
+  proof: filter = `Finset.Ico (P+1) (N+1)`; pointwise `1/d^2 <= 1/((d-1)d)` (d >= 2);
+  telescoping with `Finset.sum_Ico_sub` for `f k = -1/(k-1)`, giving `1/P - 1/N <= 1/P`.
+* `phi2_inv_tail_le (N P) (hPN) (hP)`:
+    `exists C>0, sum_{P<d<=N, odd squarefree} 1/(d*phi_2(d)) <= C*(log(N+2))^6/P`
+  proof: uniform pointwise bound (round 20), `log(d+2) <= log(N+2)` for d <= N,
+  then `sum_{P<d<=N} 1/d^2 <= 1/P`.
+This is exactly the L2259/L2261 tail estimate for the Sw class sums (with `L = log N`).
+Error log round 21: 6 Lean errors in the scratch iteration:
+  1. `div_le_div_iff` does not exist here; use `div_le_div_iff₀ (0<b) (0<d)`.
+  2. `rw`-based telescoping must first rewrite the summand into `f (d+1) - f d` shape
+     (`Finset.sum_congr`) and then `rw [Finset.sum_Ico_sub f hmle]`.
+  3. `field_simp` does not reduce `1/(↑(N+1) - 1)`; `ring_nf` after `push_cast` does.
+  4. `linarith` in the final `1/P - 1/N <= 1/P` step needs `0 <= 1/N` supplied.
+Remaining for closing the Sw tail: the inner class-sum bound of L2251-2255
+(`|T_{2d}| << N*1_{2d|N} + N L^{O(1)}/d`), i.e. the b-sum Ramanujan absorption (plan R-a/R-b).
