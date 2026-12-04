@@ -22,6 +22,7 @@ Source file index - English edition, Chapters 1-22
     336  Goldbach/Chapter12k_AuxBounds.lean
    1519  Goldbach/Chapter12l_FejerSum.lean
    4296  Goldbach/Chapter12m_FejerGcd.lean
+     57  Goldbach/Chapter12n_Vmajor.lean
     227  Goldbach/Chapter13_CoefficientCancellation.lean
      57  Goldbach/Chapter13a_MajorArcUtility.lean
    1681  Goldbach/Chapter14_Vaughan.lean
@@ -60,5 +61,5 @@ Source file index - English edition, Chapters 1-22
     295  Goldbach/ZetaZeros.lean
      55  Goldbach.lean
   -------  ----
-  63564  total (57 Lean files)
+  63621  total (58 Lean files)
 

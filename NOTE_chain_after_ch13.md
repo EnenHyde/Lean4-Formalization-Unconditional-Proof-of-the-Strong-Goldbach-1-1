@@ -455,3 +455,44 @@ Remaining for closing the Sw tail: the inner class-sum bound of L2251-2255
     paper's final `O(N/P)` and we do NOT need the paper's (loose) per-k main-term claim.
 
 Error log round 22: 0 Lean errors (research round: manuscript re-read + codebase inventory).
+
+## 19. Round 23: PIVOT to Theorem 12.2 (`Vmin_major_arc`) - the most tractable axiom
+
+Decision after the round-22 reassessment: among the 7 remaining non-classical axioms,
+`Vmin_major_arc` (paper Theorem 12.2, L1607-1636) is the most tractable, because
+* the paper's proof is a compact four-term estimate (Main term `K`, Err₁ (Φ₂), Err₂ (E₁-error),
+  Err₃ (E₂)) with all inputs already available in the package:
+  Lemma 10.9 kernel integrals (`Chapter9_PNTSmoothApproximation`: `mainTerm_approx_v`),
+  Corollary 10.10 truncation (`Chapter10_SingularSeries`), singular-series Lemma 10.4,
+  the major-arc expansions of Chapter 11 (`F_major_arc_expansion`, `ES_major_arc_expansion`,
+  `RS_decomposition`), and the error bounds of Chapter 11b-11e;
+* the *entire* major-arc integral machinery of Chapter 12b (`majorArc_integral_decomp_gen`,
+  `majorArc_integral_eq_interval`, `integral_majorArc_one_zero_general`, `Cmin_eq_integral_majorArcs`,
+  `Cmin_majorArcs_decomp`) is a ready template: Theorem 12.1 (the `F²` case, eq. (12.2))
+  is already formalised there, and Theorem 12.2 is the `F·E_S` analogue;
+* the axiom is used only once in the package (`Chapter12m_FejerGcd.lean:4152`), and
+  Chapter 12m does not lie upstream of the modules we need (Ch16/Ch17/Ch18/Ch21/SwWeighted),
+  so a proof can be placed in a module imported by Chapter 12m.
+
+New module `Goldbach/Chapter12n_Vmajor.lean` (built: 8726 jobs) with the first verified pieces:
+* `E1_periodic`, `E2_periodic`, `ES_periodic`, `FES_e_periodic`
+  (periodicity of `F·E_S·e(−Nα)` needed for the `a = 0` arc translation);
+* `Vmin_eq_integral_majorArcs : Vmin (minorArcs N) N = ∫_{ℳ} F·E_S·e(−Nα)`
+  (the Theorem 12.2 object; analogue of `Cmin_eq_integral_majorArcs`).
+
+Next steps (paper L1607-1636, in order):
+1. `FES_single_arc` (arc → interval translation, mirror of `Fsq_single_arc`) and the
+   `a = 0` arc translation (mirror of `Fsq_majorArc_one_zero_decomp`);
+2. single-arc algebraic decomposition via `F_major_arc_expansion` + `ES_major_arc_expansion` +
+   `RS_decomposition` (main term `(μ/φ)² vΦ₁/L²`, Err₁ `(μ/φ)² vΦ₂/L³`, and the E_F·E_S error terms);
+3. the four estimates: main term → `ᵊ(N)N/L²(1+o(1))` (Lemma 10.9 + Lemma 10.4 + Cor. 10.10),
+   Err₁ (paper (12.9)-(12.10)), Err₂ (E₁ error), Err₃ (E₂ bound);
+4. statment as theorem in Chapter12n, then replace the axiom use in Chapter12m and delete the
+   axiom declaration in `Chapter12_MajorArcEstimate.lean`.
+
+Error log round 23: 2 Lean errors while testing the periodicity lemmas:
+  1. `e_add` in this package has the REVERSED orientation `e x * e y = e (x + y)`, so one must
+     use `e_add_nat`/`e_add_int` or `← e_add`; also `F_periodic` lives in namespace
+     `Goldbach.MajorArcF`;
+  2. rewriting `-(ℕ)` into an integer cast for `e_add_int` does not match
+     (`-(N:ℝ)` vs `↑(-(N:ℤ))`); fixed by using `← e_add` + `e_int`.
