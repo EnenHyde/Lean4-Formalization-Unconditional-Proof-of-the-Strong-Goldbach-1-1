@@ -4024,3 +4024,10 @@ Now `V31` is EXACTLY the Abel-transformed cumulative Perron sum; next: insert th
 
 `convCum_eq_half` (`1 <= M`): `convCum N M = sum_{p in D31Idx N} (if (m+n : R) < M - 1/2 then D31Coeff p else 0)`. This is the NON-ENDPOINT form needed for the Perron inversion `D31_perron_truncation` (which requires `M/(m+n) != 1` for every index): using the half-integer parameter `y = M - 1/2` the threshold `m+n < M` is faithfully represented and no index equals `y`. Condition equivalence proved by integer/real cast monotonicity (`exact_mod_cast` + `Nat.cast_sub`).
 
+
+## 143. Round 166 (convCum via perronVert, with truncation error)
+
+`convCum_eq_perronVert_add_error` (`1 <= M`, `c > 0`, `T > 0`): `|| sum_p D31Coeff * perronVert((M - 1/2)/(m+n), c, T) - 2 pi i * convCum N M || <= sum_p ||D31Coeff|| * 2 exp(c log(y/(m+n)))/(|log(y/(m+n))| T)` with `y = M - 1/2`. Proof: `D31_perron_truncation` at the half-integer `y` (non-endpoint condition `hMne` from parity: `2y = 2M-1` odd vs even); filter equivalence `1 < y/(m+n) <-> (m+n : R) < y` (`lt_div_iff₀`); the filter sum identified with `convCum` via `convCum_eq_half` (r165) and `Finset.sum_filter`.
+
+This is the PR truncation inserted at the half-integer point: `convCum` is now the perronVert sum plus an explicit `O(...)` error, ready to be substituted into the Abel form of `V31` (r164).
+

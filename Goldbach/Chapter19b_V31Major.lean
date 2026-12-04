@@ -680,3 +680,44 @@ lemma convCum_eq_half (N M : ℕ) (hM1 : 1 ≤ M) :
   by_cases h : p.1 + p.2 < M
   · rw [if_pos h, if_pos (hcond.mpr h)]
   · rw [if_neg h, if_neg (fun hc => h (hcond.mp hc))]
+
+open Goldbach
+
+/-- `convCum` represented by the Perron-`perronVert` sum (up to the explicit truncation error). -/
+lemma convCum_eq_perronVert_add_error (N M : ℕ) (hM1 : 1 ≤ M)
+    {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 < T) :
+    ‖(∑ p ∈ D31Idx N, D31Coeff N p *
+          perronVert (((M : ℝ) - 1 / 2) / ((p.1 + p.2 : ℕ) : ℝ)) c T)
+        - (2 * Real.pi * Complex.I) * convCum N M‖
+      ≤ ∑ p ∈ D31Idx N, ‖D31Coeff N p‖ *
+          (2 * (Real.exp (c * Real.log (((M : ℝ) - 1 / 2) / ((p.1 + p.2 : ℕ) : ℝ))) /
+            |Real.log (((M : ℝ) - 1 / 2) / ((p.1 + p.2 : ℕ) : ℝ))| / T)) := by
+  have hM1' : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM1
+  have hMpos : (0 : ℝ) < (M : ℝ) - 1 / 2 := by linarith
+  have hMne : ∀ p ∈ D31Idx N, ((M : ℝ) - 1 / 2) ≠ ((p.1 + p.2 : ℕ) : ℝ) := by
+    intro p hp he
+    have hpos : (0 : ℝ) < ((p.1 + p.2 : ℕ) : ℝ) := D31_index_pos N p hp
+    have he2 : (2 : ℝ) * (M : ℝ) = 2 * ((p.1 + p.2 : ℕ) : ℝ) + 1 := by
+      rw [show (2 : ℝ) * ((p.1 + p.2 : ℕ) : ℝ) + 1
+          = 2 * (((p.1 + p.2 : ℕ) : ℝ) + 1 / 2) by ring]
+      rw [← he]; ring
+    have hz : (2 : ℤ) * (M : ℤ) = 2 * (((p.1 + p.2 : ℕ) : ℤ)) + 1 := by
+      exact_mod_cast he2
+    omega
+  have htr := D31_perron_truncation N ((M : ℝ) - 1 / 2) hMpos hMne (c := c) hc (T := T) hT
+  have hfilter : (D31Idx N).filter
+      (fun p => 1 < ((M : ℝ) - 1 / 2) / ((p.1 + p.2 : ℕ) : ℝ))
+      = (D31Idx N).filter
+        (fun p => ((p.1 + p.2 : ℕ) : ℝ) < (M : ℝ) - 1 / 2) := by
+    apply Finset.filter_congr
+    intro p hp
+    have hpos : (0 : ℝ) < ((p.1 + p.2 : ℕ) : ℝ) := D31_index_pos N p hp
+    rw [lt_div_iff₀ hpos]
+    norm_num
+  rw [hfilter] at htr
+  have hsum : (∑ p ∈ (D31Idx N).filter
+      (fun p => ((p.1 + p.2 : ℕ) : ℝ) < (M : ℝ) - 1 / 2), D31Coeff N p)
+      = convCum N M := by
+    rw [convCum_eq_half N M hM1, ← Finset.sum_filter]
+  rw [hsum] at htr
+  exact htr
