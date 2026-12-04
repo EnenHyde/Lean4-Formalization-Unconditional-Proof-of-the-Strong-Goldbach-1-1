@@ -13464,4 +13464,190 @@ lemma norm_sum_coprime_e_le_gcd (N q : ℕ) (hq : 2 ≤ q) :
   have h := norm_ramanujanSumGeo_le_gcd q (-(N : ℤ)) hq
   rwa [Int.natAbs_neg, Int.natAbs_natCast] at h
 
+
+/-! ## L3-d: the aligned-arc sum bound (`COMPLETE`)
+
+`majorArc_one_zero_integral_eq` (`q=1` special arc), `norm_arc_sum_le` (Ramanujan
+cancellation `gcd(q,N)`), and `aligned_arcs_sum_le`
+(`‖Σ_{aligned arcs} ∫‖ <= 64·(N(log N+4)/m²)·Σ_{q|m,q<=P}gcd(q,N)`).
+-/
+
+set_option maxHeartbeats 600000 in
+/-- The `q = 1` aligned arc integral is the model integral `I_1`. -/
+lemma majorArc_one_zero_integral_eq (N m J : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    (∫ α in majorArc N 1 0, e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)))
+      = ∫ β in (-(paramDelta N 1))..(paramDelta N 1),
+          e (-((N : ℝ) * β)) * geomWeight J (e ((m : ℝ) * β)) := by
+  set g : ℝ → ℂ := fun α => e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)) with hg
+  have hcont : Continuous g := by
+    rw [hg]
+    apply Continuous.mul
+    · exact e_continuous.comp (by continuity : Continuous fun α : ℝ => -((N : ℝ) * α))
+    · exact (continuous_geomWeight J).comp
+        (e_continuous.comp (by continuity : Continuous fun α : ℝ => (m : ℝ) * α))
+  have hper : ∀ x : ℝ, g (x + 1) = g x := by
+    intro x
+    rw [hg]
+    simp only
+    have h1 : e (-((N : ℝ) * (x + 1))) = e (-((N : ℝ) * x)) := by
+      have harg : -((N : ℝ) * (x + 1)) = -((N : ℝ) * x) + ((-(N : ℤ) : ℤ) : ℝ) := by
+        push_cast
+        ring
+      rw [harg, ← e_add, e_int]
+      ring
+    have h2 : e ((m : ℝ) * (x + 1)) = e ((m : ℝ) * x) := by
+      have harg : (m : ℝ) * (x + 1) = (m : ℝ) * x + ((m : ℤ) : ℝ) := by
+        push_cast
+        ring
+      rw [harg, ← e_add, e_int]
+      ring
+    rw [h1, h2]
+  have hmain := integral_majorArc_one_zero_general N hN hstrict g hcont hper
+  rw [hmain]
+  rw [← interval_integral_eq_setIntegral_Icc' (-(paramDelta N 1)) (paramDelta N 1)
+    (by linarith [paramDelta_one_pos N hN])]
+
+
+set_option maxHeartbeats 800000 in
+/-- Norm bound for the sum over the coprime `a` on the aligned modulus `q`: Ramanujan
+cancellation gives `gcd(q,N)`. -/
+lemma norm_arc_sum_le (N m q J : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) (hq : 0 < q) (hqm : q ∣ m) :
+    ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        (∫ α in majorArc N q a, e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)))‖
+      ≤ (Nat.gcd q N : ℝ)
+          * ‖∫ β in (-(paramDelta N q))..(paramDelta N q),
+              e (-((N : ℝ) * β)) * geomWeight J (e ((m : ℝ) * β))‖ := by
+  rcases Nat.eq_or_lt_of_le hq with hq1 | hq2
+  · -- `q = 1`: the only arc is `majorArc 1 0`
+    subst hq1
+    have hfilter : (Finset.range 1).filter (fun a => Nat.Coprime a 1) = {0} := by
+      decide
+    rw [hfilter, Finset.sum_singleton]
+    rw [majorArc_one_zero_integral_eq N m J hN hstrict]
+    have hg : (Nat.gcd 1 N : ℝ) = 1 := by
+      rw [Nat.gcd_one_left]
+      norm_num
+    rw [hg, one_mul]
+  · -- `q >= 2`
+    have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq
+    have hsum_eq : (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        (∫ α in majorArc N q a, e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α))))
+        = (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              e (-((N : ℝ) * (a : ℝ) / (q : ℝ))))
+          * ∫ β in (-(paramDelta N q))..(paramDelta N q),
+              e (-((N : ℝ) * β)) * geomWeight J (e ((m : ℝ) * β)) := by
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro a ha
+      rw [Finset.mem_filter, Finset.mem_range] at ha
+      rw [majorArc_aligned_integral N m q a J hN hq2 hqm ha.2 ha.1]
+      congr 1
+      ring
+    rw [hsum_eq, norm_mul]
+    exact mul_le_mul_of_nonneg_right (norm_sum_coprime_e_le_gcd N q hq2) (norm_nonneg _)
+
+
+set_option maxHeartbeats 1200000 in
+/-- **L3-d**: the aligned-arc contribution is bounded by `C·(N·(log N+4)/m)·Σ gcd(q,N)`. -/
+lemma aligned_arcs_sum_le (N m : ℕ) (hm : 2 ≤ m) (hN : 2 ≤ N)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ))
+    (hPm1 : (paramP N) * (m : ℝ) ≤ (N : ℝ) * (Real.log (N : ℝ) + 1))
+    (hmN : (m : ℝ) ≤ (N : ℝ))
+    (hmN2 : (m : ℝ) * (Real.log (N : ℝ) + 1) ≤ (N : ℝ) * (Real.log (N : ℝ) + 4))
+    (hL1 : 1 ≤ Real.log (N : ℝ)) :
+    ‖∑ p ∈ (majorArcIndex N).filter (fun p => p.1 ∣ m),
+        ∫ α in majorArc N p.1 p.2,
+          e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))‖
+      ≤ 64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)
+          * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q ∧ q ∣ m),
+              (Nat.gcd q N : ℝ)) := by
+  have hNlem : 2 * paramP N * paramP N ≤ (N : ℝ) := le_of_lt hstrict
+  have hNpos : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N, hstrict]
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  set f : ℝ → ℂ := fun α => e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)) with hf
+  set I : ℕ → ℂ := fun q => ∫ β in (-(paramDelta N q))..(paramDelta N q), f β with hI
+  have h1 : (∑ p ∈ (majorArcIndex N).filter (fun p => p.1 ∣ m),
+        ∫ α in majorArc N p.1 p.2, f α)
+      = ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+          ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            (if q ∣ m then (∫ α in majorArc N q a, f α) else 0) := by
+    rw [Finset.sum_filter]
+    exact sum_majorArcIndex_eq N (fun q a => if q ∣ m then (∫ α in majorArc N q a, f α) else 0)
+  rw [h1]
+  refine (norm_sum_le _ _).trans ?_
+  have hinner : ∀ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+      ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          (if q ∣ m then (∫ α in majorArc N q a, f α) else 0)‖
+        ≤ if q ∣ m then (Nat.gcd q N : ℝ) * ‖I q‖ else 0 := by
+    intro q hq
+    rw [Finset.mem_filter, Finset.mem_range] at hq
+    obtain ⟨hqr, hqpos⟩ := hq
+    by_cases hqm : q ∣ m
+    · rw [if_pos hqm]
+      have hsimp : (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          (if q ∣ m then (∫ α in majorArc N q a, f α) else 0))
+          = ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              (∫ α in majorArc N q a, f α) := by
+        apply Finset.sum_congr rfl
+        intro a ha
+        rw [if_pos hqm]
+      rw [hsimp]
+      exact norm_arc_sum_le N m q (2 * N / m) hNlem hstrict hqpos hqm
+    · rw [if_neg hqm]
+      refine le_of_eq ?_
+      refine norm_eq_zero.mpr ?_
+      apply Finset.sum_eq_zero
+      intro a ha
+      rw [if_neg hqm]
+  have h2 : (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+        ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            (if q ∣ m then (∫ α in majorArc N q a, f α) else 0)‖)
+      ≤ ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+          (if q ∣ m then (Nat.gcd q N : ℝ) * ‖I q‖ else 0) := Finset.sum_le_sum hinner
+  refine h2.trans ?_
+  have h3 : (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+        (if q ∣ m then (Nat.gcd q N : ℝ) * ‖I q‖ else 0))
+      = ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => q ∣ m), (Nat.gcd q N : ℝ) * ‖I q‖ := by
+    rw [← Finset.sum_filter]
+  rw [h3]
+  have h4 : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => q ∣ m), (Nat.gcd q N : ℝ) * ‖I q‖)
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => q ∣ m), (Nat.gcd q N : ℝ) * (64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)) := by
+    apply Finset.sum_le_sum
+    intro q hq
+    rw [Finset.mem_filter] at hq
+    obtain ⟨hqs, hqm⟩ := hq
+    rw [Finset.mem_filter] at hqs
+    obtain ⟨-, hqpos⟩ := hqs
+    have hq1 : 1 ≤ q := hqpos
+    have hqR : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq1
+    have hPmq : (paramP N) * (m : ℝ) ≤ (q : ℝ) * (N : ℝ) * (Real.log (N : ℝ) + 1) := by
+      have hLp : (0 : ℝ) < Real.log (N : ℝ) + 1 := by linarith
+      have hqN : (N : ℝ) ≤ (q : ℝ) * (N : ℝ) := by nlinarith [hqR, hNpos]
+      have h1 : (N : ℝ) * (Real.log (N : ℝ) + 1) ≤ (q : ℝ) * (N : ℝ) * (Real.log (N : ℝ) + 1) :=
+        mul_le_mul_of_nonneg_right hqN (le_of_lt hLp)
+      linarith
+    have hIq := norm_Iq_absorbed N m q hm hq1 hN hPmq hmN hmN2 hL1
+    have hshape : (64 : ℝ) * (N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2
+        = 64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2) := by ring
+    rw [hshape] at hIq
+    have hIq' : ‖I q‖ ≤ 64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2) := by
+      rw [hI]
+      exact hIq
+    have hgcd_nn : (0 : ℝ) ≤ (Nat.gcd q N : ℝ) := Nat.cast_nonneg _
+    exact mul_le_mul_of_nonneg_left hIq' hgcd_nn
+  have hfilter_eq : ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => q ∣ m)
+      = (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q ∧ q ∣ m) := by
+    rw [Finset.filter_filter]
+  rw [hfilter_eq] at h4
+  rw [hfilter_eq]
+  refine h4.trans (le_of_eq ?_)
+  rw [← Finset.sum_mul]
+  ring
+
 end Goldbach

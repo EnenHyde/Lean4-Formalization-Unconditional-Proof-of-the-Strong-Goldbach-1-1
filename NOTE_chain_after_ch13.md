@@ -3196,3 +3196,60 @@ Error log round 92: 8 Lean errors over 4 compile rounds (7/3/2/0), 6 root causes
      `← intervalIntegral.integral_comp_add_right f d` (only `f` and `d`), not with the endpoints.
 
 Next round (93): L3-d `q`-sum (`aligned_arc_sum_le`), then L4.
+## 88. Round 93: L3-d COMPLETE -- the aligned-arc sum bound
+
+Three new declarations in `Goldbach/SwWeighted.lean` (build green):
+
+* `majorArc_one_zero_integral_eq (N m J) (2P² <= N) (2P² < N) :
+   ∫_{majorArc N 1 0} e(-Nα)·G_J(e(mα)) dα = I_1`
+  (the special `q = 1, a = 0` arc; via `integral_majorArc_one_zero_general` (Ch16b:856) and
+  `interval_integral_eq_setIntegral_Icc'`; continuity by `e_continuous.comp` +
+  `Continuous.mul`, periodicity via `e_add` + `e_int`).
+* `norm_arc_sum_le (2P² <= N) (2P² < N) (0 < q) (q | m) :
+   ‖Σ_{(a,q)=1} ∫_{arc(q,a)} e(-Nα)G_J(e(mα))‖ <= gcd(q,N)·‖I_q‖`
+  (for `q = 1`: the sum has one term `0` and the gcd is `1`; for `q >= 2`: use the round-92
+  factorisation `majorArc_aligned_integral` termwise, factor out `I_q`
+  (`Finset.sum_mul`) and apply the Ramanujan bound `norm_sum_coprime_e_le_gcd`).
+* **`aligned_arcs_sum_le (2P² < N) (P·m <= N·(L+1)) (m <= N) (m(L+1) <= N(L+4))
+   (1 <= L)`**:
+   `‖Σ_{p ∈ majorArcIndex N, p.1 | m} ∫_{majorArc N p.1 p.2} e(-Nα)G_{2N/m}(e(mα))‖`
+   `   <= 64·(N·(L+4)/m²)·Σ_{q <= P, q | m} gcd(q,N)`.
+  Proof: `sum_filter` + `sum_majorArcIndex_eq` turn the filtered arc sum into the double sum
+  over `q` and coprime `a`; `norm_sum_le` and `norm_arc_sum_le` give the pointwise bound
+  `if q | m then gcd(q,N)·‖I_q‖ else 0`; restricting the `q`-sum to divisors
+  (`Finset.sum_filter`, `Finset.filter_filter`), round-91's `norm_Iq_absorbed` gives
+  `‖I_q‖ <= 64N(L+4)/m²` for each divisor `q >= 1` (the `q`-factor in `P·m <= q·N·(L+1)` is
+  obtained from `q >= 1`), and the constant is factored out with `Finset.sum_mul`.
+
+**L3 (L1, L2a, L2b, L2c, L3-a, L3-b, L3-c, L3-d) is now COMPLETE.** Next: L4 -- assemble the
+sharp `T_m` bound from the L1 identity
+`Tterm N m 0 = N·1_{m|N} - m·Re(∫_0^1 F) ... ` (exact form from round-78's
+`Tterm_eq_geom_Icc_sub_arcs`), the non-aligned bound (round 81 `nonaligned_arc_sum_le`) and the
+aligned bound above.
+
+Error log round 93: 10 Lean errors over 6 compile rounds (4/1/4/1/0), 8 root causes:
+  1. continuity of `α ↦ e(-Nα)·G_J(e(mα))`: build it as
+     `Continuous.mul (e_continuous.comp ...) ((continuous_geomWeight J).comp (e_continuous.comp ...))`;
+     a `show` of the unfolded `Complex.exp` form is fragile;
+  2. merging `e` factors: `rw [← e_add]` transforms `e (x+y)` into `e x * e y` (forward
+     `e_add` goes the other way);
+  3. `Nat.gcd 1 N = 1` is `Nat.gcd_one_left`; `(range 1).filter (Coprime · 1) = {0}` by `decide`;
+  4. the cast form `e (-(N·a/q))` needed by the Ramanujan lemma differs from
+     `e (-(N·(a/q)))` given by the factorisation: after `rw [majorArc_aligned_integral]` add
+     `congr 1; ring`;
+  5. `P·m <= N(L+1) ⟹ P·m <= q·N(L+1)` is a *multiplication* by `q >= 1`: use
+     `mul_le_mul_of_nonneg_right` (nlinarith cannot multiply the inequality by the variable);
+  6. `norm_Iq_absorbed`'s RHS `64·N(L+4)/m²` vs `64·(N(L+4)/m²)` are equal by `ring`: state the
+     reshaped version as a separate `have` and `rw` it;
+  7. `Finset.sum_mul` has the product on the LEFT: to turn `Σ (f·c)` into `(Σ f)·c` use
+     `← Finset.sum_mul`;
+  8. the statement must carry the correct power of `m`: the aligned sum (without the outer `m`)
+     has `N(L+4)/m²`, and L4 multiplies by `m` to get `N(L+4)/m` (an earlier draft had the
+     factor wrong by `m`, detected by the final `ring`).
+
+Next round (94): L4 (sharp `T_m` bound), then L5-2/3/4, L6, L7.
+Note (build robustness): the first `lake build` after inserting these three large lemmas ended
+with `Lean exited with code 3221225477` (0xC0000005, access violation — a transient
+stack/memory crash during kernel checking of the huge `aligned_arcs_sum_le` term). Re-running
+`lake build Goldbach.SwWeighted` immediately succeeded (8752 jobs). Lesson: an access-violation
+exit code is NOT a proof failure — retry the build once before investigating.

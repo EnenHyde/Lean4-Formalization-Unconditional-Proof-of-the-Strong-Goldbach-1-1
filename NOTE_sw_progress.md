@@ -1190,3 +1190,12 @@ jobs): `geomWeight_mul_unit`, `e_mul_div_pow_eq_one`, `e_geomWeight_shift`,
 (`‖Σ_{(a,q)=1}e(-Na/q)‖ <= gcd(q,N)`). Error log (8 errors / 4 rounds, 6 root causes) in
 section 87. Remaining L3-d: q-sum (`Σ_{q|m,q<=P} gcd‖I_q‖ <= 64(N(L+4)/m)Σgcd`, plus q=1 arc),
 then L4, L5-2/3/4, L6, L7.
+
+Item 94 (round 93). L3-d COMPLETE in `Goldbach/SwWeighted.lean` (build green 8752 jobs):
+`majorArc_one_zero_integral_eq` (q=1 arc = I_1), `norm_arc_sum_le` (Ramanujan gcd bound per
+modulus), `aligned_arcs_sum_le`
+(`‖Σ_{aligned arcs}∫‖ <= 64·(N(log N+4)/m²)·Σ_{q|m,q<=P}gcd(q,N)`). L1/L2/L3 all COMPLETE.
+Note: the first build after insertion crashed with access violation 0xC0000005 (transient);
+a retry succeeded. Error log (10 errors / 6 rounds, 8 root causes) in section 88.
+Next: L4 (sharp T_m bound from `Tterm_eq_geom_Icc_sub_arcs` + `nonaligned_arc_sum_le` +
+`aligned_arcs_sum_le`), then L5-2/3/4, L6, L7.
