@@ -3894,3 +3894,13 @@ Consequence: the two extra spectral terms `j = -N, 1-N` in `V31` (see NOTE 119) 
 
 `sum_Icc_two_eq` (Chapter19b): `sum_{k in Icc 2 (2N)} f (k-N) = sum_{j in Icc (2-N) N} f j` (`Finset.sum_bij`, inverse `j |-> (j+N).toNat`; casts via `Int.toNat_of_nonneg`). This is the Nat-friendly counterpart of the earlier ℤ-index-change and is intended to combine with the vanishing boundary terms (r137) to give `V31 = sum_{j in Icc (2-N) N} kappa(j) rConv(j)`: split `Icc 0 (2N)` into `{0,1}` and `Icc 2 (2N)`, the k=0,1 terms being `kappa(-N) rConv(-N) = 0` and `kappa(1-N) rConv(1-N) = 0`.
 
+
+## 122. Round 139 (V31 = Icc(2-N,N) sum; V31 - R1 termwise identity)
+
+Three lemmas in Chapter19b:
+* `sum_range_two_eq`: `sum_{k in range(2N+1)} f(k-N) = f(-N) + f(1-N) + sum_{k in Icc 2 (2N)} f(k-N)` (`2 <= N`; range=Icc via ext/omega, then insert split of `Icc 0 (2N)`);
+* `V31_eq_sum_Icc`: `V31 N = sum_{j in Icc (2-N) N} kappa(j) rConv(j)` (boundary terms vanish by r137 + `sum_Icc_two_eq` r138);
+* `V31_sub_R1_eq_sum`: `V31 N - R1 N = sum_{j in Icc (2-N) N} kappa(j) (rConv(j) - sum_rho (m_rho/(L rho)) (N+j)^rho)` (combine with `R1_eq_kappa_swapped` r134, `sum_sub_distrib`, `mul_sub`).
+
+This closes the structural reduction: the axiom is now exactly a bound on this explicit termwise sum. Note: final `ring` in `sum_range_two_eq` had to be `ring_nf` (associativity of three-term complex sum).
+

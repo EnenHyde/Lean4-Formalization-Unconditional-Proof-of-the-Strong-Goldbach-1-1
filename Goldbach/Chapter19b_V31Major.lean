@@ -205,3 +205,46 @@ lemma sum_Icc_two_eq (N : ℕ) (f : ℤ → ℂ) :
       omega
   · intro k hk
     rfl
+
+open Goldbach
+
+/-- Split the `range(2N+1)` sum into the two boundary points `0, 1` and `Icc 2 (2N)`. -/
+lemma sum_range_two_eq (N : ℕ) (hN : 2 ≤ N) (f : ℤ → ℂ) :
+    ∑ k ∈ Finset.range (2 * N + 1), f ((k : ℤ) - (N : ℤ))
+      = f (-(N : ℤ)) + f (1 - (N : ℤ))
+        + ∑ k ∈ Finset.Icc 2 (2 * N), f ((k : ℤ) - (N : ℤ)) := by
+  have hIcc : Finset.range (2 * N + 1) = Finset.Icc 0 (2 * N) := by
+    ext x
+    simp only [Finset.mem_range, Finset.mem_Icc]
+    omega
+  rw [hIcc]
+  have hsplit : Finset.Icc 0 (2 * N) = insert 0 (insert 1 (Finset.Icc 2 (2 * N))) := by
+    ext x
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  rw [hsplit, Finset.sum_insert (by simp [Finset.mem_Icc]),
+    Finset.sum_insert (by simp [Finset.mem_Icc])]
+  ring_nf
+
+/-- `V31` as a sum over `Icc (2-N) N` with the real `kappa`. -/
+lemma V31_eq_sum_Icc (N : ℕ) (hN : 2 ≤ N) :
+    V31 N = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * rConv N j := by
+  rw [V31_eq_kappa_sum]
+  rw [sum_range_two_eq N hN (fun j => (kappa N j : ℂ) * rConv N j)]
+  have h1 : (kappa N (-(N : ℤ)) : ℂ) * rConv N (-(N : ℤ)) = 0 := by
+    rw [rConv_neg_N_eq_zero]; ring
+  have h2 : (kappa N (1 - (N : ℤ)) : ℂ) * rConv N (1 - (N : ℤ)) = 0 := by
+    rw [rConv_one_sub_N_eq_zero]; ring
+  rw [h1, h2, zero_add, zero_add]
+  exact sum_Icc_two_eq N (fun j => (kappa N j : ℂ) * rConv N j)
+
+/-- `V31 - R1` as a single termwise-difference sum over `j in Icc (2-N) N`. -/
+lemma V31_sub_R1_eq_sum (N : ℕ) (hN : 2 ≤ N) :
+    V31 N - R1 N = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N j : ℂ) * (rConv N j - ∑ ρ ∈ zetaZeros,
+        ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * ((N : ℂ) + (j : ℂ)) ^ ρ) := by
+  rw [V31_eq_sum_Icc N hN, R1_eq_kappa_swapped, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [mul_sub]
