@@ -1274,3 +1274,9 @@ build green 8752 jobs): `prod_ge_factorial` (product of a finite set of integers
 least `(card+1)!`) and `factorial_lower_pow`. Next: `primeFactors_card_le`, then the
 `2^omega <= P^(1/2)` consequence and the middle-range summation. Error log (induction naming,
 `Finset.prod_erase`/`insert_erase`, omega needing `card_pos`) in section 98.
+
+Item 109 (round 109). `sw_tailMiddle_easy_le` inserted (build green 8752): the `N 1_{2d|N} + 8P^3`
+part of the middle range is `o(N/L)`. CRITICAL re-analysis in section 99: the third middle term
+(`32N(L+4) sum_d D(2d)/(d phi2 d)`) cannot be closed by norm bounds (primorial `N` makes
+`sum_{q<=P} gcd(q,N)/phi2(q)` astronomically large), so the Ramanujan/Mertens cancellation of
+(2253)-(2255) must be formalized for the remaining SW tail.

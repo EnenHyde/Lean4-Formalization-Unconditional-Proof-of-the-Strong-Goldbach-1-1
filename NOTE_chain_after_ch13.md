@@ -3594,3 +3594,39 @@ Error log round 108: ~10 errors / 5 compile rounds, root causes:
 5. `Nat.factorial_mul_pow_sub_le_factorial` and `Nat.le_mul_of_pos_left` give the lower bound;
    `exact_mod_cast` upgrades `le_trans h2 h1` to the real inequality.
 6. `field_simp` may close the goal: trailing `ring` must be removed or guarded (again).
+
+## 99. Round 109 (L5-middle: the "easy" part of the middle range is now a theorem)
+
+New declaration in `Goldbach/SwWeighted.lean` (+~170 lines, build green 8752 jobs):
+
+`sw_tailMiddle_easy_le`: for the middle range `M = {d in tailIdx N : d <= ceil (P^2 (log N+2)^6)}`,
+`sum_{d in M} (1/phi2 d) (N * 1_{2d|N} + 8 P^3)` is bounded by
+`C (N (loglog N + 2)^K + P^3 (log N+2)^6 (1 + log N))`.  This covers the first two terms of
+`Tterm_sharp_le`; after multiplying by `2C2/L^2` it is `o(N/L)` because `P^3 = e^{3L^{1/4}} << N/L^6`.
+
+IMPORTANT re-analysis (manuscript reading + primorial test): the remaining third term
+`32 N (L+4) sum_d D(2d)/(d phi2 d)` (`D(2d) = sum_{q|2d, q<=P} gcd(q,N)`) **cannot** be closed by
+norm bounds alone: for primorial-type `N` (all primes `<= P` divide `N`) the `q`-interchange gives
+`sum_{q<=P} q/phi2(q) = 2^{pi(P)} (log P)^2` which is astronomically larger than `P = e^{L^{1/4}}`;
+correspondingly `D(2d) ~ d polylog` for `d` with many small prime factors, and the middle sum then
+exceeds `o(N L)`.  Hence the paper's genuine content -- the Ramanujan/Mertens cancellation hidden in
+(2253)-(2255) -- is unavoidable for the last term; the paper's (2255) pointwise bound is false but a
+*damped* version restricted to the `d > P` tail with the b-sum cancellation is what must be formalized
+(reuse the already-formalized shifted-kernel machinery `norm_integral_minorArcs_dirichletKernel_shift_le_2P`
+and the Mertens machinery of `AxerM1U.lean`).
+
+Error log round 109: ~12 errors / 6 compile rounds, root causes:
+1. `rw [Finset.sum_filter]` rewrote the *target RHS* (recurring); use
+   `exact (Finset.sum_filter (s := ...) (p := ...) (f := ...)).symm` in a `calc` step.
+2. `rw [if_pos hc]` rewrites *all* matching `if`s: then a second `if_pos` finds no occurrence;
+   use `simp [if_pos hc]` / `simp [if_neg hc]`.
+3. `sum_le_sum_of_subset_of_nonneg` must not be used inside `le_trans` with an `N`-multiple outside
+   (the middle term cannot unify, leaving function metavariables): first prove the subset inequality,
+   then multiply by `N` with `mul_le_mul_of_nonneg_left`.
+4. `positivity` fails on opaque `paramP`/`log` atoms: `mul_nonneg (pow_nonneg hPpos.le 3) ...`.
+5. `N * (Cd * X) ≤ (Cd + ...) * (N * X)`: rewrite the LHS by `ring` to `Cd * (N * X)` before
+   `mul_le_mul_of_nonneg_right`.
+6. `1 <= Real.log N` from `N >= 3`: use `Real.log_lt_log (exp_pos 1) exp_one_lt_three` then
+   monotonicity (`logN_pos` only gives `0 < log N`).
+7. PowerShell glue again merged `exact ... refine ...` into one line (tactics leaked into the previous
+   subgoal) -- always add explicit newlines in replacements.
