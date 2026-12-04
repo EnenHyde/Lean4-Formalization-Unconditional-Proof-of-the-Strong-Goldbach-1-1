@@ -1980,6 +1980,58 @@ lemma inv_mul_le_distToInteger_majorArc_shift (N q a m b : ℕ)
 
 /-! ## Step 4q: uniqueness of the pole arc -/
 
+
+lemma inv_mul_le_distToInteger_majorArc_shift_of_Q2 (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ)) :
+    ∀ x ∈ majorArc N q a,
+      1 / (2 * ((q : ℝ) * (m : ℝ))) ≤ distToInteger (x + (b : ℝ) / (m : ℝ)) := by
+  have hqR : (0 : ℝ) < (q : ℝ) := by positivity
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : 0 < paramP N := by linarith
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hcenter : 1 / ((q : ℝ) * (m : ℝ)) ≤
+      distToInteger ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ)) :=
+    inv_mul_le_distToInteger_add_rat q m a b (by omega) hm hint
+  have hQpos : 0 < paramQ N := by linarith [hQ2P, hPpos]
+  have hqm_pos : (0 : ℝ) < (q : ℝ) * (m : ℝ) := mul_pos hqR hmR
+  have hΔle : paramDelta N q ≤ 1 / (2 * ((q : ℝ) * (m : ℝ))) := by
+    rw [paramDelta]
+    rw [div_le_div_iff₀ (mul_pos hqR hQpos) (by linarith : (0 : ℝ) < 2 * ((q : ℝ) * (m : ℝ)))]
+    have hmul := mul_le_mul_of_nonneg_left hQ2m hqR.le
+    nlinarith [hmul]
+  intro x hx
+  obtain ⟨hx0, hx1, hxarc⟩ := hx
+  have hsum := distToInteger_add_le (x + (b : ℝ) / (m : ℝ))
+    ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) - (x + (b : ℝ) / (m : ℝ)))
+  have hx_eq : x + (b : ℝ) / (m : ℝ)
+      + ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) - (x + (b : ℝ) / (m : ℝ)))
+      = (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) := by ring
+  have hx_eq2 : (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) - (x + (b : ℝ) / (m : ℝ))
+      = -(x - (a : ℝ) / (q : ℝ)) := by ring
+  rw [hx_eq, hx_eq2, distToInteger_neg] at hsum
+  have hsplit : 1 / (2 * ((q : ℝ) * (m : ℝ)))
+      = 1 / ((q : ℝ) * (m : ℝ)) - 1 / (2 * ((q : ℝ) * (m : ℝ))) := by
+    field_simp
+    ring
+  set A : ℝ := 1 / ((q : ℝ) * (m : ℝ)) with hA
+  set B : ℝ := 1 / (2 * ((q : ℝ) * (m : ℝ))) with hB
+  have hc : A ≤ distToInteger ((a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ)) := by
+    rw [hA]; exact hcenter
+  have hΔ' : paramDelta N q ≤ B := by rw [hB]; exact hΔle
+  have hsp : B = A - B := by rw [hA, hB]; exact hsplit
+  linarith [hc, hΔ', hxarc, hsum, hsp]
+
+/-! ## Step 4q: uniqueness of the pole arc -/
+
+
 /-- **Uniqueness of the integer representation.**  If two reduced fractions `a/q`, `a'/q'`
 (with `0 ≤ a < q`, `0 ≤ a' < q'`) shifted by the same rational `b/m` are both integers, then
 they are equal: `q = q'` and `a = a'`.  (In particular at most one major arc centre of the form
@@ -2894,6 +2946,39 @@ lemma norm_intervalIntegral_dirichletKernel_majorArc_shift_le (N q a m b : ℕ)
   have h := inv_mul_le_distToInteger_majorArc_shift N q a m b hN hq hm hmP hint
     (x - (b : ℝ) / (m : ℝ)) hx'
   simpa only [sub_add_cancel] using h
+
+lemma norm_intervalIntegral_dirichletKernel_majorArc_shift_le_of_Q2 (N q a m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hq : 2 ≤ q)
+    (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) (ha1 : 1 ≤ a) (haq : a < q)
+    (hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ)) :
+    ‖∫ α in majorArc N q a, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 2 * (2 * ((q : ℝ) * (m : ℝ))) / ((2 * N + 1 : ℕ) : ℝ) := by
+  have hqpos : 0 < q := by omega
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+    exact_mod_cast h2
+  have hΔpos : 0 < paramDelta N q := paramDelta_pos N q hNpos hqpos
+  have hQgt2 : 2 < 2 * ((q : ℝ) * (m : ℝ)) := by
+    have h1 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+    have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+    nlinarith [h1, hm1]
+  have hmaj := majorArc_eq_Icc N q a hN (by omega : 1 ≤ q) ha1 haq
+  rw [hmaj]
+  rw [← interval_integral_eq_setIntegral_Icc'
+    ((a : ℝ) / (q : ℝ) - paramDelta N q) ((a : ℝ) / (q : ℝ) + paramDelta N q)
+    (by linarith) (fun α => dirichletKernel N (α + (b : ℝ) / (m : ℝ)))]
+  refine norm_intervalIntegral_dirichletKernel_shift_dist_le N
+    (2 * ((q : ℝ) * (m : ℝ))) hQgt2 (by linarith) ?_
+  intro x hx
+  have hx' : x - (b : ℝ) / (m : ℝ) ∈ majorArc N q a := by
+    rw [hmaj]
+    constructor <;> linarith [hx.1, hx.2]
+  have h := inv_mul_le_distToInteger_majorArc_shift_of_Q2 N q a m b hN hq hm hQ2m hint
+    (x - (b : ℝ) / (m : ℝ)) hx'
+  simpa only [sub_add_cancel] using h
+
 /-- The pole denominator never exceeds `m`: `poleDen m b = m / gcd(b,m) ≤ m`. -/
 lemma poleDen_le (m b : ℕ) : poleDen m b ≤ m := Nat.div_le_self m (Nat.gcd b m)
 
@@ -3045,6 +3130,117 @@ lemma sum_norm_intervalIntegral_majorArc_shift_le (N m b : ℕ)
         field_simp
         ring
 
+
+lemma sum_norm_intervalIntegral_majorArc_shift_le_of_Q2 (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hm : 1 ≤ m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖)
+      ≤ 32 * (m : ℝ) * (paramP N) ^ 3 / ((2 * N + 1 : ℕ) : ℝ) := by
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : (0 : ℝ) < paramP N := by linarith
+  have hDpos : (0 : ℝ) < ((2 * N + 1 : ℕ) : ℝ) := by positivity
+  -- per-arc estimate
+  have hterm : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), ∀ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+        else ∫ α in majorArc N q a, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
+        ≤ 4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ) := by
+    intro q hq a ha
+    by_cases hp : q = poleDen m b ∧ a = poleNum m b
+    · rw [if_pos hp, norm_zero]
+      apply div_nonneg
+      · positivity
+      · positivity
+    · rw [if_neg hp]
+      have hq2 : 2 ≤ q := (Finset.mem_filter.mp hq).2
+      have haq : a < q := Finset.mem_range.mp (Finset.mem_filter.mp ha).1
+      have hcop : Nat.Coprime a q := (Finset.mem_filter.mp ha).2
+      have ha1 : 1 ≤ a := by
+        rcases Nat.eq_zero_or_pos a with h | h
+        · subst h
+          have hg : Nat.gcd 0 q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+          rw [Nat.gcd_zero_left] at hg
+          omega
+        · exact h
+      have hint : ∀ n : ℤ, (a : ℝ) / (q : ℝ) + (b : ℝ) / (m : ℝ) ≠ (n : ℝ) := by
+        intro n hn
+        exact hp ((majorArc_center_int_iff_pole m b hb hbm (q := q) (a := a) (by omega) haq
+          hcop).mp ⟨n, hn⟩)
+      have heq : 2 * (2 * ((q : ℝ) * (m : ℝ))) / ((2 * N + 1 : ℕ) : ℝ)
+          = 4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ) := by ring
+      rw [← heq]
+      exact norm_intervalIntegral_dirichletKernel_majorArc_shift_le_of_Q2 N q a m b hN hq2 hm hQ2m
+        ha1 haq hint
+  -- inner sum ≤ q · (4qm/(2N+1))
+  have hinner : ∀ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+      (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖)
+        ≤ (q : ℝ) * (4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ)) := by
+    intro q hq
+    calc (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖)
+        ≤ ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ) :=
+          Finset.sum_le_sum (fun a ha => hterm q hq a ha)
+      _ = (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+            * (4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (q : ℝ) * (4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ)) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          calc (((Finset.range q).filter (fun a => Nat.Coprime a q)).card : ℝ)
+              ≤ ((Finset.range q).card : ℝ) := by
+                exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+            _ = (q : ℝ) := by simp
+  -- summation over `q`
+  have hsub : ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q) ⊆ Finset.range (Nat.floor (paramP N) + 1) :=
+    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _)
+  have hsum2 : (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+      ≤ 8 * (paramP N) ^ 3 := by
+    have hcard_le : ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ≤ 2 * paramP N := by
+      have h1 : (Nat.floor (paramP N) : ℝ) ≤ paramP N := Nat.floor_le (by positivity)
+      push_cast
+      linarith
+    calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ))
+        ≤ ∑ q ∈ Finset.range (Nat.floor (paramP N) + 1), (q : ℝ) * (q : ℝ) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
+      _ ≤ ((Nat.floor (paramP N) + 1 : ℕ) : ℝ) ^ 3 := sum_range_mul_self_le_cube _
+      _ ≤ (2 * paramP N) ^ 3 := by
+          apply pow_le_pow_left₀ (by positivity) hcard_le
+      _ = 8 * (paramP N) ^ 3 := by ring
+  calc (∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+        (fun q => 2 ≤ q),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖if (q = poleDen m b ∧ a = poleNum m b) then (0 : ℂ)
+            else ∫ α in majorArc N q a, dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖)
+      ≤ ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+          (fun q => 2 ≤ q), (q : ℝ) * (4 * (q : ℝ) * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ)) :=
+        Finset.sum_le_sum hinner
+    _ = (4 * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ)) *
+          ∑ q ∈ ((Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q)).filter
+            (fun q => 2 ≤ q), (q : ℝ) * (q : ℝ) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q _
+        ring
+    _ ≤ (4 * (m : ℝ) / ((2 * N + 1 : ℕ) : ℝ)) * (8 * (paramP N) ^ 3) := by
+        apply mul_le_mul_of_nonneg_left hsum2
+        positivity
+    _ = 32 * (m : ℝ) * (paramP N) ^ 3 / ((2 * N + 1 : ℕ) : ℝ) := by
+        field_simp
+        ring
+
+
 /-- Endpoint order for the pole-free window split: `1/Q ≤ p − Δ_{q₀}`. -/
 lemma pole_left_endpoint_le (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
     (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N) :
@@ -3085,6 +3281,46 @@ lemma pole_left_endpoint_le (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N :
     ring
   linarith [hQinv, hp_ge, hΔle, heq]
 
+
+lemma pole_left_endpoint_le_of_Q2 (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    1 / paramQ N ≤ poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b) := by
+  have hm0 : 0 < m := by omega
+  have hPpos : (0 : ℝ) < paramP N := by linarith [paramP_ge_one N]
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by
+    exact_mod_cast poleDen_pos m b hm0
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_le : (b : ℝ) / (m : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [div_le_iff₀ hmR]
+    have hb1 : (b : ℝ) ≤ (m : ℝ) - 1 := by
+      have h2 : (b : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast (by omega : b + 1 ≤ m)
+      linarith
+    have hmul : (1 - 1 / (m : ℝ)) * (m : ℝ) = (m : ℝ) - 1 := by field_simp
+    rw [hmul]; linarith
+  have hp_ge : 1 / (m : ℝ) ≤ poleNum m b / (poleDen m b : ℝ) := by
+    rw [hp_eq]; linarith [hbm_le]
+  have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by
+    exact_mod_cast poleDen_pos m b hm0
+  have hΔle : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := by
+    rw [show paramDelta N (poleDen m b) = 1 / ((poleDen m b : ℝ) * paramQ N) from rfl]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    nlinarith [hQ2m, hq0_one, hmR]
+  have hQinv : 1 / paramQ N ≤ 1 / (2 * (m : ℝ)) := by
+    rw [div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  have heq : 1 / (m : ℝ) - 1 / (2 * (m : ℝ)) = 1 / (2 * (m : ℝ)) := by
+    field_simp
+    ring
+  linarith [hQinv, hp_ge, hΔle, heq]
+
+
 /-- Endpoint order for the pole-free window split: `p + Δ_{q₀} ≤ 1 − 1/Q`. -/
 lemma pole_right_endpoint_le (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
     (hb : 1 ≤ b) (hbm : b < m) (hmP : (m : ℝ) ≤ paramP N) :
@@ -3120,6 +3356,42 @@ lemma pole_right_endpoint_le (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N 
     field_simp
     ring
   linarith [hp_le, hΔle, hQinv, heq]
+
+
+lemma pole_right_endpoint_le_of_Q2 (N m b : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b) ≤ 1 - 1 / paramQ N := by
+  have hm0 : 0 < m := by omega
+  have hPpos : (0 : ℝ) < paramP N := by linarith [paramP_ge_one N]
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_ge : 1 / (m : ℝ) ≤ (b : ℝ) / (m : ℝ) := by
+    apply div_le_div_of_nonneg_right _ hmR.le
+    exact_mod_cast hb
+  have hp_le : poleNum m b / (poleDen m b : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [hp_eq]; linarith
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by
+    exact_mod_cast poleDen_pos m b hm0
+  have hΔle : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := by
+    rw [show paramDelta N (poleDen m b) = 1 / ((poleDen m b : ℝ) * paramQ N) from rfl]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    have hq0 : (1 : ℝ) ≤ (poleDen m b : ℝ) := by
+      exact_mod_cast poleDen_pos m b hm0
+    nlinarith [hQ2m, hq0, hmR]
+  have hQinv : 1 / paramQ N ≤ 1 / (2 * (m : ℝ)) := by
+    rw [div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  have heq : 1 - 1 / (m : ℝ) + 1 / (2 * (m : ℝ)) = 1 - 1 / (2 * (m : ℝ)) := by
+    field_simp
+    ring
+  linarith [hp_le, hΔle, hQinv, heq]
+
 
 /-- **The pole arc is the interval `[p − Δ_{q₀}, p + Δ_{q₀}]`**: for `1 ≤ b < m`,
 `M(poleDen m b, poleNum m b) = [p − Δ_{q₀}, p + Δ_{q₀}]`, so the middle piece of the window split
@@ -3200,6 +3472,61 @@ lemma integral_Icc_inv_paramQ_split_at_pole (N m b : ℕ)
       (hInt (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)) (1 - 1 / paramQ N))).symm
   rw [hsplit1, hsplit2]
   ring
+
+
+lemma integral_Icc_inv_paramQ_split_at_pole_of_Q2 (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    (∫ α in (1 / paramQ N)..(1 - 1 / paramQ N),
+        dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+      = (∫ α in (1 / paramQ N)..
+            (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)),
+          dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        + (∫ α in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+            (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)),
+          dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        + ∫ α in (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b))..
+            (1 - 1 / paramQ N), dirichletKernel N (α + (b : ℝ) / (m : ℝ)) := by
+  have hcont : Continuous (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (m : ℝ))) :=
+    (dirichletKernel_continuous N).comp (by fun_prop)
+  have hInt : ∀ x y : ℝ,
+      IntervalIntegrable (fun α : ℝ => dirichletKernel N (α + (b : ℝ) / (m : ℝ)))
+        MeasureTheory.volume x y := fun x y => hcont.intervalIntegrable x y
+  have hleft := pole_left_endpoint_le_of_Q2 N m b hN hb hbm hQ2m
+  have hright := pole_right_endpoint_le_of_Q2 N m b hN hb hbm hQ2m
+  have hm0 : 0 < m := by omega
+  have hΔpos : 0 < paramDelta N (poleDen m b) := by
+    have hNpos : 0 < N := by
+      have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith [paramP_ge_one N]
+      exact_mod_cast h2
+    exact paramDelta_pos N (poleDen m b) hNpos (poleDen_pos m b hm0)
+  have hmiddle : poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)
+      ≤ poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b) := by linarith
+  have hsplit1 :
+      (∫ x in (1 / paramQ N)..(1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+      = (∫ x in (1 / paramQ N)..
+            (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)),
+          dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+        + (∫ x in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+            (1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ))) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hInt (1 / paramQ N) (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)))
+      (hInt (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)) (1 - 1 / paramQ N))).symm
+  have hsplit2 :
+      (∫ x in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+          (1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+      = (∫ x in (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))..
+            (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)),
+          dirichletKernel N (x + (b : ℝ) / (m : ℝ)))
+        + (∫ x in (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b))..
+            (1 - 1 / paramQ N), dirichletKernel N (x + (b : ℝ) / (m : ℝ))) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (hInt (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b))
+        (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)))
+      (hInt (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)) (1 - 1 / paramQ N))).symm
+  rw [hsplit1, hsplit2]
+  ring
+
 
 /-- **Pole term extraction from the arc sum.**  The double sum over all arcs with `q ≥ 2` equals the
 pole-arc integral plus the same double sum with the pole arc replaced by `0`. -/
