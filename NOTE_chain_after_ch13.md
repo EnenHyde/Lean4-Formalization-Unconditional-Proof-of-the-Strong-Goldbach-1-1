@@ -4149,3 +4149,12 @@ Inserted into Chapter19b:
 
 With r173 (Abel), r174 (exact sum), r175 (Stirling), r177/r178 (main residual), r180 (theta bound) and r182 (theta error sum), ALL analytic inputs for the `sum_log_sq_primes` axiom replacement are now available.
 
+
+## 160. Round 183 (log vs power and exp vs power comparisons)
+
+* `eventually_log_le_mul_rpow_neg`: `log x <= x (log x)^{-C}` eventually (C > 0); from `isLittleO_log_rpow_rpow_atTop` (log^{C+1} = o(x)) and `(log)^{C+1} = (log)^C * log`.
+* `exists_log_le_mul_rpow_neg`: Nat version, exists N0.
+* `exists_exp_le_rpow_neg`: `e^{-c sqrt log M} <= K (log M)^{-C}` eventually (K constant), from r171 BigO extraction.
+
+These are the absorption lemmas that let the O(log N) residual and the O(N e^{-c sqrt log N}) theta-error part be bounded by the RHS target `N (log N)^{-C}` in the `sum_log_sq_primes` assembly.
+

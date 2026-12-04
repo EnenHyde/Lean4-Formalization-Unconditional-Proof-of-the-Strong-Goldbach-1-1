@@ -1432,3 +1432,84 @@ lemma theta_error_sum_le (C c x₀ : ℝ) (hC : 0 < C) (hc : 0 < c)
     _ ≤ C' * (2 * (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) :=
         mul_le_mul_of_nonneg_left hbound (le_of_lt hC')
     _ = C' * 2 * (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring
+
+open Goldbach Filter
+
+/-- Eventually `log x ≤ x (log x)^{-C}` (real form). -/
+lemma eventually_log_le_mul_rpow_neg (C : ℝ) (hC : 0 < C) :
+    ∀ᶠ x : ℝ in atTop, Real.log x ≤ x * (Real.log x) ^ (-C) := by
+  have hlittle : (fun x : ℝ => (Real.log x) ^ (C + 1)) =o[atTop] (fun x : ℝ => x ^ (1:ℝ)) :=
+    isLittleO_log_rpow_rpow_atTop (C + 1) (by norm_num)
+  have hlim : Tendsto (fun x : ℝ => (Real.log x) ^ (C + 1) / x ^ (1:ℝ)) atTop (nhds 0) :=
+    hlittle.tendsto_div_nhds_zero
+  filter_upwards [hlim.eventually (eventually_le_nhds (by norm_num : (0:ℝ) < 1)),
+    eventually_gt_atTop (Real.exp 1)] with x hxlim hx1
+  have hxpos : (0 : ℝ) < x := lt_trans (Real.exp_pos 1) hx1
+  have h1x : (1 : ℝ) < x := by
+    have he1 : (1 : ℝ) < Real.exp 1 := Real.one_lt_exp_iff.mpr (by norm_num)
+    linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos h1x
+  have hpow_le : (Real.log x) ^ (C + 1) ≤ x := by
+    rw [Real.rpow_one, div_le_iff₀ hxpos] at hxlim
+    linarith
+  have hsplit : (Real.log x) ^ (C + 1) = (Real.log x) ^ C * Real.log x := by
+    rw [Real.rpow_add hlogpos, Real.rpow_one]
+  have hmul : (Real.log x) ^ C * Real.log x ≤ x := by rw [← hsplit]; exact hpow_le
+  have hCpow : 0 < (Real.log x) ^ C := Real.rpow_pos_of_pos hlogpos C
+  have hineq : Real.log x ≤ x / (Real.log x) ^ C := by
+    rw [le_div_iff₀ hCpow]; linarith
+  calc Real.log x ≤ x / (Real.log x) ^ C := hineq
+    _ = x * (Real.log x) ^ (-C) := by
+        rw [Real.rpow_neg hlogpos.le, div_eq_mul_inv]
+
+/-- Eventual ℕ-version: `log M ≤ M (log M)^{-C}`. -/
+lemma exists_log_le_mul_rpow_neg (C : ℝ) (hC : 0 < C) :
+    ∃ N₀ : ℕ, ∀ M : ℕ, N₀ ≤ M → Real.log (M : ℝ) ≤ (M : ℝ) * (Real.log (M : ℝ)) ^ (-C) := by
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.mp (eventually_log_le_mul_rpow_neg C hC)
+  refine ⟨max (Nat.ceil x₀) 3, fun M hM => ?_⟩
+  have hx₀le : x₀ ≤ (M : ℝ) := by
+    have h1 : x₀ ≤ (Nat.ceil x₀ : ℝ) := Nat.le_ceil x₀
+    have h2 : ((Nat.ceil x₀ : ℕ) : ℝ) ≤ (M : ℝ) := by exact_mod_cast (le_trans (le_max_left _ _) hM)
+    linarith
+  exact hx₀ (M : ℝ) hx₀le
+
+/-- Eventual ℕ-version of the exponential decay vs power: with constant. -/
+lemma exists_exp_le_rpow_neg (c C : ℝ) (hc : 0 < c) (hC : 0 < C) :
+    ∃ K N₀ : ℕ, 0 < (K : ℝ) ∧ ∀ M : ℕ, N₀ ≤ M →
+      Real.exp (-c * Real.sqrt (Real.log (M : ℝ)))
+        ≤ (K : ℝ) * (Real.log (M : ℝ)) ^ (-C) := by
+  have hbig := exp_neg_c_sqrt_log_isBigO_pow c C hc hC
+  obtain ⟨K, x₀, hK, hbound⟩ := hbig
+  have hKpos : 0 < K := hK
+  obtain ⟨N₀, hN₀⟩ : ∃ N₀ : ℕ, ∀ M : ℕ, N₀ ≤ M → x₀ ≤ (M : ℝ) := by
+    refine ⟨max (Nat.ceil x₀) 2, fun M hM => ?_⟩
+    have h1 : x₀ ≤ (Nat.ceil x₀ : ℝ) := Nat.le_ceil x₀
+    have h2 : ((Nat.ceil x₀ : ℕ) : ℝ) ≤ (M : ℝ) := by exact_mod_cast (le_trans (le_max_left _ _) hM)
+    linarith
+  refine ⟨Nat.ceil K + 1, max N₀ 2, ?_, fun M hM => ?_⟩
+  · have hKle : K ≤ ((Nat.ceil K + 1 : ℕ) : ℝ) := by
+      have h1 : K ≤ (Nat.ceil K : ℝ) := Nat.le_ceil K
+      have h2 : ((Nat.ceil K : ℕ) : ℝ) ≤ ((Nat.ceil K + 1 : ℕ) : ℝ) := by
+        have : Nat.ceil K ≤ Nat.ceil K + 1 := Nat.le_succ _
+        exact_mod_cast this
+      linarith
+    have hceil : 0 < (Nat.ceil K + 1 : ℕ) := by omega
+    exact_mod_cast hceil
+  · have hMN₀ : N₀ ≤ M := le_trans (le_max_left _ _) hM
+    have hx : x₀ ≤ (M : ℝ) := hN₀ M hMN₀
+    have hb := hbound (M : ℝ) hx
+    rw [abs_of_pos (Real.exp_pos _)] at hb
+    have hlogpos : 0 < Real.log (M : ℝ) := by
+      have h2 : (2:ℕ) ≤ M := le_trans (le_max_right _ _) hM
+      exact Real.log_pos (by exact_mod_cast (by omega : 1 < M))
+    rw [abs_of_pos (Real.rpow_pos_of_pos hlogpos (-C))] at hb
+    have hKle : K ≤ ((Nat.ceil K + 1 : ℕ) : ℝ) := by
+      have h1 : K ≤ (Nat.ceil K : ℝ) := Nat.le_ceil K
+      have h2 : ((Nat.ceil K : ℕ) : ℝ) ≤ ((Nat.ceil K + 1 : ℕ) : ℝ) := by
+        have : Nat.ceil K ≤ Nat.ceil K + 1 := Nat.le_succ _
+        exact_mod_cast this
+      linarith
+    calc Real.exp (-c * Real.sqrt (Real.log (M : ℝ)))
+        ≤ K * (Real.log (M : ℝ)) ^ (-C) := hb
+      _ ≤ ((Nat.ceil K + 1 : ℕ) : ℝ) * (Real.log (M : ℝ)) ^ (-C) :=
+          mul_le_mul_of_nonneg_right hKle (Real.rpow_pos_of_pos hlogpos (-C)).le
