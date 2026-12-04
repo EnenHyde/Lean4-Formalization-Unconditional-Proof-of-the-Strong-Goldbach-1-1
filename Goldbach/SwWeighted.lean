@@ -7301,4 +7301,72 @@ lemma phi2_inv_tail_le (N P : Nat) (hPN : P ≤ N) (hP : 1 ≤ P) :
   rw [mul_one_div]
 
 
+/-- Pointwise `d/φ₂(d) ≪ (log(d+2))^6` for odd squarefree `d`, from the uniform
+reciprocal bound `phi2_inv_pointwise_le_uniform`. -/
+lemma div_phi2_le_log_pow_six (d : Nat) (hodd : Odd d) (hsq : Squarefree d) :
+    ∃ C : Real, 0 < C ∧ (d : Real) / (phi2 d) ≤ C * (Real.log ((d : Real) + 2)) ^ 6 := by
+  obtain ⟨C, hCpos, hunif⟩ := phi2_inv_pointwise_le_uniform
+  refine ⟨C, hCpos, ?_⟩
+  have hdle : 1 ≤ d := by
+    rcases hodd with ⟨k, hk⟩
+    omega
+  have hdpos : (0 : Real) < (d : Real) := by exact_mod_cast (by omega : 0 < d)
+  have hphi : 0 < phi2 d := phi2_pos hodd
+  have h := hunif d hodd hsq
+  calc (d : Real) / (phi2 d) = (d : Real) ^ 2 * (1 / ((d : Real) * phi2 d)) := by
+        field_simp
+    _ ≤ (d : Real) ^ 2 * (C * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2) := by
+        apply mul_le_mul_of_nonneg_left h (by positivity)
+    _ = C * (Real.log ((d : Real) + 2)) ^ 6 := by
+        field_simp
+
+/-- Bounded mean for `d/φ₂(d)` over odd squarefree `d ≤ X`. -/
+lemma sum_div_phi2_le (X : Nat) :
+    ∃ C : Real, 0 < C ∧
+      (∑ d ∈ (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d),
+          (d : Real) / (phi2 d))
+        ≤ C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by
+  obtain ⟨C, hCpos, hunif⟩ := phi2_inv_pointwise_le_uniform
+  refine ⟨C, hCpos, ?_⟩
+  set S : Finset Nat := (Finset.range (X + 1)).filter (fun d => Odd d ∧ Squarefree d) with hS
+  have hXR : (0 : Real) ≤ (X : Real) := Nat.cast_nonneg X
+  have hL : (0 : Real) ≤ Real.log ((X : Real) + 2) := Real.log_nonneg (by linarith)
+  have hterm : ∀ d ∈ S, (d : Real) / (phi2 d) ≤ C * (Real.log ((X : Real) + 2)) ^ 6 := by
+    intro d hd
+    rw [hS, Finset.mem_filter, Finset.mem_range] at hd
+    obtain ⟨hdX, hodd, hsq⟩ := hd
+    have h := hunif d hodd hsq
+    have hd1 : 1 ≤ d := by
+      rcases hodd with ⟨k, hk⟩
+      omega
+    have hdpos : (0 : Real) < (d : Real) := by exact_mod_cast (by omega : 0 < d)
+    have hphi : 0 < phi2 d := phi2_pos hodd
+    have hdle : (d : Real) + 2 ≤ (X : Real) + 2 := by
+      have : (d : Real) ≤ (X : Real) := by exact_mod_cast (Nat.le_of_lt_succ hdX)
+      linarith
+    have hpos1 : (0 : Real) < (d : Real) + 2 := by positivity
+    have hlogle : Real.log ((d : Real) + 2) ≤ Real.log ((X : Real) + 2) :=
+      Real.log_le_log hpos1 hdle
+    have hpowle : (Real.log ((d : Real) + 2)) ^ 6 ≤ (Real.log ((X : Real) + 2)) ^ 6 :=
+      pow_le_pow_left₀ (Real.log_nonneg (by linarith)) hlogle 6
+    calc (d : Real) / (phi2 d)
+        = (d : Real) ^ 2 * (1 / ((d : Real) * phi2 d)) := by field_simp
+      _ ≤ (d : Real) ^ 2 * (C * (Real.log ((d : Real) + 2)) ^ 6 / (d : Real) ^ 2) := by
+          apply mul_le_mul_of_nonneg_left h (by positivity)
+      _ = C * (Real.log ((d : Real) + 2)) ^ 6 := by field_simp
+      _ ≤ C * (Real.log ((X : Real) + 2)) ^ 6 := by
+          apply mul_le_mul_of_nonneg_left hpowle (le_of_lt hCpos)
+  calc (∑ d ∈ S, (d : Real) / (phi2 d))
+      ≤ ∑ d ∈ S, (C * (Real.log ((X : Real) + 2)) ^ 6) := Finset.sum_le_sum hterm
+    _ = (S.card : Real) * (C * (Real.log ((X : Real) + 2)) ^ 6) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ((X : Real) + 1) * (C * (Real.log ((X : Real) + 2)) ^ 6) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        have hcard : S.card ≤ X + 1 := by
+          rw [hS]
+          exact le_trans (Finset.card_filter_le _ _) (by simp)
+        exact_mod_cast hcard
+    _ = C * ((X : Real) + 1) * (Real.log ((X : Real) + 2)) ^ 6 := by ring
+
+
 end Goldbach

@@ -1161,3 +1161,32 @@ Verdict (short): the seven paper blocks are a mixture of (i) detailed reductions
 (Vmin_31, Vmin_11/21, Cmin/C33) and (ii) one block with a genuine one-sentence gap (Sw Step 2).
 Lean currently proves everything around them (14 axioms total, 7 classical + 7 interface; zero sorry).
 Error log round 47: 0 Lean errors (audit round, no code changes).
+## 43. Round 48: Sw main-term sharpening, step 1 (d/phi2 pointwise + bounded mean)
+
+Full-source inventory first (per instruction): the needed *uniform* reciprocal bound already exists:
+`phi2_inv_pointwise_le_uniform` (SwWeighted:6953):
+`1/(d·phi2(d)) ≤ C·(log(d+2))^6 / d²` for all `Odd d ∧ Squarefree d`, with a *uniform* constant
+(from `mertens_second_nat`).  So no re-proof of the Mertens-type product bound is needed.
+
+New lemmas added to `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**):
+* `div_phi2_le_log_pow_six (d) (Odd d) (Squarefree d)`: `d/phi2(d) ≤ C·(log(d+2))^6`
+  (multiply the uniform reciprocal bound by `d²`);
+* `sum_div_phi2_le (X)`: `Σ_{d≤X, odd, squarefree} d/phi2(d) ≤ C·(X+1)·(log(X+2))^6`
+  (uniform constant; monotonicity of log + `card ≤ X+1`).
+
+These are exactly the 'bounded mean' inputs needed to sharpen the Sw main term
+(`sw_main_d_le` currently `≤ C·N·P`, `sw_mid_d_le` currently `≤ C·N·P²`; the target is `≤ C·N·L^{O(1)}`).
+
+Remaining for Sw (as established by the round-47/48 inventory):
+1. sharp class-sum bound `|T_m(a)| ≤ C·m·Q` for `P < m ≤ 2P` (Lemma 17.9a extension).
+   The `_of_Q2` chain (2m ≤ Q) exists for the **non-derivative** Dirichlet kernel; the missing piece is
+   the `_of_Q2` version for `dirichletKernelDeriv` (the `(N+k)`-weighted V-part) and the `poleDen > P`
+   ('pole arc absent') case;
+2. the `d > P` tail (paper Step 2, L2237-2261): structural identities available
+   (`classSum_eq_fullCircle_sub_majorArc`, `integral_majorArcs_classCos_eq_sum`, `shift_kernel_class_sum`,
+   `abs_integral_sin_pi_mul_div_sin_pi_shift_le`, `sum_range_e_div_eq`, `kappa_ramanujan_expansion`),
+   but the estimate itself is the paper's one-sentence gap;
+3. wiring: replace `axiom Sw_weighted_kappa_sum_axiom` after (1)+(2).
+
+Error log round 48: 2 Lean errors, both the *recurring* `field_simp` trap - `field_simp` already closed
+the goal and the following `ring` raised 'No goals to be solved'; removed the redundant `ring`.
