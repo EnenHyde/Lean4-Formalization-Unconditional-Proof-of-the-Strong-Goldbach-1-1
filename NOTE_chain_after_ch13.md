@@ -2458,3 +2458,52 @@ Syntax notes (round-77 code errors: 20 errors over 8 compile rounds, i.e. 8/5/2/
 Status: `Goldbach/SwWeighted.lean` is 11460 lines; package 60 modules / 61 files (total to be
 regenerated); next: L2 (non-aligned arcs: `|1 - e(m a)| >= 1/q` on arcs with `q` not dividing
 `m`, and the `4 P^4` bound), then L3 (aligned arcs and the `I_q` bound).
+## 73. Round 78: L2 (part 1) -- whole-circle integral of the geometric integrand and the Icc/arc split
+
+Four new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs green):
+
+* `intervalIntegral_cexp_int (k : Z) : ∫_0^1 e(k x) dx = if k = 0 then 1 else 0`
+  (from `e_integral_orthonormal`; the `m = 0` factor is `e 0 = 1`).
+* `cexp_mul_geomWeight_eq_sum (N m J) (x) :
+   e(-Nx) * G_J(e(mx)) = Σ_{j<J} (j+1) * e(((m(j+1)-N)) x)`
+  (Euler identity `e_nat_mul` + `e_add`; `G_J(x) = Σ_{j<J}(j+1)x^{j+1}`).
+* `norm_intervalIntegral_cexp_geomWeight_le (N m) (1 <= m) :
+   ‖∫_0^1 e(-Nx) G_{2N/m}(e(mx)) dx‖ <= if m | N then N/m else 0`
+  (integral of a finite sum; only the `j` with `m(j+1) = N` survives; there is at most one
+   such `j` (`Finset.card_le_one` from `Nat.mul_left_cancel`), and then `j+1 = N/m`).
+* `Tterm_eq_geom_Icc_sub_arcs (N m) (1 <= m) (2P^2 <= N)`:
+   `T_m(-N) = m * Re ∫_{Icc 0 1} F - m * Re Σ_{q<=P} Σ_{(a,q)=1} ∫_{majorArc N q a} F`,
+   `F = e(-Nx)·G_{2N/m}(e(mx))`, obtained from L1 by `integral_minorArcs_eq_Icc_sub_sum`,
+   `Complex.sub_re`, `mul_sub`.
+
+Note on the minor arcs (user's remark, round 78). The minor arcs are *not* estimated arc by arc
+(they are not a union of arcs). The identity of L1 is immediately converted, exactly, into
+"whole circle minus the sum of the major arcs" (the lemma above); the whole-circle term is the
+harmless `N·1_{m|N}`. Globally the minor-arc object is controlled by Cauchy--Schwarz and the
+`kappa`-moments (e.g. `‖F‖_{L²(minor)}² = Σ_{i,j<=J} i j kappa(m(i-j))`, with `|kappa(k)| << P tau(k)/|k|`
+and `Σ kappa(k)² < inf`), so there is no divergence issue: the only part of the object that needs
+the sharp `N L^{O(1)}/m` bound is the major-arc sum, which is exactly where the aligned/non-aligned
+analysis (L3) is applied.
+
+Error log round 78: 6 Lean errors over 5 compile iterations, 5 root causes:
+  1. `rw [<- e_add]` is the wrong direction: `e_add : e x * e y = e (x+y)`, so to *merge* two
+     exponential factors use the forward `rw [e_add]` (the reverse direction splits an `e (x+y)`);
+  2. `rw [intervalIntegral.integral_finsetSum ...]` cannot fire inside `‖integral‖` because the
+     implicit summand `f` is not inferable from a bare `rw`; instead state an explicit
+     `have hint : int (sum_j f_j) = sum_j int f_j := intervalIntegral.integral_finsetSum hInt`
+     (the expected type then determines `f`) and `rw [hint]`;
+  3. in `Nat`, `Finset.sum_const` followed by `nsmul_eq_mul` yields `↑s.card * X` (the general
+     `nsmul_eq_mul` inserts a `Nat.cast` into the same type), so one must append `Nat.cast_id`:
+     `rw [Finset.sum_const, nsmul_eq_mul, Nat.cast_id]`;
+  4. `m * (A - B) = m * A - m * B` is exactly `mul_sub`; using `ring` there emits a spurious
+     "Try this: ring_nf" message (the file must stay clean);
+  5. `volume` is not in scope in `SwWeighted.lean` (its header only has `open Complex Classical`),
+     so `IntervalIntegrable f volume 0 1` is an unknown identifier; write `MeasureTheory.volume`
+     (the scratch file had `open MeasureTheory`, which is why it compiled there but not after
+     insertion into the package).
+
+Status: `SwWeighted.lean` now contains L1 + L2(part 1); next: L2a (arc-distance bound
+`‖1 - e(m a)‖ >= 2/q` on a major arc with `q` not dividing `m`, using `2 pi m Delta_q <= 2/q`,
+i.e. `m <= Q/pi`), L2b (`‖G_J(e(m a))‖ <= 4J/‖1 - e(m a)‖` from `abs_sum_range_succ_mul_cexp_le`),
+L2c (total non-aligned contribution `<= 4 P^3`), then L3 (aligned arcs), L4 (sharp class-sum bound),
+L5 (tail split at `D_0`), L6 (final limit), L7 (delete `Sw_weighted_kappa_sum_axiom`).

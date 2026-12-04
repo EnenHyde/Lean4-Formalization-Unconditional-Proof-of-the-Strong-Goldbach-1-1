@@ -1051,3 +1051,14 @@ Next: L2 non-aligned arcs: on a major arc `I(q,a)` with q not dividing m one has
 `norm (1 - e(m a)) >= 1/q` (needs `2 pi m Delta_q <= 1/q`, i.e. m <= Q/pi), then
 `norm (geomWeight J (e(m a))) <= 4J/norm(1 - e(m a))` via `abs_sum_range_succ_mul_cexp_le`
 (already in the package), and the total contribution of these arcs is `<= 4 P^4`.
+
+Item 79 (round 78). L2 part 1 in `Goldbach/SwWeighted.lean` (+~180 lines, build green 8752
+jobs): `intervalIntegral_cexp_int`, `cexp_mul_geomWeight_eq_sum`,
+`norm_intervalIntegral_cexp_geomWeight_le` (whole-circle integral `= N/m` in norm form) and
+`Tterm_eq_geom_Icc_sub_arcs` (`T_m(-N) = m Re int_{Icc 0 1} F - m Re sum_{major arcs} F`).
+The minor arcs are never estimated arc by arc; the L1 identity is converted exactly into
+"whole circle minus major arcs", and globally the minor-arc object is controlled by
+Cauchy--Schwarz/kappa-moments (no divergence). Next: L2a arc-distance bound
+`norm (1 - e(m a)) >= 2/q` for major arcs with q not dividing m (needs 2 pi m Delta_q <= 2/q,
+i.e. m <= Q/pi), L2b `norm (G_J(e(m a))) <= 4J/norm(1 - e(m a))`, L2c total non-aligned
+contribution <= 4 P^3.

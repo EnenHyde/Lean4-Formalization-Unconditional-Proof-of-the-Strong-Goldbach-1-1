@@ -11457,4 +11457,159 @@ lemma Tterm_eq_geometric_integral (N m : ℕ) (hm : 1 ≤ m) :
       simp]
   exact hfin
 
+
+/-! ## L2 (part 1): the whole-circle integral of the geometric integrand, and the Icc/arc split
+
+`int_0^1 e(-Nx) G_{2N/m}(e(mx)) dx = (N/m)·1_{m|N}` in norm form, and
+`T_m(-N) = m·Re int_{Icc 0 1} F - m·Re Σ_{q<=P} Σ_{(a,q)=1} int_{majorArc q a} F`.
+-/
+
+/-- `∫_0^1 e(k x) dx = 1` if `k = 0`, else `0`. -/
+lemma intervalIntegral_cexp_int (k : ℤ) :
+    (∫ x in (0:ℝ)..1, e ((k:ℝ) * x)) = if k = 0 then (1:ℂ) else 0 := by
+  have h := e_integral_orthonormal k 0
+  have hfun : (fun x : ℝ => e ((k:ℝ)*x) * e (-(((0:ℤ):ℝ) * x))) = (fun x : ℝ => e ((k:ℝ)*x)) := by
+    funext x
+    have hz : -(((0:ℤ):ℝ) * x) = (0:ℝ) := by push_cast; ring
+    rw [hz, show e (0:ℝ) = 1 from by simpa using e_int 0, mul_one]
+  rw [hfun] at h
+  exact h
+
+/-- Pointwise form of the geometric integrand: `e(-Nx)·G_J(e(mx)) = Σ_{j<J} (j+1)·e((m(j+1)-N)x)`. -/
+lemma cexp_mul_geomWeight_eq_sum (N m J : ℕ) (x : ℝ) :
+    e (-((N:ℝ)*x)) * geomWeight J (e ((m:ℝ)*x))
+      = ∑ j ∈ Finset.range J, ((j + 1 : ℕ) : ℂ)
+          * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x) := by
+  unfold geomWeight
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have h1 : (e ((m:ℝ)*x)) ^ (j+1) = e ((((j+1:ℕ):ℝ) * ((m:ℝ)*x))) :=
+    (e_nat_mul (j+1) ((m:ℝ)*x)).symm
+  rw [h1]
+  calc e (-((N:ℝ)*x)) * (((j + 1 : ℕ) : ℂ) * e ((((j+1:ℕ):ℝ)) * ((m:ℝ)*x)))
+      = ((j + 1 : ℕ) : ℂ) * (e (-((N:ℝ)*x)) * e ((((j+1:ℕ):ℝ)) * ((m:ℝ)*x))) := by ring
+    _ = ((j + 1 : ℕ) : ℂ) * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x) := by
+        rw [e_add]
+        congr 1
+        push_cast
+        ring_nf
+
+/-- Bound: `‖∫_0^1 e(-Nx)·G_J(e(mx)) dx‖ ≤ N/m` (when `m | N`, else `0`). -/
+lemma norm_intervalIntegral_cexp_geomWeight_le (N m : ℕ) (hm : 1 ≤ m) :
+    ‖∫ x in (0:ℝ)..1, e (-((N:ℝ)*x)) * geomWeight (2*N/m) (e ((m:ℝ)*x))‖
+      ≤ if m ∣ N then (N:ℝ) / (m:ℝ) else 0 := by
+  have hmpos : 0 < m := hm
+  have hmR : (0:ℝ) < (m:ℝ) := by exact_mod_cast hmpos
+  have hpt : ∀ x : ℝ, e (-((N:ℝ)*x)) * geomWeight (2*N/m) (e ((m:ℝ)*x))
+      = ∑ j ∈ Finset.range (2*N/m), ((j + 1 : ℕ) : ℂ)
+          * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x) :=
+    fun x => cexp_mul_geomWeight_eq_sum N m (2*N/m) x
+  simp only [hpt]
+  have hInt : ∀ j ∈ Finset.range (2*N/m), IntervalIntegrable (fun x : ℝ =>
+      ((j + 1 : ℕ) : ℂ) * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x)) MeasureTheory.volume 0 1 :=
+    fun j hj => (continuous_const.mul
+      (e_continuous.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _
+  have hint : (∫ x in (0:ℝ)..1, ∑ j ∈ Finset.range (2*N/m), ((j + 1 : ℕ) : ℂ)
+        * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x))
+      = ∑ j ∈ Finset.range (2*N/m), ∫ x in (0:ℝ)..1, ((j + 1 : ℕ) : ℂ)
+        * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x) :=
+    intervalIntegral.integral_finsetSum hInt
+  rw [hint]
+  -- exact value of each term
+  have hterm : ∀ j : ℕ,
+      (∫ x in (0:ℝ)..1, ((j + 1 : ℕ) : ℂ)
+          * e (((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ) : ℤ) : ℝ) * x))
+        = ((j + 1 : ℕ) : ℂ)
+          * (if ((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ)) = 0) then (1:ℂ) else 0) := by
+    intro j
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral_cexp_int (((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ))]
+  simp only [hterm]
+  -- sum over the `j` with `m*(j+1) = N`
+  have hk0 : ∀ j : ℕ, ((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ)) = 0) ↔ (m * (j+1) = N) := by
+    intro j
+    constructor
+    · intro h
+      have h1 : (m : ℤ) * ((j+1:ℕ) : ℤ) = (N : ℤ) := by
+        have := sub_eq_zero.mp h
+        simpa using this
+      have h2 : ((m * (j+1) : ℕ) : ℤ) = (N : ℤ) := by push_cast; exact h1
+      exact_mod_cast h2
+    · intro h
+      have h1 : ((m * (j+1) : ℕ) : ℤ) = (N : ℤ) := by exact_mod_cast h
+      show (m : ℤ) * ((j+1:ℕ) : ℤ) - (N : ℤ) = 0
+      rw [← h1]; push_cast; ring
+  set s : Finset ℕ := (Finset.range (2*N/m)).filter (fun j => m * (j+1) = N) with hs
+  have hsum : (∑ j ∈ Finset.range (2*N/m), ((j + 1 : ℕ) : ℂ)
+        * (if ((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ)) = 0) then (1:ℂ) else 0))
+      = ∑ j ∈ s, ((j + 1 : ℕ) : ℂ) := by
+    rw [hs, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases h : ((((m : ℤ) * ((j + 1 : ℕ) : ℤ)) - (N : ℤ)) = 0)
+    · rw [if_pos h, mul_one, if_pos ((hk0 j).mp h)]
+    · rw [if_neg h, mul_zero, if_neg (fun hh => h ((hk0 j).mpr hh))]
+  rw [hsum]
+  -- cardinality and value bound
+  have hcard : s.card ≤ 1 := by
+    rw [Finset.card_le_one]
+    intro j1 hj1 j2 hj2
+    rw [hs, Finset.mem_filter] at hj1 hj2
+    exact Nat.succ_injective (Nat.mul_left_cancel hmpos (hj1.2.trans hj2.2.symm))
+  by_cases hmn : m ∣ N
+  · rw [if_pos hmn]
+    have heach : ∀ j ∈ s, j + 1 = N / m := by
+      intro j hj
+      rw [hs, Finset.mem_filter] at hj
+      exact Nat.eq_div_of_mul_eq_right hmpos.ne' hj.2
+    have hsumK : ((∑ j ∈ s, (j + 1) : ℕ)) = s.card * (N / m) := by
+      calc ((∑ j ∈ s, (j + 1) : ℕ)) = ((∑ _j ∈ s, (N / m) : ℕ)) :=
+            Finset.sum_congr rfl heach
+        _ = s.card * (N / m) := by rw [Finset.sum_const, nsmul_eq_mul, Nat.cast_id]
+    have hK : ((∑ j ∈ s, (j + 1) : ℕ)) ≤ N / m := by
+      rw [hsumK]
+      calc s.card * (N / m) ≤ 1 * (N / m) := Nat.mul_le_mul_right _ hcard
+        _ = N / m := one_mul _
+    have hcast : ((↑((∑ j ∈ s, (j + 1) : ℕ)) : ℂ)) = ∑ j ∈ s, ((j + 1 : ℕ) : ℂ) := by
+      exact Nat.cast_sum s (fun j => j + 1)
+    have hnorm : ‖(↑((∑ j ∈ s, (j + 1) : ℕ)) : ℂ)‖ = ((↑((∑ j ∈ s, (j + 1) : ℕ)) : ℝ)) := by
+      exact Complex.norm_natCast _
+    calc ‖∑ j ∈ s, ((j + 1 : ℕ) : ℂ)‖
+        = ‖(↑((∑ j ∈ s, (j + 1) : ℕ)) : ℂ)‖ := by rw [hcast]
+      _ = ((↑((∑ j ∈ s, (j + 1) : ℕ)) : ℝ)) := hnorm
+      _ ≤ ((↑(N / m : ℕ)) : ℝ) := by exact_mod_cast hK
+      _ = (N:ℝ)/(m:ℝ) := by
+          have hd : ((N / m : ℕ) : ℝ) * (m:ℝ) = (N:ℝ) := by
+            rw [← Nat.cast_mul, Nat.div_mul_cancel hmn]
+          field_simp
+          linarith [hd]
+  · rw [if_neg hmn]
+    have hempty : s = ∅ := by
+      rw [hs, Finset.filter_eq_empty_iff]
+      intro j hj hmul
+      exact hmn ⟨j+1, hmul.symm⟩
+    rw [hempty]
+    simp
+
+/-- The minor-arc form of the identity, split as: whole-circle integral minus the sum over the
+major arcs (Lemma 17.9a decomposition, but with the exact geometric integrand). -/
+lemma Tterm_eq_geom_Icc_sub_arcs (N m : ℕ) (hm : 1 ≤ m)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    Tterm N m (-(N : ℤ))
+      = (m : ℝ) * (∫ x in Set.Icc (0 : ℝ) 1,
+            e (-((N : ℝ) * x)) * geomWeight (2 * N / m) (e ((m : ℝ) * x))).re
+        - (m : ℝ) * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+            ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ∫ α in majorArc N q a,
+                e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α))).re := by
+  rw [Tterm_eq_geometric_integral N m hm]
+  have hf : Continuous (fun x : ℝ =>
+      e (-((N : ℝ) * x)) * geomWeight (2 * N / m) (e ((m : ℝ) * x))) := by
+    apply Continuous.mul
+    · exact e_continuous.comp ((continuous_const.mul continuous_id).neg)
+    · exact (continuous_geomWeight _).comp (e_continuous.comp (continuous_const.mul continuous_id))
+  rw [integral_minorArcs_eq_Icc_sub_sum N hf hN]
+  rw [Complex.sub_re, mul_sub]
+
 end Goldbach
