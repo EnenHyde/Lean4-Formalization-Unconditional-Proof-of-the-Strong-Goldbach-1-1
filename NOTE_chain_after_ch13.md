@@ -2294,3 +2294,101 @@ Error log round 76: 9 Lean errors over four compile rounds, 5 root causes:
   5. `Nat.ceil_pos.mpr` gives `1 <= D` in `Nat` (use it directly for `sum_inv_sq_tail_le`), while
      the real positivity of `D` must be obtained by casting, not by `linarith` on the ceiling.
 
+## 71. Round 77: re-reading Prop 17.9, why (2255) cannot be used as stated, and an elementary replacement route
+
+Re-read (manuscript): lines 2104-2123 ((17.1), (17.2)), 2181-2288 (Lemma 17.6, Prop 17.6a (17.9),
+Prop 17.7 (17.10), Lemma 17.7a (17.11), Remark 17.8, Prop 17.9 (17.12) with Steps 1-3, Lemma 17.9a),
+2290-2360 (Lemma 17.10a (17.13), Prop 17.10 (17.14)), 2559-2567 (Lemma 18.7a (18.4)).
+No Lean code was changed in this round (analysis round); the target `Goldbach.SwWeighted` stays
+green (8752 jobs).
+
+1. Step 1 (Ramanujan expansion of S) -- verified, already formalized.
+   For even M, S(M)/(2 C_2) = prod_{p | M, p > 2} (1 + 1/(p-2))
+   = sum_{d | M, d odd, mu^2(d) = 1} 1/phi2(d)  (expand the Euler product over squarefree odd
+   divisors; p = 2 is excluded by the factor 2 C_2).  Lean: `singularSeries_eq_divisor_sum`.
+
+2. Step 3 (main term d <= P, parity folding) -- verified, already formalized (proved).
+   N even, d odd: k = -N (d) and 2 | N+k  <=>  k = -N (2d) (k is even).  Lemma 17.9a with
+   m = 2d <= 2P gives <= 2dQ L^{O(1)} = 2dN L^{O(1)}/P; the d-sum uses
+   sum_{d<=P} mu^2(d) d/phi2(d) << P, via d/phi2(d) = (1 * h)(d), h(p) = 2/(p-2),
+   sum_e h(e)/e << 1.  Total <= 4C_2 N L^{O(1)}/L^2 = o(N/L).
+   Lean: `sw_mainPart_le`, `sw_mainPart_tendsto_zero` (already proved).
+
+3. Lemma 17.9a actually holds for every m <= Q/(2 pi), not only for m <= 2P.
+   The distance computation only uses:
+   (i)  distinct reduced fractions with denominators <= max(P,m) are at distance
+        >= 1/(q q') >= 1/max(P,m)^2, and
+   (ii) 2 pi m Delta_q <= 2/q, i.e. m <= N/(pi P) = Q/pi.
+   Hence |T_m(a)| << m Q L^{O(1)} for every 1 <= m <= Q/(2 pi).
+   (The paper writes "1/(mP) >= 1/(mQ)"; the honest denominator is max(P,m)^2 >= m Q, which
+   requires m <= Q.)  Lean: `abs_Tterm_le_2P` (hypothesis 2 m <= Q).
+
+4. (2255) is FALSE as a pointwise bound, so it must not be axiomatized or assumed.
+   For m = 2d with N/2 < d <= N the class {|k| <= N, k = -N (2d)} = {-N, 2d - N}, hence
+   T_{2d}(-N) = 2d kappa(2d - N); at d = N this is 2N kappa(N).  The paper itself uses
+   N kappa(N) << P tau(N) = P N^{o(1)} (line 2575), which is much larger than the claimed
+   N L^{O(1)}/d ~ L^{O(1)}.  So the uniform pointwise claim (2255) cannot hold, and the
+   sentence "the arc-endpoint b-sum is absorbed through the Ramanujan sums ... together with
+   d > P" hides a cancellation that is not available.  Consequences:
+   (a) the pointwise interface `sum_div_phi2_tail_le_of_class_bound` (which postulates (2255)
+       for every m > 2P) must not be instantiated in the final assembly; it is stronger than
+       what is true;
+   (b) the paper's Step 2 is not a complete proof; an extra argument is needed.
+   Two harmless simplifications in the paper's Step 2: the parity indicator 1_{2 | N+k} is
+   dropped (this only enlarges the object) and the k = 0 slot is booked as N rather than N|m|
+   (again an upper bound).  Neither affects the conclusion.
+
+5. Elementary replacement route (new plan; no new axiom, no (2255)).
+   Exact identity.  Put G_J(x) = sum_{j=1}^{J} j x^j, J = floor(2N/m).  Then
+       T_m := Tterm N m (-N) = m * Re int_majorArcs e(-N alpha) G_J(e(m alpha)) d alpha,   (A)
+   because k = j m - N for j = 0..J and N + k = j m; the k = 0 slot (when m | N) carries the
+   weight N and kappa(0) = |majorArcs| = Re int_majorArcs 1, so (A) is exact (no correction
+   term is needed).
+   Arc analysis.  On the arc I(q,a) (q <= P, (a,q) = 1, half width Delta_q = P/(qN)):
+   (a) q does not divide m: for alpha in I(q,a), |1 - e(m alpha)| >= 2/q - 2 pi m Delta_q
+       >= 1/q provided m <= Q/pi.  Using the package's `abs_sum_range_succ_mul_cexp_le`
+       (||G_J(x)|| <= 4J/||1-x||) and sum_{q<=P} phi(q) q <= P^3, the total contribution of
+       these arcs is <= (2P/N)(mJ) sum_{q<=P} phi(q) q <= 4 P^4   (since mJ <= 2N).
+   (b) q divides m: e(m a/q) = 1, so the arc integral factors as e(-Na/q) I_q with
+       I_q = int_{-Delta}^{Delta} e(-N beta) G_J(e(m beta)) d beta, and the a-sum is the
+       Ramanujan sum c_q(N).  Writing
+       I_q = sum_j j sin(2 pi (jm-N) Delta_q) / (pi (jm-N))
+       and splitting into j <= N/(2m) (then |jm-N| >= N/2), the at most two exceptional j with
+       |jm-N| < m, and the rest (sum_h 1/h <= log N) gives
+            |I_q| <= C (N log N / m^2 + P/(q m)).
+       With |c_q(N)| <= gcd(q,N) this yields the sharp-range bound
+            |T_m| <= C1 (N L / m) D(m) + C2 P tau(m) + C3 P^4,
+            D(m) := sum_{q | m, q <= P} gcd(q,N),                                        (B)
+       for every 2 <= m <= 2 P^2 L^2 (and m <= Q/pi).
+   Summation (the tail of Prop 17.9).  Tail = sum_{d > P} (1/phi2(d)) T_{2d} and
+   Sw = (2 C_2/L^2) Tail; the target is Tail = o(N L).
+   - middle range P < d <= D0 := P^2 L^2: (B) gives
+        sum <= C1 N L sum_{q<=P} gcd(q,N) sum_{d>P, q | 2d} 1/(2d phi2(d))
+               + (P tau + P^4) * polylog.
+     The inner sum is ~ (1/q^2) loglog (q/P) -- the d > P cutoff supplies a factor q/P -- and
+     sum_{q<=P} gcd(q,N)/q^2 <= C sigma(N)/N << loglog N (from
+     sum_q gcd(q,N)/q^2 = sum_{e | N} phi(e)/e^2 sum_{e | q <= P} 1/q^2), so the whole middle
+     range is <= C N L (loglog)^2 L^{1/4} e^{L^{1/4}/log L}/P = o(N L).  The
+     (P tau(m) + P^4) terms sum to at most (P + P^4) * polylog = o(N L).
+   - crude range d > D0: the already proved `Tterm_two_mul_nonzero_le` gives
+     |T_{2d}| <= N 1_{2d | N} + 4(P+1)P(N/d + 1), and the weighted sum is
+     <= N loglog N + P^2 N e^{o(L)}/D0 + P^2 loglog N * L = o(N L).
+   Hence Tail = o(N L) and `Sw_weighted_kappa_sum` follows with no new axiom.
+
+6. Next Lean targets (all elementary; most tools already exist in SwWeighted.lean):
+   L1 (A): `Tterm_eq_geometric_integral` (finite-sum/integral interchange + geometric identity).
+   L2 non-aligned arcs: reuse `inv_mul_le_distToInteger_majorArc_shift` (distance >= 1/(q m) - Delta)
+      and `abs_sum_range_succ_mul_cexp_le`, plus `sum_range_mul_self_le_cube` for sum phi(q) q.
+   L3 aligned arcs: the I_q bound (sin/geometric sums + harmonic sums) and the Ramanujan-sum
+      collapse (existing `sum_range_e_div_eq`, `ramanujanSum_abs_le_gcd`).
+   L4 (B): the class-sum sharp bound.
+   L5 the tail split at D0 and the divisor sums (`sum_inv_primeFactors_le_logloglog_self`
+      for sigma(N)/N << loglog; `sum_inv_sq_tail_le`, and the round-76 lemmas
+      `sum_inv_phi2_tailIdx_le`, `sum_inv_mul_phi2_tailLarge_le` for the decaying tails).
+   L6 final assembly + limit.
+   L1-L4 replace the earlier plan "A2 via Ramanujan sums on the major arcs", which was built on
+   the paper's (2255); the new route is shorter and avoids the shifted-kernel machinery for the
+   middle range.
+
+Error log round 77: no Lean file was compiled in this round (analysis round), 0 Lean errors;
+the previously built target `Goldbach.SwWeighted` is green (8752 jobs).

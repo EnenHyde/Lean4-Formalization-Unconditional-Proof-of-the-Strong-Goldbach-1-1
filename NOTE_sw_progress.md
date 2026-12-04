@@ -1015,3 +1015,20 @@ Item 76 (round 76). Phase A1 progress: `tailLargeIdx`, `sum_inv_phi2_tailIdx_le`
 (`sum 1/(d phi2) over tailLargeIdx <= Ck (logN+2)^6 / D`, D = ceil(P^2 (logN+2)^6)).
 Next: assemble `sum_div_phi2_tailLarge_le` (crude class bound + divisor bound + these two sums),
 then the sharp-range bound (A2) via Ramanujan sums.
+
+Item 77 (round 77). Re-read Prop 17.9 + manual re-derivation (no Lean change this round).
+Findings: (1) Step 1 and Step 3 of Prop 17.9 are correct and already formalized
+(`singularSeries_eq_divisor_sum`, and the main part `sw_mainPart_tendsto_zero` is proved);
+(2) Lemma 17.9a's distance argument gives the bound for all m <= Q/(2 pi), not only m <= 2P
+(this is `abs_Tterm_le_2P`); (3) the paper's pointwise (2255) is FALSE for d near N
+(since T_{2d}(-N) = 2d kappa(2d-N) and N kappa(N) << P tau(N) = P N^{o(1)} >> L^{O(1)}),
+so the interface `sum_div_phi2_tail_le_of_class_bound` must not be instantiated;
+(4) new elementary route to the Sw axiom: exact identity
+T_m = m * Re int_majorArcs e(-N alpha) G_J(e(m alpha)), G_J(x) = sum_{j<=J} j x^j,
+J = floor(2N/m); splitting major arcs into q | m ("aligned") and q does not divide m
+("non-aligned") gives the sharp-range bound
+|T_m| <= C1 (N L/m) sum_{q|m,q<=P} gcd(q,N) + C2 P tau(m) + C3 P^4 for m <= 2 P^2 L^2,
+which combined with the crude range (d > P^2 L^2, `Tterm_two_mul_nonzero_le`) yields
+Tail = sum_{d>P} (1/phi2) T_{2d} = o(N L), i.e. exactly the Sw axiom.
+Next: L1 `Tterm_eq_geometric_integral`, then L2 (non-aligned arcs), L3 (aligned I_q),
+L4 (sharp bound), L5 (tail split at D0), L6 (final limit).
