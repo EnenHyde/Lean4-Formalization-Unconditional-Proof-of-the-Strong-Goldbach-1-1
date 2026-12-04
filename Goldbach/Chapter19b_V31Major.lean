@@ -65,3 +65,30 @@ lemma sum_majorArcIndex_split (N : ℕ) (hP : 1 ≤ Nat.floor (paramP N)) (g : �
   simp only [Finset.sum_singleton] at hsplit
   rw [← hsplit]
   ring
+
+open Goldbach
+
+/-- Full major-arc decomposition of the `(3,1)` component into the central-arc integral and the
+interval integrals over all nontrivial arcs. -/
+lemma major_arc_integral_f31_eq_intervals (N : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    (∫ α in majorArcs N, F3 N α * E1 N α * e (-(N : ℝ) * α))
+      = (∫ β in Set.Icc (-(paramDelta N 1)) (paramDelta N 1),
+            F3 N β * E1 N β * e (-(N : ℝ) * β))
+        + ∑ p ∈ (majorArcIndex N).filter (fun p => 1 ≤ p.2),
+            ∫ β in ((p.2 : ℝ) / (p.1 : ℝ) - paramDelta N p.1)..((p.2 : ℝ) / (p.1 : ℝ) + paramDelta N p.1),
+              F3 N β * E1 N β * e (-(N : ℝ) * β) := by
+  have hP1 := paramP_ge_one N
+  have hP : 1 ≤ Nat.floor (paramP N) := Nat.le_floor (by exact_mod_cast hP1)
+  rw [majorArc_integral_decomp_f31 N hstrict]
+  rw [sum_majorArcIndex_split N hP]
+  congr 1
+  · exact central_arc_integral_f31 N hN hstrict
+  · refine Finset.sum_congr rfl ?_
+    intro p hp
+    rw [Finset.mem_filter] at hp
+    obtain ⟨hpidx, ha1⟩ := hp
+    rw [mem_majorArcIndex] at hpidx
+    obtain ⟨hq, hqP, haq, hcop⟩ := hpidx
+    exact arc_integral_f31_eq_interval N p.1 p.2 hN hq ha1 haq

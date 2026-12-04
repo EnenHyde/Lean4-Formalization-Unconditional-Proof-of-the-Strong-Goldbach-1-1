@@ -3853,3 +3853,8 @@ In `Chapter19b_V31Major`: `e_neg_mul_add_one` (`e (-(N*a)) = e (-(N*(a+1)))` via
 
 `sum_majorArcIndex_split` (Chapter19b): `sum_{p in majorArcIndex N} g p = g (1,0) + sum_{p in majorArcIndex N, 1 <= p.2} g p` (`1 <= floor(paramP N)`), using `majorArcIndex_filter_zero`. This isolates the central arc `(1,0)` in the arc-sum, matching the separate interval forms proved in r124 (nontrivial arcs) and r127 (central arc).
 
+
+## 115. Round 129 (full arc-sum identity for the (3,1) component)
+
+`major_arc_integral_f31_eq_intervals` (Chapter19b): combines `majorArc_integral_decomp_f31` (r123), `sum_majorArcIndex_split` (r128), `central_arc_integral_f31` (r127), `arc_integral_f31_eq_interval` (r124): the major-arc integral of `F3 E1 e(-N a)` equals the central-arc interval integral plus the sum over nontrivial arcs of their interval integrals (`2P^2 <= N` and strict version; `hP` from `paramP_ge_one`).
+
