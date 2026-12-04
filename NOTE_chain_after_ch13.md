@@ -551,3 +551,43 @@ Missing formal inputs identified (paper §11.4, §12.2):
       `P·L·N e^{−c√L}/L = o(N/L²)` and the Φ₂-remainder by M1's cancellation).
 
 Error log round 25: 0 Lean errors (decomposition verified in the first scratch iteration).
+
+## 22. Round 26: analysis of M1 (Lemma 10.9) - the real analysis it needs
+
+Goal (paper Lemma 10.9 + Cor. 10.10): for `j = 1,2`,
+  `∫_{−Δ_q}^{Δ_q} vΦ_j e(−Nβ)dβ = j! N (1 + O(qQL^j/N))`
+(only the weaker relative error `O(L^{O(1)} q/P)` is actually needed downstream).
+
+The paper's proof uses a `δ`-function computation:
+`∫_ℝ vΦ_1 e(−Nβ)dβ = ∫_0^N∫_2^N log(N/t)δ(u+t−N)dudt = ∫_2^N log(N/t)dt = N(1+O(L/N))`
+and then the truncation tails `|vΦ_k| ≤ L^k/(π²β²)` (Cor. 10.10).
+
+Formalisation analysis (checking what is/is not in Mathlib):
+* Mathlib has NO Dirichlet integral `∫_0^∞ sin x/x dx = π/2` and no `Si` function;
+  it does have `integral_exp_mul_Ioi` (`ImproperIntegrals.lean`) and `integral_exp_mul_I_eq_sin`,
+  so the classical route
+  `∫_0^∞ sin x/x dx = ∫_0^∞ ∫_0^∞ e^{−xy} sin x dx dy = ∫_0^∞ dy/(1+y²) = π/2`
+  is formalisable (Fubini for `e^{−xy}`, then `arctan`).
+* The rigorous version of the `δ` computation needs the *concentration lemma*
+  `∫_−Δ^Δ ∫∫ w(u,t) e(β(u+t−N)) dudt dβ = (∫ w(N−t,t)dt)(1+O(1/(NΔ)))`,
+  which reduces to the Dirichlet-integral convergence factor
+  `K_Δ(s) = sin(2πΔs)/(π s)`, `∫_ℝ K_Δ = 1`, `|K_Δ(s)| ≤ min(2Δ, 1/(π|s|))`.
+* Naive integration by parts in `β` does NOT give the main term (the derivatives of `v` are
+  `≈ N²`, so the IBP series diverges); the `δ`/concentration argument is genuinely needed.
+* The `v²` analogue (Lemma 10.6, Fejér) *is* already formalised (Ch12d/12f/16b) because `v²`
+  has the closed form `sin²(πNβ)/(π²β²)`; for `vΦ_j` there is no such closed form,
+  so the concentration lemma must be built.
+
+Planned pieces for M1 (rounds 27+):
+  A. Dirichlet integral `∫_0^∞ sin x/x dx = π/2` (via double integral + `arctan`).
+  B. `Si`-type function `si x = ∫_0^x sin t/t dt` (continuous extension at 0), oddness,
+     `|si x| ≤ |x|`, `|si x − π/2| ≤ 1/x` (integration by parts), used to evaluate
+     `∫_{−Δ}^{Δ} e(βx)dβ = sin(2πΔx)/(πx)`.
+  C. Concentration lemma for the double integral with weight `w(u,t) = log^j(N/t)`,
+     main term `∫_2^N log^j(N/t)dt = j!N + O(L^j)`.
+  D. Truncation tails `∫_{|β|≥Δ}vΦ_j e` bounded by `L^j/(π²Δ)` (integration by parts,
+     mirror of Ch12f `sin_div` tail estimates).
+
+Error log round 26: 0 Lean errors (research round); 2 corrections of the plan:
+  (i) naive IBP in `β` cannot produce Lemma 10.9's main term;
+  (ii) the Dirichlet integral is absent from Mathlib, so piece A must be built from scratch.
