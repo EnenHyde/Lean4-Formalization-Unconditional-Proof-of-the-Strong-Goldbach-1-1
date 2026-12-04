@@ -1438,3 +1438,53 @@ Error log round 56: 7 Lean errors, all mechanical:
   5. `integral_mono_on` needs explicit integrability of both sides;
   6-7. inserted lemma used bare `volume` inside `namespace Goldbach` -> `Unknown identifier volume`, fixed by
      `MeasureTheory.volume` (the scratch file had `open MeasureTheory`).
+## 52. Round 57-58: absent-pole minor-arc bound PROVED (Lemma 17.9a without `m <= P`)
+
+Two new lemmas in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms, build **8752 jobs**,
+verify **80/80**, 60 modules / 61 files / 72593 lines):
+
+* `sum_majorArc_eq_of_absent (N m b) ... (habs : paramP N < poleDen m b) (F)`:
+  when the pole denominator exceeds `P`, no arc of the major-arc family is the pole arc
+  (`q <= P < poleDen m b`), hence the double sum over arcs already equals its "pole-killed"
+  form (the `if` branch never fires).
+* `norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent (N m b) ... (hQ2m) (habs)`:
+  `|\int_sw D_N(alpha+b/m)| <= 50*log(2N+2)*mQ/(2N+1)`.
+
+Proof.  `int_sw = int_{1/Q}^{1-1/Q} - sum_arcs` (`integral_minorArcs_eq_Icc_inv_paramQ_sub_sum`),
+the window is split at the interior pole `p = poleNum/poleDen`
+(`integral_Icc_inv_paramQ_split_at_pole_of_Q2`), and in the absent case the arc double sum needs
+no pole correction (`sum_majorArc_eq_of_absent`): `int_sw = I1 + Imid + I2 - S` where `S` is the
+pole-killed arc sum (no cancellation now, unlike the `poleDen <= P` case).  Bound:
+`|I1|,|I2| <= 2 q0 Q/(2N+1)` (round 45), `|Imid| <= 2 + log(2N+2)` (round 56, via the translated
+interval `int_{1-D}^{1+D} = int_{-D}^{D}`, round 53), `|S| <= 32 m P^3/(2N+1)` (round 45 arc sum).
+Since `poleDen > P` forces `m > P`, we have `mQ/(2N+1) = (m/P)*(N/(2N+1)) > 1/3`, hence
+`2+log(2N+2) <= 9*log(2N+2)*mQ/(2N+1)`; with `P^3 <= Q` the total is `<= 50*log(2N+2)*mQ/(2N+1)`.
+The log factor is absorbed in Lemma 17.9a's `L^{O(1)}`.
+
+Consequence: the minor-arc kernel bound now holds for **all** `m` with `2m <= Q` (i.e. `m <= 2P`),
+by `by_cases poleDen m b <= P` (existing `_of_Q2` lemma vs this one).  Remaining for the Prop 17.9
+main term: `U/V/T`-term bounds carrying a polylog constant (`abs_Tterm_le` version for `m <= 2P`),
+then the sharp `sw_main_d_le`/`sw_mid_d_le` via `sum_div_phi2_le`, then the `d > P` tail.
+
+Next (round 58+): `abs_Uterm_le_log` / `abs_Vterm_le_log` / `abs_Tterm_le_log` (by_cases on
+`poleDen m b <= P`, log allowed), then the sharpened `sw_main_complete_le`.
+
+Error log round 57-58: 9 Lean errors (plus two tooling mistakes):
+  1-2. generator written with a Python raw string `r'''...'''`, so `\uXXXX` escapes were not
+     decoded -> Lean saw literal backslashes ("unexpected token '\'"); fixed by a plain
+     triple-quoted string;
+  3. `Real.log_le_log` takes a non-strict bound -> `hexp.le`;
+  4. `linarith` side goal `exp 1 < 2N+2` needed `N >= 1` (use `hNpos`);
+  5. `rw [lt_div_iff_0 ...]` pattern mismatch because `up(2*N+1)` had not been pushed to
+     `2*up(N)+1`: insert `push_cast`; and `up(m) * (up(N) / P)` needs `rw [<- mul_div_assoc]`
+     before `lt_div_iff_0`;
+  6. `ring` after `rw [h23, hwin, hsum]` -> "No goals to be solved": the rewrites already close
+     `hmain`;
+  7. `linarith` cannot see through a variable denominator `... / M`: distribute with
+     `rw [mul_div_assoc]` first (hA); for hB reassociate inside a `calc` with `ring_nf`;
+  8-9. repeats of 5 and 6/7 in one failed patch run (the run itself was harmless).
+Tooling lessons: (a) never round-trip non-ASCII text files through `Get-Content | Set-Content`
+in Windows PowerShell (default ANSI decoding corrupted the Greek delta into CJK); write generators
+with the file tools, UTF-8 only; (b) `python -c @'...'@` here-strings lose embedded double quotes
+-- write the patch script to a file and run it.
+

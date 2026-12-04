@@ -893,3 +893,10 @@ Chapter 18's `setIntegral_finset_biUnion_Icc_le` (unusable here: `card ~ P²`):
    (special arcs `r | m`).
 
 
+
+Item 58 (round 57-58). Absent-pole minor-arc bound DONE, see NOTE_chain_after_ch13.md section 52:
+`norm_integral_minorArcs_dirichletKernel_shift_le_of_Q2_absent` gives
+`|int_sw D_N(.+b/m)| <= 50 log(2N+2) mQ/(2N+1)` when `poleDen m b > P`; combined with the existing
+`_of_Q2` lemma (case `poleDen m b <= P`) this closes the Lemma 17.9a kernel bound for every
+`m <= 2P`.  Next: `U/V/T`-term bounds with the log constant, then the sharp main term and the
+`d > P` tail.
