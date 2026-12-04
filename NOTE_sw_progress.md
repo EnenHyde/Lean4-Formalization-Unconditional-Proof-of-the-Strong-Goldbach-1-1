@@ -1205,3 +1205,10 @@ transient retry): `integral_Icc_geomWeight_eq` (whole-circle integral `= N/m` if
 `Tterm_eq_shift` (`T_m(-N) = N·1_{m|N} - m·Re(Σ_{all major arcs}∫)`). Error log (~17 errors /
 7 rounds, 8 root causes) in section 89. Next: final sharp T_m bound (glue `nonaligned_arc_sum_le`
 + `aligned_arcs_sum_le`), then L5-2/3/4, L6, L7.
+
+Item 96 (round 95). L4 COMPLETE in `Goldbach/SwWeighted.lean` (build green 8752 jobs):
+`Tterm_sharp_le` (`|T_m(-N)| <= N·1_{m|N} + 8P³ + 64·(N(log N+4)/m)·Σ_{q|m,q<=P}gcd(q,N)`).
+Thus L1, L2, L3, L4 are all COMPLETE. Error log (11 errors / 5 rounds, 7 root causes) in
+section 90. Remaining: L5-2/3/4 (tail estimates: `Π(1+1/p) <= C loglog N`, `Σ gcd/q² <= Cσ(N)/N`,
+tail split at `D₀ = P²L²`), L6 (d-filter split + final Tendsto), L7 (Ch20b axiom replacement,
+full build, `#print axioms`, FIDELITY/AUDIT, verify/commit).

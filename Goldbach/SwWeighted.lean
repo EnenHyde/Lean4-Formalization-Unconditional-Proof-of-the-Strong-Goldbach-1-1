@@ -13770,4 +13770,195 @@ lemma Tterm_eq_shift (N m : ℕ) (hm : 1 ≤ m) (hNle : 2 * paramP N * paramP N 
   · rw [if_neg hdvd, if_neg hdvd]
     simp
 
+
+/-! ## L4 (second half): the sharp `T_m` bound (`COMPLETE`)
+
+`Tterm_sharp_le`: `|T_m(-N)| <= N·1_{m|N} + 8P^3 + 64·(N(log N+4)/m)·Σ_{q|m,q<=P}gcd(q,N)`.
+-/
+
+set_option maxHeartbeats 1200000 in
+/-- **L4 (sharp `T_m` bound)**. -/
+lemma Tterm_sharp_le (N m : ℕ) (hm : 2 ≤ m) (hN : 2 ≤ N)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ))
+    (hPm1 : (paramP N) * (m : ℝ) ≤ (N : ℝ) * (Real.log (N : ℝ) + 1))
+    (hmN : (m : ℝ) ≤ (N : ℝ))
+    (hmN2 : (m : ℝ) * (Real.log (N : ℝ) + 1) ≤ (N : ℝ) * (Real.log (N : ℝ) + 4))
+    (hL1 : 1 ≤ Real.log (N : ℝ))
+    (hmP : (m : ℝ) * paramP N * 2 * Real.pi ≤ (N : ℝ)) :
+    |Tterm N m (-(N : ℤ))|
+      ≤ (if m ∣ N then (N : ℝ) else 0) + 8 * (paramP N) ^ 3
+        + 64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ))
+            * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+                (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ)) := by
+  have hNle : 2 * paramP N * paramP N ≤ (N : ℝ) := le_of_lt hstrict
+  have hNposR : (0 : ℝ) < (N : ℝ) := by
+    have hP1 : (1 : ℝ) ≤ paramP N := by exact_mod_cast paramP_ge_one N
+    have hP0 : (0 : ℝ) ≤ paramP N := by linarith
+    have hPP : (1 : ℝ) ≤ paramP N * paramP N := by
+      calc (1:ℝ) = 1 * 1 := by norm_num
+        _ ≤ paramP N * paramP N := mul_le_mul hP1 hP1 (by norm_num) hP0
+    nlinarith [hPP, hstrict]
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  set f : ℝ → ℂ := fun α => e (-((N : ℝ) * α)) * geomWeight (2 * N / m) (e ((m : ℝ) * α)) with hf
+  set S : Finset ℕ := (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q) with hS
+  set Bal : ℂ := ∑ q ∈ S.filter (fun q => q ∣ m),
+      ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), ∫ α in majorArc N q a, f α with hBal
+  set Bnon : ℂ := ∑ q ∈ S.filter (fun q => ¬ q ∣ m),
+      ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q), ∫ α in majorArc N q a, f α with hBnon
+  have hshift := Tterm_eq_shift N m (by omega) hNle (by omega)
+  have hsplit : (∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        ∫ α in majorArc N q a, f α) = Bal + Bnon := by
+    rw [hBal, hBnon]
+    rw [Finset.sum_filter_add_sum_filter_not S (fun q => q ∣ m)]
+  -- aligned part
+  have hBal_pair : Bal = ∑ p ∈ (majorArcIndex N).filter (fun p => p.1 ∣ m),
+      ∫ α in majorArc N p.1 p.2, f α := by
+    have hA : Bal = ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+        (if q ∣ m then (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ∫ α in majorArc N q a, f α) else 0) := by
+      rw [hBal, hS, ← Finset.sum_filter]
+    have hB : (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+          (if q ∣ m then (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            ∫ α in majorArc N q a, f α) else 0))
+        = ∑ p ∈ majorArcIndex N, (if p.1 ∣ m then (∫ α in majorArc N p.1 p.2, f α) else 0) := by
+      rw [show (∑ p ∈ majorArcIndex N, (if p.1 ∣ m then (∫ α in majorArc N p.1 p.2, f α) else 0))
+          = ∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q),
+              ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+                (if q ∣ m then (∫ α in majorArc N q a, f α) else 0) from
+        sum_majorArcIndex_eq N (fun q a => if q ∣ m then (∫ α in majorArc N q a, f α) else 0)]
+      apply Finset.sum_congr rfl
+      intro q hq
+      by_cases hqm : q ∣ m
+      · rw [if_pos hqm]
+        apply Finset.sum_congr rfl
+        intro a ha
+        rw [if_pos hqm]
+      · rw [if_neg hqm]
+        rw [Finset.sum_eq_zero]
+        intro a ha
+        rw [if_neg hqm]
+    have hC : (∑ p ∈ majorArcIndex N, (if p.1 ∣ m then (∫ α in majorArc N p.1 p.2, f α) else 0))
+        = ∑ p ∈ (majorArcIndex N).filter (fun p => p.1 ∣ m),
+            ∫ α in majorArc N p.1 p.2, f α := by
+      rw [← Finset.sum_filter]
+    rw [hA, hB, hC]
+  have hBal_bound : ‖Bal‖
+      ≤ 64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)
+          * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+              (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ)) := by
+    rw [hBal_pair]
+    exact aligned_arcs_sum_le N m hm hN hstrict hPm1 hmN hmN2 hL1
+  -- non-aligned part
+  have hBnon_bound : ‖Bnon‖ ≤ 4 * ((2 * N / m : ℕ) : ℝ) * (paramP N) ^ 3 / (N : ℝ) := by
+    have h := nonaligned_arc_sum_le N m (2 * N / m) (by omega) hNle hmP
+    have hshape : ‖Bnon‖ ≤ ∑ q ∈ S.filter (fun q => ¬ q ∣ m),
+        ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+          ‖∫ α in majorArc N q a, f α‖ := by
+      rw [hBnon]
+      refine (norm_sum_le _ _).trans ?_
+      apply Finset.sum_le_sum
+      intro q hq
+      exact norm_sum_le _ _
+    refine hshape.trans ?_
+    have hfil : S.filter (fun q => ¬ q ∣ m)
+        = (Finset.range (Nat.floor (paramP N) + 1)).filter (fun q => 0 < q ∧ ¬ q ∣ m) := by
+      rw [hS, Finset.filter_filter]
+    rw [hfil]
+    simpa [hf] using h
+  -- `m·(4JP³/N) ≤ 8P³`
+  have hJle : ((2 * N / m : ℕ) : ℝ) ≤ 2 * (N : ℝ) / (m : ℝ) := by
+    have h := (Nat.cast_div_le (m := 2 * N) (n := m) :
+      ((2 * N / m : ℕ) : ℝ) ≤ ((2 * N : ℕ) : ℝ) / (m : ℝ))
+    have h2 : ((2 * N : ℕ) : ℝ) = 2 * (N : ℝ) := by push_cast; ring
+    rwa [h2] at h
+  have hmJ : (m : ℝ) * ((2 * N / m : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+    have h1 : (m : ℝ) * ((2 * N / m : ℕ) : ℝ) ≤ (m : ℝ) * (2 * (N : ℝ) / (m : ℝ)) :=
+      mul_le_mul_of_nonneg_left hJle (le_of_lt hmR)
+    have h2 : (m : ℝ) * (2 * (N : ℝ) / (m : ℝ)) = 2 * (N : ℝ) := by field_simp
+    linarith
+  have hmnon : (m : ℝ) * (4 * ((2 * N / m : ℕ) : ℝ) * (paramP N) ^ 3 / (N : ℝ))
+      ≤ 8 * (paramP N) ^ 3 := by
+    have h1 : (m : ℝ) * (4 * ((2 * N / m : ℕ) : ℝ) * (paramP N) ^ 3 / (N : ℝ))
+        = 4 * ((m : ℝ) * ((2 * N / m : ℕ) : ℝ)) * (paramP N) ^ 3 / (N : ℝ) := by ring
+    rw [h1]
+    have h2 : 4 * ((m : ℝ) * ((2 * N / m : ℕ) : ℝ)) * (paramP N) ^ 3 / (N : ℝ)
+        ≤ 4 * (2 * (N : ℝ)) * (paramP N) ^ 3 / (N : ℝ) := by
+      apply div_le_div_of_nonneg_right _ (le_of_lt hNposR)
+      apply mul_le_mul_of_nonneg_right _ (pow_nonneg (le_of_lt (paramP_pos N)) 3)
+      linarith
+    have h3 : 4 * (2 * (N : ℝ)) * (paramP N) ^ 3 / (N : ℝ) = 8 * (paramP N) ^ 3 := by
+      field_simp
+      ring
+    linarith
+  -- Re-bounds
+  have hre : |((∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+      ∫ α in majorArc N q a, f α)).re|
+      ≤ ‖Bal‖ + ‖Bnon‖ := by
+    rw [hsplit]
+    calc |(Bal + Bnon).re| ≤ |Bal.re| + |Bnon.re| := by
+          rw [Complex.add_re]
+          exact abs_add_le _ _
+      _ ≤ ‖Bal‖ + ‖Bnon‖ := by
+          have h1 := Complex.abs_re_le_norm Bal
+          have h2 := Complex.abs_re_le_norm Bnon
+          linarith
+  -- final
+  have hEq : Tterm N m (-(N : ℤ))
+      = (if m ∣ N then (N : ℝ) else 0)
+          - (m : ℝ) * ((∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ∫ α in majorArc N q a, f α)).re := by
+    rw [hshift, hS]
+  rw [hEq]
+  have hchain : |(if m ∣ N then (N : ℝ) else 0)
+        - (m : ℝ) * ((∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+            ∫ α in majorArc N q a, f α)).re|
+      ≤ (if m ∣ N then (N : ℝ) else 0) + (m : ℝ) * (‖Bal‖ + ‖Bnon‖) := by
+    calc |(if m ∣ N then (N : ℝ) else 0)
+          - (m : ℝ) * ((∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+              ∫ α in majorArc N q a, f α)).re|
+        ≤ |(if m ∣ N then (N : ℝ) else 0)|
+            + |(m : ℝ) * ((∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+                ∫ α in majorArc N q a, f α)).re| := abs_sub _ _
+      _ = (if m ∣ N then (N : ℝ) else 0)
+            + (m : ℝ) * |((∑ q ∈ S, ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+                ∫ α in majorArc N q a, f α)).re| := by
+          rw [abs_mul, abs_of_nonneg (le_of_lt hmR)]
+          congr 1
+          by_cases hd : m ∣ N
+          · rw [if_pos hd, abs_of_nonneg (le_of_lt hNposR)]
+          · rw [if_neg hd, abs_zero]
+      _ ≤ (if m ∣ N then (N : ℝ) else 0) + (m : ℝ) * (‖Bal‖ + ‖Bnon‖) := by
+          have h := mul_le_mul_of_nonneg_left hre (le_of_lt hmR)
+          linarith
+  refine hchain.trans ?_
+  -- expand `m·(‖Bal‖+‖Bnon‖)` and rewrite the constant
+  have hsum : (m : ℝ) * (‖Bal‖ + ‖Bnon‖)
+      ≤ (m : ℝ) * (64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)
+            * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+                (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ)))
+        + 8 * (paramP N) ^ 3 := by
+    have h3 : (m : ℝ) * ‖Bal‖
+        ≤ (m : ℝ) * (64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)
+            * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+                (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ))) :=
+      mul_le_mul_of_nonneg_left hBal_bound (le_of_lt hmR)
+    have h4 : (m : ℝ) * ‖Bnon‖ ≤ 8 * (paramP N) ^ 3 :=
+      (mul_le_mul_of_nonneg_left hBnon_bound (le_of_lt hmR)).trans hmnon
+    nlinarith [h3, h4]
+  have hstep : (if m ∣ N then (N : ℝ) else 0) + (m : ℝ) * (‖Bal‖ + ‖Bnon‖)
+      ≤ (if m ∣ N then (N : ℝ) else 0)
+          + (m : ℝ) * (64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)
+              * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+                  (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ)))
+          + 8 * (paramP N) ^ 3 := by linarith [hsum]
+  refine hstep.trans ?_
+  have hrewrite : (m : ℝ) * (64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2)
+        * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+            (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ)))
+      = 64 * ((N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ))
+          * (∑ q ∈ (Finset.range (Nat.floor (paramP N) + 1)).filter
+              (fun q => 0 < q ∧ q ∣ m), (Nat.gcd q N : ℝ)) := by
+    field_simp
+  linarith [hrewrite]
+
 end Goldbach

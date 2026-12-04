@@ -3300,3 +3300,47 @@ Note (build robustness, second occurrence): the first `lake build` after inserti
 with `Lean exited with code 3221225477` (access violation) and the immediate retry succeeded
 (8752 jobs). Pattern: inserting a very large lemma makes the first kernel check crash
 transiently; always retry the build once (as recorded in round 93).
+## 90. Round 95: L4 COMPLETE -- the sharp `T_m` bound
+
+One large new declaration in `Goldbach/SwWeighted.lean` (with `set_option maxHeartbeats 1200000`):
+
+* **`Tterm_sharp_le (2 <= m) (2 <= N) (2P² < N) (P·m <= N(L+1)) (m <= N)
+   (m(L+1) <= N(L+4)) (1 <= L) (m·P·2π <= N)`**:
+   `|T_m(-N)| <= N·1_{m|N} + 8P³ + 64·(N(log N + 4)/m)·Σ_{q|m,q<=P}gcd(q,N)`.
+  Proof:
+  1. `Tterm_eq_shift` writes `T_m = N1 - m·Re(Σ_all arcs)`;
+  2. split `Σ_all = Σ_{q|m} + Σ_{q∤m}` (`Finset.sum_filter_add_sum_filter_not`);
+  3. aligned: `Bal` is rewritten to the pair sum `Σ_{p ∈ majorArcIndex, p.1 | m}` (via
+     `sum_majorArcIndex_eq` + `Finset.sum_filter`), then round-93 `aligned_arcs_sum_le` gives
+     `‖Bal‖ <= 64(N(L+4)/m²)Σgcd`;
+  4. non-aligned: `‖Bnon‖ <= Σ norms <= 4JP³/N` by `norm_sum_le` + round-81
+     `nonaligned_arc_sum_le` (with `J = 2N/m`);
+  5. `m·(4JP³/N) <= 8P³` since `m·⌊2N/m⌋ <= 2N` (`Nat.cast_div_le` + `field_simp`);
+  6. combine: `|T_m| <= N1 + m(‖Bal‖+‖Bnon‖) <= N1 + m(64(N(L+4)/m²)Σ) + 8P³`, and
+     `m·(64(N(L+4)/m²)Σ) = 64(N(L+4)/m)Σ` (`field_simp`).
+  The `Re` extraction uses `abs_sub` and `Complex.abs_re_le_norm`.
+
+With L4 done, the SW-axiom removal has only the **d-sum/tail assembly** left:
+L5-2/3/4 (`Π(1+1/p) <= C loglog N`, `Σ gcd(q,N)/q²`, the tail split at `D₀ = P²L²`),
+L6 (split `Sw_eq_double_sum` into the `d <= P` main part and the `tailIdx` tail, final
+`Tendsto`), L7 (`import Goldbach.SwWeighted` in Ch20b, replace the axiom by the theorem,
+full `lake build`, `#print axioms`, update FIDELITY/AUDIT, verify/commit).
+
+Error log round 95: 11 Lean errors over 5 compile rounds, 7 root causes:
+  1. `abs_add` does not exist in this Mathlib: the triangle inequality for `|a+b|` is
+     `abs_add_le` (`abs_sub` is fine for `|a-b|`);
+  2. `positivity` cannot prove `0 <= (paramP N)^3` (opaque definition): use
+     `pow_nonneg (le_of_lt (paramP_pos N)) 3`;
+  3. `field_simp` sometimes leaves `4*2*P³ = P³*8` (needs `ring`) and sometimes closes the goal
+     (then a following `ring` gives "No goals") — check after each occurrence;
+  4. `simpa [hf] using h` is the clean way to transfer a bound stated with the unfolded
+     integrand to the `set`-abbreviated function `f`;
+  5. `Nat.cast_div_le` needs an explicit target type ascription
+     `(Nat.cast_div_le (m := 2*N) (n := m) : ((2*N/m : ℕ) : ℝ) ≤ ((2*N : ℕ) : ℝ)/(m:ℝ))`
+     followed by `push_cast; ring` for `↑(2N) = 2↑N` (recurrence of round 85);
+  6. the "outer if" gets eliminated by `Finset.sum_ite`/`sum_filter` machinery: the remaining
+     step only needs the *index cast* `(N/m-1+1) = N/m`;
+  7. when gluing a pointwise-`if` bound through a sum, resolve the inner `if` separately inside
+     the `Finset.sum_congr` (`rw [if_pos hqm]` under the sum), not at the outer level.
+
+Next round (96): L5-2/3/4 (tail estimates), then L6/L7.
