@@ -4131,3 +4131,13 @@ Scheduled every-40-round full check (r140 -> r180): `lake build` **8767 jobs gre
 
 New lemma `theta_le_mul_log_add`: `chebyshevTheta n <= n log n + n` (for all n), via `chebyshevTheta_natCast` + prime sum bound (each `log p <= log n`, number of primes `<= n` since `0` is not prime; `Finset.card_le_card` into `Icc 1 n`). Needed for the finite-block part of the theta-error sum estimate.
 
+
+## 158. Round 181 (theta error term helpers; theta-error sum lemma drafted)
+
+Inserted into Chapter19b:
+* `chebyshevTheta_nonneg'`: `0 <= theta(n)`;
+* `log_succ_sub_log_le_inv`: `log(n+1)-log n <= 1/n` (n>=1, via `log_le_sub_one_of_pos`);
+* `theta_err_term_le`: `|theta(n)-n| (log(n+1)-log n) <= log n + 2` (n>=1; uses `theta_le_mul_log_add` r180 and the two lemmas above).
+
+`theta_error_sum_le` drafted (scratch): split at `T >= max(x0, 2)`, first block `<= T(log T+2)`, second `<= C * sum_{n<N} e^{-c sqrt log n} <= 2C N e^{-(c/2) sqrt log N}` (r176), final constant `T(logT+2)+2C+1` with `1 <= N e^{-(c/2)sqrt log N}`. Remaining tactic errors in the draft (6): K positivity `nlinarith`, one unsolved block goal, an `omega` cast step, two `linarith` assembly steps, and a `rw [Finset.mul_sum]` pattern; to be fixed next round.
+

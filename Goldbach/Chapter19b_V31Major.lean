@@ -1268,3 +1268,52 @@ lemma theta_le_mul_log_add (n : ℕ) :
           apply mul_le_mul_of_nonneg_right _ (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ n)))
           exact_mod_cast hcard
       _ ≤ (n : ℝ) * Real.log (n:ℝ) + (n:ℝ) := by linarith [show (0:ℝ) ≤ (n:ℝ) by positivity]
+
+open Goldbach Filter
+
+/-- `θ` is nonnegative. -/
+lemma chebyshevTheta_nonneg' (n : ℕ) : 0 ≤ chebyshevTheta (n : ℝ) := by
+  rw [chebyshevTheta_natCast]
+  apply Finset.sum_nonneg
+  intro p hp
+  obtain ⟨hpr, hpprime⟩ := Finset.mem_filter.mp hp
+  have hprime : Nat.Prime p := hpprime
+  have hp2 : 2 ≤ p := Nat.Prime.two_le hprime
+  exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ p))
+
+/-- `log(n+1) - log n ≤ 1/n` for `n ≥ 1`. -/
+lemma log_succ_sub_log_le_inv (n : ℕ) (hn : 1 ≤ n) :
+    Real.log ((n : ℝ) + 1) - Real.log (n : ℝ) ≤ 1 / (n : ℝ) := by
+  have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hratio : ((n : ℝ) + 1) / (n : ℝ) = 1 + 1 / (n : ℝ) := by
+    field_simp
+  have hlog : Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)
+      = Real.log (((n : ℝ) + 1) / (n : ℝ)) := by
+    rw [Real.log_div (by positivity) hnpos.ne']
+  rw [hlog, hratio]
+  have h := Real.log_le_sub_one_of_pos (x := 1 + 1 / (n : ℝ)) (by positivity)
+  simpa using h
+
+/-- `|θ(n) - n| · (log(n+1) - log n) ≤ log n + 2` for `n ≥ 1`. -/
+lemma theta_err_term_le (n : ℕ) (hn : 1 ≤ n) :
+    |chebyshevTheta (n : ℝ) - (n : ℝ)| * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+      ≤ Real.log (n : ℝ) + 2 := by
+  have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have htheta := theta_le_mul_log_add n
+  have hE : |chebyshevTheta (n : ℝ) - (n : ℝ)| ≤ (n : ℝ) * Real.log (n : ℝ) + 2 * (n : ℝ) := by
+    have h1 : chebyshevTheta (n : ℝ) - (n : ℝ) ≤ (n : ℝ) * Real.log (n : ℝ) := by linarith
+    have h2 : -((n : ℝ) * Real.log (n : ℝ) + 2 * (n : ℝ)) ≤ chebyshevTheta (n : ℝ) - (n : ℝ) := by
+      have h3 : (0 : ℝ) ≤ chebyshevTheta (n : ℝ) := chebyshevTheta_nonneg' n
+      have hlognn : (0 : ℝ) ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast hn)
+      nlinarith [h3, hlognn]
+    rw [abs_le]
+    exact ⟨h2, by linarith⟩
+  have hdl := log_succ_sub_log_le_inv n hn
+  have hdl_nn : 0 ≤ Real.log ((n : ℝ) + 1) - Real.log (n : ℝ) := by
+    apply sub_nonneg.mpr
+    apply Real.log_le_log hnpos
+    linarith
+  calc |chebyshevTheta (n : ℝ) - (n : ℝ)| * (Real.log ((n : ℝ) + 1) - Real.log (n : ℝ))
+      ≤ ((n : ℝ) * Real.log (n : ℝ) + 2 * (n : ℝ)) * (1 / (n : ℝ)) :=
+        mul_le_mul hE hdl hdl_nn (by positivity)
+    _ = Real.log (n : ℝ) + 2 := by field_simp
