@@ -988,3 +988,88 @@ lemma abs_sinc_interval_sub_one_le (D t N : Real) (hD : 0 < D) (ht : 0 < t) (htN
   have hAN : N - t ≤ A := le_trans (le_max_right _ _) hAge
   have hkey := key A hAt hAN
   linarith [hkey, hAev]
+
+/-- Derivative of `t ↦ log N − log t` on `t > 0`. -/
+lemma hasDerivAt_log_sub (N t : Real) (ht : 0 < t) :
+    HasDerivAt (fun s : Real => Real.log N - Real.log s) (-(t⁻¹)) t := by
+  have hconst : HasDerivAt (fun _ : Real => Real.log N) 0 t := hasDerivAt_const t _
+  have hlog : HasDerivAt Real.log t⁻¹ t := Real.hasDerivAt_log (ne_of_gt ht)
+  have h := hconst.sub hlog
+  have hfun : ((fun _ : Real => Real.log N) - Real.log)
+      = fun s : Real => Real.log N - Real.log s := rfl
+  rw [hfun] at h
+  rw [zero_sub] at h
+  exact h
+
+/-- The antiderivative of `(ℓ t)²` where `ℓ t = log N − log t`. -/
+lemma hasDerivAt_antideriv_log_sq (N t : Real) (ht : 0 < t) :
+    HasDerivAt (fun s : Real => s * ((Real.log N - Real.log s)^2 + 2*(Real.log N - Real.log s) + 2))
+      ((Real.log N - Real.log t)^2) t := by
+  have hLd := hasDerivAt_log_sub N t ht
+  have hL2 : HasDerivAt (fun s : Real => (Real.log N - Real.log s)^2)
+      (2*(Real.log N - Real.log t)^1 * (-(t⁻¹))) t := hLd.pow 2
+  have h2L : HasDerivAt (fun s : Real => 2*(Real.log N - Real.log s)) (2 * (-(t⁻¹))) t :=
+    HasDerivAt.const_mul (2:Real) hLd
+  have hc : HasDerivAt (fun _ : Real => (2:Real)) 0 t := hasDerivAt_const t 2
+  have hsum : HasDerivAt
+      (fun s : Real => (Real.log N - Real.log s)^2 + 2*(Real.log N - Real.log s) + 2)
+      (2*(Real.log N - Real.log t)^1 * (-(t⁻¹)) + 2*(-(t⁻¹)) + 0) t :=
+    (hL2.add h2L).add hc
+  have hid : HasDerivAt (fun s : Real => s) 1 t := hasDerivAt_id t
+  have hG := hid.mul hsum
+  have hval : (1 * ((Real.log N - Real.log t)^2 + 2*(Real.log N - Real.log t) + 2)
+      + t * (2*(Real.log N - Real.log t)^1 * (-(t⁻¹)) + 2*(-(t⁻¹)) + 0))
+      = (Real.log N - Real.log t)^2 := by
+    have htne : t ≠ 0 := ne_of_gt ht
+    field_simp
+    ring
+  rwa [hval] at hG
+
+/-- Main-term value: `∫_2^N log²(N/t) dt = 2N − 2log²(N/2) − 4log(N/2) − 4`. -/
+lemma integral_log_sq_ratio_main (N : Nat) (hN : 2 ≤ N) :
+    (∫ t in (2:Real)..(N:Real), (Real.log ((N:Real)/t))^2)
+      = 2*(N:Real) - 2*(Real.log ((N:Real)/2))^2 - 4*Real.log ((N:Real)/2) - 4 := by
+  have hNpos : (0:Real) < (N:Real) := by exact_mod_cast (by omega : 0 < N)
+  have hN2 : (2:Real) ≤ (N:Real) := by exact_mod_cast hN
+  have hNne : (N:Real) ≠ 0 := ne_of_gt hNpos
+  -- rewrite the integrand
+  have hcongr : (∫ t in (2:Real)..(N:Real), (Real.log ((N:Real)/t))^2)
+      = ∫ t in (2:Real)..(N:Real), (Real.log (N:Real) - Real.log t)^2 := by
+    apply intervalIntegral.integral_congr
+    intro t ht
+    rw [Set.uIcc_of_le hN2] at ht
+    have htpos : (0:Real) < t := by linarith [ht.1]
+    show (Real.log ((N:Real)/t))^2 = (Real.log (N:Real) - Real.log t)^2
+    rw [Real.log_div hNne (ne_of_gt htpos)]
+  -- continuity of the derivative
+  have hcont : ContinuousOn (fun t : Real => (Real.log (N:Real) - Real.log t)^2)
+      (Set.uIcc (2:Real) (N:Real)) := by
+    apply ContinuousOn.pow
+    apply ContinuousOn.sub continuousOn_const
+    apply ContinuousOn.log continuousOn_id
+    intro t ht
+    rw [Set.uIcc_of_le hN2] at ht
+    exact ne_of_gt (by linarith [ht.1] : (0:Real) < t)
+  -- derivative hypothesis
+  have hderiv : ∀ t ∈ Set.uIcc (2:Real) (N:Real),
+      HasDerivAt (fun s : Real => s * ((Real.log (N:Real) - Real.log s)^2
+        + 2*(Real.log (N:Real) - Real.log s) + 2))
+        ((Real.log (N:Real) - Real.log t)^2) t := by
+    intro t ht
+    rw [Set.uIcc_of_le hN2] at ht
+    exact hasDerivAt_antideriv_log_sq (N:Real) t (by linarith [ht.1])
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable
+  rw [hcongr, hFTC]
+  -- evaluate at the endpoints
+  have hfN : (N:Real) * ((Real.log (N:Real) - Real.log (N:Real))^2
+      + 2*(Real.log (N:Real) - Real.log (N:Real)) + 2) = 2*(N:Real) := by
+    rw [sub_self]
+    ring
+  have hf2 : (2:Real) * ((Real.log (N:Real) - Real.log 2)^2
+      + 2*(Real.log (N:Real) - Real.log 2) + 2)
+      = 2*(Real.log ((N:Real)/2))^2 + 4*Real.log ((N:Real)/2) + 4 := by
+    rw [show Real.log (N:Real) - Real.log 2 = Real.log ((N:Real)/2) from by
+      rw [Real.log_div hNne (by norm_num : (2:Real) ≠ 0)]]
+    ring
+  rw [hfN, hf2]
+  ring

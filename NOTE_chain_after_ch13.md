@@ -960,3 +960,22 @@ Error log round 39: 4 Lean errors, all about `calc`/`rewrite` bookkeeping:
   `integral_split_M`, `bridge`, `integral_sin_div_eq`, `Adir`/`Bdir`).
 
 Error log round 40: 0 Lean errors (verification/backup round only).
+
+## 37. Round 41: j = 2 main-term integral PROVED
+
+Added to `Goldbach/Chapter12o_KernelIntegrals.lean` (build 8706 jobs):
+* `hasDerivAt_log_sub (N t) (0<t)`: derivative of `t ↦ log N − log t` is `−t⁻¹`;
+* `hasDerivAt_antideriv_log_sq (N t) (0<t)`: the antiderivative
+  `t ↦ t((log N − log t)² + 2(log N − log t) + 2)` has derivative `(log N − log t)²`;
+* `integral_log_sq_ratio_main (N) (2≤N)`:
+  `∫_2^N log²(N/t) dt = 2N − 2log²(N/2) − 4log(N/2) − 4 = 2N + O(L²)`
+  (integrand rewritten to `(log N − log t)²`, then FTC `intervalIntegral.integral_eq_sub_of_hasDerivAt`,
+  continuity of the derivative on `[2,N]` via `ContinuousOn.log`).
+
+So the main-term integrals needed by Lemma 10.9 are both available:
+`∫_2^N log(N/t) = N + O(L)` (round 33) and `∫_2^N log²(N/t) = 2N + O(L²)`.
+
+Error log round 41: 2 Lean errors, both known traps:
+  1. `HasDerivAt.sub` produces the point-free function `((fun _ ↦ log N) - Real.log)` and real-function
+     instances differ, so `simpa` fails: rewrite explicitly with `hfun : ... := rfl`, then `rw [zero_sub]`;
+  2. `rw [Real.log_div]` under a lambda-application needs `show` first (beta-reducing the goal).
