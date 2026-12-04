@@ -1079,3 +1079,14 @@ prod (1+1/p) <= C loglog N; sum gcd(q,N)/q^2 <= C sigma(N)/N; tail split at D0; 
 split of Sw_eq_double_sum; and the SwTerm = kappa * RtildeSm bridge for the Ch20b rewire.
 Import graph checked: Chapter20b may import Goldbach.SwWeighted without a cycle
 (SwWeighted imports Ch16b/17/18/21 and not Ch20b).
+
+Item 81 (round 79). Ten new declarations in `Goldbach/SwWeighted.lean` (+229 lines, build green
+8752 jobs): L2a `norm_one_sub_e` (`‖1-e x‖ = 2|sin(πx)|`),
+`exists_abs_sub_lt_of_distToInteger_lt`, `one_div_le_distToInteger_mul_div` (`1/q <= ‖m a/q‖`
+when `q ∤ m`); L2c-1 `sum_range_cast_eq`, `eulerPhi_le_self`, `sum_eulerPhi_range_le_sq`
+(`Σ_{q<=P} φ(q) <= P²`); L3-2 easy half `norm_e`, `norm_intervalIntegral_cexp_le`
+(`‖∫_a^b e(kx)‖ <= b-a`); L5-1 re-created `tailLargeIdx`, `mem_tailIdx_iff`,
+`sum_inv_mul_phi2_tailLarge_le` (round-76 announced these but they never landed; now in file).
+Error log (33 errors / 6 compile rounds, 9 root causes) is in section 75. Next round (80) is the
+backup round (every 9 rounds since r71: new ~1G archive including patched `lean.exe`), then
+L2c-2 (non-aligned arc sum <= 4P³), L3 (aligned arcs), L4, L5-2..4, L6, L7.

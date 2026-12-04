@@ -2574,3 +2574,62 @@ plus the exact arc measure `volume_majorArc_pos` and the crude class-sum bound
 `Tterm_two_mul_nonzero_le`); the new work is 11 lemma-blocks, all elementary in nature. One
 correction to the notes: Item 76/section 70 announced `tailLargeIdx` and
 `sum_inv_mul_phi2_tailLarge_le`, which in fact never landed; they are reconstructed as L5-1.
+## 75. Round 79: L2a / L2c-1 / L3-2 (easy half) / L5-1 -- ten new declarations (+229 lines)
+
+Added to `Goldbach/SwWeighted.lean` (build 8752 jobs green, 0 sorry, 0 new axioms):
+
+* **L2a-1** `norm_one_sub_e (x) : ‖1 - e x‖ = 2 * |Real.sin (π x)|`.
+  Proof: `Complex.norm_def` + `normSq`; the real/imag parts come from `Complex.exp_re/exp_im`
+  applied to `z = ↑(2πx) * I` (z.re = 0, z.im = 2πx), then
+  `2 - 2 cos (2πx) = 4 sin²(πx)` (`Real.sin_sq_add_cos_sq` + `Real.cos_two_mul`), and
+  `Real.sqrt_sq`.
+* **L2a-2** `exists_abs_sub_lt_of_distToInteger_lt` and
+  `one_div_le_distToInteger_mul_div (2<=q) (Nat.Coprime a q) (¬ q ∣ m) :
+   1/q ≤ distToInteger (m a / q)`.
+  Proof: if `dist < 1/q`, some integer `n` has `|m a/q - n| < 1/q`; multiply by `q > 0` to get
+  `|(m a) - n q| < 1`, hence the integer `(m a) - n q` is `0` (`Int.one_le_abs`), so `q ∣ m a`,
+  and coprimality gives `q ∣ m`, contradiction.
+* **L2c-1** `sum_range_cast_eq`, `eulerPhi_le_self`, `sum_eulerPhi_range_le_sq :
+   Σ_{q<=P} φ(q) <= P^2` (from φ(q) ≤ q and `P(P+1)/2 <= P^2`).
+* **L3-2 (easy half)** `norm_e : ‖e x‖ = 1` and
+  `norm_intervalIntegral_cexp_le (a<=b) : ‖∫_a^b e(k x) dx‖ <= b - a`
+  (the `2Δ_q` half of the two-sided bound for `|I_q|`; the exact formula
+  `∫_{-Δ}^{Δ} e(k x) = sin(2πkΔ)/(πk)` is deferred to the L3 round).
+* **L5-1 (re-created)** `tailLargeIdx N = (tailIdx N).filter (fun d => D < d)`, `D = ceil (P²
+  (log N+2)^6)`, the membership characterization `mem_tailIdx_iff`, and
+  `sum_inv_mul_phi2_tailLarge_le (Ck) (hCk) (N) (2<=N) (D<=N) :
+   Σ_{d ∈ tailLargeIdx N} 1/(d φ₂(d)) <= Ck (log N+2)^6 / D`.
+  These two were announced in the round-76 note but never landed (see the round-78 audit,
+  section 74 / Item 80); they are re-created here and are now in the file.
+
+Error log round 79: 33 Lean errors over 6 compile rounds (13/9/5/3/3 + clean), 9 root causes:
+  1. `Complex.exp_mul_I` produces `Complex.cos/Complex.sin` applied to a *complex* cast; rewriting
+     with `← Complex.ofReal_cos` is the correct direction but fragile. Simpler: use
+     `Complex.exp_re/exp_im` on `z = ↑(2πx)*I` with `z.re, z.im` computed by
+     `simp [Complex.mul_re, Complex.mul_im]`;
+  2. `induction P` inside a lemma whose context contains a hypothesis `h1` that mentions `P`
+     reverts `h1` into the goal (the induction hypothesis becomes an implication): move the
+     auxiliary identity `sum_range_cast_eq` into a *separate top-level lemma*;
+  3. `nlinarith` cannot derive `P(P+1)/2 <= P^2` from `0 <= P(P-1)` when `P = 0` is possible:
+     split `Nat.eq_zero_or_pos P` (`P = 0` is trivial) and use
+     `mul_le_mul_of_nonneg_left hP1 hP` for `P >= 1`;
+  4. `convert h2 using 1` on a `HasDerivAt` goal produces an `addCommGroup`-level mismatch; use
+     `HasDerivAt.congr_deriv` with an explicit derivative equality instead;
+  5. rewriting an expression twice in sequence at a hypothesis (`rw [h1] at h` then a pattern that
+     the first rewrite already changed) fails: put both rewrites in one `rw [show ..., show ...]`
+     (negated occurrence first), or use `conv`;
+  6. nested `rw [show ... from by ...]` inside a `show` clause is bracket-fragile; the hard exact
+     integral formula was replaced by its easy half (norm bound), which is all that is needed for
+     the `2Δ` part of `|I_q|`;
+  7. `intervalIntegral.norm_integral_le_integral_norm` has an *explicit* `μ` that cannot be
+     inferred from the integral notation: pass `(μ := MeasureTheory.volume)` (as the package does
+     in Ch7/Ch12 usages);
+  8. `Nat.cast_id` is needed after `Finset.sum_const, nsmul_eq_mul` in `Nat` (recurrence of the
+     round-78 issue);
+  9. `‖∫_a^b 1‖ = b - a` is most robustly obtained by `simp`, not by `intervalIntegral.
+     integral_const` (which wants the explicit measure).
+
+Status: L2a complete (2 lemmas + membership helper), L2c-1 complete, L3-2 half complete,
+L5-1 complete. Next round (80) is a **backup round** (every 9 rounds since r71; new ~1G archive
+file including the patched `lean.exe`), then L2c-2 (the `4P^3` non-aligned arc sum), L3 (aligned
+arcs: `I_q` bound, Ramanujan collapse, exact sin formula), L4, L5-2..L5-4, L6, L7.

@@ -11612,4 +11612,242 @@ lemma Tterm_eq_geom_Icc_sub_arcs (N m : ℕ) (hm : 1 ≤ m)
   rw [integral_minorArcs_eq_Icc_sub_sum N hf hN]
   rw [Complex.sub_re, mul_sub]
 
+
+/-! ## L2a (arc distances), L2c-1 (`Σφ ≤ P²`), L3-2 (easy half), L5-1 (large tail, re-created)
+
+`norm_one_sub_e`, `distToInteger (m a/q) >= 1/q` for `q ∤ m`, `Σ_{q<=P} φ(q) <= P^2`,
+`‖∫_a^b e(kx)‖ <= b-a`, and the large-tail pair `tailLargeIdx` / `sum_inv_mul_phi2_tailLarge_le`
+(the latter two were announced in round 76 but never landed; re-created here).
+-/
+
+/-! ## L2a-1: `‖1 − e x‖ = 2|sin (π x)|` -/
+
+/-- `‖1 - e x‖ = 2 * |sin (π x)|` (chord length on the unit circle). -/
+lemma norm_one_sub_e (x : ℝ) : ‖1 - e x‖ = 2 * |Real.sin (Real.pi * x)| := by
+  have hexp : e x = Complex.exp (((2 * Real.pi * x : ℝ)) * Complex.I) := by
+    unfold e
+    congr 1
+    push_cast
+    ring
+  have hzR : (((((2 * Real.pi * x : ℝ)) : ℂ) * Complex.I).re) = 0 := by simp
+  have hzI : (((((2 * Real.pi * x : ℝ)) : ℂ) * Complex.I).im) = 2 * Real.pi * x := by
+    simp [Complex.mul_im]
+  have hre : (1 - e x).re = 1 - Real.cos (2 * Real.pi * x) := by
+    rw [hexp, Complex.sub_re, Complex.one_re, Complex.exp_re, hzR, hzI]
+    norm_num
+  have him : (1 - e x).im = -(Real.sin (2 * Real.pi * x)) := by
+    rw [hexp, Complex.sub_im, Complex.one_im, Complex.exp_im, hzR, hzI]
+    norm_num
+  have hns : Complex.normSq (1 - e x) = 4 * (Real.sin (Real.pi * x)) ^ 2 := by
+    rw [Complex.normSq_apply, hre, him]
+    have h1 := Real.sin_sq_add_cos_sq (2 * Real.pi * x)
+    have h2 := Real.sin_sq_add_cos_sq (Real.pi * x)
+    have h3 : Real.cos (2 * Real.pi * x) = 2 * (Real.cos (Real.pi * x)) ^ 2 - 1 := by
+      rw [show 2 * Real.pi * x = 2 * (Real.pi * x) from by ring, Real.cos_two_mul]
+    nlinarith
+  rw [Complex.norm_def, hns]
+  rw [show (4 * (Real.sin (Real.pi * x)) ^ 2) = (2 * |Real.sin (Real.pi * x)|) ^ 2 from by
+    rw [mul_pow, sq_abs]; norm_num]
+  rw [Real.sqrt_sq (by positivity)]
+
+/-! ## L2a-2: distance of `m a / q` to the integers -/
+
+/-- If `distToInteger x < ε` then some integer is within `ε` of `x`. -/
+lemma exists_abs_sub_lt_of_distToInteger_lt (x : ℝ) {ε : ℝ} (h : distToInteger x < ε) :
+    ∃ n : ℤ, |x - (n : ℝ)| < ε := by
+  rw [distToInteger] at h
+  rcases min_lt_iff.mp h with h1 | h2
+  · refine ⟨Int.floor x, ?_⟩
+    rw [abs_of_nonneg (sub_nonneg.mpr (Int.floor_le x))]
+    exact h1
+  · refine ⟨Int.ceil x, ?_⟩
+    have hnonpos : x - (Int.ceil x : ℝ) ≤ 0 := sub_nonpos.mpr (Int.le_ceil x)
+    rw [abs_of_nonpos hnonpos]
+    linarith
+
+/-- `1/q ≤ ‖m a / q‖` when `q ∤ m` and `(a, q) = 1`. -/
+lemma one_div_le_distToInteger_mul_div (m a q : ℕ) (hq : 2 ≤ q) (hcop : Nat.Coprime a q)
+    (hqm : ¬ q ∣ m) : (1 : ℝ) / (q : ℝ) ≤ distToInteger ((m : ℝ) * (a : ℝ) / (q : ℝ)) := by
+  have hqpos : 0 < q := by omega
+  have hqR : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hqpos
+  have hqne : (q : ℝ) ≠ 0 := ne_of_gt hqR
+  by_contra hcon
+  have hlt : distToInteger ((m : ℝ) * (a : ℝ) / (q : ℝ)) < 1 / (q : ℝ) := by
+    simpa using lt_of_not_ge hcon
+  obtain ⟨n, hn⟩ := exists_abs_sub_lt_of_distToInteger_lt _ hlt
+  have hcast : ((m : ℝ) * (a : ℝ) / (q : ℝ)) = (((m * a : ℕ) : ℝ) / (q : ℝ)) := by
+    push_cast
+    ring
+  rw [hcast] at hn
+  have hlt1 : |(((m * a : ℕ) : ℝ) - (n : ℝ) * (q : ℝ))| < 1 := by
+    have hfac : (((m * a : ℕ) : ℝ) - (n : ℝ) * (q : ℝ))
+        = ((((m * a : ℕ) : ℝ) / (q : ℝ) - (n : ℝ))) * (q : ℝ) := by
+      field_simp
+    rw [hfac, abs_mul, abs_of_pos hqR]
+    calc |(((m * a : ℕ) : ℝ) / (q : ℝ) - (n : ℝ))| * (q : ℝ)
+        < (1 / (q : ℝ)) * (q : ℝ) := mul_lt_mul_of_pos_right hn hqR
+      _ = 1 := by field_simp
+  set z : ℤ := ((m * a : ℕ) : ℤ) - n * (q : ℤ) with hz
+  have hzR : (z : ℝ) = ((m * a : ℕ) : ℝ) - (n : ℝ) * (q : ℝ) := by
+    rw [hz]
+    push_cast
+    ring
+  have hz1 : |(z : ℝ)| < 1 := by rw [hzR]; exact hlt1
+  have hz0 : z = 0 := by
+    by_contra hne
+    have h1 : (1 : ℝ) ≤ |(z : ℝ)| := by
+      have h2 : (1 : ℤ) ≤ |z| := Int.one_le_abs hne
+      exact_mod_cast h2
+    linarith
+  have hEq : ((m * a : ℕ) : ℤ) = n * (q : ℤ) := by
+    have hzz := hz0
+    rw [hz] at hzz
+    linarith
+  have hdvd : (q : ℤ) ∣ ((m * a : ℕ) : ℤ) := ⟨n, by rw [hEq]; ring⟩
+  have hdvdN : q ∣ m * a := by exact_mod_cast hdvd
+  have hqm' : q ∣ m := by
+    have hcop' : Nat.Coprime q a := hcop.symm
+    exact Nat.Coprime.dvd_of_dvd_mul_left hcop' (by rwa [mul_comm] at hdvdN)
+  exact hqm hqm'
+
+/-! ## L2c-1: `Σ_{q≤P} φ(q) ≤ P²` -/
+
+/-- `Σ_{q < P+1} q = P (P+1)/2` (as a real sum). -/
+lemma sum_range_cast_eq (P : ℕ) :
+    (∑ q ∈ Finset.range (P + 1), (q : ℝ)) = (P : ℝ) * ((P : ℝ) + 1) / 2 := by
+  induction P with
+  | zero => simp
+  | succ n ih =>
+      rw [Finset.sum_range_succ, ih]
+      push_cast
+      ring
+
+lemma eulerPhi_le_self (q : ℕ) : eulerPhi q ≤ (q : ℝ) := by
+  unfold eulerPhi
+  exact_mod_cast Nat.totient_le q
+
+/-- `Σ_{q ≤ P} φ(q) ≤ P^2`. -/
+lemma sum_eulerPhi_range_le_sq (P : ℕ) :
+    (∑ q ∈ Finset.range (P + 1), eulerPhi q) ≤ (P : ℝ) ^ 2 := by
+  have h1 : (∑ q ∈ Finset.range (P + 1), eulerPhi q)
+      ≤ ∑ q ∈ Finset.range (P + 1), (q : ℝ) :=
+    Finset.sum_le_sum (fun q _ => eulerPhi_le_self q)
+  have h2 := sum_range_cast_eq P
+  rw [h2] at h1
+  have hP : (0 : ℝ) ≤ (P : ℝ) := Nat.cast_nonneg P
+  have h3 : (P : ℝ) * ((P : ℝ) + 1) / 2 ≤ (P : ℝ) ^ 2 := by
+    rcases Nat.eq_zero_or_pos P with h0 | hpos
+    · subst h0
+      norm_num
+    · have hP1 : (1 : ℝ) ≤ (P : ℝ) := by exact_mod_cast hpos
+      have h4 : (P : ℝ) * 1 ≤ (P : ℝ) * (P : ℝ) :=
+        mul_le_mul_of_nonneg_left hP1 hP
+      nlinarith [h4]
+  linarith
+
+/-! ## L3-2 (easy half): the norm of `e` and the trivial integral bound -/
+
+/-- `‖e x‖ = 1`. -/
+lemma norm_e (x : ℝ) : ‖e x‖ = 1 := by
+  unfold e
+  rw [Complex.norm_exp]
+  simp
+
+/-- `‖∫_a^b e(k x) dx‖ ≤ b - a` for `a ≤ b` (the `2Δ` half of the two-sided bound). -/
+lemma norm_intervalIntegral_cexp_le (k : ℤ) {a b : ℝ} (hab : a ≤ b) :
+    ‖∫ x in a..b, e ((k : ℝ) * x)‖ ≤ b - a := by
+  have h1 := intervalIntegral.norm_integral_le_integral_norm
+    (f := fun x : ℝ => e ((k : ℝ) * x)) (a := a) (b := b)
+    (μ := MeasureTheory.volume) hab
+  have h2 : (∫ x in a..b, ‖e ((k : ℝ) * x)‖) = b - a := by
+    simp [norm_e]
+  linarith [h1, h2]
+
+/-! ## L5-1: the large part of the tail (re-created; announced in round 76 but never landed) -/
+
+/-- The large part of the tail: `d ∈ tailIdx N` with `d > D`, `D = ceil (P^2 (log N + 2)^6)`. -/
+noncomputable def tailLargeIdx (N : ℕ) : Finset ℕ :=
+  (tailIdx N).filter
+    (fun d => Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) < d)
+
+lemma mem_tailIdx_iff (N d : ℕ) :
+    d ∈ tailIdx N ↔ d ≤ N ∧ Odd d ∧ Squarefree d ∧ 2 * paramP N < (2 * d : ℕ) := by
+  rw [tailIdx, Finset.mem_filter, Finset.mem_filter, Finset.mem_range]
+  constructor
+  · rintro ⟨⟨hdN, hodd, hsq⟩, hbig⟩
+    refine ⟨by omega, hodd, hsq, ?_⟩
+    have : ¬ ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N := hbig
+    exact not_le.mp this
+  · rintro ⟨hdN, hodd, hsq, hbig⟩
+    exact ⟨⟨by omega, hodd, hsq⟩, not_le.mpr hbig⟩
+
+/-- `Σ_{d ∈ tailLargeIdx} 1/(d φ₂(d)) ≤ Ck (log N + 2)^6 / D`, `D = ceil (P^2 (log N + 2)^6)`. -/
+lemma sum_inv_mul_phi2_tailLarge_le (Ck : ℝ) (hCkpos : 0 < Ck)
+    (hCk : ∀ d : ℕ, Odd d → Squarefree d →
+      1 / ((d : ℝ) * phi2 d) ≤ Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2)
+    (N : ℕ) (hN2 : 2 ≤ N)
+    (hDleN : Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) ≤ N) :
+    (∑ d ∈ tailLargeIdx N, 1 / ((d : ℝ) * phi2 d))
+      ≤ Ck * ((Real.log (N : ℝ) + 2) ^ 6 *
+          (1 / ((Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℕ) : ℝ))) := by
+  set D : ℕ := Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) with hD
+  have hDpos : 0 < D := by
+    rw [hD]
+    apply Nat.ceil_pos.mpr
+    have hP2 : 0 < (paramP N) ^ 2 := by
+      have := paramP_pos N
+      positivity
+    have hlog : 0 < Real.log ((N : ℝ) + 2) := by
+      apply Real.log_pos
+      have hNR : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+      linarith
+    positivity
+  have hsub : tailLargeIdx N ⊆ (Finset.range (N + 1)).filter (fun d => D < d) := by
+    intro d hd
+    rw [tailLargeIdx, Finset.mem_filter] at hd
+    obtain ⟨hd1, hd2⟩ := hd
+    rw [mem_tailIdx_iff] at hd1
+    obtain ⟨hdN, -, -, -⟩ := hd1
+    rw [Finset.mem_filter, Finset.mem_range]
+    exact ⟨by omega, by rw [hD]; exact hd2⟩
+  have hterm : ∀ d ∈ tailLargeIdx N, 1 / ((d : ℝ) * phi2 d)
+      ≤ Ck * (Real.log (N : ℝ) + 2) ^ 6 * (1 / (d : ℝ) ^ 2) := by
+    intro d hd
+    rw [tailLargeIdx, Finset.mem_filter] at hd
+    obtain ⟨hd1, -⟩ := hd
+    rw [mem_tailIdx_iff] at hd1
+    obtain ⟨hdle, hodd, hsq, -⟩ := hd1
+    have hstep := hCk d hodd hsq
+    have hlog_le : Real.log ((d : ℝ) + 2) ≤ Real.log (N : ℝ) + 2 :=
+      log_succ_two_le_log_add N d hN2 hdle
+    have hlog0 : 0 ≤ Real.log ((d : ℝ) + 2) := by
+      apply Real.log_nonneg
+      have : (0 : ℝ) ≤ (d : ℝ) := Nat.cast_nonneg d
+      linarith
+    have hpow : (Real.log ((d : ℝ) + 2)) ^ 6 ≤ (Real.log (N : ℝ) + 2) ^ 6 :=
+      pow_le_pow_left₀ hlog0 hlog_le 6
+    calc 1 / ((d : ℝ) * phi2 d)
+        ≤ Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2 := hstep
+      _ = Ck * (Real.log ((d : ℝ) + 2)) ^ 6 * (1 / (d : ℝ) ^ 2) := by ring
+      _ ≤ Ck * (Real.log (N : ℝ) + 2) ^ 6 * (1 / (d : ℝ) ^ 2) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          apply mul_le_mul_of_nonneg_left hpow hCkpos.le
+  calc (∑ d ∈ tailLargeIdx N, 1 / ((d : ℝ) * phi2 d))
+      ≤ ∑ d ∈ tailLargeIdx N, Ck * (Real.log (N : ℝ) + 2) ^ 6 * (1 / (d : ℝ) ^ 2) :=
+        Finset.sum_le_sum hterm
+    _ = Ck * (Real.log (N : ℝ) + 2) ^ 6 *
+          (∑ d ∈ tailLargeIdx N, 1 / (d : ℝ) ^ 2) := by
+        rw [Finset.mul_sum]
+    _ ≤ Ck * (Real.log (N : ℝ) + 2) ^ 6 *
+          (∑ d ∈ (Finset.range (N + 1)).filter (fun d => D < d), 1 / (d : ℝ) ^ 2) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        exact Finset.sum_le_sum_of_subset_of_nonneg hsub (fun d _ _ => by positivity)
+    _ ≤ Ck * (Real.log (N : ℝ) + 2) ^ 6 * (1 / (D : ℝ)) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        exact sum_inv_sq_tail_le N D hDleN (by omega)
+    _ = Ck * ((Real.log (N : ℝ) + 2) ^ 6 *
+          (1 / ((Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℕ) : ℝ))) := by
+        rw [hD]
+        ring
+
 end Goldbach
