@@ -3882,3 +3882,10 @@ New lemma `R1_eq_kappa_swapped` (Chapter19b): `R1 N = sum_{k in Icc (2-N) N} kap
 
 IMPORTANT structural finding: the two sums in `V31 - R1` have DIFFERENT index ranges: `V31` sum runs over `j in Icc (-N) N` (basis `N+j`, i.e. `k = N+j in range(2N+1)`), while `R1_eq_kappa_swapped` runs over `k in Icc (2-N) N` (basis `N+k in [2,2N]`, from the `residuePhi` definition). So a direct termwise comparison needs the two extra spectral terms `j = -N` and `j = 1-N` (basis `N+j = 0, 1`) handled separately -- presumably through PR's residue/`residue_cancellation_at_two` boundary machinery. This is the next structural step.
 
+
+## 120. Round 137 (boundary spectral coefficients vanish)
+
+`rConv_neg_N_eq_zero`: `rConv N (-N) = 0`; `rConv_one_sub_N_eq_zero`: `rConv N (1-N) = 0`. Both hold because the basis `N+k` is `0` resp. `1`, and for every prime `p` the index `(N+k).toNat - p = 0` (ℕ-subtraction), where `vaughanLambda3 N 0 = 0`.
+
+Consequence: the two extra spectral terms `j = -N, 1-N` in `V31` (see NOTE 119) vanish, so `V31 = sum_{j in Icc (2-N) N} kappa(j) rConv(j)` and `V31 - R1` becomes a termwise sum over the SAME index range as `R1`. The remaining technical step (decomposition of `Icc (-N) N` into two points plus `Icc (2-N) N`) hit Lean friction with `Finset.sum_subset`/`omega` and was deferred; scratch analysis recorded.
+

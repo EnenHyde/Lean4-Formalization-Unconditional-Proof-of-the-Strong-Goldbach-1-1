@@ -153,3 +153,29 @@ lemma sum_range_sub_eq_sum_Icc (N : ℕ) (f : ℤ → ℂ) :
   intro k1 _ k2 _ h
   have h' : (k1 : ℤ) = (k2 : ℤ) := by linarith
   exact_mod_cast h'
+
+open Goldbach
+
+/-- The boundary convolution coefficient at `k = -N` vanishes (basis `N + k = 0`). -/
+lemma rConv_neg_N_eq_zero (N : ℕ) : rConv N (-(N : ℤ)) = 0 := by
+  unfold rConv
+  apply Finset.sum_eq_zero
+  intro p hp
+  have hnk : ((N : ℤ) + (-(N : ℤ))).toNat = 0 := by
+    rw [show (N : ℤ) + (-(N : ℤ)) = 0 by ring]; simp
+  rw [hnk]
+  simp [vaughanLambda3_zero]
+
+/-- The boundary convolution coefficient at `k = 1 - N` vanishes (basis `N + k = 1`). -/
+lemma rConv_one_sub_N_eq_zero (N : ℕ) : rConv N (1 - (N : ℤ)) = 0 := by
+  unfold rConv
+  apply Finset.sum_eq_zero
+  intro p hp
+  have hnk : ((N : ℤ) + (1 - (N : ℤ))).toNat = 1 := by
+    rw [show (N : ℤ) + (1 - (N : ℤ)) = 1 by ring]; simp
+  rw [hnk]
+  obtain ⟨-, hprime, -⟩ := Finset.mem_filter.mp hp
+  have hp2 : 2 ≤ p := hprime.two_le
+  have hz : (1 : ℕ) - p = 0 := by omega
+  rw [hz, vaughanLambda3_zero]
+  simp
