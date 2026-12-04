@@ -964,3 +964,9 @@ sufficient for `o(N/L)` (it gives `~ P^2 N/L^2`, ratio `P^2/L -> infinity`); the
 sharp class-sum bound `N L^{O(1)}/m` for `m > 2P` is genuinely needed.  Round-66 ingredients
 (`sum_inv_phi2_dvd_le`, `sum_log_pow_six_div_sq_le`, tight prime reciprocals) remain the tools for
 summing that bound.
+
+Item 68 (round 68). Main term of Prop 17.9 is finished: `sw_mainPart_le` (bound
+`(2C_2/L^2)*|mainSum| <= C N/L^2` eventually, from `sw_main_complete_le_linear` + eventual
+hypotheses) and `sw_mainPart_tendsto_zero` (ratio to `N/L` tends to 0).  Remaining for the
+`Sw_weighted_kappa_sum_axiom`: only the `d > P` tail, i.e. the paper's Step-2 sharp class-sum
+bound `N L^{O(1)}/m` for `m > 2P` (NOTE_chain_after_ch13.md sections 61-62).

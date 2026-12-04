@@ -10417,4 +10417,96 @@ lemma Tterm_two_mul_eq_nat_form (N d : ℕ) :
       exact_mod_cast hc
     rw [if_neg hz, if_neg h]
 
+
+/-- Main-part bound: `(2C_2/L^2) * mainSum_N <= C * N / L^2` eventually. -/
+lemma sw_mainPart_le : ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in Filter.atTop,
+    (2 * twinPrimeConst / (logN N) ^ 2) *
+      ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+            (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+          (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ C * ((N : ℝ) / (logN N) ^ 2) := by
+  obtain ⟨C0, hC0⟩ := sw_main_complete_le_linear
+  have hKpos : 0 < 2 * twinPrimeConst * max C0 0 + 1 := by
+    have h1 : 0 < twinPrimeConst := twin_prime_constant_pos
+    have h2 : 0 ≤ max C0 0 := le_max_right _ _
+    nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 2) (le_of_lt h1)) h2]
+  refine ⟨2 * twinPrimeConst * max C0 0 + 1, hKpos, ?_⟩
+  have hP2 : ∀ᶠ N : ℕ in Filter.atTop, 2 ≤ paramP N :=
+    arcCutoff_tendsto_atTop.eventually (Filter.eventually_ge_atTop 2)
+  have hsq : ∀ᶠ N : ℕ in Filter.atTop, 2 * paramP N * paramP N ≤ (N : ℝ) :=
+    Goldbach.CrossTerm.eventually_two_paramP_sq_le_N
+  have hp4 : ∀ᶠ N : ℕ in Filter.atTop, (paramP N) ^ 4 ≤ (N : ℝ) :=
+    Goldbach.EvenMoment.eventually_paramP_pow4_le'
+  have htwin : 0 < twinPrimeConst := twin_prime_constant_pos
+  filter_upwards [hP2, hsq, hp4, Filter.eventually_ge_atTop 2] with N hP2N hsqN hp4N hN
+  have hmain := hC0 N hsqN hP2N hp4N
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hCnn : 0 ≤ max C0 0 := le_max_right C0 0
+  have hstep : ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+            (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+          (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ max C0 0 * (N : ℝ) :=
+    le_trans hmain (mul_le_mul_of_nonneg_right (le_max_left C0 0) (le_of_lt hNpos))
+  have hcoef : 0 < 2 * twinPrimeConst / (logN N) ^ 2 := by positivity
+  calc (2 * twinPrimeConst / (logN N) ^ 2) *
+        ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+              (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+            (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+      ≤ (2 * twinPrimeConst / (logN N) ^ 2) * (max C0 0 * (N : ℝ)) :=
+        mul_le_mul_of_nonneg_left hstep (le_of_lt hcoef)
+    _ = (2 * twinPrimeConst * max C0 0) * ((N : ℝ) / (logN N) ^ 2) := by
+        field_simp
+    _ ≤ (2 * twinPrimeConst * max C0 0 + 1) * ((N : ℝ) / (logN N) ^ 2) := by
+        apply mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+
+/-- Main part of Prop 17.9 is `o(N/L)`. -/
+lemma sw_mainPart_tendsto_zero :
+    Filter.Tendsto (fun N : ℕ =>
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+              (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+            (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        / ((N : ℝ) / logN N)) Filter.atTop (nhds 0) := by
+  obtain ⟨C, hCpos, hC⟩ := sw_mainPart_le
+  have hLtend : Filter.Tendsto (fun N : ℕ => logN N) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hinv : Filter.Tendsto (fun N : ℕ => (logN N)⁻¹) Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp hLtend
+  have hupper : Filter.Tendsto (fun N : ℕ => C * (logN N)⁻¹) Filter.atTop (nhds 0) := by
+    simpa using hinv.const_mul C
+  have hnn : ∀ᶠ N : ℕ in Filter.atTop,
+      0 ≤ (2 * twinPrimeConst / (logN N) ^ 2) *
+        ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+              (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+            (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        / ((N : ℝ) / logN N) := by
+    filter_upwards [Filter.eventually_ge_atTop 2] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have h1 : 0 < twinPrimeConst := twin_prime_constant_pos
+    have h2 : 0 < (logN N) ^ 2 := by positivity
+    have hcoef : 0 < 2 * twinPrimeConst / (logN N) ^ 2 := div_pos (by linarith) h2
+    have hfrac : 0 < (N : ℝ) / logN N := by positivity
+    exact div_nonneg (mul_nonneg (le_of_lt hcoef) (norm_nonneg _)) (le_of_lt hfrac)
+  have hle : ∀ᶠ N : ℕ in Filter.atTop,
+      (2 * twinPrimeConst / (logN N) ^ 2) *
+        ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+              (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+            (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        / ((N : ℝ) / logN N) ≤ C * (logN N)⁻¹ := by
+    filter_upwards [hC, Filter.eventually_ge_atTop 2] with N hb hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := by positivity
+    rw [div_le_iff₀ hden]
+    calc (2 * twinPrimeConst / (logN N) ^ 2) *
+          ‖∑ d ∈ ((Finset.range (N + 1)).filter (fun d => Odd d ∧ Squarefree d)).filter
+                (fun d => ((2 * d : ℕ) : ℝ) ≤ 2 * paramP N),
+              (1 / (phi2 d : ℝ)) * Tterm N (2 * d) (-(N : ℤ))‖
+        ≤ C * ((N : ℝ) / (logN N) ^ 2) := hb
+      _ = C * (logN N)⁻¹ * ((N : ℝ) / logN N) := by
+          field_simp
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper hnn hle
+
 end Goldbach

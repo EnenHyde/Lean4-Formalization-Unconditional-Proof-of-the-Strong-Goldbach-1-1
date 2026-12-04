@@ -1947,3 +1947,34 @@ rewrote the *left* (if-shaped) sum instead of the right (filter-shaped) one -- m
 direction `Finset.sum_filter` (filter -> if), not its inverse; and `conv_rhs` then failed because
 the right side was already a filtered sum.  No tooling failures.
 
+## 62. Round 68: the MAIN part (`d <= P`) of Prop 17.9 is PROVED to be `o(N/L)`
+
+Two new declarations in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `sw_mainPart_le : exists C > 0, forall^f N,
+     (2 C_2 / L^2) * || sum_{2d <= 2P} (1/phi2(d)) T_{2d}(-N) || <= C * N / L^2`
+  (`L = logN N`).  Proof: `sw_main_complete_le_linear` gives the bounded sum `<= C_0 * N`;
+  the hypotheses of that theorem hold eventually:
+  `2 <= paramP N` from `arcCutoff_tendsto_atTop` (`eventually_ge_atTop 2`),
+  `2 P^2 <= N` from `Goldbach.CrossTerm.eventually_two_paramP_sq_le_N`,
+  `P^4 <= N` from `Goldbach.EvenMoment.eventually_paramP_pow4_le'`.
+* `sw_mainPart_tendsto_zero`: the ratio of the main part to `N/L` tends to `0`
+  (squeeze between `0` and `C / logN N`, using `logN N -> atTop` and
+  `tendsto_inv_atTop_zero`).
+
+So of Proposition 17.9 only the `d > P` tail (Step 2) remains; the main term needs no further work.
+
+Error log round 68: 10 Lean error reports over three build rounds, 4 root causes:
+  1. `positivity` does not know `twinPrimeConst` or `max C0 0`: the constant's positivity must be
+     supplied by hand (`twin_prime_constant_pos`, `le_max_right` + `nlinarith`);
+  2. `field_simp` already closed a `calc` step, so a following `ring` raised "No goals";
+  3. `SwWeighted.lean` has only `open scoped BigOperators` and `open Complex Classical` -- there is
+     **no `open Filter`**, so every Filter name in new code must be qualified
+     (`Filter.Tendsto`, `Filter.atTop`, `Filter.eventually_ge_atTop`); the scratch file (which had
+     `open Filter`) hid this;
+  4. namespace split: `tendsto_inv_atTop_zero`, `tendsto_const_nhds`,
+     `tendsto_of_tendsto_of_tendsto_of_le_of_le'` are **root-level** (not `Filter.`-prefixed),
+     while `eventually_ge_atTop` is `Filter.`-prefixed -- found in
+     `Mathlib/Topology/Algebra/Order/Field.lean` and `Mathlib/Order/Filter/Basic.lean`.
+The failed build also deleted the `SwWeighted.olean` target; a clean rebuild restored it (8752 jobs).
+
