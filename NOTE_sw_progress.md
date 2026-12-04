@@ -1181,3 +1181,12 @@ Item 92 (round 91). L3-d absorption COMPLETE: `norm_Iq_absorbed` added to
 3 rounds, 4 root causes) in section 86. Remaining for L3-d: aligned-arc q-sum
 (`m Σ_{q|m,q<=P} gcd(q,N)‖I_q‖ <= C[(NL/m)Σgcd + P τ(m)]`); then L4 sharp T_m bound,
 L5-2/3/4, L6, L7.
+
+Item 93 (round 92). L3-d geometric half done in `Goldbach/SwWeighted.lean` (build green 8752
+jobs): `geomWeight_mul_unit`, `e_mul_div_pow_eq_one`, `e_geomWeight_shift`,
+`majorArc_aligned_integral` (for `q | m`: `∫_{arc(q,a)} e(-Nα)G_J(e(mα)) = e(-N a/q)·I_q`, via
+`majorArc_integral_eq_interval` + integral shift + `e_geomWeight_shift`),
+`sum_coprime_e_eq_ramanujanSumGeo`, `norm_sum_coprime_e_le_gcd`
+(`‖Σ_{(a,q)=1}e(-Na/q)‖ <= gcd(q,N)`). Error log (8 errors / 4 rounds, 6 root causes) in
+section 87. Remaining L3-d: q-sum (`Σ_{q|m,q<=P} gcd‖I_q‖ <= 64(N(L+4)/m)Σgcd`, plus q=1 arc),
+then L4, L5-2/3/4, L6, L7.

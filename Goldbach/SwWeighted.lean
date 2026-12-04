@@ -13348,4 +13348,120 @@ lemma norm_Iq_absorbed (N m q : ℕ) (hm : 2 ≤ m) (hq : 1 ≤ q) (hN : 2 ≤ N
     _ = 64 * (N : ℝ) * (Real.log (N : ℝ) + 4) / (m : ℝ) ^ 2 := by
         rw [hL]
 
+
+/-! ## L3-d: aligned single-arc factorisation and the Ramanujan `a`-sum
+
+`geomWeight_mul_unit`, `e_mul_div_pow_eq_one`, `e_geomWeight_shift`,
+`majorArc_aligned_integral` (`∫_{arc(q,a)} = e(-N a/q)·I_q` for `q | m`),
+`sum_coprime_e_eq_ramanujanSumGeo`, `norm_sum_coprime_e_le_gcd`.
+-/
+
+set_option maxHeartbeats 600000 in
+/-- If `u` is a root of unity (all positive powers are `1`), then `G_J (u·x) = G_J x`. -/
+lemma geomWeight_mul_unit (J : ℕ) (x u : ℂ) (hu : ∀ n : ℕ, u ^ (n + 1) = 1) :
+    geomWeight J (u * x) = geomWeight J x := by
+  unfold geomWeight
+  apply Finset.sum_congr rfl
+  intro j hj
+  rw [mul_pow, hu j, one_mul]
+
+set_option maxHeartbeats 600000 in
+/-- `(e (m a / q)) ^ k = 1` when `q ∣ m` (and `1 ≤ q`). -/
+lemma e_mul_div_pow_eq_one {m q : ℕ} (hq : 1 ≤ q) (hqm : q ∣ m) (a : ℕ) (n : ℕ) :
+    (e ((m : ℝ) * (a : ℝ) / (q : ℝ))) ^ (n + 1) = 1 := by
+  have hq0 : q ≠ 0 := by omega
+  have hqR : ((q : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hq0
+  have hm : m = q * (m / q) := (Nat.mul_div_cancel' hqm).symm
+  rw [← e_nat_mul]
+  have harg : ((n + 1 : ℕ) : ℝ) * ((m : ℝ) * (a : ℝ) / (q : ℝ))
+      = (((m / q) * a * (n + 1) : ℕ) : ℝ) := by
+    have hmR : (m : ℝ) = (q : ℝ) * ((m / q : ℕ) : ℝ) := by
+      rw [← Nat.cast_mul, Nat.mul_div_cancel' hqm]
+    rw [hmR]
+    push_cast
+    field_simp
+  rw [harg]
+  exact e_int _
+
+set_option maxHeartbeats 600000 in
+/-- Pointwise identity on an aligned arc: shifting by `a/q` multiplies the integrand by
+`e (-(N a/q))` when `q ∣ m`. -/
+lemma e_geomWeight_shift (N m q a J : ℕ) (hq : 1 ≤ q) (hqm : q ∣ m) (x : ℝ) :
+    e (-((N : ℝ) * (x + (a : ℝ) / (q : ℝ))))
+        * geomWeight J (e ((m : ℝ) * (x + (a : ℝ) / (q : ℝ))))
+      = e (-((N : ℝ) * ((a : ℝ) / (q : ℝ))))
+        * (e (-((N : ℝ) * x)) * geomWeight J (e ((m : ℝ) * x))) := by
+  have h1 : e (-((N : ℝ) * (x + (a : ℝ) / (q : ℝ))))
+      = e (-((N : ℝ) * x)) * e (-((N : ℝ) * ((a : ℝ) / (q : ℝ)))) := by
+    rw [e_add]
+    congr 1
+    ring
+  have h2 : e ((m : ℝ) * (x + (a : ℝ) / (q : ℝ)))
+      = e ((m : ℝ) * x) * e ((m : ℝ) * ((a : ℝ) / (q : ℝ))) := by
+    rw [e_add]
+    congr 1
+    ring
+  have h3 : geomWeight J (e ((m : ℝ) * x) * e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+      = geomWeight J (e ((m : ℝ) * x)) := by
+    rw [mul_comm]
+    exact geomWeight_mul_unit J (e ((m : ℝ) * x)) (e ((m : ℝ) * ((a : ℝ) / (q : ℝ))))
+      (fun n => by
+        have h := e_mul_div_pow_eq_one hq hqm a n
+        rwa [mul_div_assoc] at h)
+  rw [h2, h3]
+  rw [h1]
+  ring
+
+set_option maxHeartbeats 800000 in
+/-- **Aligned single-arc factorisation**: for `q ∣ m` the integral over the arc `(q,a)` factors
+as `e (-(N a/q))` times the model integral `I_q`. -/
+lemma majorArc_aligned_integral (N m q a J : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ))
+    (hq : 2 ≤ q) (hqm : q ∣ m) (hcop : Nat.Coprime a q) (haq : a < q) :
+    (∫ α in majorArc N q a, e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)))
+      = e (-((N : ℝ) * ((a : ℝ) / (q : ℝ))))
+          * ∫ β in (-(paramDelta N q))..(paramDelta N q),
+              e (-((N : ℝ) * β)) * geomWeight J (e ((m : ℝ) * β)) := by
+  have ha1 : 1 ≤ a := by
+    rcases Nat.eq_zero_or_pos a with h0 | h
+    · exfalso
+      subst h0
+      have hq1 : q = 1 := by simpa using hcop
+      omega
+    · exact h
+  set Δ := paramDelta N q with hΔ
+  set f : ℝ → ℂ := fun α => e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)) with hf
+  have hmain : (∫ α in majorArc N q a, e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)))
+      = ∫ β in (-Δ)..Δ, f (β + (a : ℝ) / (q : ℝ)) := by
+    rw [majorArc_integral_eq_interval N q a hN (by omega : 1 ≤ q) ha1 haq
+      (fun α => e (-((N : ℝ) * α)) * geomWeight J (e ((m : ℝ) * α)))]
+    rw [show (a : ℝ) / (q : ℝ) - Δ = (-Δ) + (a : ℝ) / (q : ℝ) from by ring]
+    rw [show (a : ℝ) / (q : ℝ) + Δ = Δ + (a : ℝ) / (q : ℝ) from by ring]
+    rw [← intervalIntegral.integral_comp_add_right f ((a : ℝ) / (q : ℝ))]
+  rw [hmain]
+  rw [intervalIntegral.integral_congr (fun x _ => e_geomWeight_shift N m q a J (by omega) hqm x)]
+  rw [intervalIntegral.integral_const_mul]
+
+
+set_option maxHeartbeats 600000 in
+/-- The aligned `a`-sum is the geometric Ramanujan sum `c_q(-N)`. -/
+lemma sum_coprime_e_eq_ramanujanSumGeo (N q : ℕ) (hq : 2 ≤ q) :
+    (∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        e (-((N : ℝ) * (a : ℝ) / (q : ℝ))))
+      = ramanujanSumGeo q (-(N : ℤ)) := by
+  unfold ramanujanSumGeo
+  apply Finset.sum_congr rfl
+  intro a ha
+  congr 1
+  push_cast
+  ring
+
+set_option maxHeartbeats 600000 in
+/-- The norm of the aligned `a`-sum is at most `gcd(q,N)` (Ramanujan cancellation). -/
+lemma norm_sum_coprime_e_le_gcd (N q : ℕ) (hq : 2 ≤ q) :
+    ‖∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+        e (-((N : ℝ) * (a : ℝ) / (q : ℝ)))‖ ≤ (Nat.gcd q N : ℝ) := by
+  rw [sum_coprime_e_eq_ramanujanSumGeo N q hq]
+  have h := norm_ramanujanSumGeo_le_gcd q (-(N : ℤ)) hq
+  rwa [Int.natAbs_neg, Int.natAbs_natCast] at h
+
 end Goldbach

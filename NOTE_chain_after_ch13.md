@@ -3149,3 +3149,50 @@ Error log round 91: 4 Lean errors over 3 compile rounds (2/2/0), 4 root causes:
      a following `ring` gives "No goals to be solved".
 
 Next round (92): the aligned-arc `q`-sum (`L3-d`), then L4.
+## 87. Round 92: L3-d -- aligned single-arc factorisation and the Ramanujan `a`-sum
+
+Six new declarations in `Goldbach/SwWeighted.lean` (build green):
+
+* `geomWeight_mul_unit (J) (x u) (hu : ∀ n, u^(n+1) = 1) : G_J(u·x) = G_J x`
+  (unfold `geomWeight`, `mul_pow`, `hu`).
+* `e_mul_div_pow_eq_one (1 <= q) (q | m) (a) (n) : (e (m a/q))^(n+1) = 1`
+  (uses `e_nat_mul` backwards: `(e x)^k = e(k x)`, then the argument is the integer
+  `(m/q)·a·(n+1)`, closed by `e_int`).
+* `e_geomWeight_shift (1 <= q) (q | m) (x) :
+   e(-N(x+a/q))·G_J(e(m(x+a/q))) = e(-N a/q)·(e(-Nx)·G_J(e(m x)))`
+  (two `e_add` merges + the unit-root identity for `G_J`; `ring` for the scalar factors).
+* **`majorArc_aligned_integral (2 <= q) (q | m) (Coprime a q) (a < q)`**:
+   `∫_{majorArc N q a} e(-Nα)·G_J(e(mα)) dα = e(-(N a/q))·I_q`
+   where `I_q = ∫_{-Δ_q}^{Δ_q} e(-Nβ)G_J(e(mβ)) dβ`.
+  This uses the package result `majorArc_integral_eq_interval` (Ch16:1938) to convert the arc
+  integral to an interval integral `a/q-Δ .. a/q+Δ`, then
+  `intervalIntegral.integral_comp_add_right` to shift it to `-Δ..Δ`, the pointwise identity
+  `e_geomWeight_shift`, and `integral_const_mul`. **The essential point is that for `q | m` the
+  `a`-dependence drops out of `G_J`** (since `e(m a/q) = 1`), so the whole arc integral factors
+  through the model integral `I_q`.
+* `sum_coprime_e_eq_ramanujanSumGeo (2 <= q) :
+   Σ_{(a,q)=1} e(-N a/q) = ramanujanSumGeo q (-(N:ℤ))` (definitional after unfolding).
+* `norm_sum_coprime_e_le_gcd (2 <= q) : ‖Σ_{(a,q)=1} e(-N a/q)‖ <= gcd(q,N)`
+  (round-82 `norm_ramanujanSumGeo_le_gcd` + `natAbs(-N) = N`).
+
+Remaining for L3-d (next round): the `q`-sum. Summing the factorisation over the coprime `a`
+gives `|Σ_{a} e(-Na/q)| <= gcd(q,N)`, so the aligned part is bounded by
+`Σ_{q|m,q<=P} gcd(q,N)·‖I_q‖ <= 64·(N(L+4)/m)·Σ_{q|m,q<=P}gcd(q,N)`
+(using round-91's `norm_Iq_absorbed`), plus the `q = 1` arc handled separately (`a = 0`,
+via `integral_majorArc_one_zero_general`, Ch16b:856, giving `I_1`).
+Then L4: `|T_m| <= C[(NL/m)Σ_{q|m}gcd(q,N) + P·τ(m)]`, L5-2/3/4, L6, L7.
+
+Error log round 92: 8 Lean errors over 4 compile rounds (7/3/2/0), 6 root causes:
+  1. `mul_div_assoc` is needed to convert `e (m·a/q)` into `e (m·(a/q))` (the power identity
+     produces the former, the shift identity wants the latter);
+  2. for `(e x)^k` use `e_nat_mul` *backwards* (`rw [← e_nat_mul]`);
+  3. in `e_mul_div_pow_eq_one` proving `(n+1)·(m·a/q) = (m/q)·a·(n+1)` as a real: rewrite
+     `(m:ℝ) = q·(m/q)` via `← Nat.cast_mul, Nat.mul_div_cancel' hqm`, then `push_cast`,
+     `field_simp` (which closes it — a following `ring` gives "No goals");
+  4. the pointwise `e`-merging is proven in the *forward* direction `e x * e y = e(x+y)` by
+     `rw [e_add]; congr 1; ring` (a `show`-rewrite of the sum shape does not fire);
+  5. `geomWeight_mul_unit` has `(u * x)` but the goal has `(x * u)`: `rw [mul_comm]` first;
+  6. `intervalIntegral.integral_comp_add_right f d` has `{a b}` implicit: call
+     `← intervalIntegral.integral_comp_add_right f d` (only `f` and `d`), not with the endpoints.
+
+Next round (93): L3-d `q`-sum (`aligned_arc_sum_le`), then L4.
