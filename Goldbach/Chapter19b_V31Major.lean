@@ -340,3 +340,13 @@ lemma convCum_eq_zero_of_le_two (N M : ℕ) (h : M ≤ 2) : convCum N M = 0 := b
   have h2 := (Finset.mem_Icc.mp hp'.2).1
   have hlt : ¬ p.1 + p.2 < M := by omega
   simp [hlt]
+
+open Goldbach
+
+/-- `convDiag` as a nested sum over `m` and `n` in the index box. -/
+lemma convDiag_eq_nested_sum (N M : ℕ) :
+    convDiag N M = ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
+      (if m + n = M then D31Coeff N (m, n) else 0) := by
+  unfold convDiag
+  exact Finset.sum_product (Finset.Icc 1 N) (Finset.Icc 1 N)
+    (fun p : ℕ × ℕ => if p.1 + p.2 = M then D31Coeff N p else 0)

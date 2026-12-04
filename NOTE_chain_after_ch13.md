@@ -3945,3 +3945,10 @@ In Chapter19b: `convCum_eq_sum_convDiag`: `convCum N M = sum_{L in range M} conv
 
 Failed experiment this round: the nested-sum form `convDiag = sum_m sum_n if m+n=M` could not be obtained by `rw [Finset.sum_product]` because the target ends up with `Finset.product` while the lemma pattern uses `s x s t` notation; next time use term-level `exact Finset.sum_product ...` or rewrite `Finset.product` to the `x`-notation first.
 
+
+## 130. Round 152 (BACKUP r152; convDiag nested sum)
+
+BACKUP r152: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r152-20261205.zip` (229.1 MB; staging 18,165 files / 1,025.2 MB; sha256 855EE046477030DC497E9706EF626EAA5427B0D21577C2C28984DB6FDBB7E788). Snapshot: 84,884 lines, 0 sorry, 11 axioms, build 8767, verify 83/83, HEAD 7d90fb9.
+
+`convDiag_eq_nested_sum` (Chapter19b): `convDiag N M = sum_{m in Icc 1 N} sum_{n in Icc 1 N} (if m+n=M then D31Coeff N (m,n) else 0)`, via TERM-LEVEL `Finset.sum_product` (the r151 notation lesson). Next: collapse the inner sum (unique `n = M-m`) and identify with `rConv`.
+
