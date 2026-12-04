@@ -268,3 +268,25 @@ Error log round 14 (Lean iteration from scratch, 8 build errors total, all fixed
      ("No goals to be solved").
 Environment: scratch iteration via `lake env lean _scratch.lean` is fast but requires a
 previous successful `lake build Goldbach.SwWeighted` (failed builds delete the olean).
+
+## 11. Round 15: A7 divisor-sum identity + bound PROVED
+
+Added to `Goldbach/SwWeighted.lean` (0 sorry, no new axioms):
+* `sum_divisors_phi2_eq_powerset (M) (hM : 1 <= M)`:
+    `sum_{d | M, d in range(M+1), d odd, d squarefree} 1/phi_2(d)
+       = sum_{t subset singularPrimes M} prod_{p in t} 1/(p-2)`
+  Proof by `Finset.sum_bij'` with the bijection `d <-> d.primeFactors`:
+   - `Nat.primeFactors_prod` (product of prime subset) and
+     `Nat.prod_primeFactors_of_squarefree` (squarefree reconstruction);
+   - `Finset.prod_dvd_prod_of_subset` + `Nat.prod_primeFactors_dvd` for `prod t | M`;
+   - `odd_prod_primes`, `squarefree_prod_primes` for oddness/squarefreeness.
+* `sum_divisors_phi2_le (M) (hM : 1 <= M)`:
+    `exists C>0, sum ... <= C * (log (M+2))^2`
+  via `Finset.prod_one_add` and round-14's `prod_one_add_inv_two_le_log_sq`.
+
+Remaining A7 piece: `sum_{d > X} mu^2(d)/(d phi_2(d)) << (log X)^{O(1)}/X` (paper L2261),
+to be obtained by a comparison/partial-summation argument against
+`sum_{d<=X} d/phi_2(d)...` and the divisor-sum bound. Then the L2261 tail sum.
+
+Error log round 15: 1 Lean error (final `rfl` in the summand-agreement step failed because
+`(p-2)^{-1}` and `1/(p-2)` are not definitionally equal; fixed with `rw [one_div]`).

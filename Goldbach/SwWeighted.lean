@@ -6648,4 +6648,98 @@ lemma prod_one_add_inv_two_le_log_sq (M : Nat) :
     exact le_trans hprod (le_trans hsq hgoal)
 
 
+/-- For `M ≥ 1`, the `φ₂`-weighted squarefree odd divisor sum equals the Euler product
+over the primes `> 2` dividing `M`. -/
+lemma sum_divisors_phi2_eq_powerset (M : Nat) (hM : 1 ≤ M) :
+    (∑ d ∈ (Finset.range (M + 1)).filter (fun d => Odd d ∧ Squarefree d ∧ d ∣ M),
+        1 / phi2 d)
+      = ∑ t ∈ (singularPrimes M).powerset, (∏ p ∈ t, (1 / ((p : Real) - 2))) := by
+  classical
+  have hMpos : 0 < M := hM
+  have hsubS : ∀ t ∈ (singularPrimes M).powerset, t ⊆ M.primeFactors := by
+    intro t ht
+    rw [Finset.mem_powerset] at ht
+    intro p hp
+    have hpS := ht hp
+    rw [mem_singularPrimes] at hpS
+    obtain ⟨-, hpprime, hp2, hpdvd⟩ := hpS
+    exact Nat.mem_primeFactors.mpr ⟨hpprime, hpdvd, hMpos.ne'⟩
+  refine Finset.sum_bij'
+    (fun d _ => d.primeFactors) (fun t ht => ∏ p ∈ t, p) ?_ ?_ ?_ ?_ ?_
+  · -- image in the powerset
+    intro d hd
+    simp only [Finset.mem_filter, Finset.mem_range] at hd
+    obtain ⟨-, hdOdd, hdSq, hdvd⟩ := hd
+    rw [Finset.mem_powerset]
+    intro p hp
+    rw [Nat.mem_primeFactors] at hp
+    obtain ⟨hpprime, hpdvd, hdne⟩ := hp
+    rw [mem_singularPrimes]
+    have hpM : p ∣ M := dvd_trans hpdvd hdvd
+    have hpMle : p ≤ M := Nat.le_of_dvd hMpos hpM
+    have hp2 : 2 < p := by
+      have hne2 : p ≠ 2 := by
+        intro h2
+        rw [h2] at hpdvd
+        exact hdOdd.not_two_dvd_nat hpdvd
+      have := hpprime.two_le
+      omega
+    exact ⟨by omega, hpprime, hp2, hpM⟩
+  · -- image in the divisor set
+    intro t ht
+    rw [Finset.mem_powerset] at ht
+    have hprime : ∀ p ∈ t, p.Prime := by
+      intro p hp
+      have := ht hp
+      rw [mem_singularPrimes] at this
+      exact this.2.1
+    have hgt2 : ∀ p ∈ t, 2 < p := by
+      intro p hp
+      have := ht hp
+      rw [mem_singularPrimes] at this
+      exact this.2.2.1
+    have htdvd : (∏ p ∈ t, p) ∣ M := by
+      have h1 : (∏ p ∈ t, p) ∣ ∏ p ∈ M.primeFactors, p :=
+        Finset.prod_dvd_prod_of_subset t M.primeFactors (fun p => p) (hsubS t (by
+          rw [Finset.mem_powerset]; exact ht))
+      exact h1.trans (Nat.prod_primeFactors_dvd M)
+    simp only [Finset.mem_filter, Finset.mem_range]
+    refine ⟨?_, odd_prod_primes hprime hgt2, squarefree_prod_primes hprime, htdvd⟩
+    have hle : (∏ p ∈ t, p) ≤ M := Nat.le_of_dvd hMpos htdvd
+    omega
+  · -- left inverse
+    intro d hd
+    simp only [Finset.mem_filter, Finset.mem_range] at hd
+    obtain ⟨-, hdOdd, hdSq, hdvd⟩ := hd
+    exact Nat.prod_primeFactors_of_squarefree hdSq
+  · -- right inverse
+    intro t ht
+    rw [Finset.mem_powerset] at ht
+    have hprime : ∀ p ∈ t, p.Prime := by
+      intro p hp
+      have := ht hp
+      rw [mem_singularPrimes] at this
+      exact this.2.1
+    exact Nat.primeFactors_prod hprime
+  · -- summands agree
+    intro d hd
+    simp only [Finset.mem_filter, Finset.mem_range] at hd
+    obtain ⟨-, hdOdd, hdSq, hdvd⟩ := hd
+    rw [one_div, phi2, ← Finset.prod_inv_distrib]
+    apply Finset.prod_congr rfl
+    intro p hp
+    rw [one_div]
+
+/-- The `φ₂`-weighted squarefree odd divisor sum is `O((log M)^2)`. -/
+lemma sum_divisors_phi2_le (M : Nat) (hM : 1 ≤ M) :
+    ∃ C : Real, 0 < C ∧
+      (∑ d ∈ (Finset.range (M + 1)).filter (fun d => Odd d ∧ Squarefree d ∧ d ∣ M),
+          1 / phi2 d)
+        ≤ C * (Real.log ((M : Real) + 2)) ^ 2 := by
+  obtain ⟨C, hCpos, hC⟩ := prod_one_add_inv_two_le_log_sq M
+  refine ⟨C, hCpos, ?_⟩
+  rw [sum_divisors_phi2_eq_powerset M hM, ← Finset.prod_one_add]
+  exact hC
+
+
 end Goldbach
