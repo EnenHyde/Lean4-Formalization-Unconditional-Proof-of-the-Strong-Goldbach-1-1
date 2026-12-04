@@ -1978,3 +1978,32 @@ Error log round 68: 10 Lean error reports over three build rounds, 4 root causes
      `Mathlib/Topology/Algebra/Order/Field.lean` and `Mathlib/Order/Filter/Basic.lean`.
 The failed build also deleted the `SwWeighted.olean` target; a clean rebuild restored it (8752 jobs).
 
+## 63. Round 69: Step-2 foundations -- character orthogonality modulo `m`
+
+Two new lemmas in `Goldbach/SwWeighted.lean` (0 sorry, 0 new axioms; build 8752 jobs):
+
+* `e_eq_one_imp_int : e x = 1 -> exists n : ZZ, x = n`: from Mathlib's
+  `Complex.exp_eq_one_iff` (`exp z = 1 <-> z = n*(2 pi I)`), cancel `2 pi I != 0`
+  (`mul_left_cancel_0`), then `exact_mod_cast`.
+* `sum_range_e_orthogonality (m) (a k : ZZ)`:
+  `sum_{b < m} e(-a b/m) e(k b/m) = if (m : ZZ) | (k - a) then m else 0`.
+  Proof: rewrite the products with `e_add` (Ch8), then two cases:
+  (i) `m | k - a`: `beta = (k-a)/m` is an integer, each term is `1` by `e_int`;
+  (ii) otherwise `e beta != 1` (else `e_eq_one_imp_int` would make `beta` integral and then
+  `m | k - a`), and `e_geom_sum` (Ch9) gives `(e(beta m) - 1)/(e beta - 1) = 0` because
+  `beta*m = k - a` and `e_int` kills the numerator.
+
+This is the algebraic core of the passage from the `b`-sum to the class sum
+`sum_b e(-ab/m) D_N(alpha + b/m) = m sum_{k = a (m)} e(k alpha)` used in the shifted-kernel
+identity (paper (2251)); the remaining Step-2 work is the analytic bound of the two integral
+terms for `m > 2P`.
+
+Error log round 69: 5 Lean errors over three compile rounds, 3 root causes:
+  1. `pi` notation is not available in this namespace/without `open`; must write `Real.pi`
+     explicitly in the complex coercion `(2 * (Real.pi : CC) * Complex.I)`;
+  2. cancelling `2 pi I` on the right is easier by first rewriting with `mul_comm` to `mul_left_cancel_0`
+     (`mul_right_cancel_0` needs the common factor on the left);
+  3. a patch script searched for the actual Unicode `<-` while the generator file stores the
+     textual escape `\u2190`: generator files must be patched with raw strings (this bit before,
+     at round 64, and bit again here -- the fix is to always verify the replacement happened).
+

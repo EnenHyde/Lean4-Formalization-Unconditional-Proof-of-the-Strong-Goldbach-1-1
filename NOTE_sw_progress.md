@@ -970,3 +970,8 @@ Item 68 (round 68). Main term of Prop 17.9 is finished: `sw_mainPart_le` (bound
 hypotheses) and `sw_mainPart_tendsto_zero` (ratio to `N/L` tends to 0).  Remaining for the
 `Sw_weighted_kappa_sum_axiom`: only the `d > P` tail, i.e. the paper's Step-2 sharp class-sum
 bound `N L^{O(1)}/m` for `m > 2P` (NOTE_chain_after_ch13.md sections 61-62).
+
+Item 69 (round 69). Step-2 algebraic foundation done: `e_eq_one_imp_int` and character
+orthogonality `sum_range_e_orthogonality : sum_{b<m} e(-ab/m)e(kb/m) = m if m | k-a else 0`.
+Next: the shifted-kernel circle split for the class integral (paper (2251)) and the analytic
+bounds for `m > 2P`.

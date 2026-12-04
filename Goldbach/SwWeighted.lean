@@ -10509,4 +10509,85 @@ lemma sw_mainPart_tendsto_zero :
           field_simp
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper hnn hle
 
+
+/-- `e x = 1` forces `x` to be an integer. -/
+lemma e_eq_one_imp_int (x : ℝ) (h : e x = 1) : ∃ n : ℤ, x = (n : ℝ) := by
+  unfold e at h
+  rw [Complex.exp_eq_one_iff] at h
+  obtain ⟨n, hn⟩ := h
+  refine ⟨n, ?_⟩
+  set A : ℂ := 2 * (Real.pi : ℂ) * Complex.I with hA
+  have hne : A ≠ 0 := by
+    rw [hA]
+    refine mul_ne_zero (mul_ne_zero (by norm_num) ?_) Complex.I_ne_zero
+    exact_mod_cast Real.pi_ne_zero
+  have h2 : A * (x : ℂ) = A * (n : ℂ) := by
+    rw [hA] at hn ⊢
+    calc 2 * (Real.pi : ℂ) * Complex.I * (x : ℂ)
+        = 2 * (Real.pi : ℂ) * Complex.I * (x : ℂ) := rfl
+      _ = (n : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := hn
+      _ = 2 * (Real.pi : ℂ) * Complex.I * (n : ℂ) := by ring
+  have h3 : (x : ℂ) = (n : ℂ) := mul_left_cancel₀ hne h2
+  exact_mod_cast h3
+
+/-- Orthogonality of additive characters modulo `m`: for `b < m`,
+`sum_b e(-ab/m) e(kb/m) = m` if `m | k - a`, else `0`. -/
+lemma sum_range_e_orthogonality (m : ℕ) (a k : ℤ) :
+    (∑ b ∈ Finset.range m,
+        e (-((a : ℝ) * (b : ℝ) / (m : ℝ))) * e ((k : ℝ) * (b : ℝ) / (m : ℝ)))
+      = if ((m : ℤ) ∣ (k - a)) then (m : ℂ) else 0 := by
+  by_cases hm : m = 0
+  · subst hm
+    simp
+  have hmpos : 0 < m := Nat.pos_of_ne_zero hm
+  have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hmpos)
+  -- rewrite each summand as `e (beta * b)` with `beta = (k - a)/m`
+  have hterm : ∀ b : ℕ,
+      e (-((a : ℝ) * (b : ℝ) / (m : ℝ))) * e ((k : ℝ) * (b : ℝ) / (m : ℝ))
+        = e ((((k - a : ℤ) : ℝ) / (m : ℝ)) * (b : ℝ)) := by
+    intro b
+    rw [e_add]
+    congr 1
+    push_cast
+    field_simp
+    ring
+  simp_rw [hterm]
+  by_cases hdvd : ((m : ℤ) ∣ (k - a))
+  · -- then `beta` is an integer and every term is `1`
+    rw [if_pos hdvd]
+    obtain ⟨c, hc⟩ := hdvd
+    have hcR : (((k - a : ℤ) : ℝ) / (m : ℝ)) = (c : ℝ) := by
+      rw [hc]
+      push_cast
+      field_simp
+    have h1 : ∀ b : ℕ, e ((((k - a : ℤ) : ℝ) / (m : ℝ)) * (b : ℝ)) = 1 := by
+      intro b
+      rw [hcR]
+      have : (c : ℝ) * (b : ℝ) = (((c * (b : ℤ)) : ℤ) : ℝ) := by push_cast; ring
+      rw [this]
+      exact e_int (c * (b : ℤ))
+    simp_rw [h1]
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    simp
+  · rw [if_neg hdvd]
+    set beta : ℝ := (((k - a : ℤ) : ℝ)) / (m : ℝ) with hbeta
+    have hne1 : e beta ≠ 1 := by
+      intro h
+      obtain ⟨n, hn⟩ := e_eq_one_imp_int beta h
+      apply hdvd
+      have : ((k - a : ℤ) : ℝ) = (m : ℝ) * (n : ℝ) := by
+        rw [hbeta] at hn
+        field_simp at hn
+        linarith [hn]
+      have : (k - a : ℤ) = (m : ℤ) * n := by exact_mod_cast this
+      exact ⟨n, this⟩
+    have hgeom := e_geom_sum m beta hne1
+    have hnum : e (beta * (m : ℝ)) - 1 = 0 := by
+      have hb : beta * (m : ℝ) = ((k - a : ℤ) : ℝ) := by
+        rw [hbeta]
+        field_simp
+      rw [hb, e_int]
+      ring
+    rw [hgeom, hnum, zero_div]
+
 end Goldbach
