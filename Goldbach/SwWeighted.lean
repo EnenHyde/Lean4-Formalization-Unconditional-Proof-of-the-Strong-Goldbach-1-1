@@ -2687,6 +2687,70 @@ lemma norm_intervalIntegral_dirichletKernel_pole_left_le (N m b : ℕ)
   have h := pole_left_distToInteger_ge N m b hN hb hbm hmP hx'
   simpa only [sub_add_cancel] using h
 
+
+lemma norm_intervalIntegral_dirichletKernel_pole_left_le_of_Q2 (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    ‖∫ α in (1 / paramQ N)..(poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)),
+        dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 2 * ((poleDen m b : ℝ) * paramQ N) / ((2 * N + 1 : ℕ) : ℝ) := by
+  have hm0 : 0 < m := by omega
+  have hq0 : 0 < poleDen m b := poleDen_pos m b hm0
+  have hPpos : (0 : ℝ) < paramP N := by linarith
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hq0R : (0 : ℝ) < (poleDen m b : ℝ) := by exact_mod_cast hq0
+  have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by exact_mod_cast hq0
+  have hQgt2 : 2 < (poleDen m b : ℝ) * paramQ N := by
+    have h1 : (1 : ℝ) * paramQ N ≤ (poleDen m b : ℝ) * paramQ N :=
+      mul_le_mul_of_nonneg_right hq0_one hQpos.le
+    have h2 : (2 : ℝ) < paramQ N := by linarith
+    linarith
+  -- pole identities
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_le : (b : ℝ) / (m : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [div_le_iff₀ hmR]
+    have hb1 : (b : ℝ) ≤ (m : ℝ) - 1 := by
+      have h2 : (b : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast (by omega : b + 1 ≤ m)
+      linarith
+    have hmul : (1 - 1 / (m : ℝ)) * (m : ℝ) = (m : ℝ) - 1 := by field_simp
+    rw [hmul]; linarith
+  have hp_ge : 1 / (m : ℝ) ≤ poleNum m b / (poleDen m b : ℝ) := by
+    rw [hp_eq]; linarith [hbm_le]
+  -- `Δ_{q₀} ≤ 1/(2m)`
+  have hΔle : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := by
+    rw [show paramDelta N (poleDen m b) = 1 / ((poleDen m b : ℝ) * paramQ N) from rfl]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    nlinarith [hQ2m, hq0R, hmR]
+  have hΔle' : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := hΔle
+  -- endpoint order `1/Q ≤ p − Δ_{q₀}`
+  have hQinv_le : 1 / paramQ N ≤ 1 / (2 * (m : ℝ)) := by
+    rw [div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  have heq : 1 / (m : ℝ) - 1 / (2 * (m : ℝ)) = 1 / (2 * (m : ℝ)) := by
+    field_simp
+    ring
+  have hab : 1 / paramQ N
+      ≤ poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b) := by
+    linarith [hQinv_le, hp_ge, hΔle', heq]
+  refine norm_intervalIntegral_dirichletKernel_shift_dist_le N
+    ((poleDen m b : ℝ) * paramQ N) hQgt2 hab ?_
+  intro x hx
+  have hx' : x - (b : ℝ) / (m : ℝ) ∈ Set.Icc (1 / paramQ N)
+      (poleNum m b / (poleDen m b : ℝ) - paramDelta N (poleDen m b)) := by
+    constructor <;> linarith [hx.1, hx.2]
+  have h := pole_left_distToInteger_ge_of_Q2 N m b hN hb hbm hQ2m hx'
+  simpa only [sub_add_cancel] using h
+
+
 /-- **Right pole-free piece, integral form.**  `‖∫_{p+Δ_{q₀}}^{1−1/Q} D_N(α+b/m) dα‖ ≤ 2q₀Q/(2N+1)`. -/
 lemma norm_intervalIntegral_dirichletKernel_pole_right_le (N m b : ℕ)
     (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
@@ -2741,6 +2805,61 @@ lemma norm_intervalIntegral_dirichletKernel_pole_right_le (N m b : ℕ)
     constructor <;> linarith [hx.1, hx.2]
   have h := pole_right_distToInteger_ge N m b hN hb hbm hmP hx'
   simpa only [sub_add_cancel] using h
+
+
+lemma norm_intervalIntegral_dirichletKernel_pole_right_le_of_Q2 (N m b : ℕ)
+    (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) (hP2 : 2 ≤ paramP N)
+    (hb : 1 ≤ b) (hbm : b < m) (hQ2m : 2 * (m : ℝ) ≤ paramQ N) :
+    ‖∫ α in (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b))..(1 - 1 / paramQ N),
+        dirichletKernel N (α + (b : ℝ) / (m : ℝ))‖
+      ≤ 2 * ((poleDen m b : ℝ) * paramQ N) / ((2 * N + 1 : ℕ) : ℝ) := by
+  have hm0 : 0 < m := by omega
+  have hq0 : 0 < poleDen m b := poleDen_pos m b hm0
+  have hPpos : (0 : ℝ) < paramP N := by linarith
+  have hNpos : 0 < N := by
+    have h2 : (0 : ℝ) < (N : ℝ) := by nlinarith
+    exact_mod_cast h2
+  have hQ2P : 2 * paramP N ≤ paramQ N := by
+    rw [show paramQ N = (N : ℝ) / paramP N from rfl, le_div_iff₀ hPpos]
+    linarith [hN]
+  have hQpos : 0 < paramQ N := by linarith
+  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm0
+  have hq0_one : (1 : ℝ) ≤ (poleDen m b : ℝ) := by exact_mod_cast hq0
+  have hQgt2 : 2 < (poleDen m b : ℝ) * paramQ N := by
+    have h1 : (1 : ℝ) * paramQ N ≤ (poleDen m b : ℝ) * paramQ N :=
+      mul_le_mul_of_nonneg_right hq0_one hQpos.le
+    have h2 : (2 : ℝ) < paramQ N := by linarith
+    linarith
+  have hpadd := poleNum_div_poleDen_add m b hb hbm
+  have hp_eq : poleNum m b / (poleDen m b : ℝ) = 1 - (b : ℝ) / (m : ℝ) := by linarith
+  have hbm_ge : 1 / (m : ℝ) ≤ (b : ℝ) / (m : ℝ) := by
+    apply div_le_div_of_nonneg_right _ hmR.le
+    exact_mod_cast hb
+  have hp_le : poleNum m b / (poleDen m b : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    rw [hp_eq]; linarith
+  have hΔle : paramDelta N (poleDen m b) ≤ 1 / (2 * (m : ℝ)) := by
+    rw [show paramDelta N (poleDen m b) = 1 / ((poleDen m b : ℝ) * paramQ N) from rfl]
+    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < (poleDen m b : ℝ) * paramQ N)
+      (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    nlinarith [hQ2m, hq0_one, hmR]
+  have hQinv_le : 1 / paramQ N ≤ 1 / (2 * (m : ℝ)) := by
+    rw [div_le_div_iff₀ hQpos (by positivity : (0 : ℝ) < 2 * (m : ℝ))]
+    linarith [hQ2m]
+  have heq : 1 - 1 / (m : ℝ) + 1 / (2 * (m : ℝ)) = 1 - 1 / (2 * (m : ℝ)) := by
+    field_simp
+    ring
+  have hab : poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)
+      ≤ 1 - 1 / paramQ N := by
+    linarith [hp_le, hΔle, hQinv_le, heq]
+  refine norm_intervalIntegral_dirichletKernel_shift_dist_le N
+    ((poleDen m b : ℝ) * paramQ N) hQgt2 hab ?_
+  intro x hx
+  have hx' : x - (b : ℝ) / (m : ℝ) ∈ Set.Icc
+      (poleNum m b / (poleDen m b : ℝ) + paramDelta N (poleDen m b)) (1 - 1 / paramQ N) := by
+    constructor <;> linarith [hx.1, hx.2]
+  have h := pole_right_distToInteger_ge_of_Q2 N m b hN hb hbm hQ2m hx'
+  simpa only [sub_add_cancel] using h
+
 
 /-- **Non-pole arc, integral form.**  If the arc centre `a/q + b/m` (`2 ≤ q`, `(a,q) = 1`,
 `a < q`) is not an integer, then `‖∫_{M(q,a)} D_N(α+b/m) dα‖ ≤ 4qm/(2N+1)`. -/
