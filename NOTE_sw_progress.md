@@ -1232,3 +1232,13 @@ sha256 0425D763E7BA85F7F641509AFCC432A85AE826381F4B9A38F0409C85B3421E2D, staging
 fixes recorded in section 92); not yet inserted, so the package itself is unchanged this round.
 Next: round 99 finishes `sw_tailLarge_le` (then `sw_tailLarge_tendsto_zero`), then the middle
 range, final Tendsto, L7. Round 100 = full `lake build` verification round.
+
+Item 99 (round 99). L5-large COMPLETE in `Goldbach/SwWeighted.lean` (+276 lines, build green
+8752 jobs): `sw_tailLarge_le` (the `d in tailLargeIdx` weighted sum is
+`<= C (N (loglog N+2)^K + P^2 (log N)^7 + N)`), with the helper `hphi_nonneg` and the
+`(log N + 2)^6 <= 729 (log(N+2))^6` conversion. Error log (~20 errors / 7 compile rounds,
+10 root causes) in section 93; main lessons: opaque-atom `positivity` failures, the log-form
+mismatch with `sum_inv_mul_phi2_tailLarge_le`, `set_option`/docstring ordering, and heartbeat
+timeout of a monolithic final `nlinarith` (decompose additively). Next: `sw_tailLarge_tendsto_zero`
+(`(2C2/L^2) * tailLargeSum / (N/L) -> 0`), then L5-middle (`P < d <= D0` via `Tterm_sharp_le`
++ the q-d interchange), final Tendsto, L7. Round 100 = full `lake build` verification round.

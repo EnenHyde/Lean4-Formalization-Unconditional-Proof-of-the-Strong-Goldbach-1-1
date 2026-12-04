@@ -14138,4 +14138,421 @@ lemma tailLargeIdx_pointwise_le (N : ℕ) (hP2 : 2 ≤ paramP N)
   linarith [htri, hb, hb2]
 
 
+
+
+open Filter
+open scoped Topology
+
+-- L5-large: the d ∈ tailLargeIdx part of the weighted d-sum is bounded by
+-- C (N (log log N + 2)^K + P^2 (log N)^7 + N).
+set_option maxHeartbeats 1000000 in
+lemma sw_tailLarge_le : ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ, ∀ᶠ N : ℕ in atTop,
+    (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+      ≤ C * ((N : ℝ) * (Real.log (Real.log (N : ℝ)) + 2) ^ K
+          + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 + (N : ℝ)) := by
+  obtain ⟨Cd, hCdpos, Kd, Nd, hCd⟩ := sum_inv_phi2_dvd_le
+  obtain ⟨Ck, hCkpos, hCk⟩ := phi2_inv_pointwise_le_uniform
+  refine ⟨Cd + 8 * (729 * Ck) + 1024 * Ck + 1, by linarith [hCdpos, hCkpos], Kd, ?_⟩
+  have hP2ev : ∀ᶠ N : ℕ in atTop, 2 ≤ paramP N :=
+    arcCutoff_tendsto_atTop.eventually (Filter.eventually_ge_atTop 2)
+  have hP4ev : ∀ᶠ N : ℕ in atTop, (paramP N) ^ 4 ≤ (N : ℝ) :=
+    Goldbach.EvenMoment.eventually_paramP_pow4_le'
+  filter_upwards [hP2ev, hP4ev, eventually_tailLargeIdx_D_le,
+      Filter.eventually_ge_atTop (max Nd 3)] with N hP2 hP4 hDleN hN
+  have hNd : Nd ≤ N := le_trans (le_max_left _ _) hN
+  have hN3 : 3 ≤ N := le_trans (le_max_right _ _) hN
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hPpos : (0 : ℝ) < paramP N := paramP_pos N
+  have hP1 : (1 : ℝ) ≤ paramP N := paramP_ge_one N
+  have hstrict : 2 * paramP N * paramP N < (N : ℝ) := by
+    have hP2sq : (2 : ℝ) < paramP N * paramP N := by nlinarith [hP2, hPpos]
+    have hsq : 2 * paramP N * paramP N < (paramP N) ^ 4 := by
+      have h1 : 2 * paramP N * paramP N = 2 * (paramP N * paramP N) := by ring
+      have h2 : (paramP N) ^ 4 = (paramP N * paramP N) * (paramP N * paramP N) := by ring
+      have h3 : 2 * (paramP N * paramP N) < (paramP N * paramP N) * (paramP N * paramP N) := by
+        have hpos : (0 : ℝ) < paramP N * paramP N := by positivity
+        nlinarith [hP2sq, hpos]
+      rw [h1, h2]
+      exact h3
+    exact lt_of_lt_of_le hsq hP4
+  have hL1 : (1 : ℝ) ≤ Real.log (N : ℝ) := by
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN3
+    have hlog3 : (1 : ℝ) < Real.log 3 := by
+      have h := Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three
+      rwa [Real.log_exp] at h
+    exact le_trans (le_of_lt hlog3) (Real.log_le_log (by norm_num) h3)
+  have hL2pos : (0 : ℝ) < Real.log ((N : ℝ) + 2) := Real.log_pos (by linarith)
+  have hphi_nonneg : ∀ d : ℕ, 0 ≤ phi2 d := by
+    intro d
+    unfold phi2
+    apply Finset.prod_nonneg
+    intro p hp
+    obtain ⟨hprime, -, -⟩ := Nat.mem_primeFactors.mp hp
+    have hp2 : 2 ≤ p := hprime.two_le
+    have h2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp2
+    linarith
+  have hDpos : (0 : ℝ) < (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ) := by
+    have h1 : (0 : ℝ) < (paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6 := by exact mul_pos (pow_pos hPpos 2) (pow_pos hL2pos 6)
+    exact_mod_cast Nat.ceil_pos.mpr h1
+  have hD1 : 1 ≤ Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) := by
+    have h1 : (0 : ℝ) < (paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6 := by exact mul_pos (pow_pos hPpos 2) (pow_pos hL2pos 6)
+    exact Nat.ceil_pos.mpr h1
+  have hceil : (paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6
+      ≤ (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ) := Nat.le_ceil _
+  have hratio : (Real.log ((N : ℝ) + 2)) ^ 6
+        / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ)
+      ≤ 1 / (paramP N) ^ 2 := by
+    rw [div_le_div_iff₀ hDpos (pow_pos hPpos 2)]
+    calc (Real.log ((N : ℝ) + 2)) ^ 6 * (paramP N) ^ 2
+        = (paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6 := by ring
+      _ ≤ (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ) := hceil
+      _ = 1 * (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ) := by ring
+  -- (A) the `1_{2d|N}` part
+  have hA : (∑ d ∈ tailLargeIdx N,
+        (1 / (phi2 d : ℝ)) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+      ≤ Cd * (Real.log (Real.log (N : ℝ)) + 2) ^ Kd := by
+    have hfilter : (∑ d ∈ tailLargeIdx N,
+          (1 / (phi2 d : ℝ)) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+        = ∑ d ∈ (tailLargeIdx N).filter (fun d => ((2 * d : ℕ) : ℤ) ∣ (N : ℤ)),
+            (1 / (phi2 d : ℝ)) := by
+      rw [Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro d _
+      by_cases hc : ((2 * d : ℕ) : ℤ) ∣ (N : ℤ)
+      · rw [if_pos hc, if_pos hc, mul_one]
+      · rw [if_neg hc, if_neg hc, mul_zero]
+    rw [hfilter]
+    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg ?_ (fun d _ _ => by rw [one_div]; exact inv_nonneg.mpr (hphi_nonneg d)))
+      (hCd N hNd)
+    intro d hd
+    rw [Finset.mem_filter] at hd
+    obtain ⟨hdL, hdiv⟩ := hd
+    rw [tailLargeIdx, Finset.mem_filter] at hdL
+    obtain ⟨hdtail, -⟩ := hdL
+    rw [mem_tailIdx_iff] at hdtail
+    obtain ⟨hdN, hodd, hsq, -⟩ := hdtail
+    have h2dvd : (2 * d) ∣ N := by exact_mod_cast hdiv
+    have hdvd : d ∣ N := dvd_trans (dvd_mul_left d 2) h2dvd
+    rw [Finset.mem_filter, Finset.mem_range]
+    exact ⟨by omega, hodd, hsq, hdvd⟩
+  -- (B) the analytic part
+  have hB1 : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)))
+      ≤ Ck * ((Real.log (N : ℝ) + 2) ^ 6
+          * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))) := by
+    have hEq : ∀ d ∈ tailLargeIdx N,
+        (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)) = 1 / ((d : ℝ) * phi2 d) := by
+      intro d hd
+      have hdmem := hd
+      rw [tailLargeIdx, Finset.mem_filter] at hdmem
+      obtain ⟨hdtail, -⟩ := hdmem
+      rw [mem_tailIdx_iff] at hdtail
+      obtain ⟨-, hodd, -, -⟩ := hdtail
+      have hd1 : 1 ≤ d := by
+        rcases hodd with ⟨k, hk⟩
+        omega
+      have hdR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
+      have hφ : (0 : ℝ) < phi2 d := phi2_pos hodd
+      field_simp
+    calc (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)))
+        = ∑ d ∈ tailLargeIdx N, 1 / ((d : ℝ) * phi2 d) := Finset.sum_congr rfl hEq
+      _ ≤ Ck * ((Real.log (N : ℝ) + 2) ^ 6
+            * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))) :=
+          sum_inv_mul_phi2_tailLarge_le Ck hCkpos hCk N (by omega) hDleN
+  have hB1' : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)))
+      ≤ (729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+          * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))) := by
+    have hconv : (Real.log (N : ℝ) + 2) ^ 6 ≤ 729 * (Real.log ((N : ℝ) + 2)) ^ 6 := by
+      have h1 : Real.log (N : ℝ) ≤ Real.log ((N : ℝ) + 2) :=
+        Real.log_le_log (by positivity) (by linarith)
+      have h2 : (2 : ℝ) ≤ 2 * Real.log ((N : ℝ) + 2) := by
+        have h3 : (1 : ℝ) ≤ Real.log ((N : ℝ) + 2) :=
+          le_trans hL1 (by
+            apply Real.log_le_log (by positivity)
+            linarith)
+        linarith
+      have h3 : Real.log (N : ℝ) + 2 ≤ 3 * Real.log ((N : ℝ) + 2) := by linarith
+      have h4 : (Real.log (N : ℝ) + 2) ^ 6 ≤ (3 * Real.log ((N : ℝ) + 2)) ^ 6 :=
+        pow_le_pow_left₀ (by linarith) h3 6
+      calc (Real.log (N : ℝ) + 2) ^ 6 ≤ (3 * Real.log ((N : ℝ) + 2)) ^ 6 := h4
+        _ = 729 * (Real.log ((N : ℝ) + 2)) ^ 6 := by ring
+    calc (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)))
+        ≤ Ck * ((Real.log (N : ℝ) + 2) ^ 6
+            * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))) := hB1
+      _ ≤ Ck * ((729 * (Real.log ((N : ℝ) + 2)) ^ 6)
+            * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))) := by
+          apply mul_le_mul_of_nonneg_left _ hCkpos.le
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          exact hconv
+      _ = (729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+            * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))) := by ring
+  have hB2 : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)))
+      ≤ Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ)) := by
+    have hterm : ∀ d ∈ tailLargeIdx N,
+        1 / (phi2 d : ℝ) ≤ Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 / (d : ℝ)) := by
+      intro d hd
+      have hdmem := hd
+      rw [tailLargeIdx, Finset.mem_filter] at hdmem
+      obtain ⟨hdtail, -⟩ := hdmem
+      rw [mem_tailIdx_iff] at hdtail
+      obtain ⟨hdNle, hodd, hsq, -⟩ := hdtail
+      have hstep := hCk d hodd hsq
+      have hd1 : 1 ≤ d := by
+        rcases hodd with ⟨k, hk⟩
+        omega
+      have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
+      have hφ : (0 : ℝ) < phi2 d := phi2_pos hodd
+      have h1 : (1 : ℝ) / (phi2 d : ℝ) = (d : ℝ) * (1 / ((d : ℝ) * phi2 d)) := by field_simp
+      have hdNleR : (d : ℝ) ≤ (N : ℝ) := by exact_mod_cast hdNle
+      have hlog : Real.log ((d : ℝ) + 2) ≤ Real.log ((N : ℝ) + 2) := by
+        apply Real.log_le_log (by positivity)
+        linarith
+      have hlog0 : (0 : ℝ) ≤ Real.log ((d : ℝ) + 2) := by
+        apply Real.log_nonneg
+        linarith
+      have hpow : (Real.log ((d : ℝ) + 2)) ^ 6 ≤ (Real.log ((N : ℝ) + 2)) ^ 6 :=
+        pow_le_pow_left₀ hlog0 hlog 6
+      calc 1 / (phi2 d : ℝ) = (d : ℝ) * (1 / ((d : ℝ) * phi2 d)) := h1
+        _ ≤ (d : ℝ) * (Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) ^ 2) :=
+            mul_le_mul_of_nonneg_left hstep (le_of_lt hdpos)
+        _ = Ck * (Real.log ((d : ℝ) + 2)) ^ 6 / (d : ℝ) := by field_simp
+        _ ≤ Ck * (Real.log ((N : ℝ) + 2)) ^ 6 / (d : ℝ) :=
+            div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hpow hCkpos.le) (le_of_lt hdpos)
+        _ = Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 / (d : ℝ)) := by ring
+    calc (∑ d ∈ tailLargeIdx N, 1 / (phi2 d : ℝ))
+        ≤ ∑ d ∈ tailLargeIdx N, Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 / (d : ℝ)) :=
+          Finset.sum_le_sum hterm
+      _ = Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (∑ d ∈ tailLargeIdx N, 1 / (d : ℝ)) := by
+          rw [Finset.mul_sum]
+      _ ≤ Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ)) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          have hsub : tailLargeIdx N
+              ⊆ (Finset.range (N + 1)).filter
+                (fun d => Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) < d) := by
+            intro d hd
+            rw [tailLargeIdx, Finset.mem_filter] at hd
+            obtain ⟨hd1, hd2⟩ := hd
+            rw [mem_tailIdx_iff] at hd1
+            obtain ⟨hdN, -, -, -⟩ := hd1
+            rw [Finset.mem_filter, Finset.mem_range]
+            exact ⟨by omega, hd2⟩
+          have hfilter : (Finset.range (N + 1)).filter
+                (fun d => Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) < d)
+              = Finset.Ico (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) + 1)
+                  (N + 1) := by
+            ext d
+            simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+            omega
+          have hsub2 : Finset.Ico (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) + 1)
+                (N + 1) ⊆ Finset.Icc 1 N := by
+            intro d hd
+            simp only [Finset.mem_Ico, Finset.mem_Icc] at hd ⊢
+            omega
+          calc (∑ d ∈ tailLargeIdx N, 1 / (d : ℝ))
+              ≤ ∑ d ∈ (Finset.range (N + 1)).filter
+                  (fun d => Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) < d),
+                  1 / (d : ℝ) :=
+                Finset.sum_le_sum_of_subset_of_nonneg hsub (fun d _ _ => by rw [one_div]; exact inv_nonneg.mpr (Nat.cast_nonneg d))
+            _ = ∑ d ∈ Finset.Ico (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) + 1)
+                  (N + 1), 1 / (d : ℝ) := by rw [hfilter]
+            _ ≤ ∑ d ∈ Finset.Icc 1 N, 1 / (d : ℝ) :=
+                Finset.sum_le_sum_of_subset_of_nonneg hsub2 (fun d _ _ => by rw [one_div]; exact inv_nonneg.mpr (Nat.cast_nonneg d))
+            _ ≤ 1 + Real.log (N : ℝ) := sum_Icc_inv_le_log N
+  -- combine
+  have hpt := tailLargeIdx_pointwise_le N hP2 hstrict
+  have hstep : ∀ d ∈ tailLargeIdx N,
+      (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (1 / (phi2 d : ℝ)) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+          + (1 / (phi2 d : ℝ)) * (4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) := by
+    intro d hd
+    have hdmem := hd
+    rw [tailLargeIdx, Finset.mem_filter] at hdmem
+    obtain ⟨hdtail, -⟩ := hdmem
+    rw [mem_tailIdx_iff] at hdtail
+    obtain ⟨-, hodd, -, -⟩ := hdtail
+    have hφ : (0 : ℝ) < phi2 d := phi2_pos hodd
+    have h1 := mul_le_mul_of_nonneg_left (hpt d hd) (le_of_lt (div_pos one_pos hφ))
+    calc (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|
+        ≤ (1 / (phi2 d : ℝ)) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)
+            + 4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) := h1
+      _ = (1 / (phi2 d : ℝ)) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+            + (1 / (phi2 d : ℝ)) * (4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)) := by
+          ring
+  have hEqFirst : (∑ d ∈ tailLargeIdx N,
+        (1 / (phi2 d : ℝ)) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)))
+      = (N : ℝ) * (∑ d ∈ tailLargeIdx N,
+          (1 / (phi2 d : ℝ)) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro d _
+    ring
+  have hEqSecond : (∑ d ∈ tailLargeIdx N,
+        (1 / (phi2 d : ℝ)) * (4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1)))
+      = 4 * (paramP N + 1) * paramP N *
+          ((N : ℝ) * (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)))
+            + (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)))) := by
+    rw [Finset.mul_sum]
+    rw [show (∑ x ∈ tailLargeIdx N, (1 / (phi2 x : ℝ))
+          * (4 * (paramP N + 1) * paramP N * ((N : ℝ) / (x : ℝ) + 1)))
+        = ∑ x ∈ tailLargeIdx N, 4 * (paramP N + 1) * paramP N *
+            ((1 / (phi2 x : ℝ)) * ((N : ℝ) / (x : ℝ) + 1)) from
+      Finset.sum_congr rfl (fun x _ => by ring)]
+    rw [← Finset.mul_sum]
+    congr 1
+    rw [show (∑ x ∈ tailLargeIdx N, (1 / (phi2 x : ℝ)) * ((N : ℝ) / (x : ℝ) + 1))
+        = ∑ x ∈ tailLargeIdx N, ((1 / (phi2 x : ℝ)) * ((N : ℝ) * (1 / (x : ℝ)))
+            + (1 / (phi2 x : ℝ)) * 1) from
+      Finset.sum_congr rfl (fun x _ => by ring)]
+    rw [Finset.sum_add_distrib]
+    congr 1
+    · apply Finset.sum_congr rfl
+      intro x _
+      ring
+    · apply Finset.sum_congr rfl
+      intro x _
+      ring
+  have hmain : (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+      ≤ (N : ℝ) * (Cd * (Real.log (Real.log (N : ℝ)) + 2) ^ Kd)
+        + 4 * (paramP N + 1) * paramP N *
+            ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+                * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))))
+              + Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ))) := by
+    calc (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * |Tterm N (2 * d) (-(N : ℤ))|)
+        ≤ ∑ d ∈ tailLargeIdx N,
+            ((1 / (phi2 d : ℝ)) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+              + (1 / (phi2 d : ℝ)) * (4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1))) :=
+          Finset.sum_le_sum hstep
+      _ = (∑ d ∈ tailLargeIdx N,
+            (1 / (phi2 d : ℝ)) * ((N : ℝ) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0)))
+          + (∑ d ∈ tailLargeIdx N,
+            (1 / (phi2 d : ℝ)) * (4 * (paramP N + 1) * paramP N * ((N : ℝ) / (d : ℝ) + 1))) :=
+          Finset.sum_add_distrib
+      _ = (N : ℝ) * (∑ d ∈ tailLargeIdx N,
+            (1 / (phi2 d : ℝ)) * (if ((2 * d : ℕ) : ℤ) ∣ (N : ℤ) then (1 : ℝ) else 0))
+          + 4 * (paramP N + 1) * paramP N *
+            ((N : ℝ) * (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)) * (1 / (d : ℝ)))
+              + (∑ d ∈ tailLargeIdx N, (1 / (phi2 d : ℝ)))) := by rw [hEqFirst, hEqSecond]
+      _ ≤ (N : ℝ) * (Cd * (Real.log (Real.log (N : ℝ)) + 2) ^ Kd)
+          + 4 * (paramP N + 1) * paramP N *
+            ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+                * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))))
+              + Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ))) := by
+          apply add_le_add
+          · exact mul_le_mul_of_nonneg_left hA (le_of_lt hNpos)
+          · apply mul_le_mul_of_nonneg_left _ (by positivity)
+            exact add_le_add (mul_le_mul_of_nonneg_left hB1' (le_of_lt hNpos)) hB2
+  -- numeric packaging
+  set dlog : ℝ := Real.log (Real.log (N : ℝ)) + 2 with hdlog
+  have hdlogpos : 0 < dlog := by
+    rw [hdlog]
+    have h := Real.log_nonneg hL1
+    linarith
+  have hdlognn : (0 : ℝ) ≤ dlog ^ Kd := pow_nonneg hdlogpos.le Kd
+  have hCpos : 0 < Cd + 8 * (729 * Ck) + 1024 * Ck + 1 := by linarith [hCdpos, hCkpos]
+  have hratio'' : (Real.log ((N : ℝ) + 2)) ^ 6
+        * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))
+      ≤ 1 / (paramP N) ^ 2 := by
+    rw [mul_one_div]
+    exact hratio
+  have hpiece1 : (N : ℝ) * (Cd * dlog ^ Kd)
+      ≤ (Cd + 8 * (729 * Ck) + 1024 * Ck + 1) * ((N : ℝ) * dlog ^ Kd) := by
+    have hc : Cd ≤ Cd + 8 * (729 * Ck) + 1024 * Ck + 1 := by nlinarith [hCkpos]
+    calc (N : ℝ) * (Cd * dlog ^ Kd) = Cd * ((N : ℝ) * dlog ^ Kd) := by ring
+      _ ≤ (Cd + 8 * (729 * Ck) + 1024 * Ck + 1) * ((N : ℝ) * dlog ^ Kd) :=
+          mul_le_mul_of_nonneg_right hc (mul_nonneg hNpos.le hdlognn)
+  have hpiece2 : 4 * (paramP N + 1) * paramP N
+        * ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+            * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ)))))
+      ≤ 8 * (729 * Ck) * (N : ℝ) := by
+    have hstep1 : (N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+          * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))))
+        ≤ (N : ℝ) * ((729 * Ck) * (1 / (paramP N) ^ 2)) := by
+      apply mul_le_mul_of_nonneg_left _ (le_of_lt hNpos)
+      exact mul_le_mul_of_nonneg_left hratio'' (by linarith [hCkpos])
+    have hstep2 : (paramP N + 1) / paramP N ≤ 2 := by
+      rw [div_le_iff₀ hPpos]
+      linarith
+    have hstep3 : 4 * (paramP N + 1) * paramP N
+          * ((N : ℝ) * ((729 * Ck) * (1 / (paramP N) ^ 2)))
+        = 4 * (729 * Ck) * ((paramP N + 1) / paramP N) * (N : ℝ) := by
+      field_simp
+      try ring
+    have hstep4 : 4 * (729 * Ck) * ((paramP N + 1) / paramP N) * (N : ℝ)
+        ≤ 4 * (729 * Ck) * 2 * (N : ℝ) := by
+      apply mul_le_mul_of_nonneg_right _ (le_of_lt hNpos)
+      exact mul_le_mul_of_nonneg_left hstep2 (by linarith [hCkpos])
+    calc 4 * (paramP N + 1) * paramP N
+          * ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+              * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ)))))
+        ≤ 4 * (paramP N + 1) * paramP N * ((N : ℝ) * ((729 * Ck) * (1 / (paramP N) ^ 2))) :=
+          mul_le_mul_of_nonneg_left hstep1 (mul_nonneg (mul_nonneg (by norm_num) (by linarith)) (le_of_lt hPpos))
+      _ = 4 * (729 * Ck) * ((paramP N + 1) / paramP N) * (N : ℝ) := hstep3
+      _ ≤ 4 * (729 * Ck) * 2 * (N : ℝ) := hstep4
+      _ = 8 * (729 * Ck) * (N : ℝ) := by ring
+  have hpiece3 : 4 * (paramP N + 1) * paramP N
+        * (Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ)))
+      ≤ 1024 * Ck * ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7) := by
+    have h1 : (paramP N + 1) ≤ 2 * paramP N := by linarith
+    have h2 : Real.log ((N : ℝ) + 2) ≤ 2 * Real.log (N : ℝ) := by
+      have h3 : Real.log ((N : ℝ) + 2) ≤ Real.log (N : ℝ) + 1 := by
+        have h4 : (N : ℝ) + 2 ≤ 2 * (N : ℝ) := by
+          have h5 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 2 ≤ N)
+          linarith
+        calc Real.log ((N : ℝ) + 2) ≤ Real.log (2 * (N : ℝ)) :=
+              Real.log_le_log (by linarith) h4
+          _ = Real.log (N : ℝ) + Real.log 2 := by
+              rw [mul_comm, Real.log_mul hNpos.ne' (by norm_num : (2 : ℝ) ≠ 0)]
+          _ ≤ Real.log (N : ℝ) + 1 := by
+              have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+              linarith
+      linarith
+    have h3 : (Real.log ((N : ℝ) + 2)) ^ 6 ≤ 64 * (Real.log (N : ℝ)) ^ 6 := by
+      have h5 : (Real.log ((N : ℝ) + 2)) ^ 6 ≤ (2 * Real.log (N : ℝ)) ^ 6 :=
+        pow_le_pow_left₀ (by linarith) h2 6
+      calc (Real.log ((N : ℝ) + 2)) ^ 6 ≤ (2 * Real.log (N : ℝ)) ^ 6 := h5
+        _ = 64 * (Real.log (N : ℝ)) ^ 6 := by ring
+    have h4 : (1 + Real.log (N : ℝ)) ≤ 2 * Real.log (N : ℝ) := by linarith
+    have hPnn : (0 : ℝ) ≤ paramP N := le_of_lt hPpos
+    calc 4 * (paramP N + 1) * paramP N
+          * (Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ)))
+        ≤ 4 * (2 * paramP N) * paramP N
+            * (Ck * (64 * (Real.log (N : ℝ)) ^ 6) * (2 * Real.log (N : ℝ))) := by
+          apply mul_le_mul
+          · nlinarith [hPnn]
+          · apply mul_le_mul _ _ _ (by positivity)
+            · exact mul_le_mul_of_nonneg_left h3 hCkpos.le
+            · exact h4
+            · positivity
+          · positivity
+          · positivity
+      _ = 1024 * Ck * ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7) := by ring
+  have hfinal : (N : ℝ) * (Cd * dlog ^ Kd)
+        + 4 * (paramP N + 1) * paramP N
+            * ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+                * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))))
+              + Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ)))
+      ≤ (Cd + 8 * (729 * Ck) + 1024 * Ck + 1) *
+          ((N : ℝ) * dlog ^ Kd + (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 + (N : ℝ)) := by
+    have hsplit : 4 * (paramP N + 1) * paramP N
+          * ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+              * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ))))
+            + Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ)))
+        = 4 * (paramP N + 1) * paramP N
+            * ((N : ℝ) * ((729 * Ck) * ((Real.log ((N : ℝ) + 2)) ^ 6
+                * (1 / (Nat.ceil ((paramP N) ^ 2 * (Real.log ((N : ℝ) + 2)) ^ 6) : ℝ)))))
+          + 4 * (paramP N + 1) * paramP N
+            * (Ck * (Real.log ((N : ℝ) + 2)) ^ 6 * (1 + Real.log (N : ℝ))) := by ring
+    rw [hsplit]
+    have hP2nn : (0 : ℝ) ≤ (paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7 :=
+      mul_nonneg (sq_nonneg _) (pow_nonneg (le_trans zero_le_one hL1) 7)
+    have hAnn : (0 : ℝ) ≤ (N : ℝ) * dlog ^ Kd := mul_nonneg hNpos.le hdlognn
+    have hNterm : 8 * (729 * Ck) * (N : ℝ)
+        ≤ (Cd + 8 * (729 * Ck) + 1024 * Ck + 1) * (N : ℝ) :=
+      mul_le_mul_of_nonneg_right (by linarith [hCdpos, hCkpos]) hNpos.le
+    have hBterm : 1024 * Ck * ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7)
+        ≤ (Cd + 8 * (729 * Ck) + 1024 * Ck + 1) * ((paramP N) ^ 2 * (Real.log (N : ℝ)) ^ 7) :=
+      mul_le_mul_of_nonneg_right (by linarith [hCdpos, hCkpos]) hP2nn
+    nlinarith [hpiece1, hpiece2, hpiece3, hNterm, hBterm, hAnn, hdlognn, hNpos.le, hP2nn, hCpos]
+  exact le_trans hmain hfinal
+
+
 end Goldbach

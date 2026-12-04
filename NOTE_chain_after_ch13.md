@@ -3427,3 +3427,49 @@ pointwise `phi2_inv_pointwise_le_uniform` + `sum_Icc_inv_le_log`, then the numer
    a `calc` chain (`sum_congr` + `Finset.sum_add_distrib` + `Finset.mul_sum`) instead.
 Next round (99): apply these 4 fixes, compile `_scratch98.lean`, insert into SwWeighted.lean,
 build, notes/regen/verify/commit, then the middle range `P < d <= D0`.
+
+## 93. Round 99 (L5-large COMPLETE: `sw_tailLarge_le`)
+
+New declaration in `Goldbach/SwWeighted.lean` (+276 lines, build green 8752 jobs; the lemma needs
+`set_option maxHeartbeats 1000000 in`):
+
+* `sw_tailLarge_le`: there are `C > 0`, `K` with, eventually in `N`,
+  `sum_{d in tailLargeIdx N} (1/phi2 d)|T_{2d}(-N)| <= C (N (log log N + 2)^K + P^2 (log N)^7 + N)`.
+  Proof components: pointwise `tailLargeIdx_pointwise_le`; (A) the `1_{2d|N}` part via
+  `sum_inv_phi2_dvd_le` (subset of the odd-squarefree divisor set); (B1) `sum 1/(d phi2 d)` via
+  `sum_inv_mul_phi2_tailLarge_le` plus the conversion `(log N + 2)^6 <= 729 (log (N+2))^6`
+  (the lemma's RHS uses `log N + 2` while `D` uses `log (N+2)`), ratio `L2^6/D <= 1/P^2`
+  from `Nat.le_ceil`; (B2) `sum 1/phi2 d <= Ck L2^6 (1 + log N)` from the pointwise
+  `phi2_inv_pointwise_le_uniform` plus `sum_Icc_inv_le_log`; numerical packaging
+  `4(P+1)P N (729 Ck L2^6/D) <= 8 (729 Ck) N` and `4(P+1)P (Ck L2^6 (1+log N)) <= 1024 Ck P^2 L^7`.
+
+Error log round 99: ~20 errors / 7 compile rounds, 10 root causes:
+1. `Goldbach.MainTermSharp.eventually_two_paramP_sq_lt_N` is not in SwWeighted's import closure
+   (Chapter12m is not imported): derive `2P^2 < N` in-body from `2 <= P` and `P^4 <= N` via
+   the pattern `SwWeighted.lean:2599-2609`.
+2. `positivity` cannot handle opaque `paramP`/`phi2` atoms: use `pow_pos hPpos 2`,
+   `mul_pos`, `div_nonneg`, `inv_nonneg`, `sq_nonneg` explicitly. In particular the subset
+   nonnegativity lambdas `(fun d _ _ => by positivity)` fail for `1/phi2 d` (`d` arbitrary,
+   `phi2 d` may be `0`): add `hphi_nonneg : forall d, 0 <= phi2 d` (Euler product of
+   nonnegative factors) and use `inv_nonneg.mpr`; for `1/(d:ℝ)` use `Nat.cast_nonneg`.
+3. `Nat.mem_primeFactors.mp hp` yields `<p.Prime, p ∣ d, d ≠ 0>`; use `.1.two_le`.
+4. `sum_inv_mul_phi2_tailLarge_le` has `(Real.log N + 2)^6` in its RHS but `D` contains
+   `Real.log (N+2)`: convert with `(log N + 2)^6 <= 729 (log(N+2))^6` and push the factor 729
+   into the constant (this caused a type mismatch until the statement of `hB1` was fixed too).
+5. `rw [Finset.mul_sum]` rewrites the *target's* RHS as well (recurring trap): the equation
+   `sum (1/phi)(N*(1/x)) = N * sum (1/phi)(1/x)` must be proved by `Finset.sum_congr` + `ring`
+   with the RHS left in product form (or a `calc` chain).
+6. `set_option maxHeartbeats N in` must directly precede the declaration: a docstring between
+   them is a syntax error ("unexpected token set_option") -- use a `--` comment for the doc.
+7. A single huge final `nlinarith` over the packaged constants times out (deterministic heartbeat
+   timeout even with `maxHeartbeats 1000000`): decompose it into an additive chain and supply
+   `mul_le_mul_of_nonneg_right` facts for the cross terms (`hNterm`, `hBterm`).
+8. `field_simp` sometimes closes the goal and the following `ring` errors "No goals to be
+   solved": use `try ring`.
+9. PowerShell splicing: string replacements without explicit newlines glue tactics together
+   (`linarith  have ...`, `by ring  have hpiece3`) -- always include `n` in both sides.
+10. `(by positivity)` for `0 <= 4*(P+1)*P` fails (opaque `paramP`): use
+    `mul_nonneg (mul_nonneg (by norm_num) (by linarith)) (le_of_lt hPpos)`.
+
+Status: 14 axioms, 0 sorry; L1/L2/L3/L4/L5-large/L6-a done. Remaining: `sw_tailLarge_tendsto_zero`,
+L5-middle (`P < d <= D0`), final Tendsto, L7. Round 100 is the full `lake build` verification round.
