@@ -4223,3 +4223,7 @@ Draft `_scratch189.lean`: muSqFun definition + coprimality multiplicativity + su
 
 Tech notes for next round: `Nat.coprime_zero_left n : Coprime 0 n ↔ n = 1` (explicit argument); `abs_pow` did not match in the norm bound — use `abs_of_pos hden` on the denominator instead; `div_le_div_of_nonneg_right habs hpos.le`; `field_simp` may close the goal so do not append `ring`.
 
+
+## 168. Round 191 (mu-series part B drafted; 7 errors)
+
+Part A recompiled cleanly (muSqFun, zero, one, coprime, summable). Part B hasSum_mu_div_sq assembly written; 7 remaining errors: h1 needs extra ring after field_simp; map_zero for g needs simp [div_zero]; hsum_g abs branch shape; two deterministic heartbeat timeouts at whnf in the Euler-product instantiation (set-bound f unfolds slowly) - use let/change and set_option maxHeartbeats 1000000 in. Math content and API paths verified.
