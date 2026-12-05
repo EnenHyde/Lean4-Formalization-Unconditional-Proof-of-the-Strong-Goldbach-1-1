@@ -6535,3 +6535,39 @@ These are exactly the pointwise inputs for the small-`d` sum evaluation:
 
 72 modules / 73 files / **96,945 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 259. Round 290 (`M1U` vs floor-cut discrepancy PROVED + strategic audit of the V31 gap)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1531 → 1650 lines):
+
+* **`abs_sum_moebius_div_cut_sub_M1U_le`**: for `U ≥ 1`, `X ≥ U`,
+  ```
+  |Σ_{d ≤ ⌊U⌋} μ(d)/d − M1U(U)| ≤ 1/U
+  ```
+  (the `⌊U⌋`-cut sum and the `⌈U⌉`-cut `M1U` differ only at `d = ⌈U⌉`; `d = 0` term vanishes).
+
+### Strategic audit of the remaining V31 gap (this round)
+
+Read the actual dependency chain of `Vmin_31_perron_axiom`:
+
+1. `V31 − R1 = Σ_j κ_j·ε^pole + Σ_j κ_j·ε^smooth` (`V31_sub_R1_eq_pole_add_smooth`, proved);
+2. `Σ_j κ_j·ε^pole = o(N/L)` (`hpole`, proved);
+3. so the axiom is **equivalent** to `hsmooth`, the κ-weighted smooth-layer bound
+   (not merely implied by it) — `Vmin_31_of_smooth`;
+4. `smoothDiffCoeff N M = convDiag N M − zeroResidueCoeff N M − epsilonMPole N M`, where
+   `convDiag N M = Σ_{m+n=M} Λ₃(m)·ρ(n)` is the **actual** convolution and the subtracted terms
+   use `opaque` constants (`constC0`, `constC3`, `g0`, `zetaZeroMult`);
+5. `R1 = o(N/L)` is already proved (`R1_target`), so zero-layer contributions are negligible;
+   the opaque-constant contributions cancel/are controlled in `hpole`.
+
+**Conclusion**: closing the V31 axiom = proving `convDiag`-side Perron/residue analysis. The
+faithful paper route is §18.2 (truncated Perron + residue theorem), and the repo already contains
+substantial contour machinery in `PerronD31.lean` (2884 lines): the truncation error
+`D31_phi_perron_truncation`, the D31·Φ residue computations, `tildeD31` principal parts, and
+`R1` as residue sum. Next rounds will study the bridge from `convDiag` to the perron aggregate
+(`convCum` / Chapter 13 coefficient cancellation) and assemble `hperron`.
+
+### State
+
+72 modules / 73 files / **97,064 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

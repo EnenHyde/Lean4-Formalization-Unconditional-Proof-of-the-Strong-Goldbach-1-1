@@ -1527,4 +1527,123 @@ lemma abs_SVsum_sub_mul_AV_le (N X m : ℕ) :
       _ ≤ vonMangoldt e * 1 := mul_le_mul_of_nonneg_left hfloor hΛnn
       _ = vonMangoldt e := by ring
 
+/-- **`M1U` versus the floor-cut sum**: for `U ≥ 1` and `X ≥ U`,
+`|Σ_{d≤⌊U⌋} μ(d)/d − M1U(U)| ≤ 1/U` (the two differ only at `d = ⌈U⌉`). -/
+theorem abs_sum_moebius_div_cut_sub_M1U_le (U : ℝ) (hU1 : 1 ≤ U) (X : ℕ) (hUX : U ≤ (X : ℝ)) :
+    |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U), moebius d / (d : ℝ))
+        - M1U U| ≤ 1 / U := by
+  have hUpos : (0:ℝ) < U := by linarith
+  have hceilpos : (0:ℝ) < (⌈U⌉₊ : ℝ) := lt_of_lt_of_le hUpos (Nat.le_ceil U)
+  have hceil1 : 1 ≤ ⌈U⌉₊ := Nat.ceil_pos.mpr hUpos
+  have hceil_le_X : ⌈U⌉₊ ≤ X := by
+    have h1 : ((⌈U⌉₊ : ℕ) : ℝ) < U + 1 := Nat.ceil_lt_add_one (le_of_lt hUpos)
+    have h2 : ((⌈U⌉₊ : ℕ) : ℝ) < (X : ℝ) + 1 := by linarith
+    have h3 : ⌈U⌉₊ < X + 1 := by exact_mod_cast h2
+    omega
+  -- S0 (d ≤ U) and S1 (d ≤ ⌈U⌉) inside `range(X+1)`; the `d = 0` term vanishes
+  set S0 : Finset ℕ := (Finset.range (X + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ U) with hS0
+  set S1 : Finset ℕ := (Finset.range (X + 1)).filter (fun d : ℕ => 0 < d ∧ d ≤ ⌈U⌉₊) with hS1
+  -- the target sum (over all `d ≤ U`) equals the `S0` sum
+  have htoS0 : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d / (d : ℝ)) = ∑ d ∈ S0, moebius d / (d : ℝ) := by
+    have hsub0 : S0 ⊆ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U) := by
+      intro d hd
+      rw [hS0, Finset.mem_filter] at hd
+      exact Finset.mem_filter.mpr ⟨hd.1, hd.2.2⟩
+    have hout : ∀ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        d ∉ S0 → moebius d / (d : ℝ) = 0 := by
+      intro d hd hdnot
+      rw [Finset.mem_filter] at hd
+      have hd0 : d = 0 := by
+        rw [hS0, Finset.mem_filter] at hdnot
+        by_contra h
+        exact hdnot ⟨hd.1, Nat.pos_of_ne_zero h, hd.2⟩
+      subst hd0
+      simp [moebius_zero]
+    exact (Finset.sum_subset hsub0 hout).symm
+  -- `M1U U` equals the `S1` sum
+  have hM1U : M1U U = ∑ d ∈ S1, moebius d / (d : ℝ) := by
+    unfold M1U
+    rw [hS1]
+    apply Finset.sum_subset
+    · intro d hd
+      rw [Finset.mem_filter, Finset.mem_range] at hd ⊢
+      omega
+    · intro d hd hnot
+      rw [Finset.mem_filter, Finset.mem_range] at hd
+      obtain ⟨_, hdpos, hdceil⟩ := hd
+      exfalso
+      apply hnot
+      rw [Finset.mem_filter, Finset.mem_range]
+      exact ⟨by omega, hdpos⟩
+  have hsub : S0 ⊆ S1 := by
+    intro d hd
+    rw [hS0, Finset.mem_filter] at hd
+    obtain ⟨hdmem, hdpos, hdU⟩ := hd
+    have hd_ceil : d ≤ ⌈U⌉₊ := by
+      have h1 : (d : ℝ) ≤ (⌈U⌉₊ : ℝ) := le_trans hdU (Nat.le_ceil U)
+      exact_mod_cast h1
+    rw [hS1]
+    exact Finset.mem_filter.mpr ⟨hdmem, hdpos, hd_ceil⟩
+  -- `S1 \ S0 ⊆ {⌈U⌉}`
+  have hsd : S1 \ S0 ⊆ {⌈U⌉₊} := by
+    intro d hd
+    rw [Finset.mem_sdiff] at hd
+    obtain ⟨hdS1, hdS0⟩ := hd
+    rw [hS1, Finset.mem_filter, Finset.mem_range] at hdS1
+    obtain ⟨hdlt, hdpos, hdceil⟩ := hdS1
+    rw [Finset.mem_singleton]
+    by_contra hne
+    apply hdS0
+    rw [hS0, Finset.mem_filter, Finset.mem_range]
+    refine ⟨hdlt, ?_⟩
+    -- from `d ≤ ⌈U⌉` and `d ≠ ⌈U⌉`: `d < ⌈U⌉`, hence `d ≤ U`
+    have hdltceil : d < ⌈U⌉₊ := lt_of_le_of_ne hdceil hne
+    have hd_le_U : (d : ℝ) ≤ U := by
+      -- `d ≤ ⌈U⌉ - 1` and `U > ⌈U⌉ - 1`
+      have hd1 : d ≤ ⌈U⌉₊ - 1 := by omega
+      have hcast : (d : ℝ) ≤ ((⌈U⌉₊ : ℕ) : ℝ) - 1 := by
+        have : (d : ℝ) ≤ ((⌈U⌉₊ - 1 : ℕ) : ℝ) := by exact_mod_cast hd1
+        rcases Nat.eq_zero_or_pos ⌈U⌉₊ with h0 | h0
+        · omega
+        · rw [Nat.cast_sub h0] at this
+          simpa using this
+      have hUgt : ((⌈U⌉₊ : ℕ) : ℝ) - 1 < U := by
+        have h := Nat.ceil_lt_add_one (le_of_lt hUpos)
+        linarith
+      linarith
+    exact ⟨hdpos, hd_le_U⟩
+  -- sum comparison
+  have hsumdiff : (∑ d ∈ S0, moebius d / (d : ℝ)) - (∑ d ∈ S1, moebius d / (d : ℝ))
+      = -∑ d ∈ (S1 \ S0), moebius d / (d : ℝ) := by
+    have h := Finset.sum_sdiff (f := fun d : ℕ => moebius d / (d : ℝ)) hsub
+    linarith
+  rw [htoS0, hM1U, hsumdiff, abs_neg]
+  calc |∑ d ∈ (S1 \ S0), moebius d / (d : ℝ)|
+      ≤ ∑ d ∈ (S1 \ S0), |moebius d / (d : ℝ)| :=
+        Finset.abs_sum_le_sum_abs (fun d => moebius d / (d : ℝ)) (S1 \ S0)
+    _ ≤ ∑ d ∈ (S1 \ S0), (1 / U) := by
+        apply Finset.sum_le_sum
+        intro d hd
+        have hd_eq : d = ⌈U⌉₊ := by simpa using hsd hd
+        rw [hd_eq, abs_div, abs_of_pos hceilpos]
+        have hmu1 : |moebius ⌈U⌉₊| ≤ 1 := by
+          have h := ArithmeticFunction.abs_moebius_le_one (n := ⌈U⌉₊)
+          have h' : |((ArithmeticFunction.moebius ⌈U⌉₊ : ℤ) : ℝ)| ≤ (1:ℝ) := by exact_mod_cast h
+          simpa [moebius] using h'
+        have hceil_ge_U : U ≤ (⌈U⌉₊ : ℝ) := Nat.le_ceil U
+        calc |moebius ⌈U⌉₊| / (⌈U⌉₊ : ℝ)
+            ≤ 1 / (⌈U⌉₊ : ℝ) := by
+              apply div_le_div_of_nonneg_right hmu1 hceilpos.le
+          _ ≤ 1 / U := by
+              apply div_le_div_of_nonneg_left (by norm_num) hUpos hceil_ge_U
+    _ = ((S1 \ S0).card : ℝ) * (1 / U) := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ 1 * (1 / U) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        have hcard : (S1 \ S0).card ≤ 1 := by
+          have h := Finset.card_le_card hsd
+          simpa using h
+        exact_mod_cast hcard
+    _ = 1 / U := one_mul _
+
 end Goldbach
