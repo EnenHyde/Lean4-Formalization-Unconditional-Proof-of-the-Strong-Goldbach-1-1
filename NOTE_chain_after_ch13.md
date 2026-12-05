@@ -6388,3 +6388,32 @@ The tail (Mertens decay) part is the next brick; together they give `C(U) = O(1)
 
 72 modules / 73 files / **96,383 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 254. Round 285 (tail bound of the Abel difference sum, Mertens decay regime)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (969 → 1051 lines):
+
+* **`sum_abs_mertensM_mul_abelLogWeight_diff_le_tail`**: for `n ≥ N₀` (beyond the Mertens threshold),
+  ```
+  Σ_{n<U, n≥N₀} |M(n)|·|g_log(n)−g_log(n+1)| ≤ 2C·K₂·K₃
+  ```
+  Proof: termwise `|M(n)||Δ(n)| ≤ C n e^{−c√log n}·2(1+log n)/n²
+  = 2C(1+log n)e^{−c√log n}/n`; **splitting the exponential**
+  `e^{−c√} = e^{−(c/2)√}·e^{−(c/2)√}` and pairing one factor with `(1+log n)`:
+  `(1+log n)e^{−(c/2)√} ≤ K₂`, remaining `≤ 2C K₂ e^{−(c/2)√log n}/n`;
+  then sum over `range (U+1)` and apply `K₃` (§248).
+
+Now both pieces of the Abel difference sum are bounded: finite prefix (§253) and tail (this round).
+The remaining step is the final assembly `C(U) = O(1)`.
+
+### Next (r286)
+
+1. assemble: `moebius_sum_abel` + §252 (first term) + §253 + §254
+   ⇒ `∃K, ∀U, |C(U)| ≤ K`;
+2. same for `M₁(U) = Σ_{d≤U}μ(d)/d = O(1)` (inverse Abel weight);
+3. then Lemma 14.10 evaluation (`F(N) = −M₁(U)N log N + O(N)`).
+
+### State
+
+72 modules / 73 files / **96,465 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

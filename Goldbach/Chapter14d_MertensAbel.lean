@@ -965,4 +965,86 @@ lemma sum_abs_mertensM_mul_abelLogWeight_diff_le_finite (N₀ D : ℕ) (hD : D �
     _ = (N₀ : ℝ) * (2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1))) := by
         rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
+/-- Tail bound for the Abel difference sum of the log weight: for `n ≥ N₀`,
+`|M(n)||g(n)−g(n+1)| ≤ 2C·K₂·e^{−(c/2)√log n}/n`, hence the tail sum is `≤ 2C K₂ K₃`. -/
+lemma sum_abs_mertensM_mul_abelLogWeight_diff_le_tail {c C x₀ K₂ K₃ : ℝ}
+    (hc : 0 < c) (hC : 0 < C) (hK₂pos : 0 < K₂) (hK₃pos : 0 < K₃)
+    (hM : ∀ n : ℕ, x₀ ≤ (n : ℝ) →
+      |mertensM (n : ℝ)| ≤ C * ((n : ℝ) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ)))))
+    (hK₂ : ∀ n : ℕ,
+      (1 + Real.log (n : ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) ≤ K₂)
+    (hK₃ : ∀ D : ℕ,
+      (∑ n ∈ Finset.range (D + 1),
+        Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) ≤ K₃)
+    (N₀ : ℕ) (hN₀ : 1 ≤ N₀) (hthresh : ∀ n : ℕ, N₀ ≤ n → x₀ ≤ (n : ℝ)) :
+    ∀ U : ℕ,
+      (∑ n ∈ (Finset.range U).filter (fun n : ℕ => N₀ ≤ n),
+        |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+        ≤ 2 * C * K₂ * K₃ := by
+  intro U
+  -- termwise bound on the filtered set
+  have hterm : ∀ n ∈ (Finset.range U).filter (fun n : ℕ => N₀ ≤ n),
+      |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|
+        ≤ 2 * C * K₂ * (Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+    intro n hn
+    rw [Finset.mem_filter, Finset.mem_range] at hn
+    obtain ⟨hnU, hnN⟩ := hn
+    have hnp : (0:ℝ) < (n : ℝ) := by
+      have : 0 < n := by omega
+      exact_mod_cast this
+    have hth : x₀ ≤ (n:ℝ) := hthresh n hnN
+    have hMn := hM n hth
+    have hΔ : |abelLogWeight n - abelLogWeight (n + 1)|
+        ≤ 2 * (1 + Real.log (n : ℝ)) / (n : ℝ) ^ 2 := abs_abelLogWeight_diff_le n
+    rw [abs_mul]
+    have hterm1 := mul_le_mul hMn hΔ (abs_nonneg _) (by positivity)
+    refine hterm1.trans ?_
+    rw [show C * ((n:ℝ) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))))
+          * (2 * (1 + Real.log (n:ℝ)) / (n:ℝ)^2)
+        = 2 * C * (1 + Real.log (n:ℝ))
+            * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n:ℝ) by
+      field_simp]
+    have hpair : (1 + Real.log (n:ℝ)) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ)))
+        = ((1 + Real.log (n:ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))))
+          * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) := by
+      rw [show -c * Real.sqrt (Real.log (n:ℝ))
+          = -(c/2) * Real.sqrt (Real.log (n:ℝ)) + -(c/2) * Real.sqrt (Real.log (n:ℝ)) by ring,
+        Real.exp_add]
+      ring
+    have hexpnn : 0 ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) := (Real.exp_pos _).le
+    have hbracket := hK₂ n
+    have hassoc : 2 * C * (1 + Real.log (n:ℝ)) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n:ℝ)
+        = 2 * C * ((1 + Real.log (n:ℝ)) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ)))) / (n:ℝ) := by
+      ring
+    rw [hassoc, hpair]
+    calc 2 * C * (((1 + Real.log (n:ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))))
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ)))) / (n:ℝ)
+        ≤ 2 * C * (K₂ * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ)))) / (n:ℝ) := by
+          apply div_le_div_of_nonneg_right _ hnp.le
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          exact mul_le_mul_of_nonneg_right hbracket hexpnn
+      _ = 2 * C * K₂ * (Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+          field_simp
+  have hle : (∑ n ∈ (Finset.range U).filter (fun n : ℕ => N₀ ≤ n),
+        |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+      ≤ ∑ n ∈ Finset.range (U + 1),
+        2 * C * K₂ * (Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+    refine (Finset.sum_le_sum hterm).trans ?_
+    refine Finset.sum_le_sum_of_subset_of_nonneg
+      (s := (Finset.range U).filter (fun n : ℕ => N₀ ≤ n)) (t := Finset.range (U + 1))
+      (f := fun n : ℕ => 2 * C * K₂ * (Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ))) ?_ ?_
+    · intro n hn
+      rw [Finset.mem_filter, Finset.mem_range] at hn
+      exact Finset.mem_range.mpr (by omega)
+    · intro n hn1 hn2
+      positivity
+  refine hle.trans ?_
+  have hcomm : (∑ n ∈ Finset.range (U + 1),
+      2 * C * K₂ * (Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)))
+      = 2 * C * K₂ * (∑ n ∈ Finset.range (U + 1),
+          Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+    rw [Finset.mul_sum]
+  rw [hcomm]
+  exact mul_le_mul_of_nonneg_left (hK₃ U) (by positivity)
+
 end Goldbach
