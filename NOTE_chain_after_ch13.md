@@ -4342,3 +4342,12 @@ Added to `Goldbach/PNTThirdOrder.lean`:
   (from the two IBP identities plus the log⁴ bound; constants absorbed using `eventually_ratio_log_pow_ge`).
 
 Next: the `θ`-error parts (`|E(x)|/log x`, `∫ E/(t log²t)`), then the `BigO` assembly for `pnt_third_order` and axiom deletion (8 -> 7).
+
+## 179. Round 205 (pnt_third_order step 4: θ-error over log bound)
+
+Added to `Goldbach/PNTThirdOrder.lean`:
+* `eventually_exp_neg_sqrt_log_le_pow {c C}`: explicit eventual constant form of the exponential-decay BigO, `exp(-c√log x) ≤ K (log x)^{-C}` (extracted from `exp_neg_c_sqrt_log_isBigO_pow`, `0 < c`, `0 < C`);
+* **`theta_error_div_log_eventually`**: `∃ K > 0, ∀ᶠ x, |θ(x) − x|/log x ≤ K·x/(log x)^4`
+  (θ error `≤ Cθ x e^{-c√log x}`, decay `e^{-c√log x} ≤ K₀ (log x)^{-3}`, then `(log x)^{-3}/log x = (log x)^{-4}` via `Real.rpow_add` + `Real.rpow_neg`).
+
+Remaining for the axiom deletion: the `θ`-error **integral** `∫_2^x (θ−t)/(t log²t) dt = O(x/log⁴x)` (split at `√x`, exponential decay `e^{-(c/√2)√log x}` on the high part, constant absorption on `[2,b]`), then the `BigO` assembly for `pnt_third_order` using `primeCount_eq_theta_div_add_integral` + `integral_one_div_log_sq_residual_eventually` + the two error bounds, then delete the axiom from `Literature.lean` (8 -> 7) and update docs.

@@ -370,3 +370,65 @@ lemma integral_one_div_log_sq_residual_eventually :
       ≤ 102 * (x / (Real.log x) ^ 4) := by linarith [hI4]
   rw [hval]
   linarith [habs, hb1, hb2]
+
+/-- Eventual exponential-decay bound with explicit constant. -/
+lemma eventually_exp_neg_sqrt_log_le_pow {c C : ℝ} (hc : 0 < c) (hC : 0 < C) :
+    ∃ K : ℝ, 0 < K ∧ ∀ᶠ x : ℝ in atTop,
+      Real.exp (-c * Real.sqrt (Real.log x)) ≤ K * (Real.log x) ^ (-C) := by
+  rcases exp_neg_c_sqrt_log_isBigO_pow c C hc hC with ⟨K₀, x₀, hK₀, hK₀'⟩
+  refine ⟨max K₀ 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), ?_⟩
+  filter_upwards [eventually_ge_atTop x₀, eventually_gt_atTop (1 : ℝ)] with x hxge hx1
+  have hx := hK₀' x hxge
+  have hLpos : (0:ℝ) < Real.log x := Real.log_pos hx1
+  have hLnon : (0:ℝ) ≤ (Real.log x) ^ (-C) := Real.rpow_nonneg hLpos.le _
+  rw [abs_of_nonneg (Real.exp_nonneg _), abs_of_nonneg hLnon] at hx
+  have hmax : K₀ ≤ max K₀ 1 := le_max_left _ _
+  have hKmax0 : (0:ℝ) < max K₀ 1 := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  calc Real.exp (-c * Real.sqrt (Real.log x))
+      ≤ K₀ * (Real.log x) ^ (-C) := hx
+    _ ≤ max K₀ 1 * (Real.log x) ^ (-C) := by
+        gcongr
+
+/-- Eventual bound `|θ(x) - x|/log x ≤ K x/(log x)^4`. -/
+lemma theta_error_div_log_eventually :
+    ∃ K : ℝ, 0 < K ∧ ∀ᶠ x : ℝ in atTop,
+      |chebyshevTheta x - x| / Real.log x ≤ K * (x / (Real.log x) ^ 4) := by
+  obtain ⟨Cθ, c, hCθ, hc, x₀, hθ⟩ := sumlog_theta_error_bound
+  obtain ⟨K₀, hK₀, hdec⟩ := eventually_exp_neg_sqrt_log_le_pow (c := c) (C := 3) hc (by norm_num)
+  refine ⟨Cθ * K₀ + 1, by positivity, ?_⟩
+  filter_upwards [hdec, eventually_ge_atTop (max x₀ 2), eventually_gt_atTop (1 : ℝ)]
+    with x hdecx hxge hx1
+  have hx0 : x₀ ≤ x := le_trans (le_max_left _ _) hxge
+  have hx2 : (2:ℝ) ≤ x := le_trans (le_max_right _ _) hxge
+  have hLpos : (0:ℝ) < Real.log x := Real.log_pos hx1
+  have hEr := hθ x hx0
+  have hEdec : |chebyshevTheta x - x| ≤ Cθ * x * (K₀ * (Real.log x) ^ (-3:ℝ)) := by
+    calc |chebyshevTheta x - x| ≤ Cθ * x * Real.exp (-c * Real.sqrt (Real.log x)) := hEr
+      _ ≤ Cθ * x * (K₀ * (Real.log x) ^ (-3:ℝ)) := by gcongr
+  have hstep : |chebyshevTheta x - x| / Real.log x
+      ≤ Cθ * x * (K₀ * (Real.log x) ^ (-3:ℝ)) / Real.log x :=
+    div_le_div_of_nonneg_right hEdec hLpos.le
+  have hrpow : (Real.log x) ^ (-3:ℝ) / Real.log x = (Real.log x) ^ (-4:ℝ) := by
+    rw [div_eq_mul_inv, ← Real.rpow_neg_one (Real.log x)]
+    rw [← Real.rpow_add hLpos]
+    norm_num
+  have hrw : Cθ * x * (K₀ * (Real.log x) ^ (-3:ℝ)) / Real.log x
+      = (Cθ * K₀) * (x * (Real.log x) ^ (-4:ℝ)) := by
+    rw [show Cθ * x * (K₀ * (Real.log x) ^ (-3:ℝ)) / Real.log x
+        = Cθ * x * K₀ * ((Real.log x) ^ (-3:ℝ) / Real.log x) by ring]
+    rw [hrpow]
+    ring
+  rw [hrw] at hstep
+  have hL4 : (Real.log x) ^ (-4:ℝ) = ((Real.log x) ^ 4)⁻¹ := by
+    rw [Real.rpow_neg hLpos.le (4:ℝ)]
+    norm_num
+  rw [hL4] at hstep
+  have htarget : (Cθ * K₀) * (x * ((Real.log x) ^ 4)⁻¹) ≤ (Cθ * K₀ + 1) * (x / (Real.log x) ^ 4) := by
+    have hxnn : (0:ℝ) ≤ x := by linarith
+    have hden : (0:ℝ) < (Real.log x) ^ 4 := by positivity
+    have hfac : x * ((Real.log x) ^ 4)⁻¹ = x / (Real.log x) ^ 4 := by rw [div_eq_mul_inv]
+    rw [hfac]
+    have hCnn : (0:ℝ) ≤ Cθ * K₀ := by positivity
+    have hXnn : (0:ℝ) ≤ x / (Real.log x) ^ 4 := by positivity
+    nlinarith
+  linarith [hstep, htarget]
