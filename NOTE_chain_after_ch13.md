@@ -4181,3 +4181,14 @@ This is the full analytic content of the `sum_log_sq_primes` axiom (Nat form, ar
 
 Remaining for axiom deletion: because Chapter5 (which uses the axiom) is imported by later chapters including Chapter19b, the proof must live in an EARLY module. Next step: move the (self-contained, Literature+mathlib-only) lemma block into a new `Goldbach/SumLogSqPrimes.lean` importing only `Goldbach.Literature`, re-derive `thetaError_bound` from the `pnt_effective` axiom and the axer helper lemmas there, then remove the axiom from Literature and import the new module in Chapter5.
 
+
+## 164. Round 187 (AXIOM DELETED: sum_log_sq_primes, 11 -> 10)
+
+* New EARLY module `Goldbach/SumLogSqPrimes.lean` (imports only `Goldbach.Literature` + mathlib Stirling; 1150 lines): contains the complete r171-r186 proof block, with self-contained replacements for the package lemmas it needs (`sumlog_theta_zero_small`, `sumlog_nat_sqrt_le_real_sqrt`, `sumlog_exp_neg_sqrt_log_antitone`, `sumlog_log_sqrt_ge_third`, `sumlog_theta_error_bound` extracted from the `pnt_effective` axiom).
+* **Removed the `sum_log_sq_primes` axiom from `Literature.lean`**; the theorem `sum_log_sq_primes` (identical statement) now lives in the new module; `Chapter5_WeightedSubstitution` imports it (no other changes needed at the use sites).
+* Truncated the duplicated r171-r186 block out of `Chapter19b_V31Major.lean` (kept up to line 763); added the new module to `Goldbach.lean` aggregate.
+* Axiom declarations: **11 -> 10** (5 interface + 5 classical). `#print axioms strong_goldbach_conjecture` now lists 7 named axioms: `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`, `Vmin_31_perron_axiom`, `pnt_effective`, `pnt_third_order`, `siegel_walfisz` (+ propext/choice/Quot.sound). `sum_log_sq_primes` no longer appears.
+* Full `lake build` green (8763+ jobs, 64 modules / 65 Lean files / **86,520 lines**), 0 sorry, `verify.ps1` **84/84**. Docs updated (README/AUDIT/FIDELITY: exactly 10 axioms, 5 classical; Theorem 2.5 marked proved). Commit `b357b6e` pushed.
+
+Note: the full-build failure mode encountered (random mathlib `.olean.private` reads failing under heavy parallel load) was worked around by building the reported modules individually, then re-running the full build.
+
