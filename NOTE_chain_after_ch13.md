@@ -5728,3 +5728,35 @@ with the sharp inputs `residuePhi_two_norm_le` (Φ(2) ≪ N/P), `residuePhiDeriv
    dictionary.
 
 Full build green (8774 jobs), verify 90/90, 0 sorry, 7 axioms; 94,245 lines.
+
+## 233. Round 264 (pole-layer κ-sum expanded into Φ-quantities)
+
+New in `Goldbach/Chapter19c_V31Difference.lean` (128 → 238 lines, 2 declarations):
+
+* `cast_toNat_add` (index-cast helper);
+* **`sum_kappa_epsilonMPole_eq`**:
+  ```
+  Σ_k κ(k)·ε^{pole}_{N+k} = −(M1(U)+c0/L)·Φ(2) + (M1(U)/L)·Φ'(2) − c3·M1(U)·Φ'(1)
+                            + g0·Φ(1) + R1 − c3·Σ_ρ m_ρ·Φ(ρ)
+  ```
+  Pure algebra from the `epsilonMPole` definition: the six pieces are matched respectively against
+  `residuePhi_two_eq_kappa_sum`, the `residuePhiDeriv` definition at `s = 2` and `s = 1`,
+  `residuePhi_one_eq_kappa_sum`, `R1_eq_kappa_swapped`, and `Finset.sum_comm` + the `residuePhi`
+  definition for the zero term.  This is the operational form of the paper's pole-layer table
+  (L2448–L2486).
+
+### Plan (r265): bound the six terms ⇒ `hpole : Σκ(k)ε^{pole}_{N+k} = o(N/L)`
+
+| term | bound | ratio to `N/L` |
+|---|---|---|
+| `(M1+c0/L)Φ(2)` | `|Φ(2)| ≤ 9N/P` (`residuePhi_two_norm_le`), `M1(U)→0` | `≤ 9(|M1|+|c0|/L)·L/P → 0` |
+| `(M1/L)Φ'(2)` | `residuePhiDeriv_two_norm_le`: `≤ 3/N + 10NL/P + (5/2)L(2Q(1+log)+4N/P)` | `|M1|·(L/P + L²/P) → 0` |
+| `c3·M1·Φ'(1)` | `residuePhiDeriv_one_norm_le` + `sum_kappa_le`: `≤ log(2N)(1+PL²)` | `|c3||M1|·PL³·L/N → 0` |
+| `g0·Φ(1)` | `residuePhi_tendsto_zero` | `→ 0` |
+| `R1` | `R1_target zeta_zeros_critical_strip` | `→ 0` |
+| `c3·Σ_ρm_ρΦ(ρ)` | `residuePhi_norm_le_P`: `|Φ(ρ)| ≤ (2N)^{β−1}Σ|κ| ≤ PL²` (`β<1`, zero set finite) | `O(PL²)·L/N → 0` |
+
+After `hpole`, the Type-II interface axiom is reduced *solely* to the smooth-layer statement
+(`hsmooth`, the strict-remainder dictionary).
+
+Full build green (8774 jobs), verify 90/90, 0 sorry, 7 axioms; 94,354 lines.

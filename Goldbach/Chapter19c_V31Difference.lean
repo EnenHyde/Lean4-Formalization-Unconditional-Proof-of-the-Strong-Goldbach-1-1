@@ -126,4 +126,113 @@ theorem Vmin_31_of_pole_and_smooth
               (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖
               / ((N : ℝ) / logN N) := by ring
 
+
+/-- Cast of the `toNat` index to `ℂ`. -/
+lemma cast_toNat_add (N : ℕ) (j : ℤ) (h : (0 : ℤ) ≤ (N : ℤ) + j) :
+    ((((N : ℤ) + j).toNat : ℕ) : ℂ) = (N : ℂ) + (j : ℂ) := by
+  have h3 : ((((N : ℤ) + j).toNat : ℕ) : ℤ) = (N : ℤ) + j := Int.toNat_of_nonneg h
+  have h4 : ((((N : ℤ) + j).toNat : ℕ) : ℂ) = ((((N : ℤ) + j).toNat : ℕ) : ℤ) := by push_cast; ring
+  rw [h4, h3]; push_cast; ring
+
+/-- **Expansion of the pole-layer κ-sum** (paper (18.4b) pole layer, original L2448–L2450). -/
+theorem sum_kappa_epsilonMPole_eq (N : ℕ) :
+    (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat))
+      = -((M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+        + ((M1U (paramP N) : ℂ) / (logN N : ℂ)) * residuePhiDeriv N 2
+        - (constC3 : ℂ) * (M1U (paramP N) : ℂ) * residuePhiDeriv N 1
+        + (g0 : ℂ) * residuePhi N 1
+        + R1 N
+        - (constC3 : ℂ) * ∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) * residuePhi N ρ := by
+  let s : Finset ℤ := Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)
+  let A : ℂ := (M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)
+  let B : ℂ := (M1U (paramP N) : ℂ) / (logN N : ℂ)
+  let C : ℂ := (constC3 : ℂ) * (M1U (paramP N) : ℂ)
+  let f1 : ℤ → ℂ := fun j => -A * ((kappa N j : ℂ) * ((N : ℂ) + (j : ℂ)))
+  let f2 : ℤ → ℂ := fun j => B * ((kappa N j : ℂ) * ((N : ℂ) + (j : ℂ)) * Complex.log ((N : ℂ) + (j : ℂ)))
+  let f3 : ℤ → ℂ := fun j => -C * ((kappa N j : ℂ) * Complex.log ((N : ℂ) + (j : ℂ)))
+  let f4 : ℤ → ℂ := fun j => (g0 : ℂ) * (kappa N j : ℂ)
+  let f5 : ℤ → ℂ := fun j => (kappa N j : ℂ) * ∑ ρ ∈ zetaZeros,
+      ((zetaZeroMult ρ : ℂ) / ((logN N : ℂ) * ρ)) * ((N : ℂ) + (j : ℂ)) ^ ρ
+  let f6 : ℤ → ℂ := fun j => -((kappa N j : ℂ) * ∑ ρ ∈ zetaZeros,
+      (constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1))
+  have hcast : ∀ j ∈ s, ((((N : ℤ) + j).toNat : ℕ) : ℂ) = (N : ℂ) + (j : ℂ) := by
+    intro j hj
+    rw [show s = Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) from rfl] at hj
+    rw [Finset.mem_Icc] at hj
+    exact cast_toNat_add N j (by omega)
+  have hpt : ∀ j ∈ s, (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)
+      = f1 j + f2 j + f3 j + f4 j + f5 j + f6 j := by
+    intro j hj
+    have hc := hcast j hj
+    simp only [f1, f2, f3, f4, f5, f6, A, B, C]
+    unfold epsilonMPole
+    rw [hc]
+    ring
+  have p1 : (∑ j ∈ s, f1 j) = -A * residuePhi N 2 := by
+    simp only [f1]
+    rw [residuePhi_two_eq_kappa_sum, ← Finset.mul_sum]
+  have p2 : (∑ j ∈ s, f2 j) = B * residuePhiDeriv N 2 := by
+    simp only [f2]
+    rw [← Finset.mul_sum]
+    congr 1
+    unfold residuePhiDeriv
+    rw [show (2 : ℂ) - 1 = 1 by ring]
+    simp only [Complex.cpow_one]
+    apply Finset.sum_congr rfl
+    intro j hj
+    ring
+  have p3 : (∑ j ∈ s, f3 j) = -C * residuePhiDeriv N 1 := by
+    simp only [f3]
+    rw [show s = Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) from rfl]
+    unfold residuePhiDeriv
+    rw [show (1 : ℂ) - 1 = 0 by ring]
+    simp only [Complex.cpow_zero, mul_one]
+    rw [← Finset.mul_sum]
+  have p4 : (∑ j ∈ s, f4 j) = (g0 : ℂ) * residuePhi N 1 := by
+    simp only [f4]
+    rw [residuePhi_one_eq_kappa_sum, ← Finset.mul_sum]
+  have p5 : (∑ j ∈ s, f5 j) = R1 N := by
+    simp only [f5]
+    rw [R1_eq_kappa_swapped]
+  have p6' : (∑ j ∈ s, (kappa N j : ℂ) * ∑ ρ ∈ zetaZeros,
+        (constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1))
+      = (constC3 : ℂ) * ∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) * residuePhi N ρ := by
+    rw [show (∑ j ∈ s, (kappa N j : ℂ) * ∑ ρ ∈ zetaZeros,
+          (constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1))
+        = ∑ ρ ∈ zetaZeros, ∑ j ∈ s, (kappa N j : ℂ)
+            * ((constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1)) from by
+      simp_rw [Finset.mul_sum]
+      exact Finset.sum_comm]
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro ρ hρ
+    have inner : (∑ j ∈ s, (kappa N j : ℂ)
+          * ((constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1)))
+        = (constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * residuePhi N ρ := by
+      rw [show s = Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) from rfl]
+      have hcongr : (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N j : ℂ)
+            * ((constC3 : ℂ) * (zetaZeroMult ρ : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1)))
+          = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+              ((constC3 : ℂ) * (zetaZeroMult ρ : ℂ))
+                * ((kappa N j : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1)) := by
+        apply Finset.sum_congr rfl
+        intro j hj
+        ring
+      rw [hcongr, ← Finset.mul_sum]
+      rw [show residuePhi N ρ
+          = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+              (kappa N j : ℂ) * ((N : ℂ) + (j : ℂ)) ^ (ρ - 1) from rfl]
+    rw [inner]
+    ring
+  have p6 : (∑ j ∈ s, f6 j) = -((constC3 : ℂ) * ∑ ρ ∈ zetaZeros,
+      (zetaZeroMult ρ : ℂ) * residuePhi N ρ) := by
+    simp only [f6]
+    rw [Finset.sum_neg_distrib, p6']
+  rw [Finset.sum_congr rfl hpt]
+  simp only [Finset.sum_add_distrib]
+  rw [p1, p2, p3, p4, p5, p6]
+  simp only [A, B, C]
+  ring
+
 end Goldbach
