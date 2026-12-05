@@ -4391,3 +4391,14 @@ New module `Goldbach/Chapter16c_TypeILaplace.lean` (registered in `Goldbach.lean
 A first attempt at a crude norm bound `‖L₁(t)‖ ≤ N log(N+1)/(1−e^{-t})` hit several small cast/case issues and was dropped for this round (to be redone with the sharp main-term decomposition, where it is needed only in truncated form).
 
 State unchanged: 7 axioms (4 internal + 3 classical), 0 sorry, full build green. Next (§15.3): quantitative uniform mean `Σ_{n≤u}Λ₁ = u + O(U log u + u·ε(u))` from Chapter14b `sum_vaughanLambda1_partial_main_form` + `moebius_log_frac_sum_bound` + `M1U` error, then feed it into `L1t_abel_identity` to get `L₁(t) = 1/t + o(1/t)` for `1/N ≤ t ≤ 1/U`-type ranges, then the `E₁` moment asymptotics and the `D11` pole data.
+
+## 183. Round 211 (internal §15.3: mean-of-Λ₁ ingredients)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean`:
+* `moebius_log_div_sum_vaughanU_tendsto`: `Σ_{d≤⌊vaughanU N⌋} μ(d)log d/d → −1` (from `moebius_log_div_sum_tendsto` composed with `⌊vaughanU N⌋ → ∞`);
+* `M1U_vaughan_tendsto_zero` (alias of Chapter14b `M1U_vaughan_tendsto`), `M1Nat` (integer-indexed `Σ_{1≤d≤U} μ/d`), `M1Nat_vaughan_tendsto_zero` (`M1Nat ⌊vaughanU N⌋ → 0` via `M1U_tendsto_zero`);
+* `BNat` (integer-indexed `Σ_{d≤U} μ log d/d`) and `BNat_vaughan_tendsto` (`BNat ⌊vaughanU N⌋ → −1`).
+
+These are exactly the limit-form ingredients of the paper's Lemma 15.7a (`Σ_{n≤u}Λ₁ = u + o(u)`) needed when assembling the quantitative uniform mean from Chapter14b `sum_vaughanLambda1_partial_main_form`. The remaining input is the joint small-error `log N · M1Nat → 0` (truncation error `e^{-cL^{1/8}}` beats `log N`), after which the uniform mean lemma and then `L₁(t) = 1/t + o(1/t)` follow.
+
+State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.

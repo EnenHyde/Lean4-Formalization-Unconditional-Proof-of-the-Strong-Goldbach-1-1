@@ -66,3 +66,45 @@ lemma L1t_abel_identity (N : ℕ) (t : ℝ) (hN : 1 ≤ N) :
   have hgen := laplace_abel_range (fun k => (vaughanLambda1 N k : ℂ)) t N
   rw [L1t_eq_sum_range, hgen]
 
+
+/-- Tendsto form of the weighted Möbius sum at the truncation point `⌊vaughanU N⌋`
+(the `B(U)+1 → 0` ingredient of the quantitative mean of `Λ₁`, Lemma 15.7a). -/
+lemma moebius_log_div_sum_vaughanU_tendsto :
+    Filter.Tendsto
+      (fun N : ℕ => ∑ d ∈ Finset.Icc 1 ⌊vaughanU N⌋₊, moebius d * Real.log (d : ℝ) / (d : ℝ))
+      Filter.atTop (nhds (-1)) := by
+  have hfloor : Filter.Tendsto (fun N : ℕ => ⌊vaughanU N⌋₊) Filter.atTop Filter.atTop :=
+    tendsto_nat_floor_atTop.comp vaughanU_tendsto
+  exact moebius_log_div_sum_tendsto.comp hfloor
+
+/-- The Möbius sum `M₁(U) = Σ_{d≤U} μ(d)/d` tends to `0` along the Vaughan truncation
+(the `M₁(U) → 0` ingredient of the quantitative mean of `Λ₁`). -/
+lemma M1U_vaughan_tendsto_zero :
+    Filter.Tendsto (fun N : ℕ => M1U (vaughanU N)) Filter.atTop (nhds 0) :=
+  M1U_vaughan_tendsto
+/-- Integer-indexed Möbius sum `Σ_{1≤d≤U} μ(d)/d` (matches the real-cutoff sums appearing in
+`sum_vaughanLambda1_partial_main_form`). -/
+def M1Nat (U : ℕ) : ℝ :=
+  ∑ d ∈ (Finset.range (U + 1)).filter (fun d : ℕ => 0 < d), moebius d / (d : ℝ)
+
+/-- `M1Nat ⌊vaughanU N⌋ → 0` (the `M₁(U) → 0` input of Lemma 15.7a in integer form). -/
+lemma M1Nat_vaughan_tendsto_zero :
+    Filter.Tendsto (fun N : ℕ => M1Nat ⌊vaughanU N⌋₊) Filter.atTop (nhds 0) := by
+  have hfloor : Filter.Tendsto (fun N : ℕ => ⌊vaughanU N⌋₊) Filter.atTop Filter.atTop :=
+    tendsto_nat_floor_atTop.comp vaughanU_tendsto
+  have hM : Filter.Tendsto (fun U : ℕ => M1U (U : ℝ)) Filter.atTop (nhds 0) := M1U_tendsto_zero
+  have hcomp := hM.comp hfloor
+  refine hcomp.congr' ?_
+  filter_upwards with N
+  simp [M1Nat, M1U, Nat.ceil_natCast]
+
+/-- `Σ_{1≤d≤U} μ(d) log d/d` in integer form (the `B(U)` of Lemma 15.7a; limit `-1`). -/
+def BNat (U : ℕ) : ℝ :=
+  ∑ d ∈ Finset.Icc 1 U, moebius d * Real.log (d : ℝ) / (d : ℝ)
+
+/-- `BNat ⌊vaughanU N⌋ → -1`. -/
+lemma BNat_vaughan_tendsto :
+    Filter.Tendsto (fun N : ℕ => BNat ⌊vaughanU N⌋₊) Filter.atTop (nhds (-1)) := by
+  have hfloor : Filter.Tendsto (fun N : ℕ => ⌊vaughanU N⌋₊) Filter.atTop Filter.atTop :=
+    tendsto_nat_floor_atTop.comp vaughanU_tendsto
+  exact moebius_log_div_sum_tendsto.comp hfloor
