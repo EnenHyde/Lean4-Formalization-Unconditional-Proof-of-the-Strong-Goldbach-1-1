@@ -147,3 +147,103 @@ theorem hasSum_mu_div_sq :
           rfl
       _ = 6 / Real.pi ^ 2 := hζtprod
   exact hsum.hasSum_iff.mpr hmain
+
+/-- `φ(n)/n = Σ_{d|n} μ(d)/d` for `n ≥ 1`. -/
+lemma totient_div_eq_sum_moebius (n : ℕ) (hn : 0 < n) :
+    (Nat.totient n : ℝ) / (n : ℝ)
+      = ∑ d ∈ n.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) := by
+  have hsum : ∀ m : ℕ, m > 0 → ∑ i ∈ m.divisors, (Nat.totient i : ℝ) = (m : ℝ) := by
+    intro m hm
+    have h := Nat.sum_totient m
+    have hcast : (((∑ i ∈ m.divisors, Nat.totient i) : ℕ) : ℝ) = (m : ℝ) := by rw [h]
+    simpa using hcast
+  have h := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℝ)
+    (f := fun n => (Nat.totient n : ℝ)) (g := fun n => (n : ℝ))).mp hsum n hn
+  rw [Nat.sum_divisorsAntidiagonal
+    (fun a b => ((ArithmeticFunction.moebius a : ℤ) : ℝ) * (b : ℝ))] at h
+  have h2 : (∑ d ∈ n.divisors,
+        ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((n / d : ℕ) : ℝ)) / (n : ℝ)
+      = (Nat.totient n : ℝ) / (n : ℝ) := by rw [h]
+  rw [Finset.sum_div] at h2
+  rw [← h2]
+  apply Finset.sum_congr rfl
+  intro d hd
+  have hdvd : d ∣ n := Nat.dvd_of_mem_divisors hd
+  have hdpos : 0 < d := Nat.pos_of_mem_divisors hd
+  have hquotpos : 0 < n / d := Nat.div_pos (Nat.le_of_dvd hn hdvd) hdpos
+  have hdR : (d : ℝ) ≠ 0 := by exact_mod_cast hdpos.ne'
+  have hqR : ((n / d : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hquotpos.ne'
+  have hdiv : n / d * d = n := Nat.div_mul_cancel hdvd
+  have hn_eq : (n : ℝ) = ((n / d : ℕ) : ℝ) * (d : ℝ) := by
+    have hcast : (((n / d) * d : ℕ) : ℝ) = (n : ℝ) := by rw [hdiv]
+    rw [Nat.cast_mul] at hcast
+    linarith [hcast]
+  rw [hn_eq]
+  field_simp
+/-- Number of multiples of `d` in `[1, M]` is `M / d` (for `d ≥ 1`). -/
+lemma card_Icc_filter_dvd (d M : ℕ) (hd : 0 < d) :
+    ((Finset.Icc 1 M).filter (fun n => d ∣ n)).card = M / d := by
+  rw [show M / d = (Finset.range (M / d)).card from (Finset.card_range _).symm]
+  symm
+  refine Finset.card_bij (fun k _ => d * (k + 1)) ?_ ?_ ?_
+  · intro k hk
+    rw [Finset.mem_range] at hk
+    rw [Finset.mem_filter, Finset.mem_Icc]
+    exact ⟨⟨Nat.succ_le_of_lt (Nat.mul_pos hd (Nat.succ_pos k)),
+      calc d * (k + 1) ≤ d * (M / d) := Nat.mul_le_mul_left d (Nat.succ_le_of_lt hk)
+        _ ≤ M := Nat.mul_div_le M d⟩, dvd_mul_right d (k + 1)⟩
+  · intro k1 hk1 k2 hk2 h
+    have h' : k1 + 1 = k2 + 1 := Nat.eq_of_mul_eq_mul_left hd h
+    omega
+  · intro n hn
+    rw [Finset.mem_filter, Finset.mem_Icc] at hn
+    obtain ⟨⟨hn1, hn2⟩, hdvd⟩ := hn
+    obtain ⟨k, hk⟩ := hdvd
+    have hkpos : 0 < k := by
+      rcases Nat.eq_zero_or_pos k with hk0 | hkpos
+      · subst hk0; rw [Nat.mul_zero] at hk; omega
+      · exact hkpos
+    refine ⟨k - 1, ?_, ?_⟩
+    · rw [Finset.mem_range]
+      have hle : k ≤ M / d := by
+        rw [Nat.le_div_iff_mul_le hd]
+        calc k * d = d * k := Nat.mul_comm k d
+          _ = n := hk.symm
+          _ ≤ M := hn2
+      omega
+    · show d * (k - 1 + 1) = n
+      rw [Nat.sub_add_cancel (Nat.succ_le_of_lt hkpos)]
+      exact hk.symm
+
+/-- Swap of summation over divisors: `Σ_{n∈[1,N]} Σ_{d|n} f d = Σ_{d∈[1,N]} f d · (N/d)`. -/
+lemma sum_Icc_divisors_swap (N : ℕ) (f : ℕ → ℝ) :
+    (∑ n ∈ Finset.Icc 1 N, ∑ d ∈ n.divisors, f d)
+      = ∑ d ∈ Finset.Icc 1 N, f d * ((N / d : ℕ) : ℝ) := by
+  have hinner : ∀ n ∈ Finset.Icc 1 N, ∑ d ∈ n.divisors, f d
+      = ∑ d ∈ Finset.Icc 1 N, if d ∣ n then f d else 0 := by
+    intro n hn
+    rw [Finset.mem_Icc] at hn
+    have hn0 : n ≠ 0 := by omega
+    rw [← Finset.sum_filter]
+    apply Finset.sum_congr _ (fun _ _ => rfl)
+    ext d
+    simp only [Nat.mem_divisors, Finset.mem_filter, Finset.mem_Icc]
+    constructor
+    · intro hd
+      exact ⟨⟨Nat.pos_of_dvd_of_pos hd.1 (by omega),
+        le_trans (Nat.le_of_dvd (by omega) hd.1) hn.2⟩, hd.1⟩
+    · intro hd
+      exact ⟨hd.2, hn0⟩
+  rw [show (∑ n ∈ Finset.Icc 1 N, ∑ d ∈ n.divisors, f d)
+      = ∑ n ∈ Finset.Icc 1 N, (∑ d ∈ Finset.Icc 1 N, if d ∣ n then f d else 0) from
+    Finset.sum_congr rfl hinner]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro d hd
+  rw [Finset.mem_Icc] at hd
+  have hdpos : 0 < d := hd.1
+  have hstep : (∑ n ∈ Finset.Icc 1 N, if d ∣ n then f d else 0)
+      = (∑ n ∈ (Finset.Icc 1 N).filter (fun n => d ∣ n), f d) := by
+    rw [Finset.sum_filter]
+  rw [hstep, Finset.sum_const, card_Icc_filter_dvd d N hdpos, nsmul_eq_mul]
+  ring

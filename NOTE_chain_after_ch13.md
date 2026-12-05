@@ -4238,3 +4238,14 @@ New early module `Goldbach/TotientSumEstimate.lean` (imports `Goldbach.Literatur
 Key lessons: `HasProd.inv` needs a CommGroup (use `HasProd.inv₀` for ℝ); `set`-bound monoidWithZeroHom blocks delta-reduction (use `let`); `Nat.Primes` coerces to ℕ with `(p : ℕ)`; `set_option` must not sit between a docstring and its declaration (put it globally); `Finset.sum_insert (by decide)` evaluates literal sums.
 
 Full build green (new module 8709 jobs; whole package builds), 10 axioms unchanged so far. Next: totient identity φ(n)/n = Σ_{d|n} μ(d)/d by Möbius inversion from `Nat.sum_totient`, sum swap, tail bound 1/X, real-variable version, then replace the `totient_sum_estimate` axiom (10 → 9).
+
+## 170. Round 194-195 (totient identity + divisor-sum swap proved; module builds; milestone backup)
+
+`Goldbach/TotientSumEstimate.lean` now contains:
+* `totient_div_eq_sum_moebius` (n >= 1): φ(n)/n = Σ_{d|n} μ(d)/d — from `Nat.sum_totient` and Möbius inversion (`ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq`), `Nat.sum_divisorsAntidiagonal`, then termwise `μ(d)(n/d)/n = μ(d)/d`.
+* `card_Icc_filter_dvd`: #multiples of d in [1,M] = M/d (bijection range(M/d) ∋ k ↦ d(k+1), `Finset.card_bij` with dependent membership function).
+* `sum_Icc_divisors_swap`: Σ_{n∈[1,N]} Σ_{d|n} f d = Σ_{d∈[1,N]} f d·(N/d) (filter-rewrite + `Finset.sum_comm` + count lemma).
+
+Full build green (module 8709 jobs; whole package), 10 axioms, 0 sorry, verify 85/85, `#print axioms strong_goldbach_conjecture` = 8 named (Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, pnt_third_order, siegel_walfisz, vinogradov_korobov_L_bound) + 3 logical. (Earlier "7 named" was a truncated print: VK line was cut; the correct count has always been 8.)
+
+MILESTONE BACKUP r195 created separately (per user request) after full compile passed.
