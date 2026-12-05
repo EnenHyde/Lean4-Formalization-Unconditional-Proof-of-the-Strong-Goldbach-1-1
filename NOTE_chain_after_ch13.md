@@ -5958,3 +5958,35 @@ local + mirror verify 91/91.
 2. start phase A asymptotics: separate the `d`-sum using the Mertens/Axer estimates
    (`M₁(U) → 0`, `Σ_{d≤y}μ(d)/d`-type bounds) and PNT-effective for the `Λ` sum;
 3. keep phase B's prerequisites (`L₃(w)` continuation) as the next analytic brick.
+
+## 239. Round 270 (`Λ₃` prefix-sum backbone identity PROVED — Lemma 14.10 phase A opened)
+
+`Goldbach/Chapter14c_Lambda3Prefix.lean` (new module, now 288 lines):
+
+* `sum_ite_dvd_div_succ_cast`: `#{r < X : d ∣ r+1 ∧ e ∣ (r+1)/d} = ⌊X/(de)⌋`;
+* `vaughanLambda3_eq_double_sum`: pointwise expansion of `Λ₃(n)` as a double indicator sum over the
+  full cube `range(X+1)²` (range-enlargement justified by the filter conditions);
+* `vaughanLambda3_zero'`: `Λ₃(0) = 0`;
+* **`sum_Lambda3_eq`** (Lemma 14.10 backbone):
+  ```
+  Σ_{n≤X} Λ₃(n) = Σ_{d>U} Σ_{e>V} μ(d)Λ(e)·⌊X/(de)⌋
+  ```
+  proved by swapping the `(r,d,e)` sums (uniform ranges after expansion) and the multiplicity count
+  `⌊X/(de)⌋`.
+
+This is the first concrete brick of the analytic core (phase A in §238) that feeds Prop. 18.1/18.2
+((18.1)(18.2) moment/main terms) and hence the smooth-layer dictionary (Prop. 18.4b) — the last
+missing input for the V31 axiom.
+
+### Next (r271)
+
+1. Phase A asymptotics: evaluate `Σ_{d>U}Σ_{e>V} μ(d)Λ(e)⌊X/(de)⌋` to order `−M₁(U)X log X + O(X)`
+   (Lemma 14.10) using the Mertens/Axer estimates already in the repo
+   (`M1U`, `mertensM` bounds) plus PNT-effective for the `Λ`-sum;
+2. then phase B: `L₃(w)` continuation at `w=1` (double pole, `M₁(U)`/`c₀` data) as the prerequisite
+   for (18.1).
+
+### State
+
+71 modules / 72 files / **95,295 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
+local + mirror verify 91/91.
