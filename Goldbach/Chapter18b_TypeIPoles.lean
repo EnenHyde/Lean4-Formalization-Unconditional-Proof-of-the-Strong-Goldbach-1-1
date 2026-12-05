@@ -200,25 +200,20 @@ lemma E1t_remainder_bound (N J : ℕ) (t : ℝ) (hN : 1 < N) (ht : 0 < t) :
         have h3 : (0:ℝ) ≤ (N:ℝ) ^ (J+2) * t^(J+1) := by positivity
         nlinarith [h3, hfac.le]
 
-/-- **`§15.3` Step 2 (product form).** For every `J`, the product `F₁(t)E₁(t)` equals
-`(1/(e^t − 1))·(E₁ moment polynomial of order J)` up to the explicit Type-I envelope `L1tErrorEnv`
-divided by `t` plus the explicit `E₁` Taylor remainder. -/
-theorem exists_L1t_mul_E1t_asymptotic (J : ℕ) :
-    ∃ X₁ : ℝ, 1 ≤ X₁ ∧ ∃ C : ℝ, 0 < C ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ t : ℝ,
-      1 / (N : ℝ) ≤ t → t ≤ 1 →
-      ‖L1t N t * E1t N t
-          - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
-            * (∑ j ∈ Finset.range (J + 1),
-                (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
-        ≤ C * (L1tErrorEnv X₁ N t / t + (N:ℝ) ^ (J + 2) * t ^ (J + 1) / t) := by
-  rcases exists_L1tR_abel_asymptotic with ⟨X₁, hX₁1, hEnv⟩
-  refine ⟨X₁, hX₁1, 3 + (1 / (Nat.factorial J : ℝ) + 1), by positivity, ?_⟩
-  filter_upwards [hEnv, eventually_ge_atTop 3] with N hEnvN hN3
-  intro t htge htle
+/-! ## Product form of Step 2, with the explicit `1/J!` Taylor coefficient -/
+
+/-- Error bound for the product `F₁(t)E₁(t)` (exact form, keeping the `1/J!` coefficient of the
+`E₁` Taylor remainder). -/
+lemma L1t_mul_E1t_error_bound (X₁ : ℝ) (J N : ℕ) (t : ℝ)
+    (hEnv : |L1tR N t - 1 / (Real.exp t - 1)| ≤ L1tErrorEnv X₁ N t)
+    (hN1 : 1 < N) (ht0 : 0 < t) (htle : t ≤ 1) :
+    ‖L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
+      ≤ 2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t) := by
   have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
-  have ht0 : 0 < t := lt_of_lt_of_le (by positivity : (0:ℝ) < 1/(N:ℝ)) htge
-  have hN1 : 1 < N := by omega
-  have henv := hEnvN t htge htle
   have hrem := E1t_remainder_bound N J t hN1 ht0
   set m : ℝ := 1 / (Real.exp t - 1) with hmdef
   set errL : ℝ := L1tR N t - m with herrL
@@ -228,7 +223,7 @@ theorem exists_L1t_mul_E1t_asymptotic (J : ℕ) :
     ring
   have he1 : ‖errL‖ ≤ L1tErrorEnv X₁ N t := by
     rw [Real.norm_eq_abs, herrL, hmdef]
-    exact henv
+    exact hEnv
   have hE1le : ‖E1t N t‖ ≤ 2 / t := by
     have h1 : ‖E1t N t‖ ≤ 1 / (1 - Real.exp (-t)) := E1t_norm_bound N t ht0 hN1
     have h2 : t / 2 ≤ 1 - Real.exp (-t) := one_sub_exp_neg_ge_half t ht0 htle
@@ -303,51 +298,93 @@ theorem exists_L1t_mul_E1t_asymptotic (J : ℕ) :
     rw [hL1cast, hmdef]
     push_cast
     ring
-  have hbound : ‖L1t N t * E1t N t
-        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
-          * (∑ j ∈ Finset.range (J + 1),
-              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
-      ≤ L1tErrorEnv X₁ N t * (2 / t)
+  have h1 : ‖(errL : ℂ) * E1t N t‖ = ‖errL‖ * ‖E1t N t‖ := by
+    simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have h2 : ‖(m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
+        (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      = ‖(m : ℂ)‖ * ‖E1t N t - (∑ j ∈ Finset.range (J + 1),
+        (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖ := norm_mul _ _
+  have hmnorm : ‖(m : ℂ)‖ = m := by
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hmle]
+  have h3 : ‖(errL : ℂ) * E1t N t‖ ≤ L1tErrorEnv X₁ N t * (2 / t) := by
+    rw [h1]
+    exact mul_le_mul he1 hE1le (norm_nonneg _) hEnvnn
+  have h4 : ‖(m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
+        (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      ≤ (1 / t) * ((1 / (Nat.factorial J : ℝ) + 1) * (N:ℝ) ^ (J + 2) * t ^ (J + 1)) := by
+    rw [h2, hmnorm]
+    exact mul_le_mul hm_bound hrem (norm_nonneg _) (by positivity)
+  rw [hdecomp]
+  calc ‖(errL : ℂ) * E1t N t
+        + (m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
+            (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      ≤ ‖(errL : ℂ) * E1t N t‖
+        + ‖(m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
+            (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖ := norm_add_le _ _
+    _ ≤ L1tErrorEnv X₁ N t * (2 / t)
         + (1 / t) * ((1 / (Nat.factorial J : ℝ) + 1) * (N:ℝ) ^ (J + 2) * t ^ (J + 1)) := by
-    rw [hdecomp]
-    have h1 : ‖(errL : ℂ) * E1t N t‖ = ‖errL‖ * ‖E1t N t‖ := by
-      simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    have h2 : ‖(m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
-          (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
-        = ‖(m : ℂ)‖ * ‖E1t N t - (∑ j ∈ Finset.range (J + 1),
-          (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖ := norm_mul _ _
-    have hmnorm : ‖(m : ℂ)‖ = m := by
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hmle]
-    have h3 : ‖(errL : ℂ) * E1t N t‖ ≤ L1tErrorEnv X₁ N t * (2 / t) := by
-      rw [h1]
-      exact mul_le_mul he1 hE1le (norm_nonneg _) hEnvnn
-    have h4 : ‖(m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
-          (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
-        ≤ (1 / t) * ((1 / (Nat.factorial J : ℝ) + 1) * (N:ℝ) ^ (J + 2) * t ^ (J + 1)) := by
-      rw [h2, hmnorm]
-      exact mul_le_mul hm_bound hrem (norm_nonneg _) (by positivity)
-    calc ‖(errL : ℂ) * E1t N t
-          + (m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
-              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
-        ≤ ‖(errL : ℂ) * E1t N t‖
-          + ‖(m : ℂ) * (E1t N t - (∑ j ∈ Finset.range (J + 1),
-              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖ := norm_add_le _ _
-      _ ≤ L1tErrorEnv X₁ N t * (2 / t)
-          + (1 / t) * ((1 / (Nat.factorial J : ℝ) + 1) * (N:ℝ) ^ (J + 2) * t ^ (J + 1)) := by
-          linarith [h3, h4]
-  have hEnvdiv : 0 ≤ L1tErrorEnv X₁ N t / t := div_nonneg hEnvnn (le_of_lt ht0)
-  have htdiv : 0 ≤ (N:ℝ) ^ (J + 2) * t ^ (J + 1) / t := by positivity
-  have hfinal : L1tErrorEnv X₁ N t * (2 / t)
-        + (1 / t) * ((1 / (Nat.factorial J : ℝ) + 1) * (N:ℝ) ^ (J + 2) * t ^ (J + 1))
-      ≤ (3 + (1 / (Nat.factorial J : ℝ) + 1))
-        * (L1tErrorEnv X₁ N t / t + (N:ℝ) ^ (J + 2) * t ^ (J + 1) / t) := by
-    have h1 : L1tErrorEnv X₁ N t * (2 / t) = 2 * (L1tErrorEnv X₁ N t / t) := by
-      field_simp
-    have h2 : (1 / t) * ((1 / (Nat.factorial J : ℝ) + 1) * (N:ℝ) ^ (J + 2) * t ^ (J + 1))
-        = (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t) := by
-      field_simp
-    have h3 : (0:ℝ) ≤ (N:ℝ) ^ (J + 2) * t ^ (J + 1) / t := htdiv
-    have h4 : (0:ℝ) ≤ L1tErrorEnv X₁ N t / t := hEnvdiv
-    have h5 : (0:ℝ) ≤ 1 / (Nat.factorial J : ℝ) := by positivity
-    nlinarith [h1, h2, h3, h4, h5]
-  linarith [hbound, hfinal]
+        linarith [h3, h4]
+    _ = 2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t) := by
+        field_simp
+
+/-- **`§15.3` Step 2 in product form**, with the explicit `1/J!` Taylor coefficient: for every `J`
+and every `t ∈ [1/N, 1]`,
+`‖F₁(t)E₁(t) − (1/(e^t−1))·Σ_{j≤J}(−t)^j/j!·E₁(−j)‖ ≤ 2·env/t + (1/J!+1)·N^{J+2}t^J`. -/
+theorem exists_L1t_mul_E1t_asymptotic (J : ℕ) :
+    ∃ X₁ : ℝ, 1 ≤ X₁ ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ t : ℝ,
+      1 / (N : ℝ) ≤ t → t ≤ 1 →
+      ‖L1t N t * E1t N t
+          - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+            * (∑ j ∈ Finset.range (J + 1),
+                (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
+        ≤ 2 * (L1tErrorEnv X₁ N t / t)
+          + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t) := by
+  rcases exists_L1tR_abel_asymptotic with ⟨X₁, hX₁1, hEnv⟩
+  refine ⟨X₁, hX₁1, ?_⟩
+  filter_upwards [hEnv, eventually_ge_atTop 3] with N hEnvN hN3
+  intro t htge htle
+  have ht0 : 0 < t :=
+    lt_of_lt_of_le (by positivity : (0:ℝ) < 1 / (N:ℝ)) htge
+  have hN1 : 1 < N := by omega
+  exact L1t_mul_E1t_error_bound X₁ J N t (hEnvN t htge htle) hN1 ht0 htle
+
+/-! ## Residue cancellation of the `s = 1` pole of `D̃_{1,1}` -/
+
+/-- **Type-I residue cancellation at `s = 1`.** The residue `c₃` of `D̃_{1,1}` at `s = 1` multiplied
+by `Φ(1)` (which tends to `0`, Lemma 18.7a) contributes `o(N/L)`. -/
+theorem residue_cancellation_11_at_one :
+    Filter.Tendsto (fun N : ℕ =>
+        ‖(constC3 : ℂ) * residuePhi N 1‖ / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0) := by
+  have hnum : Filter.Tendsto (fun N : ℕ => ‖(constC3 : ℂ) * residuePhi N 1‖)
+      Filter.atTop (nhds 0) := by
+    have h := (residuePhi_tendsto_zero.const_mul (constC3 : ℂ)).norm
+    simpa using h
+  refine squeeze_zero_norm' ?_ hnum
+  filter_upwards [eventually_ge_atTop 3] with N hN3
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hden : (1:ℝ) ≤ (N:ℝ) / logN N := by
+    rw [le_div_iff₀ hLpos]
+    have h3 : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have h4 : logN N ≤ (N:ℝ) := by
+      unfold logN
+      have h5 : Real.log (N:ℝ) ≤ (N:ℝ) - 1 := Real.log_le_sub_one_of_pos h3
+      linarith
+    linarith
+  have hdenpos : (0:ℝ) < (N:ℝ) / logN N := by
+    apply div_pos
+    · exact_mod_cast (by omega : 0 < N)
+    · exact hLpos
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (norm_nonneg _) hdenpos.le)]
+  exact div_le_self (norm_nonneg _) hden
+
+/-- **`§15.3` Step 3 (positive poles).** Both positive poles of `D̃_{1,1}` cancel quantitatively:
+the total residue contribution at `s = 2` and `s = 1` is `o(N/L)`. -/
+theorem residue_cancellation_11_positive_poles :
+    Filter.Tendsto (fun N : ℕ =>
+        (‖(-((1 : ℂ) / (logN N : ℂ))) * residuePhi N 2‖
+          + ‖(constC3 : ℂ) * residuePhi N 1‖) / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0) := by
+  have h := residue_cancellation_11_at_two.add residue_cancellation_11_at_one
+  simpa [add_div] using h

@@ -4660,3 +4660,20 @@ backup was created with `D:\_work\backup_r226.ps1` (same clean layout as r217: p
 
 State at backup time: 69 Lean files in the package, 90,305 lines, 0 sorry, 7 axioms
 (4 internal + 3 classical), mirror HEAD `1cf7cac`.
+## 197. Round 227 (explicit `1/J!` product form of Step 2 + Type-I positive-pole residue cancellation)
+
+All in `Goldbach/Chapter18b_TypeIPoles.lean` (353 → 390 lines):
+
+* **Refactor**: the r225 product theorem's proof was extracted into
+  `L1t_mul_E1t_error_bound`, and `exists_L1t_mul_E1t_asymptotic` now keeps the explicit `1/J!`
+  coefficient of the `E₁` Taylor remainder:
+  `‖F₁(t)E₁(t) − (1/(e^t−1))·Σ_{j≤J}(−t)^j/j!·E₁(−j)‖ ≤ 2·L1tErrorEnv/t + (1/J! + 1)·N^{J+2}·t^J`.
+  This is the form needed when `J = J(N) ≍ log N` (then `N/J! → 0`, the paper's implicit choice of
+  the moment order); the r225 constant-absorbed form lost the `1/J!`.
+* `residue_cancellation_11_at_one`: `‖c₃·Φ(1)‖/(N/L) → 0` (`Φ(1) → 0` by Lemma 18.7a,
+  `N/L ≥ 1`); the `s = 1` pole of `D̃_{1,1}` therefore contributes `o(N/L)`.
+* **`residue_cancellation_11_positive_poles`**: the combined positive-pole cancellation
+  `(‖(−1/L)·Φ(2)‖ + ‖c₃·Φ(1)‖)/(N/L) → 0` — the quantitative form of §15.3 Step 3
+  ("the residues of `D̃_{1,1}Φ` at the positive poles `s = 2, 1` are `o(N/L)`").
+
+Full build green (8772 jobs), 0 sorry, 7 axioms (4 internal + 3 classical); 90,342 lines.
