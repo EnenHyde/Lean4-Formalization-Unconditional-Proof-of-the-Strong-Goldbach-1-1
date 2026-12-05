@@ -1446,4 +1446,94 @@ lemma alpha_bounds (u : ℕ) (hu : 2 ≤ u) :
       _ = 1 := by
           field_simp
 
+
+/-- The real version of the diagonal coefficient `c_M` (interval `ρ`-sum). -/
+noncomputable def D11DiagR (N M : ℕ) : ℝ :=
+  ∑ n ∈ Finset.Icc (max 1 (M - N)) (min N (M - 1)), vaughanLambda1 N (M - n) * rhoSeq N n
+
+/-- `D11Diag` is the complexification of `D11DiagR`. -/
+lemma D11Diag_eq_ofReal_D11DiagR (N M : ℕ) (hM : 1 ≤ M) :
+    D11Diag N M = ((D11DiagR N M : ℝ) : ℂ) := by
+  rw [D11Diag_eq_sum_Icc_rhoSeq N M hM]
+  unfold D11DiagR
+  rfl
+
+/-- Pointwise bound: for `u` above the mean-form threshold, `Λ₁(u)` differs from its main term by
+`≤ 24·U·(1+log(u+2))`. -/
+lemma eventually_lambda1_sub_lam1_main_bound :
+    ∀ᶠ N : ℕ in Filter.atTop, ∃ T : ℕ,
+      ∀ u : ℕ, T + 1 ≤ u → u ≤ N →
+        |vaughanLambda1 N u - lam1_main N u| ≤ 24 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) := by
+  filter_upwards [eventually_vaughanLambda1_main_decomp] with N hN
+  obtain ⟨T, hT⟩ := hN
+  refine ⟨T, ?_⟩
+  intro u hu huN
+  obtain ⟨E₁, E₂, hE₁, hE₂, hid⟩ := hT u hu huN
+  rw [hid]
+  have hsimp : lam1_main N u + (E₁ - E₂) - lam1_main N u = E₁ - E₂ := by ring
+  rw [hsimp]
+  have hU : (0 : ℝ) ≤ vaughanU N := vaughanU_nonneg N
+  have hcoef : (0 : ℝ) ≤ 12 * vaughanU N := by linarith
+  have hinside : (1 : ℝ) + Real.log ((u : ℝ) + 1) ≤ 1 + Real.log ((u : ℝ) + 2) := by
+    have hlog : Real.log ((u : ℝ) + 1) ≤ Real.log ((u : ℝ) + 2) :=
+      Real.log_le_log (by linarith : (0 : ℝ) < (u : ℝ) + 1)
+        (by linarith : (u : ℝ) + 1 ≤ (u : ℝ) + 2)
+    linarith
+  have hE₂' : |E₂| ≤ 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) :=
+    le_trans hE₂ (mul_le_mul_of_nonneg_left hinside hcoef)
+  have h1 : |E₁ - E₂| ≤ |E₁| + |E₂| := by
+    have := abs_add_le E₁ (-E₂)
+    simpa [sub_eq_add_neg] using this
+  calc |E₁ - E₂| ≤ |E₁| + |E₂| := h1
+    _ ≤ 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 2))
+        + 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) := add_le_add hE₁ hE₂'
+    _ = 24 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) := by ring
+
+/-- Bound on the total `ρ`-mass: `Σ_{n≤N} ρ_n ≤ N`. -/
+lemma sum_rhoSeq_le (N : ℕ) : (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) ≤ (N : ℝ) := by
+  calc (∑ n ∈ Finset.Icc 1 N, rhoSeq N n)
+      ≤ ∑ n ∈ Finset.Icc 1 N, (1 : ℝ) := by
+        apply Finset.sum_le_sum
+        intro n hn
+        unfold rhoSeq
+        split_ifs with hp
+        · rw [Finset.mem_Icc] at hn
+          have hn1 : 1 < N := by have := hp.two_le; omega
+          have h1 : weight N n ≤ 1 := weight_le_one N n hn1 hp.pos
+          have h2 : 0 ≤ weight N n := weight_nonneg N n hn1 hp.pos hn.2
+          linarith
+        · norm_num
+    _ = (N : ℝ) := by
+        rw [Finset.sum_const, Nat.card_Icc]
+        simp
+
+/-- **Algebraic split of `c_M` at the mean-form threshold**: the diagonal coefficient is the sum of its
+`Λ₁^main` part, the difference part and the small-`u` part. -/
+lemma D11DiagR_split (N M T : ℕ) :
+    D11DiagR N M
+      = (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+            (fun n => T + 1 ≤ M - n), lam1_main N (M - n) * rhoSeq N n)
+        + (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+            (fun n => T + 1 ≤ M - n),
+            (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)
+        + (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+            (fun n => ¬ T + 1 ≤ M - n), vaughanLambda1 N (M - n) * rhoSeq N n) := by
+  set s : Finset ℕ := Finset.Icc (max 1 (M - N)) (min N (M - 1)) with hs
+  unfold D11DiagR
+  rw [← hs]
+  have h1 : (∑ n ∈ s, vaughanLambda1 N (M - n) * rhoSeq N n)
+      = (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), vaughanLambda1 N (M - n) * rhoSeq N n)
+        + ∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n), vaughanLambda1 N (M - n) * rhoSeq N n :=
+    (Finset.sum_filter_add_sum_filter_not s (fun n => T + 1 ≤ M - n) _).symm
+  rw [h1]
+  have h2 : (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), vaughanLambda1 N (M - n) * rhoSeq N n)
+      = (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), lam1_main N (M - n) * rhoSeq N n)
+        + ∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+            (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  rw [h2]
+
 end

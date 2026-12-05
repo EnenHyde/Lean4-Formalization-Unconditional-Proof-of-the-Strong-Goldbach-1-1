@@ -5366,3 +5366,31 @@ Added to `Goldbach/Chapter18c_TypeIPerron.lean` (1351 → 1449 lines, 5 declarat
 4. remaining crux: the `M₁(U)·Σ log(M−n)ρ_n` term (see `PerronD31:1015-1030` weighted κ-log sums).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,439 lines.
+
+## 224. Round 255 (algebraic coefficient split and the two error-bound ingredients)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (1449 → 1539 lines, 5 declarations):
+
+* `D11DiagR N M`: the real diagonal coefficient (interval `ρ`-sum);
+* `D11Diag_eq_ofReal_D11DiagR`: `D11Diag N M = ↑(D11DiagR N M)` for `1 ≤ M`;
+* **`eventually_lambda1_sub_lam1_main_bound`**: `∀ᶠ N, ∃ T, ∀ u, T+1 ≤ u → u ≤ N →`
+  `|Λ₁(u) − Λ₁^main(u)| ≤ 24·U·(1+log(u+2))` (from the r253 pointwise decomposition plus the triangle
+  inequality: the two `E`-bounds combine to `24U`);
+* `sum_rhoSeq_le`: `Σ_{n≤N} ρ_n ≤ N`;
+* **`D11DiagR_split`**: for any threshold `T`, the pure algebraic decomposition
+  ```
+  c_M = Σ_{M−n≥T+1} Λ₁^main(M−n)·ρ_n
+      + Σ_{M−n≥T+1} (Λ₁ − Λ₁^main)(M−n)·ρ_n
+      + Σ_{M−n≤T} Λ₁(M−n)·ρ_n.
+  ```
+
+### Plan (r256)
+
+1. difference-sum bound: `|Σ_large (Λ₁−Λ₁^main)ρ| ≤ 24U(1+log(N+2))·Σρ_n`;
+2. small-`u` bound: `|Σ_small Λ₁ρ| ≤ T·log T·Σρ_n` (via `abs_vaughanLambda1_le` and
+   `divisors.card ≤ u`);
+3. rewrite the main sum with `lam1_main_eq` + `alpha_bounds`:
+   `Σ_large Λ₁^main·ρ = M₁(U)[Σ log(M−n)ρ_n + Σ α(M−n)ρ_n] − (B(U)+M₁(U))·Σ_large ρ_n`;
+4. κ-weighted assembly: the `Σ_large ρ_n` part as a partial κ-sum, plus the Φ(1)-type signed terms.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,529 lines.
