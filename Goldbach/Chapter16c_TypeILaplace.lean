@@ -1113,3 +1113,272 @@ lemma L1tR_abel_decomp (N : ℕ) (t : ℝ) :
   have hAN : Lambda1Sum N N = (N : ℝ) + (Lambda1Sum N N - (N : ℝ)) := by ring
   rw [hAN]
   ring
+
+/-- Explicit quantitative error coefficient of the uniform mean of `Λ₁` (tends to `0`). -/
+noncomputable def eta1Quant (N : ℕ) : ℝ :=
+  |Real.log (N : ℝ)| * |M1Nat ⌊vaughanU N⌋₊| + |BNat ⌊vaughanU N⌋₊ + 1| + |M1Nat ⌊vaughanU N⌋₊|
+
+lemma eta1Quant_tendsto_zero : Filter.Tendsto eta1Quant Filter.atTop (nhds 0) := by
+  have h1 : Filter.Tendsto (fun N : ℕ => |Real.log (N : ℝ)| * |M1Nat ⌊vaughanU N⌋₊|)
+      Filter.atTop (nhds 0) := by
+    have h := log_mul_M1Nat_vaughanU_tendsto_zero.abs
+    simpa [abs_mul] using h
+  have h2 : Filter.Tendsto (fun N : ℕ => |BNat ⌊vaughanU N⌋₊ + 1|) Filter.atTop (nhds 0) := by
+    have h0 : Filter.Tendsto (fun _ : ℕ => (-1:ℝ)) Filter.atTop (nhds (-1)) := tendsto_const_nhds
+    have h := (BNat_vaughan_tendsto.sub h0).abs
+    have h' : Filter.Tendsto (fun N : ℕ => |BNat ⌊vaughanU N⌋₊ - (-1)|) Filter.atTop (nhds 0) := by
+      simpa using h
+    have heq : ∀ N : ℕ, BNat ⌊vaughanU N⌋₊ + 1 = BNat ⌊vaughanU N⌋₊ - (-1) := fun N => by ring
+    simp only [heq]
+    exact h'
+  have h3 : Filter.Tendsto (fun N : ℕ => |M1Nat ⌊vaughanU N⌋₊|) Filter.atTop (nhds 0) := by
+    simpa using M1Nat_vaughan_tendsto_zero.abs
+  have hsum := (h1.add h2).add h3
+  have hEt : eta1Quant = fun N : ℕ => |Real.log (N : ℝ)| * |M1Nat ⌊vaughanU N⌋₊|
+      + (|BNat ⌊vaughanU N⌋₊ + 1| + |M1Nat ⌊vaughanU N⌋₊|) := by
+    funext N
+    simp [eta1Quant, add_assoc]
+  rw [hEt]
+  simpa [add_assoc] using hsum
+
+/-- Quantitative uniform mean of `Λ₁` with explicit (tendsto-zero) error coefficient. -/
+lemma exists_sum_vaughanLambda1_mean_uniform_quant :
+    ∃ X₁ : ℝ, 1 ≤ X₁ ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ u : ℕ,
+      ⌈X₁ * vaughanU N⌉₊ ≤ u → u ≤ N →
+      |(∑ n ∈ Finset.range (u + 1), vaughanLambda1 N n) - (u : ℝ)|
+        ≤ eta1Quant N * (u : ℝ) + 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) := by
+  rcases Filter.eventually_atTop.mp sum_log_factorial_estimate_real with ⟨X₀, hX₀⟩
+  set X₁ : ℝ := max X₀ 1 with hX₁def
+  have hX₁1 : (1:ℝ) ≤ X₁ := le_max_right _ _
+  have hX₁ge : X₀ ≤ X₁ := le_max_left _ _
+  have hStirl : ∀ x : ℝ, X₁ ≤ x →
+      |(∑ m ∈ Finset.range (⌊x⌋₊ + 1), Real.log (m : ℝ)) - (x * Real.log x - x)|
+        ≤ 6 * (1 + Real.log x) :=
+    fun x hx => hX₀ x (le_trans hX₁ge hx)
+  refine ⟨X₁, hX₁1, ?_⟩
+  filter_upwards [sum_vaughanLambda1_partial_main_form X₁ hX₁1 hStirl,
+    vaughanU_tendsto.eventually (eventually_ge_atTop 1),
+    eventually_ge_atTop 3] with N hmain hU1 hN3
+  intro u hu hle
+  set m : ℕ := ⌊vaughanU N⌋₊ with hmdef
+  set L : ℝ := Real.log (N : ℝ) with hLdef
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hUpos : (0:ℝ) < vaughanU N := by linarith
+  have hmpos : (0:ℝ) < (m:ℝ) := by
+    exact_mod_cast (Nat.succ_le_iff.mpr (Nat.floor_pos.mpr hU1))
+  have hm_le_U : (m:ℝ) ≤ vaughanU N := Nat.floor_le (by linarith)
+  have hm_le_u : m ≤ u := by
+    have hXU : vaughanU N ≤ X₁ * vaughanU N := by
+      have := mul_le_mul_of_nonneg_right hX₁1 (le_of_lt hUpos)
+      simpa using this
+    have hceil : X₁ * vaughanU N ≤ (⌈X₁ * vaughanU N⌉₊ : ℝ) := Nat.le_ceil _
+    have hu' : (⌈X₁ * vaughanU N⌉₊ : ℝ) ≤ (u:ℝ) := by exact_mod_cast hu
+    have h1 : (m:ℝ) ≤ (u:ℝ) := by linarith
+    exact_mod_cast h1
+  have hu_pos : 1 ≤ u := le_trans (Nat.succ_le_iff.mpr (Nat.floor_pos.mpr hU1)) hm_le_u
+  have hlogu_nonneg : (0:ℝ) ≤ Real.log (u:ℝ) := Real.log_nonneg (by exact_mod_cast hu_pos)
+  have hlogu_le : Real.log (u:ℝ) ≤ L := by
+    rw [hLdef]
+    apply Real.log_le_log (by exact_mod_cast (by omega : 0 < u))
+    exact_mod_cast hle
+  have hLpos : (0:ℝ) < L := by
+    rw [hLdef]
+    exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hfilter : (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N)
+      = (Finset.range (m + 1)).filter (fun d : ℕ => 0 < d) := by
+    ext d
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hdu, hd0, hdU⟩
+      have hdm : d ≤ m := by
+        rw [hmdef]
+        exact Nat.le_floor hdU
+      omega
+    · rintro ⟨hdm, hd0⟩
+      have hdm' : d ≤ m := by omega
+      have hdu : d < u + 1 := by omega
+      have hdU : (d:ℝ) ≤ vaughanU N := by
+        have h1 : (d:ℝ) ≤ (m:ℝ) := by exact_mod_cast hdm'
+        linarith
+      exact ⟨hdu, hd0, hdU⟩
+  obtain ⟨E, hE, hsum⟩ := hmain u hu hle
+  have hsum' : (∑ n ∈ Finset.range (u + 1), vaughanLambda1 N n)
+      = (u:ℝ) * (Real.log (u:ℝ) * M1Nat m - BNat m - M1Nat m) + E := by
+    rw [hsum]
+    have h1 : (∑ d ∈ (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N), moebius d / (d : ℝ)) = M1Nat m := by
+      rw [hfilter]
+      unfold M1Nat
+      rfl
+    have h2 : (∑ d ∈ (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N),
+          moebius d * Real.log (d : ℝ) / (d : ℝ)) = BNat m := by
+      have hIcc : Finset.Icc 1 m = (Finset.range (m + 1)).filter (fun d : ℕ => 0 < d) := by
+        ext d; simp [Finset.mem_Icc, Finset.mem_range]; omega
+      rw [hfilter, ← hIcc]
+      rfl
+    rw [h1, h2]
+  -- the combined quantitative error coefficient
+  have hcomb : |Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m)| ≤ eta1Quant N := by
+    have h1 := abs_add_le (Real.log (u:ℝ) * M1Nat m + (-BNat m - 1)) (-M1Nat m)
+    have h2 := abs_add_le (Real.log (u:ℝ) * M1Nat m) (-BNat m - 1)
+    rw [abs_neg] at h1
+    have h3 : |Real.log (u:ℝ) * M1Nat m| ≤ |Real.log (N:ℝ)| * |M1Nat m| := by
+      rw [abs_mul]
+      have hLu : |Real.log (u:ℝ)| ≤ |Real.log (N:ℝ)| := by
+        rw [abs_of_nonneg hlogu_nonneg, ← hLdef, abs_of_pos hLpos]
+        exact hlogu_le
+      exact mul_le_mul_of_nonneg_right hLu (abs_nonneg _)
+    have h4 : |-BNat m - 1| = |BNat m + 1| := by
+      have heq : -BNat m - 1 = -(BNat m + 1) := by ring
+      rw [heq, abs_neg]
+    have h5 : |-M1Nat m| = |M1Nat m| := abs_neg _
+    have h2' : |Real.log (u:ℝ) * M1Nat m + (-BNat m - 1)| ≤ |Real.log (N:ℝ)| * |M1Nat m| + |BNat m + 1| := by
+      linarith [h2, h3, h4]
+    unfold eta1Quant
+    rw [hmdef]
+    linarith [h1, h2']
+  have hu_nonneg : (0:ℝ) ≤ (u:ℝ) := by positivity
+  calc |(∑ n ∈ Finset.range (u + 1), vaughanLambda1 N n) - (u : ℝ)|
+      = |(u:ℝ) * (Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m)) + E| := by
+        rw [hsum']
+        congr 1
+        ring
+    _ ≤ (u:ℝ) * |Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m)| + |E| := by
+        have h1 := abs_add_le ((u : ℝ) * (Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m))) E
+        have h2 : |(u : ℝ) * (Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m))|
+            = (u:ℝ) * |Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m)| := by
+          rw [abs_mul, abs_of_nonneg hu_nonneg]
+        rw [h2] at h1
+        linarith
+    _ ≤ eta1Quant N * (u : ℝ) + 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) := by
+        have h1 : (u:ℝ) * |Real.log (u:ℝ) * M1Nat m + (-BNat m - 1) + (-M1Nat m)|
+            ≤ (u:ℝ) * eta1Quant N := mul_le_mul_of_nonneg_left hcomb hu_nonneg
+        linarith [h1, hE]
+
+/-- Harmonic reciprocal bound (local copy; Chapter 18 is downstream of this file). -/
+lemma sum_Icc_inv_le_log_c16 (n : ℕ) :
+    (∑ d ∈ Finset.Icc 1 n, (1:ℝ)/(d:ℝ)) ≤ 1 + Real.log (n:ℝ) := by
+  have h1 : (∑ d ∈ Finset.Icc 1 n, (1:ℝ)/(d:ℝ)) = (harmonic n : ℝ) := by
+    rw [harmonic_eq_sum_Icc]
+    simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [one_div]
+  rw [h1]
+  exact harmonic_le_one_add_log n
+
+/-- Crude bound on the partial sums of `Λ₁`: `|A(u)| ≤ u·log u·(1 + log U)` (`u ≤ N`). -/
+lemma Lambda1Sum_abs_le (N u : ℕ) (hu : 1 ≤ u) (huN : u ≤ N) (hV : 1 ≤ vaughanU N) :
+    |Lambda1Sum N u| ≤ (u : ℝ) * (Real.log (N : ℝ) + 1) * (1 + Real.log (vaughanU N)) := by
+  have hN1 : 1 ≤ N := le_trans hu huN
+  have hlogN_nonneg : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN1)
+  have hlogV_nonneg : (0:ℝ) ≤ Real.log (vaughanU N) := Real.log_nonneg hV
+  have hVpos : (0:ℝ) < vaughanU N := vaughanU_pos N
+  rw [Lambda1Sum, sum_vaughanLambda1_partial N u]
+  set S : Finset ℕ := (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d:ℝ) ≤ vaughanU N) with hSdef
+  have hterm : ∀ d ∈ S,
+      |moebius d * (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ))|
+        ≤ ((u:ℝ)/(d:ℝ)) * Real.log ((u:ℝ)/(d:ℝ)) := by
+    intro d hd
+    have hd' := hd
+    rw [hSdef] at hd'
+    obtain ⟨hdr, hd0, hdU⟩ := Finset.mem_filter.mp hd'
+    rw [Finset.mem_range] at hdr
+    have hd0' : 0 < d := hd0
+    have hdu : d ≤ u := by omega
+    have hq1 : 1 ≤ u / d := by
+      rw [Nat.one_le_div_iff hd0']
+      exact hdu
+    have hXnn : (0:ℝ) ≤ ∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ) := by
+      apply Finset.sum_nonneg
+      intro m hm
+      exact Real.log_nonneg (by exact_mod_cast (Finset.mem_filter.mp hm).2)
+    have hcard : ((Finset.range (u / d + 1)).filter (fun m => 0 < m)).card = u / d := by
+      rw [show (Finset.range (u / d + 1)).filter (fun m => 0 < m) = Finset.Icc 1 (u / d) from by
+        ext m; simp [Finset.mem_Icc, Finset.mem_range]; omega]
+      rw [Nat.card_Icc]
+      omega
+    have hXle : (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ))
+        ≤ ((u / d : ℕ) : ℝ) * Real.log ((u / d : ℕ) : ℝ) := by
+      calc (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ))
+          ≤ ∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log ((u / d : ℕ) : ℝ) := by
+            apply Finset.sum_le_sum
+            intro m hm
+            have hm0 : 0 < m := (Finset.mem_filter.mp hm).2
+            have hmr : m ∈ Finset.range (u / d + 1) := (Finset.mem_filter.mp hm).1
+            rw [Finset.mem_range] at hmr
+            exact Real.log_le_log (by exact_mod_cast hm0) (by exact_mod_cast (by omega : m ≤ u / d))
+        _ = ((u / d : ℕ) : ℝ) * Real.log ((u / d : ℕ) : ℝ) := by
+            rw [Finset.sum_const, hcard, nsmul_eq_mul]
+    have hq_pos : (0:ℝ) < ((u / d : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < u / d)
+    have hqd_le : ((u / d : ℕ) : ℝ) ≤ (u:ℝ)/(d:ℝ) := by
+      simpa using Nat.cast_div_le (α := ℝ) (m := u) (n := d)
+    have hlogq_le : Real.log ((u / d : ℕ) : ℝ) ≤ Real.log ((u:ℝ)/(d:ℝ)) :=
+      Real.log_le_log hq_pos hqd_le
+    have hlogq_nonneg : (0:ℝ) ≤ Real.log ((u / d : ℕ) : ℝ) := Real.log_nonneg (by exact_mod_cast hq1)
+    have hprod_le : ((u / d : ℕ) : ℝ) * Real.log ((u / d : ℕ) : ℝ)
+        ≤ ((u:ℝ)/(d:ℝ)) * Real.log ((u:ℝ)/(d:ℝ)) :=
+      mul_le_mul hqd_le hlogq_le hlogq_nonneg (by positivity)
+    calc |moebius d * (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ))|
+        = |moebius d| * (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ)) := by
+          rw [abs_mul, abs_of_nonneg hXnn]
+      _ ≤ 1 * (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ)) :=
+          mul_le_mul_of_nonneg_right (moebius_abs_le_one d) hXnn
+      _ ≤ ((u / d : ℕ) : ℝ) * Real.log ((u / d : ℕ) : ℝ) := by rw [one_mul]; exact hXle
+      _ ≤ ((u:ℝ)/(d:ℝ)) * Real.log ((u:ℝ)/(d:ℝ)) := hprod_le
+  have hSsum : (∑ d ∈ S, (1:ℝ)/(d:ℝ)) ≤ 1 + Real.log (vaughanU N) := by
+    have hSsub : S ⊆ Finset.Icc 1 ⌊vaughanU N⌋₊ := by
+      intro d hd
+      have hd' := hd
+      rw [hSdef] at hd'
+      obtain ⟨hdr, hd0, hdU⟩ := Finset.mem_filter.mp hd'
+      rw [Finset.mem_range] at hdr
+      exact Finset.mem_Icc.mpr ⟨hd0, Nat.le_floor hdU⟩
+    calc (∑ d ∈ S, (1:ℝ)/(d:ℝ)) ≤ ∑ d ∈ Finset.Icc 1 ⌊vaughanU N⌋₊, (1:ℝ)/(d:ℝ) :=
+          Finset.sum_le_sum_of_subset_of_nonneg hSsub (fun _ _ _ => by positivity)
+      _ ≤ 1 + Real.log ((⌊vaughanU N⌋₊ : ℕ) : ℝ) := sum_Icc_inv_le_log_c16 _
+      _ ≤ 1 + Real.log (vaughanU N) := by
+          have hfl : ((⌊vaughanU N⌋₊ : ℕ) : ℝ) ≤ vaughanU N := Nat.floor_le (le_of_lt hVpos)
+          have hfpos : (0:ℝ) < ((⌊vaughanU N⌋₊ : ℕ)) := by exact_mod_cast (Nat.floor_pos.mpr hV)
+          have hlogfl := Real.log_le_log hfpos hfl
+          linarith
+  calc |∑ d ∈ S, moebius d * (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ))|
+      ≤ ∑ d ∈ S, |moebius d * (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m:ℝ))| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ d ∈ S, ((u:ℝ)/(d:ℝ)) * Real.log ((u:ℝ)/(d:ℝ)) := Finset.sum_le_sum hterm
+    _ ≤ ∑ d ∈ S, ((u:ℝ)/(d:ℝ)) * Real.log (u:ℝ) := by
+        apply Finset.sum_le_sum
+        intro d hd
+        have hd' := hd
+        rw [hSdef] at hd'
+        obtain ⟨hdr, hd0, hdU⟩ := Finset.mem_filter.mp hd'
+        have hdpos : (0:ℝ) < (d:ℝ) := by exact_mod_cast hd0
+        have hqu_pos : (0:ℝ) < (u:ℝ)/(d:ℝ) := by positivity
+        have hdge1 : (1:ℝ) ≤ (d:ℝ) := by exact_mod_cast hd0
+        have hle : (u:ℝ)/(d:ℝ) ≤ (u:ℝ) := by
+          rw [div_le_iff₀ hdpos]
+          nlinarith [hdge1, show (0:ℝ) ≤ (u:ℝ) by positivity]
+        have hlog_le : Real.log ((u:ℝ)/(d:ℝ)) ≤ Real.log (u:ℝ) := Real.log_le_log hqu_pos hle
+        exact mul_le_mul_of_nonneg_left hlog_le (le_of_lt hqu_pos)
+    _ = (u:ℝ) * Real.log (u:ℝ) * (∑ d ∈ S, (1:ℝ)/(d:ℝ)) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro d hd
+        have hd' := hd
+        rw [hSdef] at hd'
+        obtain ⟨hdr, hd0, hdU⟩ := Finset.mem_filter.mp hd'
+        have hdne : (d:ℝ) ≠ 0 := by
+          have : (0:ℝ) < (d:ℝ) := by exact_mod_cast hd0
+          exact ne_of_gt this
+        field_simp
+    _ ≤ (u:ℝ) * Real.log (u:ℝ) * (1 + Real.log (vaughanU N)) := by
+        have hfac_nn : (0:ℝ) ≤ (u:ℝ) * Real.log (u:ℝ) := by positivity
+        exact mul_le_mul_of_nonneg_left hSsum hfac_nn
+    _ ≤ (u:ℝ) * (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) := by
+        have hlogu_le : Real.log (u:ℝ) ≤ Real.log (N:ℝ) :=
+          Real.log_le_log (by exact_mod_cast hu) (by exact_mod_cast huN)
+        have h1 : Real.log (u:ℝ) ≤ Real.log (N:ℝ) + 1 := by linarith
+        have hfac_nn : (0:ℝ) ≤ (u:ℝ) * (1 + Real.log (vaughanU N)) := by
+          have h2 : (0:ℝ) ≤ 1 + Real.log (vaughanU N) := by linarith
+          positivity
+        have hmul := mul_le_mul_of_nonneg_right h1 hfac_nn
+        nlinarith [hmul]

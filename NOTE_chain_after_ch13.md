@@ -4574,3 +4574,26 @@ region (`ε u + 12V(1+log(u+2))`) bounded with `Σ n e^{−nt} ≤ 4/t²` and `�
 and the small-`u` region (bounded by `A(u) ≤ u·log²u`, negligible for `t ≥ 1/N`).
 
 Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
+## 193. Round 223 (internal §15.3: quantitative uniform mean of `Λ₁` + crude small-`u` bound)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean` (1115 → 1384 lines, 6 declarations):
+* `eta1Quant N = |log N|·|M1Nat ⌊U⌋| + |BNat ⌊U⌋ + 1| + |M1Nat ⌊U⌋|` — the explicit error
+  coefficient of the mean of `Λ₁`;
+* `eta1Quant_tendsto_zero : eta1Quant → 0`;
+* **`exists_sum_vaughanLambda1_mean_uniform_quant`**: `∃ X₁ ≥ 1, ∀ᶠ N, ∀ u ∈ [⌈X₁U⌉, N]`,
+  `|Σ_{n≤u}Λ₁(n) − u| ≤ eta1Quant N·u + 12·U·(1 + log(u+2))`
+  (the r218 `∀ε` form upgraded to an explicit tendsto-zero coefficient, which is what the
+  `D_{1,1} − tildeD_{1,1}` difference-term estimate of §15.3 Step 4 needs);
+* `sum_Icc_inv_le_log_c16` — harmonic bound `Σ_{d≤n} 1/d ≤ 1 + log n` (local copy, since Chapter 18
+  is downstream of this file);
+* **`Lambda1Sum_abs_le`**: for `1 ≤ u ≤ N`, `1 ≤ U`:
+  `|A(u)| ≤ u·log u·(1 + log U)` — the crude bound for the small-`u` region `u < ⌈X₁U⌉` where the
+  uniform mean does not apply. Proof: `sum_vaughanLambda1_partial` gives
+  `A(u) = Σ_{d≤U} μ(d)Σ_{m≤u/d} log m`; each inner sum is `≤ (u/d)log(u/d)`, so
+  `|A(u)| ≤ u·log u·Σ_{d≤U}1/d ≤ u·log u·(1+log U)`.
+
+Together with r222's `L1tR_abel_decomp` this gives all three inputs of the quantitative Step-2 bound
+`L₁(t) = 1/(e^t − 1) + O(eta1Quant/t + U·(1+log(1/t)) + (log N)(1+log U)·t·min(n₀,1/t)² + e^{-Nt}/t)`,
+which is the next assembly step.
+
+Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
