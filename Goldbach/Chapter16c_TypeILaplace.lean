@@ -676,3 +676,187 @@ lemma sum_range_abel_main (N : ℕ) (t : ℝ) :
     ring
   rw [hshift]
   ring
+noncomputable section
+
+
+/-- Telescoping: `(e^t − 1)·Σ_{n<N} e^{−(n+1)t} = 1 − e^{−Nt}`. -/
+lemma sum_range_exp_neg_one_telescope (N : ℕ) (t : ℝ) :
+    (Real.exp t - 1) * (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+      = 1 - Real.exp (-((N : ℝ) * t)) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+      rw [Finset.sum_range_succ, mul_add, ih]
+      have hstep : (Real.exp t - 1) * Real.exp (-(((N + 1 : ℕ) : ℝ) * t))
+          = Real.exp (-((N : ℝ) * t)) - Real.exp (-(((N + 1 : ℕ) : ℝ) * t)) := by
+        rw [sub_mul, one_mul, ← Real.exp_add]
+        congr 1
+        push_cast
+        ring
+      rw [hstep]
+      ring
+
+/-- Division form of the geometric sum. -/
+lemma sum_range_exp_neg_one_eq_div (N : ℕ) (t : ℝ) (ht : 0 < t) :
+    (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+      = (1 - Real.exp (-((N : ℝ) * t))) / (Real.exp t - 1) := by
+  have hpos : 0 < Real.exp t - 1 := by
+    have h := Real.add_one_le_exp t
+    linarith
+  rw [eq_div_iff hpos.ne']
+  rw [mul_comm]
+  exact sum_range_exp_neg_one_telescope N t
+
+/-- Main-term estimate: `Σ_{n<N} e^{−(n+1)t} = 1/t + O(1) + O(e^{−Nt}/t)` for `0 < t ≤ 1`. -/
+lemma sum_range_exp_neg_one_main_bound (N : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    |(∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t))) - 1 / t|
+      ≤ 1 + Real.exp (-((N : ℝ) * t)) / t := by
+  set S : ℝ := ∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)) with hSdef
+  have he1 : 1 < Real.exp t := Real.one_lt_exp_iff.mpr ht0
+  have hden : 0 < Real.exp t - 1 := by linarith
+  have hprod : 0 < t * (Real.exp t - 1) := mul_pos ht0 hden
+  have hS_eq : S = (1 - Real.exp (-((N : ℝ) * t))) / (Real.exp t - 1) := by
+    rw [hSdef]
+    exact sum_range_exp_neg_one_eq_div N t ht0
+  have hkey : S - 1 / t
+      = ((t - Real.exp t + 1) - t * Real.exp (-((N : ℝ) * t))) / (t * (Real.exp t - 1)) := by
+    rw [hS_eq]
+    have htne : t ≠ 0 := ne_of_gt ht0
+    have hdne : Real.exp t - 1 ≠ 0 := ne_of_gt hden
+    field_simp
+    ring
+  have hy : |t| ≤ 1 := by
+    rw [abs_of_pos ht0]
+    exact ht1
+  have hy' : ‖t‖ ≤ 1 := by
+    simpa [Real.norm_eq_abs] using hy
+  have hexp_bound : |Real.exp t - 1 - t| ≤ t ^ 2 := by
+    have h := Real.norm_exp_sub_one_sub_id_le hy'
+    simpa [Real.norm_eq_abs, abs_of_pos ht0] using h
+  have hnum : |(t - Real.exp t + 1) - t * Real.exp (-((N : ℝ) * t))|
+      ≤ t ^ 2 + t * Real.exp (-((N : ℝ) * t)) := by
+    have h1 : (t - Real.exp t + 1) - t * Real.exp (-((N : ℝ) * t))
+        = (t - Real.exp t + 1) + -(t * Real.exp (-((N : ℝ) * t))) := by ring
+    rw [h1]
+    have h2 : |(t - Real.exp t + 1) + -(t * Real.exp (-((N : ℝ) * t)))|
+        ≤ |Real.exp t - 1 - t| + t * Real.exp (-((N : ℝ) * t)) := by
+      have hx : t - Real.exp t + 1 = -(Real.exp t - 1 - t) := by ring
+      have h3 : |-(t * Real.exp (-((N : ℝ) * t)))| = t * Real.exp (-((N : ℝ) * t)) := by
+        rw [abs_neg, abs_of_nonneg (by positivity)]
+      calc |(t - Real.exp t + 1) + -(t * Real.exp (-((N : ℝ) * t)))|
+          = |(-(Real.exp t - 1 - t)) + -(t * Real.exp (-((N : ℝ) * t)))| := by rw [hx]
+        _ ≤ |-(Real.exp t - 1 - t)| + |-(t * Real.exp (-((N : ℝ) * t)))| := abs_add_le _ _
+        _ = |Real.exp t - 1 - t| + t * Real.exp (-((N : ℝ) * t)) := by rw [abs_neg, h3]
+    linarith
+  have hstep1 : |S - 1 / t| ≤ (t ^ 2 + t * Real.exp (-((N : ℝ) * t))) / (t * (Real.exp t - 1)) := by
+    rw [hkey, abs_div, abs_of_pos hprod]
+    exact div_le_div_of_nonneg_right hnum hprod.le
+  have hstep2 : (t ^ 2 + t * Real.exp (-((N : ℝ) * t))) / (t * (Real.exp t - 1))
+      = (t + Real.exp (-((N : ℝ) * t))) / (Real.exp t - 1) := by
+    have htne : t ≠ 0 := ne_of_gt ht0
+    have hdne : Real.exp t - 1 ≠ 0 := ne_of_gt hden
+    field_simp
+  have hexpge : t ≤ Real.exp t - 1 := by
+    have h := Real.add_one_le_exp t
+    linarith
+  have hstep3 : (t + Real.exp (-((N : ℝ) * t))) / (Real.exp t - 1)
+      ≤ 1 + Real.exp (-((N : ℝ) * t)) / t := by
+    have hnum_nonneg : 0 ≤ t + Real.exp (-((N : ℝ) * t)) := by positivity
+    have h1 : (t + Real.exp (-((N : ℝ) * t))) / (Real.exp t - 1)
+        ≤ (t + Real.exp (-((N : ℝ) * t))) / t :=
+      div_le_div_of_nonneg_left hnum_nonneg ht0 hexpge
+    have h2 : (t + Real.exp (-((N : ℝ) * t))) / t = 1 + Real.exp (-((N : ℝ) * t)) / t := by
+      rw [add_div, div_self ht0.ne']
+    linarith [h1, h2]
+  calc |S - 1 / t| ≤ (t ^ 2 + t * Real.exp (-((N : ℝ) * t))) / (t * (Real.exp t - 1)) := hstep1
+    _ = (t + Real.exp (-((N : ℝ) * t))) / (Real.exp t - 1) := hstep2
+    _ ≤ 1 + Real.exp (-((N : ℝ) * t)) / t := hstep3
+
+/-- For `0 < t ≤ 1`: `t/2 ≤ 1 − e^{−t}`. -/
+lemma one_sub_exp_neg_ge_half (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    t / 2 ≤ 1 - Real.exp (-t) := by
+  have h1 : t + 1 ≤ Real.exp t := Real.add_one_le_exp t
+  have h3 : Real.exp (-t) * (1 + t) ≤ 1 := by
+    have hmul : Real.exp (-t) * Real.exp t = 1 := by
+      rw [← Real.exp_add]
+      simp
+    have h2 : Real.exp (-t) * (t + 1) ≤ Real.exp (-t) * Real.exp t :=
+      mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+    linarith
+  have h4 : Real.exp (-t) ≤ 1 / (1 + t) := by
+    rw [le_div_iff₀ (by linarith : (0:ℝ) < 1 + t)]
+    linarith
+  have h5 : 1 / (1 + t) ≤ 1 - t / 2 := by
+    rw [div_le_iff₀ (by linarith : (0:ℝ) < 1 + t)]
+    nlinarith
+  linarith
+
+/-- Telescoping: `(1 − e^{−t})·Σ_{n<N} e^{−nt} = 1 − e^{−Nt}`. -/
+lemma sum_range_exp_neg_geometric (N : ℕ) (t : ℝ) :
+    (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)))
+      = 1 - Real.exp (-((N : ℝ) * t)) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+      rw [Finset.sum_range_succ, mul_add, ih]
+      have hstep : (1 - Real.exp (-t)) * Real.exp (-((N : ℝ) * t))
+          = Real.exp (-((N : ℝ) * t)) - Real.exp (-(((N + 1 : ℕ) : ℝ) * t)) := by
+        rw [sub_mul, one_mul, ← Real.exp_add]
+        congr 1
+        push_cast
+        ring
+      rw [hstep]
+      ring
+
+/-- `Σ_{n<N} e^{−nt} ≤ 2/t` for `0 < t ≤ 1`. -/
+lemma sum_range_exp_neg_le_two_inv (N : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t))) ≤ 2 / t := by
+  have hgeo := sum_range_exp_neg_geometric N t
+  have h2 : t / 2 ≤ 1 - Real.exp (-t) := one_sub_exp_neg_ge_half t ht0 ht1
+  have hSnn : 0 ≤ ∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)) :=
+    Finset.sum_nonneg fun n _ => (Real.exp_pos _).le
+  have hA : t / 2 * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)))
+      ≤ (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t))) :=
+    mul_le_mul_of_nonneg_right h2 hSnn
+  have hB : (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t))) ≤ 1 := by
+    rw [hgeo]
+    have : 0 < Real.exp (-((N : ℝ) * t)) := Real.exp_pos _
+    linarith
+  have hC : t / 2 * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t))) ≤ 1 := le_trans hA hB
+  rw [le_div_iff₀ ht0]
+  nlinarith [hC, ht0]
+
+/-- Telescoping for the Abel main term: `(1 − e^{−t})·Σ_{n<N} n e^{−nt} = Σ_{n<N} e^{−(n+1)t} − N e^{−Nt}`. -/
+lemma sum_range_mul_exp_neg_geometric (N : ℕ) (t : ℝ) :
+    (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+      = (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+        - (N : ℝ) * Real.exp (-((N : ℝ) * t)) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+      have hsum : (∑ n ∈ Finset.range (N + 1), (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+          = (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+            + (N : ℝ) * Real.exp (-((N : ℝ) * t)) := by
+        rw [Finset.sum_range_succ]
+      have hS : (∑ n ∈ Finset.range (N + 1), Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+          = (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+            + Real.exp (-(((N + 1 : ℕ) : ℝ) * t)) := by
+        rw [Finset.sum_range_succ]
+      rw [hsum, hS, mul_add, ih]
+      have hstep : (1 - Real.exp (-t)) * ((N : ℝ) * Real.exp (-((N : ℝ) * t)))
+          = (N : ℝ) * Real.exp (-((N : ℝ) * t))
+            - (N : ℝ) * Real.exp (-(((N + 1 : ℕ) : ℝ) * t)) := by
+        rw [sub_mul, one_mul]
+        have hre : Real.exp (-t) * ((N : ℝ) * Real.exp (-((N : ℝ) * t)))
+            = (N : ℝ) * (Real.exp (-t) * Real.exp (-((N : ℝ) * t))) := by ring
+        rw [hre]
+        have hexp : Real.exp (-t) * Real.exp (-((N : ℝ) * t))
+            = Real.exp (-(((N + 1 : ℕ) : ℝ) * t)) := by
+          rw [← Real.exp_add]
+          congr 1
+          push_cast
+          ring
+        rw [hexp]
+      rw [hstep]
+      push_cast
+      ring

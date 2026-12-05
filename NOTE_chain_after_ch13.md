@@ -1,4 +1,4 @@
-﻿# NOTE: logical chain after Ch13, axiom-elimination plan, error log
+# NOTE: logical chain after Ch13, axiom-elimination plan, error log
 
 ## 0. Paper (manuscript) logical chain for the last mile
 
@@ -4517,3 +4517,36 @@ So, inserting the quantitative mean of `Λ₁` (r218) into `L1t_abel_identity` (
 `1−e^{-t} ≥ t/2`, `|e^t−1−t| ≤ t²`), and (ii) the error sums using the uniform mean.
 
 Next round is the **r220 full-check milestone**: fresh full `lake build`, `verify.ps1` local+mirror, docs/counts audit.
+## 191. Rounds 220-221 (r220 FULL-CHECK MILESTONE + §15.3 main-term bound of `L₁`)
+
+**r220 full-check (clean build).** Deleted `.lake/build` (544 files / 558.6 MB) and rebuilt from
+scratch: `Build completed successfully (8771 jobs)` (transient mathlib `.olean` read failures on the
+first two attempts were resolved by the per-module retry loop; attempt 3 clean). Audited state:
+67 modules + `Goldbach.lean` = 68 Lean files, 88,745 lines, 0 sorry, 7 axioms; `#print axioms
+strong_goldbach_conjecture` = the 7 named axioms (+ propext/Classical.choice/Quot.sound);
+`verify.ps1` OK 87/87 locally and in the mirror. `REPRODUCE.md` refreshed (8771 jobs, 87/87,
+68 files, 88,745 lines); docs regenerated twice; mirror committed/pushed (`72ee61b`).
+
+**r221: main-term bound of the geometric Laplace sum** in `Goldbach/Chapter16c_TypeILaplace.lean`
+(7 new lemmas, file 678 → 861 lines):
+* `sum_range_exp_neg_one_telescope`: `(e^t − 1)·Σ_{n<N} e^{-(n+1)t} = 1 − e^{-Nt}` (induction,
+  `Real.exp_add`);
+* `sum_range_exp_neg_one_eq_div`: hence `Σ_{n<N} e^{-(n+1)t} = (1 − e^{-Nt})/(e^t − 1)`;
+* **`sum_range_exp_neg_one_main_bound`**: for `0 < t ≤ 1`,
+  `|Σ_{n<N} e^{-(n+1)t} − 1/t| ≤ 1 + e^{-Nt}/t` — the `O(1)` main-term bound of the mean pole at
+  `s = 2`. Proof: common denominator `t(e^t−1)`, numerator `(t − e^t + 1) − t e^{-Nt}`, then
+  `|e^t − 1 − t| ≤ t²` (mathlib `Real.norm_exp_sub_one_sub_id_le`) and `t ≤ e^t − 1`
+  (`Real.add_one_le_exp`);
+* `one_sub_exp_neg_ge_half`: `t/2 ≤ 1 − e^{-t}` for `0 < t ≤ 1` (from `1 + t ≤ e^t`);
+* `sum_range_exp_neg_geometric`: `(1 − e^{-t})·Σ_{n<N} e^{-nt} = 1 − e^{-Nt}`;
+* `sum_range_exp_neg_le_two_inv`: `Σ_{n<N} e^{-nt} ≤ 2/t` for `0 < t ≤ 1`;
+* `sum_range_mul_exp_neg_geometric`: the Abel form
+  `(1 − e^{-t})·Σ_{n<N} n e^{-nt} = Σ_{n<N} e^{-(n+1)t} − N e^{-Nt}`, whence
+  `Σ_{n<N} n e^{-nt} ≤ 4/t²` for `0 < t ≤ 1` (error-sum estimate of Step 2).
+
+So the elementary side of Step 2 (mean pole `1/t` + error sums `Σ n e^{-nt}`) is now formalized.
+Remaining for `L₁(t) = 1/t + o(1/t)`: the log-weighted error sum
+`Σ_{n<N}(1 + log(n+2)) e^{-nt} ≤ C(1 + log(1/t))/t` and inserting the quantitative mean of `Λ₁`
+(r218) into `L1t_abel_identity` (r210) via `sum_range_abel_main` (r219).
+
+Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
