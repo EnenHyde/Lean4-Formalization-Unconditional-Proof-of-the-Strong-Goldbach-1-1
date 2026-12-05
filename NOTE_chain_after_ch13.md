@@ -4315,3 +4315,14 @@ Started the next classical target instead (feasible): new module `Goldbach/PNTTh
 Remaining for `pnt_third_order`: integral asymptotics `∫_2^x dt/log^k t` (integration by parts to get `x/L² + 2x/L³ + O(x/L⁴)`), the `E`-part estimates using `sumlog_theta_error_bound` + `exp_neg_c_sqrt_log_isBigO_pow`, then the `BigO` statement and axiom deletion (8 -> 7).
 
 State: 8 axioms (4 interface + 4 classical), 0 sorry, full build green, 65+ modules / 87k lines.
+
+## 177. Round 203 (pnt_third_order, step 2: integration by parts for ∫ dt/log^k)
+
+Added to `Goldbach/PNTThirdOrder.lean` (module now imports mathlib interval integration by parts):
+* `hasDerivAt_inv_log_sq`: `d/dt (log t)^{-2} = -2/(t(log t)^3)` (t>1);
+* `one_lt_of_mem_uIcc`: for `y ∈ uIcc 2 x` with `x ≥ 2`, `1 < y`;
+* `integral_one_div_log_sq_eq`: **first IBP** `∫_2^x dt/log²t = x/log²x − 2/log²2 + 2∫_2^x dt/log³t`;
+* `hasDerivAt_inv_log_cube`, `integral_one_div_log_cube_eq`: **second IBP** `∫_2^x dt/log³t = x/log³x − 2/log³2 + 3∫_2^x dt/log⁴t`.
+Hence `∫_2^x dt/log²t − (x/log²x + 2x/log³x) = −2/log²2 − 4/log³2 + 6∫_2^x dt/log⁴t`, reducing the required two-term expansion to a bound `∫_2^x dt/log⁴t = O(x/log⁴x)` (monotonicity split at √x, next round), then the error parts (`|E(x)|/log x`, `∫ E/(t log²t)`) and the BigO assembly.
+
+State: 8 axioms (4 interface + 4 classical), 0 sorry, full build green, docs/manifest untouched this round (only early module content added), ~87.4k lines.
