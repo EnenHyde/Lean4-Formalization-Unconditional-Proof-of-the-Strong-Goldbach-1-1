@@ -388,3 +388,160 @@ theorem residue_cancellation_11_positive_poles :
       Filter.atTop (nhds 0) := by
   have h := residue_cancellation_11_at_two.add residue_cancellation_11_at_one
   simpa [add_div] using h
+
+/-! ## Elementary Mellin-interval integrals for the Type-I difference term
+
+For `a ∈ (0, 1]` these give the `N`-scalings (`a = 1/N`) of the integrals
+`∫_a^1 t^{σ−2}`, `∫_a^1 t^{σ−3}`, and the monotone comparisons with `e^{−Nt}` and `log(1/t)`
+that control the explicit envelope `L1tErrorEnv`. -/
+
+/-- `∫_a^1 t^r dt ≤ 1/(r+1)` for `a > 0` and `r > −1`. -/
+lemma integral_rpow_le_one_div (a r : ℝ) (ha : 0 < a) (hr : -1 < r) :
+    ∫ t in a..1, t ^ r ≤ 1 / (r + 1) := by
+  have hpos : (0:ℝ) < r + 1 := by linarith
+  rw [integral_rpow (Or.inl hr)]
+  have h1 : (1:ℝ) ^ (r + 1) = 1 := Real.one_rpow _
+  rw [h1]
+  have hap : 0 ≤ a ^ (r + 1) := Real.rpow_nonneg (le_of_lt ha) _
+  rw [div_le_iff₀ hpos]
+  have h : 1 / (r + 1) * (r + 1) = 1 := by field_simp
+  linarith
+
+/-- `∫_a^1 t^r dt ≤ a^(r+1)/(−(r+1))` for `0 < a ≤ 1` and `r < −1`
+(in particular `∫_{1/N}^1 t^{σ−3} ≤ (1/N)^{σ−2}/(2−σ)` for `σ < 2`). -/
+lemma integral_rpow_neg_le (a r : ℝ) (ha : 0 < a) (ha1 : a ≤ 1) (hr : r < -1) :
+    ∫ t in a..1, t ^ r ≤ a ^ (r + 1) / (-(r + 1)) := by
+  have hne : r ≠ -1 := by linarith
+  have hzero : (0:ℝ) ∉ Set.uIcc a 1 := by
+    intro hmem
+    rw [Set.uIcc_of_le ha1, Set.mem_Icc] at hmem
+    linarith [hmem.1]
+  rw [integral_rpow (Or.inr ⟨hne, hzero⟩)]
+  have h1 : (1:ℝ) ^ (r + 1) = 1 := Real.one_rpow _
+  rw [h1]
+  set A : ℝ := a ^ (r + 1) with hAdef
+  have hApos : 0 < A := Real.rpow_pos_of_pos ha _
+  have hneg : r + 1 < 0 := by linarith
+  have key : A / (-(r + 1)) = (1 - A) / (r + 1) - 1 / (r + 1) := by
+    rw [hAdef]
+    have h1' : r + 1 ≠ 0 := by linarith
+    field_simp
+    ring
+  rw [key]
+  have hpos : (0:ℝ) < -(r + 1) := by linarith
+  have h3 : (1:ℝ) / (r + 1) = -(1 / (-(r + 1))) := by
+    field_simp
+  rw [h3]
+  linarith [one_div_pos.mpr hpos]
+
+/-- `∫_{1/N}^1 t^r e^{−Nt} dt ≤ ∫_{1/N}^1 t^r dt` for `N ≥ 1` and any real `r`. -/
+lemma integral_rpow_mul_exp_neg_le (N : ℕ) (r : ℝ) (hN : 1 ≤ N) :
+    ∫ t in (1/(N:ℝ))..1, t ^ r * Real.exp (-((N:ℝ) * t))
+      ≤ ∫ t in (1/(N:ℝ))..1, t ^ r := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast hN
+  have hmem : ∀ x ∈ Set.uIcc (1/(N:ℝ)) 1, (0:ℝ) < x := by
+    intro x hx
+    rw [Set.uIcc_of_le ha1, Set.mem_Icc] at hx
+    exact lt_of_lt_of_le ha hx.1
+  have hcont1 : ContinuousOn (fun t : ℝ => t ^ r * Real.exp (-((N:ℝ) * t)))
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+    apply ContinuousOn.mul
+    · exact ContinuousOn.rpow_const (by fun_prop) (fun x hx => Or.inl (ne_of_gt (hmem x hx)))
+    · fun_prop
+  have hcont2 : ContinuousOn (fun t : ℝ => t ^ r) (Set.uIcc (1/(N:ℝ)) 1) :=
+    ContinuousOn.rpow_const (by fun_prop) (fun x hx => Or.inl (ne_of_gt (hmem x hx)))
+  refine intervalIntegral.integral_mono_on ha1 (hcont1.intervalIntegrable)
+    (hcont2.intervalIntegrable) ?_
+  intro x hx
+  have hx0 : (0:ℝ) < x := lt_of_lt_of_le ha hx.1
+  have hrp : (0:ℝ) ≤ x ^ r := Real.rpow_nonneg hx0.le _
+  have hexp : Real.exp (-((N:ℝ) * x)) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have hN0 : (0:ℝ) ≤ (N:ℝ) := by positivity
+    nlinarith [hx0, hN0]
+  nlinarith [hrp, hexp]
+
+/-- `∫_{1/N}^1 t^{σ−2}(1 + log(1/t)) dt ≤ (1 + log N)/(σ−1)` for `1 < σ`, `N ≥ 1`. -/
+lemma integral_rpow_mul_log_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * (1 + Real.log (1 / t))
+      ≤ (1 + Real.log (N:ℝ)) / (σ - 1) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast hN
+  have hmem : ∀ x ∈ Set.uIcc (1/(N:ℝ)) 1, (0:ℝ) < x := by
+    intro x hx
+    rw [Set.uIcc_of_le ha1, Set.mem_Icc] at hx
+    exact lt_of_lt_of_le ha hx.1
+  have hcont1 : ContinuousOn (fun t : ℝ => t ^ (σ - 2) * (1 + Real.log (1 / t)))
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+    apply ContinuousOn.mul
+    · exact ContinuousOn.rpow_const (by fun_prop) (fun x hx => Or.inl (ne_of_gt (hmem x hx)))
+    · apply ContinuousOn.add continuousOn_const
+      apply ContinuousOn.log
+      · apply ContinuousOn.div continuousOn_const (by fun_prop)
+        intro x hx
+        exact ne_of_gt (hmem x hx)
+      · intro x hx
+        exact div_ne_zero one_ne_zero (ne_of_gt (hmem x hx))
+  have hcont2 : ContinuousOn (fun t : ℝ => t ^ (σ - 2) * (1 + Real.log (N:ℝ)))
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+    apply ContinuousOn.mul
+    · exact ContinuousOn.rpow_const (by fun_prop) (fun x hx => Or.inl (ne_of_gt (hmem x hx)))
+    · fun_prop
+  have hstep : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * (1 + Real.log (1 / t))
+      ≤ ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * (1 + Real.log (N:ℝ)) := by
+    refine intervalIntegral.integral_mono_on ha1 (hcont1.intervalIntegrable)
+      (hcont2.intervalIntegrable) ?_
+    intro x hx
+    have hx0 : (0:ℝ) < x := lt_of_lt_of_le ha hx.1
+    have hxp : (0:ℝ) ≤ x ^ (σ - 2) := Real.rpow_nonneg hx0.le _
+    have hlog : Real.log (1 / x) ≤ Real.log (N:ℝ) := by
+      apply Real.log_le_log (div_pos one_pos hx0)
+      rw [div_le_iff₀ hx0]
+      have h1 : (1:ℝ) = (1/(N:ℝ)) * (N:ℝ) := by field_simp
+      have h2 : (1/(N:ℝ)) * (N:ℝ) ≤ x * (N:ℝ) :=
+        mul_le_mul_of_nonneg_right hx.1 hNpos.le
+      linarith
+    have hcoef : (1:ℝ) + Real.log (1 / x) ≤ 1 + Real.log (N:ℝ) := by linarith
+    have hm := mul_le_mul_of_nonneg_left hcoef hxp
+    linarith [hm]
+  have hval : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * (1 + Real.log (N:ℝ))
+      = (1 + Real.log (N:ℝ)) * ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) := by
+    rw [show (fun t : ℝ => t ^ (σ - 2) * (1 + Real.log (N:ℝ)))
+        = (fun t : ℝ => (1 + Real.log (N:ℝ)) * t ^ (σ - 2)) from by
+          funext t; ring]
+    rw [intervalIntegral.integral_const_mul]
+  rw [hval] at hstep
+  have hmain : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) ≤ 1 / (σ - 1) := by
+    have h := integral_rpow_le_one_div (1/(N:ℝ)) (σ - 2) ha (by linarith)
+    simpa [show σ - 2 + 1 = σ - 1 by ring] using h
+  have hcoef : (0:ℝ) ≤ 1 + Real.log (N:ℝ) := by
+    have h : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+    linarith
+  calc ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * (1 + Real.log (1 / t))
+      ≤ (1 + Real.log (N:ℝ)) * ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) := hstep
+    _ ≤ (1 + Real.log (N:ℝ)) * (1 / (σ - 1)) := by
+        apply mul_le_mul_of_nonneg_left hmain hcoef
+    _ = (1 + Real.log (N:ℝ)) / (σ - 1) := by ring
+
+/-- `∫_{1/N}^1 t^{σ−3} dt ≤ (1/N)^{σ−2}/(2−σ)` for `σ < 2`, `N ≥ 1`. -/
+lemma integral_rpow_sigma_sub_three_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 3) ≤ (1/(N:ℝ)) ^ (σ - 2) / (2 - σ) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast hN
+  have hr : σ - 3 < -1 := by linarith
+  have := integral_rpow_neg_le (1/(N:ℝ)) (σ - 3) ha ha1 hr
+  have hsimp : (σ - 3) + 1 = σ - 2 := by ring
+  rw [hsimp] at this
+  have hd : -(σ - 2) = 2 - σ := by ring
+  rw [hd] at this
+  exact this

@@ -4677,3 +4677,23 @@ All in `Goldbach/Chapter18b_TypeIPoles.lean` (353 → 390 lines):
   ("the residues of `D̃_{1,1}Φ` at the positive poles `s = 2, 1` are `o(N/L)`").
 
 Full build green (8772 jobs), 0 sorry, 7 axioms (4 internal + 3 classical); 90,342 lines.
+## 198. Round 228 (elementary Mellin-interval integrals for the Type-I difference term)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (390 → 547 lines, 5 lemmas, `open MeasureTheory`):
+these are the `N`-scalings (`a = 1/N`) of the integrals needed for the Step-4 difference term
+`D_{1,1} − D̃_{1,1}` of §15.3:
+
+* `integral_rpow_le_one_div`: `∫_a^1 t^r dt ≤ 1/(r+1)` for `a > 0`, `r > −1`
+  (`integral_rpow` from mathlib);
+* `integral_rpow_neg_le`: `∫_a^1 t^r dt ≤ a^{r+1}/(−(r+1))` for `0 < a ≤ 1`, `r < −1`
+  — gives `∫_{1/N}^1 t^{σ−3} ≤ N^{2−σ}/(2−σ)`;
+* `integral_rpow_mul_exp_neg_le`: `∫_{1/N}^1 t^r e^{−Nt} ≤ ∫_{1/N}^1 t^r` for any real `r`
+  (`intervalIntegral.integral_mono_on` + `ContinuousOn.rpow_const`/`ContinuousOn.log`);
+* `integral_rpow_mul_log_le`: `∫_{1/N}^1 t^{σ−2}(1 + log(1/t)) ≤ (1 + log N)/(σ−1)` for `1 < σ`;
+* `integral_rpow_sigma_sub_three_le`: the instantiated `σ`-form of the second lemma.
+
+These are exactly the comparison/integration steps that convert the explicit envelope
+`2·L1tErrorEnv/t + (1/J!+1)N^{J+2}t^J` of r227 into `N^{2−σ}`, `(1+log N)/(σ−1)`, `1/σ` and
+`N^{J+2}/(σ+J)` classes when integrated against `t^{σ−1}` over `t ∈ [1/N, 1]`.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 90,499 lines.
