@@ -5592,3 +5592,48 @@ the *minor-arc-restricted* version (large-sieve type) is needed to gain the fina
 Next: (a) true-scale `ΣΛ₁² ≲ NL` bound; (b) minor-arc `L²` refinement.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,060 lines.
+
+## 230. Round 261 (further calibration: `c_N` and the major-arc integral are `N/L`-scale; revised plan for `V11`)
+
+Extended the exact numerical calibration (`V11 = Σ_k κ(k) c_{N+k}`, exact `κ` by arc integration,
+exact `c_M`, `P = e^{L^{1/4}}`, `Q = N/P`, `Δ_q = 1/(qQ)`):
+
+| `N` | `c_N` | `∫_𝔐 F1E1e` | `V11` | `V11/(N/L)` | `V11/(N/L²)` |
+|---|---|---|---|---|---|
+| 100 | 26.22 | 24.35 | 1.873 | 0.086 | 4.7 |
+| 400 | 87.50 | 78.49 | 9.005 | 0.135 | 7.85 |
+| 1600 | 283.8 | 254.2 | 29.61 | 0.1366 | 1.008e3? |
+| 3200 | 512.8 | 461.3 | 51.46 | 0.1298 | — |
+| 6400 | — | — | 89.41 | 0.1224 | — |
+| 12800 | — | — | 157.3 | 0.1162 | — |
+
+(For `N ≥ 1600`: `V11/(N/L²)` grows slowly: `1.008, 1.047, 1.072, 1.099` for
+`N = 1600, 3200, 6400, 12800` — i.e. `V11 = (N/L²)·(slowly varying)` with a likely `log log` factor.)
+
+Consequences (important corrections to the plan of r259):
+
+* `c_N = Σ_{m+p=N}Λ₁(m)ρ_p ≈ 1.3·N/L` and `∫_𝔐 F1E1e ≈ 1.17·N/L` are **both `N/L`-scale** — they do not
+  vanish individually.  Hence the r259 reduction `Vmin_11_of_conv_and_major` has **false hypotheses**
+  (`hconv : c_N = o(N/L)` fails numerically).  The reduction lemma remains valid infrastructure but the
+  split must be abandoned: the cancellation of the two `N/L`-scale pieces has to be analysed **jointly**.
+* The empirical size `V11 ≈ 1.1·N/L²·polylog` shows that the *sufficient* target is much weaker than the
+  paper's: it is enough to prove `V11 = O(N/L^{2−δ})` for some `δ > 0` (any `polylog·N/L²` suffices,
+  since `polylog/L^{1−ε} → 0`).  This opens the possibility of a second-moment/Abel route instead of the
+  paper's full Step-2–4 model analysis.
+
+### Revised plan for `Vmin_11_o_of_NL` (≈ 14–25 bricks, ≈ 12–20 rounds)
+
+* **Phase A — sharp moments** (5–8 bricks): `Σ_p ρ_p² ≤ C·N/L³` (using `SumLogSqPrimes.lean`'s
+  `sum_log_sq_primes_abel`, `sum_log_sq_primes` and the effective PNT axiom for `Σ_p log p`,
+  `Σ_p (log p)²`; `Σ_{p≤N}`-counting by partial summation), and `Σ_n Λ₁(n)² ≤ C·N·L^{1+ε}`;
+* **Phase B — κ-Abel analysis** (6–10 bricks): `V11 = Σ_J S(J)(c_{J+1}−c_J) + boundary` with the sharp
+  κ-partial sums of `dirichlet_kernel_truncation_sharp`; pointwise κ decay
+  `|κ(k)| ≤ P·τ(k)/(π|k|)` (`kappa_pointwise_bound`) for the far range; difference bounds for `c_M`
+  via the `Λ₁`-mean form (`eventually_vaughanLambda1_main_decomp`, r253);
+* **Phase C — assembly** (3–4 bricks): `Tendsto` of the quotient and connection to the axiom
+  `Vmin_11_o_of_NL`.
+
+Fallback if Phase B stalls: the paper's residue route (§15.3 Steps 2–4), which needs the corrected
+model (`NOTE §226`) and remains high-risk.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,060 lines.
