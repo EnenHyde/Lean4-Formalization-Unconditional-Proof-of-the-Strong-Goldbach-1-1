@@ -4765,3 +4765,18 @@ used directly at the assembly site; a standalone integrability lemma was dropped
 `IsLocallyFiniteMeasure volume` instance-resolution issue in the module context.)
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 90,883 lines.
+## 203. Round 233 (integral bounds for the six monomial pieces of the Type-I majorant)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (931 → 1005 lines, 7 lemmas):
+* `integral_piece_exp3_le`: `∫_{1/N}^1 e^{−Nt}t^{σ−3} ≤ (1/N)^{σ−2}/(2−σ)`;
+* `integral_piece_rpow3_le`: `∫_{1/N}^1 t^{σ−3} ≤ (1/N)^{σ−2}/(2−σ)` (restatement of r228);
+* `integral_piece_log_le (C ≥ 0)`: `∫ C(1+log(1/t))t^{σ−2} ≤ C(1+log N)/(σ−1)`;
+* `integral_piece_rpow1_le (C ≥ 0)`: `∫ C t^{σ−1} ≤ C/σ`;
+* `integral_piece_exp2_le (C ≥ 0)`: `∫ C e^{−Nt}t^{σ−2} ≤ C/(σ−1)`;
+* `integral_piece_taylor_le (C ≥ 0)`: `∫ C t^{σ+J−1} ≤ C/(σ+J)`.
+
+The generic-`C` formulation avoids deep nesting in the RHS constants (learned from r232's parse errors);
+instantiation with `C = 2`, `4η`, `288V`, `2C_E n₀²`, `2b`, `(1/J!+1)N^{J+2}` and combination via
+`integral_mono_on`/`integral_add` is the remaining r234 assembly step.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 90,957 lines.

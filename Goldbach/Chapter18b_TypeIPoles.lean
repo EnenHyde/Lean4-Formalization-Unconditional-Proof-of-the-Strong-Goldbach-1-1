@@ -929,3 +929,77 @@ lemma L1tErrorMellinMajorant_continuousOn (X₁ : ℝ) (N J : ℕ) (σ : ℝ)
   have hsum := ((((h1.add h2).add h3).add h4).add h5).add h6
   exact hsum.congr (fun t _ => by simp only [Pi.add_apply])
 
+/-! ## Integral bounds for the monomial pieces of the Type-I Mellin majorant -/
+
+/-- `∫_{1/N}^1 e^{−Nt}t^{σ−3} ≤ (1/N)^{σ−2}/(2−σ)`. -/
+lemma integral_piece_exp3_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, Real.exp (-((N:ℝ)*t)) * t ^ (σ - 3)
+      ≤ (1/(N:ℝ)) ^ (σ - 2) / (2 - σ) := by
+  have h := integral_exp_env_le N σ hN hσ
+  rw [show (fun t : ℝ => Real.exp (-((N:ℝ)*t)) * t ^ (σ - 3))
+      = (fun t : ℝ => t ^ (σ - 3) * Real.exp (-((N:ℝ)*t))) from by
+    funext t; ring] at *
+  exact h
+
+/-- `∫_{1/N}^1 t^{σ−3} ≤ (1/N)^{σ−2}/(2−σ)`. -/
+lemma integral_piece_rpow3_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 3) ≤ (1/(N:ℝ)) ^ (σ - 2) / (2 - σ) :=
+  integral_rpow_sigma_sub_three_le N σ hN hσ
+
+/-- For `C ≥ 0`: `∫_{1/N}^1 C·(1+log(1/t))·t^{σ−2} ≤ C·(1+log N)/(σ−1)`. -/
+lemma integral_piece_log_le (C : ℝ) (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) (hC : 0 ≤ C) :
+    ∫ t in (1/(N:ℝ))..1, C * ((1 + Real.log (1/t)) * t ^ (σ - 2))
+      ≤ C * ((1 + Real.log (N:ℝ)) / (σ - 1)) := by
+  have h := integral_rpow_mul_log_le N σ hN hσ
+  have hrew : ∫ t in (1/(N:ℝ))..1, C * ((1 + Real.log (1/t)) * t ^ (σ - 2))
+      = C * ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * (1 + Real.log (1/t)) := by
+    rw [show (fun t : ℝ => C * ((1 + Real.log (1/t)) * t ^ (σ - 2)))
+        = (fun t : ℝ => C * (t ^ (σ - 2) * (1 + Real.log (1/t)))) from by
+      funext t; ring]
+    rw [intervalIntegral.integral_const_mul]
+  rw [hrew]
+  exact mul_le_mul_of_nonneg_left h hC
+
+/-- For `C ≥ 0`: `∫_{1/N}^1 C·t^{σ−1} ≤ C·(1/σ)`. -/
+lemma integral_piece_rpow1_le (C : ℝ) (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) (hC : 0 ≤ C) :
+    ∫ t in (1/(N:ℝ))..1, C * t ^ (σ - 1) ≤ C * (1 / σ) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have h := integral_rpow_le_one_div (1/(N:ℝ)) (σ - 1) ha (by linarith)
+  rw [show (1:ℝ) / (σ - 1 + 1) = 1 / σ from by congr 1; ring] at h
+  have hrew : ∫ t in (1/(N:ℝ))..1, C * t ^ (σ - 1)
+      = C * ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) := by
+    rw [intervalIntegral.integral_const_mul]
+  rw [hrew]
+  exact mul_le_mul_of_nonneg_left h hC
+
+/-- For `C ≥ 0`: `∫_{1/N}^1 C·e^{−Nt}t^{σ−2} ≤ C·(1/(σ−1))`. -/
+lemma integral_piece_exp2_le (C : ℝ) (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) (hC : 0 ≤ C) :
+    ∫ t in (1/(N:ℝ))..1, C * (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 2))
+      ≤ C * (1 / (σ - 1)) := by
+  have h := integral_exp_env_sub_two_le N σ hN hσ
+  have hrew : ∫ t in (1/(N:ℝ))..1, C * (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 2))
+      = C * ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * Real.exp (-((N:ℝ)*t)) := by
+    rw [show (fun t : ℝ => C * (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 2)))
+        = (fun t : ℝ => C * (t ^ (σ - 2) * Real.exp (-((N:ℝ)*t)))) from by
+      funext t; ring]
+    rw [intervalIntegral.integral_const_mul]
+  rw [hrew]
+  exact mul_le_mul_of_nonneg_left h hC
+
+/-- For `C ≥ 0`: `∫_{1/N}^1 C·t^{σ+J−1} ≤ C·(1/(σ+J))`. -/
+lemma integral_piece_taylor_le (C : ℝ) (J N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 0 < σ) (hC : 0 ≤ C) :
+    ∫ t in (1/(N:ℝ))..1, C * t ^ (σ + (J:ℝ) - 1) ≤ C * (1 / (σ + (J:ℝ))) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have hr : -1 < σ + (J:ℝ) - 1 := by
+    have hJ : (0:ℝ) ≤ (J:ℝ) := by positivity
+    linarith
+  have h := integral_rpow_le_one_div (1/(N:ℝ)) (σ + (J:ℝ) - 1) ha hr
+  rw [show (1:ℝ) / (σ + (J:ℝ) - 1 + 1) = 1 / (σ + (J:ℝ)) from by
+    congr 1; ring] at h
+  have hrew : ∫ t in (1/(N:ℝ))..1, C * t ^ (σ + (J:ℝ) - 1)
+      = C * ∫ t in (1/(N:ℝ))..1, t ^ (σ + (J:ℝ) - 1) := by
+    rw [intervalIntegral.integral_const_mul]
+  rw [hrew]
+  exact mul_le_mul_of_nonneg_left h hC
