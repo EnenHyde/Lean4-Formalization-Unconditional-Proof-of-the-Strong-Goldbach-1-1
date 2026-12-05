@@ -4227,3 +4227,14 @@ Tech notes for next round: `Nat.coprime_zero_left n : Coprime 0 n ↔ n = 1` (ex
 ## 168. Round 191 (mu-series part B drafted; 7 errors)
 
 Part A recompiled cleanly (muSqFun, zero, one, coprime, summable). Part B hasSum_mu_div_sq assembly written; 7 remaining errors: h1 needs extra ring after field_simp; map_zero for g needs simp [div_zero]; hsum_g abs branch shape; two deterministic heartbeat timeouts at whnf in the Euler-product instantiation (set-bound f unfolds slowly) - use let/change and set_option maxHeartbeats 1000000 in. Math content and API paths verified.
+
+## 169. Round 192-193 (mu-series hasSum_mu_div_sq PROVED and landed)
+
+New early module `Goldbach/TotientSumEstimate.lean` (imports `Goldbach.Literature` + mathlib EulerProduct/ZetaValues/ArithmeticFunction.Moebius):
+
+* `muSqFun n = if n = 0 then 0 else μ(n)/n²`, with `muSqFun_zero`, `muSqFun_one`, `muSqFun_coprime` (multiplicative on coprime pairs, 0/1 edge cases) and `muSqFun_summable` (‖μ(n)/n²‖ ≤ 1/n²).
+* **`hasSum_mu_div_sq`**: `∑_n μ(n)/n² = 6/π²`. Proof: Euler product for the multiplicative function n ↦ μ(n)/n² (via `EulerProduct.eulerProduct_tprod`) with factor `∑'_e f(p^e) = 1 - 1/p²` (tsum_eq_sum over {0,1} + moebius_apply_prime_pow), and ζ-side completely multiplicative Euler product for n ↦ 1/n² (`eulerProduct_completely_multiplicative_hasProd`, `HasProd.inv₀` on ℝ since ℝ is not a group) combined with `hasSum_zeta_two`; the two tprod values agree.
+
+Key lessons: `HasProd.inv` needs a CommGroup (use `HasProd.inv₀` for ℝ); `set`-bound monoidWithZeroHom blocks delta-reduction (use `let`); `Nat.Primes` coerces to ℕ with `(p : ℕ)`; `set_option` must not sit between a docstring and its declaration (put it globally); `Finset.sum_insert (by decide)` evaluates literal sums.
+
+Full build green (new module 8709 jobs; whole package builds), 10 axioms unchanged so far. Next: totient identity φ(n)/n = Σ_{d|n} μ(d)/d by Möbius inversion from `Nat.sum_totient`, sum swap, tail bound 1/X, real-variable version, then replace the `totient_sum_estimate` axiom (10 → 9).

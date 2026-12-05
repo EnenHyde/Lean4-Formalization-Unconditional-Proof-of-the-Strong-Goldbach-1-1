@@ -52,6 +52,7 @@ import Goldbach.Chapter9i_Exceptional
 import Goldbach.Definitions
 import Goldbach.Literature
 import Goldbach.SumLogSqPrimes
+import Goldbach.TotientSumEstimate
 import Goldbach.Main
 import Goldbach.Mertens
 import Goldbach.PerronContour
