@@ -4402,3 +4402,16 @@ Added to `Goldbach/Chapter16c_TypeILaplace.lean`:
 These are exactly the limit-form ingredients of the paper's Lemma 15.7a (`Σ_{n≤u}Λ₁ = u + o(u)`) needed when assembling the quantitative uniform mean from Chapter14b `sum_vaughanLambda1_partial_main_form`. The remaining input is the joint small-error `log N · M1Nat → 0` (truncation error `e^{-cL^{1/8}}` beats `log N`), after which the uniform mean lemma and then `L₁(t) = 1/t + o(1/t)` follow.
 
 State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
+
+## 184. Round 212 (internal §15.3: exponential-decay helpers for the Λ₁ truncation error)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean` (module gained `open Filter`):
+* `tendsto_log_rpow_quarter_atTop`, `tendsto_log_rpow_eighth_atTop`: `(log N)^{1/4}`, `(log N)^{1/8} → ∞`;
+* `tendsto_pow4_exp_neg_mul`, `tendsto_pow16_exp_neg_mul`: `x^k e^{-cx} → 0` (k = 4, 16) for `c > 0`, via `Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero` under the substitution `y = c x`;
+* **`tendsto_log_mul_exp_neg_log_rpow_quarter`**: `log N · e^{-c(log N)^{1/4}} → 0` (the `log N/m`, `log N/√m` decay);
+* **`tendsto_log_sq_mul_exp_neg_log_rpow_eighth`**: `(log N)^2 e^{-c(log N)^{1/8}} → 0` (the `log N · (1+log m) e^{-c L^{1/8}}` decay, since `L^{1/4}` decay dominates any `log N` power);
+* `eventually_le_eps_of_tendsto_zero`: nonnegative sequence tending to `0` is eventually `≤ ε`.
+
+These are exactly the estimates that upgrade the Chapter14b truncation error `e^{-cL^{1/8}}` (from `M1Nat`/`axerFracSum`) so that `log N · M1Nat ⌊vaughanU N⌋ → 0` (η₁ of Lemma 15.7a) can be squeezed; next step: the η₁ squeeze and the uniform quantitative mean `Σ_{n≤u}Λ₁ = u + O(uη + U log u)`.
+
+State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.

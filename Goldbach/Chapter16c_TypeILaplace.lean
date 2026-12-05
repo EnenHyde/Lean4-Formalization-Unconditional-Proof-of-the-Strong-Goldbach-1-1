@@ -10,6 +10,7 @@ Abel summation against the partial sums of `Λ₁`, the first step of the
 import Goldbach.Chapter16_LaplaceMellin
 
 open scoped BigOperators
+open Filter
 
 noncomputable section
 /-- Abel summation-by-parts identity for a Laplace-type sum (generic sequence). -/
@@ -108,3 +109,91 @@ lemma BNat_vaughan_tendsto :
   have hfloor : Filter.Tendsto (fun N : ℕ => ⌊vaughanU N⌋₊) Filter.atTop Filter.atTop :=
     tendsto_nat_floor_atTop.comp vaughanU_tendsto
   exact moebius_log_div_sum_tendsto.comp hfloor
+
+/-- `(log N)^{1/4} → ∞`. -/
+lemma tendsto_log_rpow_quarter_atTop :
+    Filter.Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ (1/4 : ℝ)) Filter.atTop Filter.atTop := by
+  have hlog : Filter.Tendsto (fun N : ℕ => Real.log (N : ℝ)) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  exact (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 1/4)).comp hlog
+
+/-- `(log N)^{1/8} → ∞`. -/
+lemma tendsto_log_rpow_eighth_atTop :
+    Filter.Tendsto (fun N : ℕ => (Real.log (N : ℝ)) ^ (1/8 : ℝ)) Filter.atTop Filter.atTop := by
+  have hlog : Filter.Tendsto (fun N : ℕ => Real.log (N : ℝ)) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  exact (tendsto_rpow_atTop (by norm_num : (0:ℝ) < 1/8)).comp hlog
+
+/-- `x^4 exp(-(c x)) → 0` for `c > 0`. -/
+lemma tendsto_pow4_exp_neg_mul (c : ℝ) (hc : 0 < c) :
+    Filter.Tendsto (fun x : ℝ => x ^ 4 * Real.exp (-(c * x))) Filter.atTop (nhds 0) := by
+  have hy : Filter.Tendsto (fun x : ℝ => c * x) Filter.atTop Filter.atTop := by
+    simpa using (Filter.Tendsto.const_mul_atTop hc
+      (Filter.tendsto_id : Filter.Tendsto (id : ℝ → ℝ) Filter.atTop Filter.atTop))
+  have h := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 4).comp hy
+  have h2 := h.const_mul (c⁻¹ ^ (4 : ℕ))
+  simp only [mul_zero] at h2
+  refine h2.congr' ?_
+  filter_upwards with x
+  simp only [Function.comp_apply]
+  rw [mul_pow]
+  field_simp
+
+/-- `x^16 exp(-(c x)) → 0` for `c > 0`. -/
+lemma tendsto_pow16_exp_neg_mul (c : ℝ) (hc : 0 < c) :
+    Filter.Tendsto (fun x : ℝ => x ^ 16 * Real.exp (-(c * x))) Filter.atTop (nhds 0) := by
+  have hy : Filter.Tendsto (fun x : ℝ => c * x) Filter.atTop Filter.atTop := by
+    simpa using (Filter.Tendsto.const_mul_atTop hc
+      (Filter.tendsto_id : Filter.Tendsto (id : ℝ → ℝ) Filter.atTop Filter.atTop))
+  have h := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 16).comp hy
+  have h2 := h.const_mul (c⁻¹ ^ (16 : ℕ))
+  simp only [mul_zero] at h2
+  refine h2.congr' ?_
+  filter_upwards with x
+  simp only [Function.comp_apply]
+  rw [mul_pow]
+  field_simp
+
+/-- `log N · exp(-(c·(log N)^{1/4})) → 0`. -/
+lemma tendsto_log_mul_exp_neg_log_rpow_quarter (c : ℝ) (hc : 0 < c) :
+    Filter.Tendsto (fun N : ℕ =>
+      Real.log (N : ℝ) * Real.exp (-(c * (Real.log (N : ℝ)) ^ (1/4 : ℝ)))) Filter.atTop (nhds 0) := by
+  have hcomp := (tendsto_pow4_exp_neg_mul c hc).comp tendsto_log_rpow_quarter_atTop
+  refine hcomp.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  simp only [Function.comp_apply]
+  have hL : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+  have hpow : ((Real.log (N:ℝ)) ^ (1/4:ℝ)) ^ (4:ℕ) = Real.log (N:ℝ) := by
+    calc ((Real.log (N:ℝ)) ^ (1/4:ℝ)) ^ (4:ℕ)
+        = ((Real.log (N:ℝ)) ^ (1/4:ℝ)) ^ (4:ℝ) := (Real.rpow_natCast _ 4).symm
+      _ = (Real.log (N:ℝ)) ^ ((1/4:ℝ) * 4) := (Real.rpow_mul hL (1/4) 4).symm
+      _ = Real.log (N:ℝ) := by norm_num [Real.rpow_one]
+  rw [hpow]
+
+/-- `(log N)^2 · exp(-(c·(log N)^{1/8})) → 0`. -/
+lemma tendsto_log_sq_mul_exp_neg_log_rpow_eighth (c : ℝ) (hc : 0 < c) :
+    Filter.Tendsto (fun N : ℕ =>
+      (Real.log (N : ℝ)) ^ 2 * Real.exp (-(c * (Real.log (N : ℝ)) ^ (1/8 : ℝ)))) Filter.atTop (nhds 0) := by
+  have hcomp := (tendsto_pow16_exp_neg_mul c hc).comp tendsto_log_rpow_eighth_atTop
+  refine hcomp.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  simp only [Function.comp_apply]
+  have hL : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+  have hpow : ((Real.log (N:ℝ)) ^ (1/8:ℝ)) ^ (16:ℕ) = (Real.log (N:ℝ)) ^ 2 := by
+    calc ((Real.log (N:ℝ)) ^ (1/8:ℝ)) ^ (16:ℕ)
+        = ((Real.log (N:ℝ)) ^ (1/8:ℝ)) ^ (16:ℝ) := (Real.rpow_natCast _ 16).symm
+      _ = (Real.log (N:ℝ)) ^ ((1/8:ℝ) * 16) := (Real.rpow_mul hL (1/8) 16).symm
+      _ = (Real.log (N:ℝ)) ^ (2:ℝ) := by norm_num
+      _ = (Real.log (N:ℝ)) ^ 2 := Real.rpow_two _
+  rw [hpow]
+
+/-- A nonnegative sequence tending to `0` is eventually below `ε > 0`. -/
+lemma eventually_le_eps_of_tendsto_zero {f : ℕ → ℝ}
+    (hf : Filter.Tendsto f Filter.atTop (nhds 0))
+    (hfn : ∀ᶠ N : ℕ in Filter.atTop, 0 ≤ f N)
+    {ε : ℝ} (hε : 0 < ε) : ∀ᶠ N : ℕ in Filter.atTop, f N ≤ ε := by
+  have h : ∀ᶠ N : ℕ in Filter.atTop, |f N| < ε := by
+    have := (Metric.tendsto_nhds.mp hf) ε hε
+    simpa [Real.dist_eq, abs_sub_comm] using this
+  filter_upwards [h, hfn] with N h1 h2
+  exact le_of_lt (lt_of_le_of_lt (le_abs_self (f N)) h1)
