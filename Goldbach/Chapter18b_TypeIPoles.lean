@@ -1482,3 +1482,56 @@ theorem L1tErrorEnv_mellin_integral_bound_delta_simple (X₁ : ℝ) (J N : ℕ) 
     have hstep := mul_le_mul_of_nonneg_left e3 hcN
     linarith [hstep]
   nlinarith [h, t1, t3, t4, t5, t6]
+
+set_option maxHeartbeats 1600000
+
+
+/-- **Step-4 difference-term bound with `δ = 1/(2 log N)`**: for `N ≥ 3` the explicit Type-I error
+Mellin integral (weight `t^{1−δ}`) is bounded by an explicit `log N`-type coefficient. -/
+theorem L1tErrorEnv_mellin_integral_bound_log (X₁ : ℝ) (J N : ℕ) (hN : 3 ≤ N) :
+    ∫ t in (1/(N:ℝ))..1, t ^ ((2 - 1/(2*Real.log (N:ℝ))) - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ (8 + 16 * eta1Quant N) * Real.log (N:ℝ)
+        + 576 * (vaughanU N * (1 + Real.log (N:ℝ)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2))
+        + 4 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2)) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hN1 : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hlog1 : (1:ℝ) ≤ Real.log (N:ℝ) := by
+    rw [Real.le_log_iff_exp_le hNpos]
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN
+    linarith [Real.exp_one_lt_three]
+  have hlogpos : (0:ℝ) < Real.log (N:ℝ) := by linarith
+  set δ : ℝ := 1/(2*Real.log (N:ℝ)) with hδ
+  have hδ0 : 0 < δ := by rw [hδ]; positivity
+  have hδh : δ ≤ 1/2 := by
+    rw [hδ]
+    rw [div_le_iff₀ (by positivity : (0:ℝ) < 2 * Real.log (N:ℝ))]
+    nlinarith [hlog1]
+  have h := L1tErrorEnv_mellin_integral_bound_delta_simple X₁ J N δ (by omega) hδ0 hδh
+  -- `N^δ ≤ 2`  (since `δ = 1/(2 log N)` gives `N^δ = e^{1/2} ≤ 2`)
+  have hlogk : Real.log (N:ℝ) * (1/(2*Real.log (N:ℝ))) = 1/2 := by
+    field_simp
+  have hpowN : (N:ℝ) ^ δ ≤ 2 := by
+    rw [hδ, Real.rpow_def_of_pos hNpos, hlogk]
+    calc Real.exp (1/2) ≤ Real.exp (Real.log 2) :=
+          Real.exp_le_exp.mpr (by linarith [Real.log_two_gt_d9])
+      _ = 2 := Real.exp_log (by norm_num)
+  have hpowN' : (N:ℝ) ^ (1/(2*Real.log (N:ℝ))) ≤ 2 := by
+    simpa [hδ] using hpowN
+  -- `N^δ/δ ≤ 4 log N`
+  have hδinv : (1/(2*Real.log (N:ℝ)))⁻¹ = 2*Real.log (N:ℝ) := by
+    field_simp
+  have h1 : (N:ℝ) ^ δ / δ ≤ 4 * Real.log (N:ℝ) := by
+    rw [hδ, div_eq_mul_inv, hδinv]
+    nlinarith [hpowN', hlogpos]
+  have hR : (2 + 4 * eta1Quant N) * ((N:ℝ) ^ δ / δ)
+      ≤ (8 + 16 * eta1Quant N) * Real.log (N:ℝ) := by
+    have hη0 : (0:ℝ) ≤ 2 + 4 * eta1Quant N := by
+      have hη : (0:ℝ) ≤ eta1Quant N := by unfold eta1Quant; positivity
+      linarith
+    have hstep := mul_le_mul_of_nonneg_left h1 hη0
+    nlinarith [hstep]
+  nlinarith [h, hR]

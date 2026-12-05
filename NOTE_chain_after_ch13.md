@@ -4872,3 +4872,21 @@ the `Real.rpow_neg`/division normalization):
   `Φ(2) ≪ N/P` cancellation term at scale `σ = 2 − δ`.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,436 lines.
+## 209. Round 239 (Step-4 bound with `δ = 1/(2 log N)`: explicit `log N` coefficient)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1484 → 1537 lines):
+
+**`L1tErrorEnv_mellin_integral_bound_log`**: for `N ≥ 3`, with `δ = 1/(2 log N)`,
+```
+∫_{1/N}^1 t^{1−δ}(2·L1tErrorEnv/t + c·N^{J+2}t^{J+1}/t) dt
+  ≤ (8 + 16η)·log N + 576V(1+log N) + 2C_E n₀² + 4b + c·N^{J+2}
+```
+Proof: `Real.le_log_iff_exp_le` + `Real.exp_one_lt_three` give `1 ≤ log N`; then
+`Real.rpow_def_of_pos` + `Real.exp_le_exp` + `Real.log_two_gt_d9` give `N^δ = e^{1/2} ≤ 2`,
+so `N^δ/δ ≤ 4 log N`; combine with r238's `delta_simple` bound by `mul_le_mul_of_nonneg_left`/`nlinarith`.
+
+This is the quantitative form in which the explicit Type-I error enters the Step-4/Step-5 comparison:
+every term is now a single explicit `log N`-type coefficient (no `δ`), ready to be compared with
+`−1/L` and `Φ(2) ≪ N/P`.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,489 lines.
