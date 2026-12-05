@@ -216,14 +216,6 @@ axiom pnt_third_order :
     BigO (fun N : ℝ => primeCount N - (N / Real.log N + N / (Real.log N)^2 + 2 * N / (Real.log N)^3))
          (fun N => N / (Real.log N)^4)
 
-/-- Theorem 2.5: `∑_{p ≤ N} log² p = N log N − N + O(N L^{-C})`. External. -/
-axiom sum_log_sq_primes :
-    ∀ C : ℝ, 0 < C →
-      BigO (fun N : ℝ =>
-        (∑ p ∈ (Finset.range (⌈N⌉₊ + 1)).filter (fun p => p.Prime), (Real.log (p : ℝ))^2)
-          - (N * Real.log N - N))
-        (fun N => N * (Real.log N) ^ (-C))
-
 /-! ## §3.3 Siegel–Walfisz -/
 
 /-- Chebyshev ψ in an arithmetic progression: ψ(x;q,a) = Σ_{n≤x, n≡a (mod q)} Λ(n). -/

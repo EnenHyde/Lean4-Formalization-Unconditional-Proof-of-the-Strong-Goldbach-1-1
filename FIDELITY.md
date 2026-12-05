@@ -194,7 +194,7 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Lemma 9.5 | `prime_sum_expansion` | `Goldbach/Chapter9_PNTSmoothApproximation.lean:4388` | proved |
 | Corollary 2.2 | `pnt_effective` | `Goldbach/Literature.lean:206` | proved |
 | Theorem 2.3 | `pnt_third_order` | `Goldbach/Literature.lean:215` | proved |
-| Theorem 2.5 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | proved |
+| Theorem 2.5 | `sum_log_sq_primes` | `Goldbach/SumLogSqPrimes.lean` | proved (r186, former axiom) |
 | Theorem 3.6 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | proved |
 | Theorem 2.10 | `dirichletKernel` | `Goldbach/Literature.lean:275` | proved |
 | Theorem 2.10 | `dirichlet_kernel_closed_form` | `Goldbach/Literature.lean:478` | proved |

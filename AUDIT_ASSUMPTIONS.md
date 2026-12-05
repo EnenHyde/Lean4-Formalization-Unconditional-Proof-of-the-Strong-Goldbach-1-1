@@ -144,19 +144,19 @@ the final theorem plus the classical ones (the obsolete `zeta_zeros_critical_str
 ```
 Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom,
 Vmin_major_arc, pnt_effective, pnt_third_order, siegel_walfisz,
-sum_log_sq_primes, vinogradov_korobov_L_bound,
+vinogradov_korobov_L_bound,
 propext, Classical.choice, Quot.sound
 ```
 
 
 ## Authoritative axiom status (round 110+, supersedes older counts above)
 
-The package declares exactly **11 axioms**:
+The package declares exactly **10 axioms**:
 
   `Cmin_o_of_N` (Ch19), `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b),
   `Sw_weighted_kappa_sum_axiom` (Ch20b), `C13_o_of_N` (Ch21);
-* 6 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
-  `pnt_third_order` (Lit.), `sum_log_sq_primes` (Lit.), `totient_sum_estimate` (Lit.),
+* 5 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
+  `pnt_third_order` (Lit.), `totient_sum_estimate` (Lit.),
   `siegel_walfisz` (Lit.).
 
 History: the package had 14 declared axioms up to round 109 (5 interface + 7 classical, including

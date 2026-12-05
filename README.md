@@ -143,7 +143,7 @@ proved), exactly as in the paper.
 
 **Issue-1 fix (`Goldbach_issue_1.patch`, verified and applied).** The custom axiom
 `dirichlet_convergence` was **false as stated** (interval integral without periodicity: `g(x)=x`,
-`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11); the only
+`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11 → 10); the only
 place that used it (Theorem 17.3(i)) is now proved from the **Riemann–Lebesgue lemma**. See
 `NOTE_issue1_fix.md`.
 
@@ -335,7 +335,7 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 83/83 files match SHA256_MANIFEST.txt
+OK: 84/84 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for
@@ -356,7 +356,7 @@ the former **Dirichlet–Dini axiom** are now all **proved** — in Chapter 10, 
 | 2 | `Vmin_major_arc` | `Goldbach/Chapter12_MajorArcEstimate.lean:111` | **Not classical** — the paper's own Theorem 12.2: `V_𝔐 = (𝔖(N)N/L²)(1+o(1))` | §12 (Theorem 12.2) | Ch12m `Imin_rel_bound_eventually` → Ch13 `coefficient_rel_bound_eventually` |
 | 3 | `pnt_effective` | `Goldbach/Literature.lean:206` | **Prime Number Theorem with an effective zero-free region** (de la Vallée Poussin; Korobov–Vinogradov), paper Corollary 2.2: `ψ(x) = x + O(x e^{−c√log x})`, `θ(x) = x + O(x e^{−c√log x})`, `M(x) = O(x e^{−c√log x})` | §3.1 (Corollary 2.2) | Ch5 `sum_weight_sq_expansion`; Ch9 `pntError_bound`, `thetaError_bound`, `mainTerm_approx_v`; Ch14b `sum_vaughanLambda1_eq`; Ch17 `mertens_bigo_extract`; `AxerM1U` `M1U_tendsto_zero` |
 | 4 | `pnt_third_order` | `Goldbach/Literature.lean:215` | **Third-order PNT expansion**, paper Theorem 2.3: `π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `L = log N` | §3.2 (Theorem 2.3) | Ch5 `E1_norm_expansion_BigO`, `magnitude_comparison` |
-| 5 | `sum_log_sq_primes` | `Goldbach/Literature.lean:220` | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
+| 5 | `sum_log_sq_primes` | `Goldbach/SumLogSqPrimes.lean` (**PROVED**, former axiom) | Paper Theorem 2.5: `Σ_{p≤N} log²p = N log N − N + O(N (log N)^{−C})` for every `C > 0` | §3.2 (Theorem 2.5) | Ch5 `sum_log_sq_div_L2_isBigO` |
 | 6 | `totient_sum_estimate` | `Goldbach/Literature.lean:235` | Standard totient average: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)` | §3.3; feeds the major-arc measure bound (Lemma 6.5) | Ch7 `major_arcs_measure` |
 | 7 | `siegel_walfisz` | `Goldbach/Literature.lean:246` | **Siegel–Walfisz theorem** (Siegel [8]; Walfisz [12]): for `(a,q)=1`, `q ≤ (log N)^{2A}`, `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, `c_A` ineffective | §3.3 (Theorem 3.6; original L47795) | Ch9i `psi_chi_SW_bound` → `Tchi_SW_clean` → Ch11e `EF_bound_SW` |
 | 8 | `perron_representation_axiom` | `Goldbach/Chapter18_PoleCancellation.lean:175` | **Classical truncated Perron formula** (Perron 1908; truncation form by Landau 1909) combined with the **residue theorem** (Cauchy); paper Appendix B.1 / B.3 | §18 (Appendix B) | Ch18 `perron_representation` → Ch19 `Vmin_31_perron_representation` → Ch19 `R1_target` |
@@ -456,12 +456,12 @@ and `#print sorries` lists any remaining placeholders.
 
 ## Authoritative axiom status (round 110+, supersedes older counts above)
 
-The package declares exactly **11 axioms**:
+The package declares exactly **10 axioms**:
 
   `Cmin_o_of_N` (Ch19), `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b),
   `Sw_weighted_kappa_sum_axiom` (Ch20b), `C13_o_of_N` (Ch21);
-* 6 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
-  `pnt_third_order` (Lit.), `sum_log_sq_primes` (Lit.), `totient_sum_estimate` (Lit.),
+* 5 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
+  `pnt_third_order` (Lit.), `totient_sum_estimate` (Lit.),
   `siegel_walfisz` (Lit.).
 
 History: the package had 14 declared axioms up to round 109 (5 interface + 7 classical, including
