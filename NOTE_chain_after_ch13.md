@@ -5690,4 +5690,41 @@ Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,060 lines.
   bounds" coverage, **V31 is now the closest to closure** (its reduction
   `Vmin_31_of_conv_and_major` and the major-arc decomposition already exist); r263 starts the V31 pilot.
 
-Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,115 lines.
+## 232. Round 263 (new module `Chapter19c`: the `(3,1)` difference term splits into pole + smooth layers; V31 axiom reduced to two κ-weighted layers)
+
+New module `Goldbach/Chapter19c_V31Difference.lean` (files 70 → 71, modules 69 → 70; build 8774 jobs):
+
+* `zeroResidueCoeff N M = Σ_ρ (m_ρ/(Lρ))·M^ρ` — the coefficient-side zero residue (matches `R1`'s
+  termwise form);
+* `smoothDiffCoeff N M = convDiag N M − zeroResidueCoeff N M − epsilonMPole N M` — by definition
+  `convDiag = ε^{pole} + ε^{smooth} + Z`;
+* `zeroResidueCoeff_toNat`: index compatibility at `M = (N+j).toNat`;
+* **`V31_sub_R1_eq_pole_add_smooth`** (`2 ≤ N`):
+  ```
+  V^(3,1) − R1 = Σ_k κ(k)·ε^{pole}_{N+k} + Σ_k κ(k)·ε^{smooth}_{N+k}
+  ```
+  — this is the first *use* of `epsilonMPole` in the whole development (it was defined in
+  `Chapter18_PoleCancellation.lean` but unused); it realises the paper's L1991–L1997 bookkeeping;
+* **`Vmin_31_of_pole_and_smooth`**: if both κ-weighted layers are `o(N/L)` then the interface axiom
+  `Vmin_31_perron_axiom` holds (triangle-inequality assembly).
+
+### Consequence: V31 now has a *computable* reduction
+
+`Vmin_31_perron_axiom` ⟸ (pole-layer sum `o(N/L)`) ∧ (smooth-layer sum `o(N/L)`), and the pole layer
+expands into exactly the quantities already bounded in the repo:
+```
+Σ_k κ(k)ε^{pole}_{N+k} = −(M1+c0/L)Φ(2) + (M1/L)Φ'(2) − c3·M1·Φ'(1) + g0·Φ(1) + R1 − c3·Σ_ρ m_ρΦ(ρ)
+```
+with the sharp inputs `residuePhi_two_norm_le` (Φ(2) ≪ N/P), `residuePhiDeriv_two_norm_le`
+(Φ'(2) ≪ N·L²/P), `residuePhiDeriv_one_norm_le`, `residuePhi_tendsto_zero`, `R1_target`,
+`residue_cancellation_at_one`, and the zero-sum bounds behind `total_residue_o_of_NL`.
+
+### Plan (r264)
+
+1. expand the pole-layer sum (`Sum κ·epsilonMPole` as the displayed combination of Φ-terms) —
+   pure algebra from the `epsilonMPole` definition;
+2. bound it with the sharp inputs above ⇒ `hpole` (est. 3–5 bricks);
+3. then the V31 axiom is reduced to the single smooth-layer statement = the shared strict-remainder
+   dictionary.
+
+Full build green (8774 jobs), verify 90/90, 0 sorry, 7 axioms; 94,245 lines.
