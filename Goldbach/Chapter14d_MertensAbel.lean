@@ -884,4 +884,85 @@ lemma abs_mertensM_mul_abelLogWeight_le {c C x₀ : ℝ} (hc : 0 < c) (hC : 0 < 
           have h1 : (0:ℝ) ≤ ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by positivity
           linarith
 
+/-- Finite-prefix bound: for `D ≤ N₀`,
+`Σ_{n≤D} |M(n)|·|g(n)−g(n+1)| ≤ N₀·(2(N₀+1)(1+log(N₀+1)))` for the log Abel weight. -/
+lemma sum_abs_mertensM_mul_abelLogWeight_diff_le_finite (N₀ D : ℕ) (hD : D ≤ N₀) :
+    (∑ n ∈ Finset.range D,
+        |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+      ≤ (N₀ : ℝ) * (2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1))) := by
+  have hlogN0 : (0:ℝ) ≤ Real.log ((N₀ : ℝ) + 1) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N₀ + 1))
+  rcases Nat.eq_zero_or_pos N₀ with h0 | hN₀
+  · have hD0 : D = 0 := by omega
+    subst hD0
+    simp
+    have : (0:ℝ) ≤ (N₀ : ℝ) * (2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1))) := by
+      positivity
+    exact this
+  have hle1 : (∑ n ∈ Finset.range D,
+        |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+      ≤ ∑ n ∈ Finset.range N₀,
+        |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))| := by
+    refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+    · intro n hn
+      rw [Finset.mem_range] at hn ⊢
+      omega
+    · intro n hn1 hn2
+      exact abs_nonneg _
+  refine hle1.trans ?_
+  have hterm : ∀ n ∈ Finset.range N₀,
+      |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|
+        ≤ 2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by
+    intro n hn
+    rw [Finset.mem_range] at hn
+    have hMn : |mertensM (n : ℝ)| ≤ (n : ℝ) + 1 := abs_mertensM_le_succ n
+    have hΔ : |abelLogWeight n - abelLogWeight (n + 1)|
+        ≤ 2 * (1 + Real.log (n : ℝ)) / (n : ℝ) ^ 2 := abs_abelLogWeight_diff_le n
+    have hnl : (n : ℝ) + 1 ≤ (N₀ : ℝ) + 1 := by
+      have : (n:ℝ) ≤ (N₀:ℝ) := by exact_mod_cast (by omega : n ≤ N₀)
+      linarith
+    have hlogl : Real.log (n : ℝ) ≤ Real.log ((N₀ : ℝ) + 1) := by
+      rcases Nat.eq_zero_or_pos n with h0 | h0
+      · subst h0
+        simp only [Nat.cast_zero, Real.log_zero]
+        exact hlogN0
+      · apply Real.log_le_log (by exact_mod_cast h0)
+        have : (n:ℝ) ≤ (N₀:ℝ) := by exact_mod_cast (by omega : n ≤ N₀)
+        linarith
+    rcases Nat.eq_zero_or_pos n with h0 | h0
+    · subst h0
+      rw [Nat.cast_zero, abelLogWeight_zero]
+      have h1 : abelLogWeight 1 = 0 := by
+        rw [abelLogWeight_of_pos (n := 1) (by omega)]; simp
+      rw [h1]
+      have h2 : mertensM (0:ℝ) = 0 := by
+        have := mertensM_natCast 0
+        simpa [moebius] using this
+      rw [h2]
+      simp only [zero_mul, sub_zero, abs_zero]
+      exact (by positivity : (0:ℝ) ≤ 2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)))
+    · have hnp : (0:ℝ) < (n : ℝ) := by exact_mod_cast h0
+      have hterm1 : |mertensM (n : ℝ)| * |abelLogWeight n - abelLogWeight (n + 1)|
+          ≤ ((n : ℝ) + 1) * (2 * (1 + Real.log (n : ℝ)) / (n : ℝ) ^ 2) :=
+        mul_le_mul hMn hΔ (abs_nonneg _) (by positivity)
+      rw [abs_mul]
+      refine hterm1.trans ?_
+      have hn1 : (1:ℝ) ≤ (n : ℝ) := by exact_mod_cast h0
+      have hsq1 : (1:ℝ) ≤ (n : ℝ) ^ 2 := by nlinarith
+      rw [show ((n:ℝ) + 1) * (2 * (1 + Real.log (n : ℝ)) / (n : ℝ) ^ 2)
+          = ((n:ℝ) + 1) * (2 * (1 + Real.log (n : ℝ))) / (n : ℝ) ^ 2 by ring]
+      rw [div_le_iff₀ (by positivity : (0:ℝ) < (n : ℝ)^2)]
+      have hprod : ((n:ℝ) + 1) * (2 * (1 + Real.log (n:ℝ)))
+          ≤ ((N₀:ℝ) + 1) * (2 * (1 + Real.log ((N₀:ℝ) + 1))) := by
+        apply mul_le_mul hnl (by linarith) (by positivity) (by positivity)
+      have hpos : (0:ℝ) ≤ ((N₀:ℝ) + 1) * (2 * (1 + Real.log ((N₀:ℝ) + 1))) := by positivity
+      nlinarith [hprod, hsq1, hpos]
+  calc (∑ n ∈ Finset.range N₀,
+        |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+      ≤ ∑ n ∈ Finset.range N₀,
+          2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) :=
+        Finset.sum_le_sum hterm
+    _ = (N₀ : ℝ) * (2 * ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1))) := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
 end Goldbach

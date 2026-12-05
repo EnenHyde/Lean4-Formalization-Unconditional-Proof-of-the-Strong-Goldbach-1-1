@@ -6362,3 +6362,29 @@ This is the first of the two terms in the discrete Abel formula for `C(U)`:
 
 72 modules / 73 files / **96,302 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 253. Round 284 (finite-prefix Abel difference bound)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (888 → 969 lines):
+
+* **`sum_abs_mertensM_mul_abelLogWeight_diff_le_finite`**: for `D ≤ N₀`,
+  ```
+  Σ_{n<D} |M(n)|·|g_log(n) − g_log(n+1)| ≤ N₀·(2(N₀+1)(1+log(N₀+1)))
+  ```
+  via the trivial bound `|M(n)| ≤ n+1`, the difference bound of §249, monotonicity of `log`,
+  and `1/n² ≤ 1`; the `n = 0` term vanishes (`g 0 = g 1 = 0`).
+
+The tail (Mertens decay) part is the next brick; together they give `C(U) = O(1)`.
+
+### Next (r285)
+
+1. tail bound: for `n ≥ N₀`, `|M(n)||Δ(n)| ≤ 2C·K₂·e^{−(c/2)√log n}/n`
+   (pairing one exponential factor with `(1+log n)` via `(1+log n)e^{−(c/2)√} ≤ K₂`);
+2. sum over `n < U` ≤ `2C K₂ K₃` (§248);
+3. assemble `∃K, ∀U, |C(U)| ≤ K`; then `M₁(U)=O(1)` by the inverse-weight analogue;
+4. then Lemma 14.10 evaluation.
+
+### State
+
+72 modules / 73 files / **96,383 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
