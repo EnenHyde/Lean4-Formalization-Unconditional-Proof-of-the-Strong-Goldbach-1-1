@@ -764,4 +764,124 @@ lemma abs_abelInvWeight_diff_le {n : ℕ} (hn : 1 ≤ n) :
     (by positivity : (0:ℝ) < (n:ℝ)^2)]
   nlinarith [hnpos, hn1]
 
+/-- Bound for the first Abel term: `|M(U)·g(U)|` for the log weight. -/
+lemma abs_mertensM_mul_abelLogWeight_le {c C x₀ : ℝ} (hc : 0 < c) (hC : 0 < C)
+    (hM : ∀ n : ℕ, x₀ ≤ (n : ℝ) →
+      |mertensM (n : ℝ)| ≤ C * ((n : ℝ) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ)))))
+    (N₀ : ℕ) (hN₀ : 1 ≤ N₀) (hthresh : ∀ n : ℕ, N₀ ≤ n → x₀ ≤ (n : ℝ)) :
+    ∀ U : ℕ, |mertensM (U : ℝ) * abelLogWeight U|
+      ≤ C * max 1 (6 / c ^ 3) + ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by
+  intro U
+  have hmax : (0:ℝ) < max 1 (6 / c ^ 3) := by positivity
+  have hlogpos : ∀ m : ℕ, 1 ≤ m → (0:ℝ) ≤ Real.log (m : ℝ) := fun m hm =>
+    Real.log_nonneg (by exact_mod_cast hm)
+  rcases Nat.lt_or_ge U N₀ with hU | hU
+  · -- crude bound on the finite range
+    have hgl : |abelLogWeight U| ≤ 1 + Real.log (U : ℝ) := by
+      rcases Nat.eq_zero_or_pos U with h0 | h0
+      · subst h0
+        rw [abelLogWeight_zero]
+        simp
+      · rw [abelLogWeight_of_pos h0]
+        have hUp : (0:ℝ) < (U:ℝ) := by exact_mod_cast h0
+        have hlog : (0:ℝ) ≤ Real.log (U:ℝ) := Real.log_nonneg (by exact_mod_cast h0)
+        rw [abs_of_nonneg (div_nonneg hlog (le_of_lt hUp))]
+        have hle : Real.log (U:ℝ) / (U:ℝ) ≤ Real.log (U:ℝ) := by
+          exact div_le_self hlog (by exact_mod_cast h0 : (1:ℝ) ≤ (U:ℝ))
+        linarith
+    have hMle : |mertensM (U:ℝ)| ≤ (U:ℝ) + 1 := abs_mertensM_le_succ U
+    have hlogle : Real.log (U : ℝ) ≤ Real.log ((N₀ : ℝ) + 1) := by
+      rcases Nat.eq_zero_or_pos U with h0 | h0
+      · subst h0
+        simp only [Nat.cast_zero, Real.log_zero]
+        have : (0:ℝ) ≤ Real.log ((N₀:ℝ) + 1) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N₀ + 1))
+        linarith
+      · apply Real.log_le_log (by exact_mod_cast h0)
+        have : (U:ℝ) ≤ (N₀:ℝ) := by exact_mod_cast (by omega : U ≤ N₀)
+        linarith
+    have hUle : (U:ℝ) + 1 ≤ (N₀ : ℝ) + 1 := by
+      have : (U:ℝ) ≤ (N₀:ℝ) := by exact_mod_cast (by omega : U ≤ N₀)
+      linarith
+    calc |mertensM (U : ℝ) * abelLogWeight U|
+        = |mertensM (U:ℝ)| * |abelLogWeight U| := abs_mul _ _
+      _ ≤ ((U:ℝ) + 1) * (1 + Real.log (U:ℝ)) :=
+          mul_le_mul hMle hgl (abs_nonneg _) (by positivity)
+      _ ≤ ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by
+          apply mul_le_mul hUle (by linarith) (by positivity) (by positivity)
+      _ ≤ C * max 1 (6 / c ^ 3) + ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by
+          have h1 : (0:ℝ) ≤ C * max 1 (6 / c ^ 3) := by positivity
+          linarith
+  · -- threshold range
+    have hUpos : (0:ℝ) < (U:ℝ) := by
+      have h1 : 1 ≤ U := le_trans hN₀ hU
+      exact_mod_cast (by omega : 0 < U)
+    have hlogU : (0:ℝ) ≤ Real.log (U:ℝ) := Real.log_nonneg (by
+      have : (1:ℝ) ≤ (U:ℝ) := by exact_mod_cast (le_trans hN₀ hU)
+      linarith)
+    have hMle := hM U (hthresh U hU)
+    rw [abelLogWeight_of_pos (by omega : 0 < U)]
+    have hgl_nonneg : (0:ℝ) ≤ Real.log (U:ℝ) / (U:ℝ) :=
+      div_nonneg hlogU (le_of_lt hUpos)
+    have hlogU_abs : |Real.log (U:ℝ) / (U:ℝ)| = Real.log (U:ℝ) / (U:ℝ) :=
+      abs_of_nonneg hgl_nonneg
+    rw [abs_mul, hlogU_abs]
+    -- `|M U| * (log U/U) ≤ C·logU·e^{−c√logU}`
+    have hprod : |mertensM (U:ℝ)| * (Real.log (U:ℝ) / (U:ℝ))
+        ≤ C * (Real.log (U:ℝ) * Real.exp (-c * Real.sqrt (Real.log (U:ℝ)))) := by
+      have hexpnn : 0 ≤ Real.exp (-c * Real.sqrt (Real.log (U:ℝ))) := (Real.exp_pos _).le
+      calc |mertensM (U:ℝ)| * (Real.log (U:ℝ) / (U:ℝ))
+          ≤ C * ((U:ℝ) * Real.exp (-c * Real.sqrt (Real.log (U:ℝ))))
+              * (Real.log (U:ℝ) / (U:ℝ)) := by
+            apply mul_le_mul_of_nonneg_right hMle hgl_nonneg
+        _ = C * (Real.log (U:ℝ) * Real.exp (-c * Real.sqrt (Real.log (U:ℝ)))) := by
+            field_simp
+    refine hprod.trans ?_
+    -- `logU·e^{−c√logU} ≤ max 1 (6/c³)`
+    set u : ℝ := Real.sqrt (Real.log (U:ℝ)) with hu
+    have hu0 : 0 ≤ u := by rw [hu]; exact Real.sqrt_nonneg _
+    have hlogs : Real.log (U:ℝ) = u ^ 2 := by rw [hu]; exact (Real.sq_sqrt hlogU).symm
+    have hb : u ^ 2 * Real.exp (-(c * u)) ≤ max 1 (6 / c ^ 3) := by
+      by_cases hu1 : 1 ≤ u
+      · have hkey := pow_three_mul_exp_neg_le hc hu0
+        have hupos : 0 < u := by linarith
+        have heq : u ^ 2 * Real.exp (-(c * u)) = (u ^ 3 * Real.exp (-(c * u))) / u := by
+          field_simp
+        rw [heq]
+        calc (u ^ 3 * Real.exp (-(c * u))) / u ≤ (6 / c ^ 3) / u := by
+              apply div_le_div_of_nonneg_right hkey hupos.le
+          _ ≤ 6 / c ^ 3 := by
+              rw [div_le_iff₀ hupos]
+              calc 6 / c ^ 3 = (6 / c ^ 3) * 1 := by ring
+                _ ≤ (6 / c ^ 3) * u := by
+                    apply mul_le_mul_of_nonneg_left hu1 (by positivity : (0:ℝ) ≤ 6 / c ^ 3)
+          _ ≤ max 1 (6 / c ^ 3) := le_max_right _ _
+      · have hu1' : u < 1 := lt_of_not_ge hu1
+        have hexp1 : Real.exp (-(c * u)) ≤ 1 := by
+          have h : -(c * u) ≤ 0 := by nlinarith
+          have := Real.exp_le_exp.mpr h
+          simpa using this
+        have hsq : u ^ 2 ≤ 1 := by nlinarith
+        have hexpnn : 0 ≤ Real.exp (-(c * u)) := (Real.exp_pos _).le
+        have h11 : (1:ℝ) * 1 ≤ max 1 (6 / c ^ 3) := by
+          calc (1:ℝ) * 1 = 1 := by ring
+            _ ≤ max 1 (6 / c ^ 3) := le_max_left _ _
+        calc u ^ 2 * Real.exp (-(c * u)) ≤ 1 * 1 := by
+              apply mul_le_mul hsq hexp1 hexpnn (by norm_num)
+          _ ≤ max 1 (6 / c ^ 3) := h11
+    have hb' : Real.log (U:ℝ) * Real.exp (-c * Real.sqrt (Real.log (U:ℝ)))
+        ≤ max 1 (6 / c ^ 3) := by
+      have harg : -c * Real.sqrt (Real.log (U:ℝ)) = -(c * u) := by
+        rw [hu]
+        ring
+      rw [harg, hlogs]
+      exact hb
+    calc C * (Real.log (U:ℝ) * Real.exp (-c * Real.sqrt (Real.log (U:ℝ))))
+        ≤ C * max 1 (6 / c ^ 3) := by
+          apply mul_le_mul_of_nonneg_left hb' hC.le
+      _ ≤ C * max 1 (6 / c ^ 3) + ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by
+          have hlogN : (0:ℝ) ≤ Real.log ((N₀ : ℝ) + 1) :=
+            Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N₀ + 1))
+          have h1 : (0:ℝ) ≤ ((N₀ : ℝ) + 1) * (1 + Real.log ((N₀ : ℝ) + 1)) := by positivity
+          linarith
+
 end Goldbach

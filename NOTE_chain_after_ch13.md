@@ -6333,3 +6333,32 @@ Apply `moebius_sum_abel` with `g = abelLogWeight`:
 
 72 modules / 73 files / **96,182 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 252. Round 283 (first Abel term bound: `|M(U)·g_log(U)|` uniformly bounded)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (768 → 888 lines):
+
+* **`abs_mertensM_mul_abelLogWeight_le`**: for the Mertens bound constants `c, C, x₀` and any
+  threshold `N₀ ≥ 1` with `n ≥ N₀ ⇒ x₀ ≤ n`:
+  ```
+  ∀ U, |M(U)·abelLogWeight U|
+        ≤ C·max 1 (6/c³) + (N₀+1)(1+log(N₀+1))
+  ```
+  Two cases: `U < N₀` (crude `|M(U)| ≤ U+1`, `|g| ≤ 1+log U`, monotonicity of `log`);
+  `U ≥ N₀` (Mertens bound + `log U·e^{−c√log U} ≤ max 1 (6/c³)`, the `u²e^{−cu}` bound
+  with `u = √log U`, both regimes `u ≥ 1`, `u < 1`).
+
+This is the first of the two terms in the discrete Abel formula for `C(U)`:
+`C(U) = M(U)g(U) + Σ_{n<U} M(n)(g(n)−g(n+1))`.
+
+### Next (r284)
+
+1. bound the difference sum: split at `N₀`; finite prefix by `|M(n)| ≤ n+1` and §249/§251 difference
+   bounds; tail by Mertens + `(1+log n)e^{−(c/2)√log n} ≤ K₂` (§250) and the partial-sum bound `K₃` (§248);
+2. assemble `∃K, ∀U, |C(U)| ≤ K`;
+3. same pattern with `abelInvWeight` ⇒ `M₁(U) = O(1)`; then Lemma 14.10 evaluation.
+
+### State
+
+72 modules / 73 files / **96,302 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
