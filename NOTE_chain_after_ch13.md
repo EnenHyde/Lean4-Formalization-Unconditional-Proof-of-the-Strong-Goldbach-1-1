@@ -4201,3 +4201,16 @@ Next target analysis (classical axioms remaining): inogradov_korobov_L_bound, p
 * `pnt_third_order` looks reachable from `pnt_effective` by π-θ partial summation: `π(N) = θ(N)/log N + ∫_2^N θ(t)/(t log²t) dt`; main terms give `N/L + N/L² + 2N/L³` and the error `∫ E(t)/(t log²t) dt = O(N e^{-c'√log N}/log²N) = O(N/L⁴)`. Package already has Chapter9 partial-summation machinery for π/θ.
 * `totient_sum_estimate`: `Σ_{n≤X} φ(n)/n = Σ_{d≤X} μ(d)/d ⌊X/d⌋ = X Σ_{d≤X} μ(d)/d² + O(log X)`, with `Σ μ(d)/d² = 6/π²` (tail estimate elementary) — also self-contained but needs Möbius/totient identities.
 
+
+## 166. Round 189 (totient_sum_estimate: mathlib inventory + mu-series draft)
+
+Mathlib inventory (all available): `ArithmeticFunction.moebius` with `isMultiplicative_moebius`, `moebius_apply_prime`, `moebius_apply_prime_pow`, `abs_moebius_le_one`; Euler products `ArithmeticFunction.IsMultiplicative.eulerProduct_tprod` (multiplicative on coprime functions) and `EulerProduct.eulerProduct_completely_multiplicative_{hasProd,tprod}`; `Real.summable_one_div_nat_pow`; `hasSum_zeta_two : HasSum (1/n²) (π²/6)`; `HasProd.inv`, `HasProd.tprod_eq`, `HasProd.unique`, `tsum_eq_sum`; `Nat.sum_totient`; Möbius inversion `ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq`; `intCoe` coercion for ArithmeticFunction ℤ → R.
+
+Planned proof of `totient_sum_estimate` (`Σ_{q≤X} φ(q)/q = 6/π² X + O(log²X)`):
+1. φ(n) = Σ_{d|n} μ(d)·(n/d) for n≥1 by Möbius inversion from `Nat.sum_totient`; hence φ(n)/n = Σ_{d|n} μ(d)/d.
+2. Swap sums: Σ_{n≤X} φ(n)/n = Σ_{d≤X} μ(d)/d·⌊X/d⌋ = X·Σ_{d≤X} μ(d)/d² + O(H_X).
+3. `hasSum_mu_div_sq : HasSum (fun n => μ(n)/n²) (6/π²)` via Euler product for the multiplicative function n ↦ μ(n)/n² (factors 1−p⁻²) combined with the inverted completely-multiplicative Euler product for n ↦ n⁻² and ζ(2)=π²/6. Tail bound |Σ_{d>X} μ(d)/d²| ≤ Σ_{d>X}1/d² ≤ 1/X by telescoping 1/d² ≤ 1/(d(d−1)).
+4. Convert to the real-variable statement via `Nat.ceil` (as in the r186 sum_log_sq_primes transfer).
+
+Draft `_scratch189.lean`: muSqFun definition + coprimality multiplicativity + summability drafted; the Euler-product assembly (μ side vs inverted ζ side, factor computation 1−p⁻², final tsum equality) is drafted with 12 remaining tactic errors (coprime 0 n edge cases, mu_apply_prime_pow rewriting, zeta product inversion plumbing). Continue next round.
+
