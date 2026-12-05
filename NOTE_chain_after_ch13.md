@@ -5789,3 +5789,56 @@ These are exactly the "ratio-to-zero" inputs identified in §233's ledger.
 4. combine with `Vmin_31_of_pole_and_smooth` ⇒ V31 axiom ⟺ `hsmooth`.
 
 Full build green (8774 jobs), verify 90/90, 0 sorry, 7 axioms; 94,472 lines.
+
+## 235. Round 266 (faithfulness audit of the V31 plan; module restored; corrected short path)
+
+### Audit against the manuscript (V31 route, §19.2–19.3 = L2754–L2808; pole table L2452–L2468)
+
+The manuscript's `V^(3,1) = o(N/L)` goes through exactly these layers:
+
+1. spectral representation `Σ_k κ(k)c_k` (Thm 17.1) — repo: `V31_eq_sum_convDiag`, `V31_sub_R1_eq_convDiag`;
+2. truncated Perron (Thm 18.5 / (19.5)) — repo: `PerronContour`, `PerronD31`;
+3. meromorphic approximation + rectangle residue theorem (Thm 18.4 + 19.5(i)) — repo: `tildeD31` pole
+   data, `PerronD31:1016` (`explicitPart·Φ` rectangle residue formula);
+4. residue cancellation at `s = 2, 1` via Lemma 18.7a / 17.6a — **the L2452–L2468 table**; the r263/r264
+   work (`V31_sub_R1_eq_pole_add_smooth`, `sum_kappa_epsilonMPole_eq`) matches this table row-for-row:
+   affine↔`Φ(2)`, logarithm↔`Φ'(2)`, constant↔`Φ(1)`, `s=1` double↔`Φ'(1)`,
+   zeros↔`Σ_ρ m_ρ/(Lρ)Φ(1+ρ)`(= `R1`), `s=ρ`↔`Σ_ρ c3m_ρΦ(ρ)`;
+5. vertical line (19.5(i)) — partially available;
+6. **difference layer (Prop 18.4b, L2470–L2516) — the only fully missing input**;
+7. zero residues (Thm 19.3) — repo: `R1_target`;
+8. truncation error `N^cPL²/T` (19.5(iii)) — easy.
+
+**Conclusion: r263/r264 are faithful to the paper; the earlier "20–40 bricks" estimate inflated the
+work by conflating layer 6 with everything else.**
+
+### Correction (what was unfaithful / over-engineered)
+
+* r265–r266 were building a *generic majorant/ratio machinery* (six-term majorant, dedicated
+  asymptotics for `M1U`, `log N/P`, `Φ'(1)`, `Φ'(2)`, zero-`Φ` sums).  The paper's pole table needs
+  **one existing sharp estimate per row** (Lemma 18.7a family):
+  `residuePhi_two_norm_le` (row 1), `residuePhiDeriv_two_norm_le` (row 2),
+  `residue_cancellation_at_one` (row 3, already `g0Φ(1)=o(N/L²)`), `residuePhiDeriv_one_norm_le`
+  + `sum_abs_kappa_Icc_le` (row 4), `R1_target` (row 5), `residuePhi_norm_le_of_lt_one` +
+  finite zero set (row 6).  So the pole layer closes with **~3–4 small lemmas**; the generic majorant
+  is unnecessary.  Two of those (the `1000·P·L³` bound for `Φ'(1)` and the `1000·N·L²/P` bound for
+  `Φ'(2)`) are already available in `Chapter19c`.
+* The final assembly should return to the paper's (19.5) framework (rectangle + vertical line +
+  difference layer), not to a free-standing majorant.
+
+### Corrected short path for V31
+
+| step | content | est. |
+|---|---|---|
+| P1 | `hpole` from `sum_kappa_epsilonMPole_eq` + 6 row estimates (`Tendsto` composition) | 1–2 bricks |
+| P2 | combine with `Vmin_31_of_pole_and_smooth` ⇒ V31 axiom ⟺ `hsmooth` | 1 brick |
+| P3 | (19.5) rectangle + vertical-line bookkeeping (reuse `PerronD31:1016`) | 2–4 bricks |
+| P4 | `hsmooth` = Prop 18.4b smooth-layer coefficient bound; then Σ|κ|ε = o(N/L) | the shared long pole |
+
+Estimated: V31 pole layer done in 1–2 rounds, whole V31 in ≈ 5–8 rounds plus layer 6 (shared with
+V11/V21/Cmin).
+
+### State
+
+Module `Chapter19c` build errors introduced by the interrupted append are fixed; full build green
+(8774 jobs), 70 modules/71 files/94,593 lines, 0 sorry, 7 axioms.

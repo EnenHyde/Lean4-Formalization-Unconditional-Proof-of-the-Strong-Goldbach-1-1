@@ -353,4 +353,125 @@ lemma eventually_residuePhiDeriv_one_norm_le :
         have h2 : (0:ℝ) ≤ paramP N * (logN N) ^ 3 := by positivity
         nlinarith
 
+/-- Eventually `paramP N ≤ N`. -/
+lemma eventually_paramP_le_N : ∀ᶠ N : ℕ in atTop, paramP N ≤ (N : ℝ) := by
+  have h := tendsto_paramP_log4_div_N.eventually
+    (isOpen_Iio.mem_nhds (by norm_num : (0:ℝ) < 1))
+  filter_upwards [h, Filter.eventually_gt_atTop 2] with N hN hN2
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hPpos : (0:ℝ) < paramP N := paramP_pos N
+  have hL1 : (1:ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 3 ≤ N)
+    have hle := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hL4 : (1:ℝ) ≤ (logN N) ^ 4 := one_le_pow₀ hL1
+  have hPL : paramP N * (logN N) ^ 4 < (N : ℝ) := by
+    rw [div_lt_one hNpos] at hN
+    exact hN
+  have hle : paramP N * 1 ≤ paramP N * (logN N) ^ 4 :=
+    mul_le_mul_of_nonneg_left hL4 hPpos.le
+  linarith
+
+/-- Eventually `log(2N) ≤ 4·log N` (`N ≥ 2`). -/
+lemma log_two_mul_le (N : ℕ) (hN : 3 ≤ N) : Real.log (2 * (N:ℝ)) ≤ 4 * logN N := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1:ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 3 ≤ N)
+    have h := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hsplit : Real.log (2 * (N:ℝ)) = Real.log 2 + logN N := by
+    rw [Real.log_mul (by norm_num) (ne_of_gt hNpos)]
+    rfl
+  have h2 : Real.log 2 ≤ logN N := by
+    unfold logN
+    exact Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : 2 ≤ N))
+  linarith
+
+/-- Eventually `‖Φ'(2)‖ ≤ 1000·N·L²/P`. -/
+lemma eventually_residuePhiDeriv_two_norm_le :
+    ∀ᶠ N : ℕ in atTop,
+      ‖residuePhiDeriv N 2‖ ≤ 1000 * (N : ℝ) * (logN N) ^ 2 / paramP N := by
+  filter_upwards [Goldbach.EvenMoment.eventually_paramP_pow4_le', paramP_sq_le_eventually,
+    Filter.eventually_gt_atTop 4, eventually_paramP_le_N] with N hP4 hP2 hN4 hPle
+  have hN2 : 2 ≤ N := by omega
+  have hN3 : 3 ≤ N := by omega
+  have hPpos : (0:ℝ) < paramP N := paramP_pos N
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1:ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN3
+    have hle := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hmain := residuePhiDeriv_two_norm_le N hP4 hN4
+  have hlogN1 : Real.log ((N+1:ℕ):ℝ) ≤ 4 * logN N := by
+    have hle : Real.log ((N+1:ℕ):ℝ) ≤ Real.log (2 * (N:ℝ)) := by
+      apply Real.log_le_log (by positivity)
+      have : ((N+1:ℕ):ℝ) ≤ 2*(N:ℝ) := by exact_mod_cast (by omega : N+1 ≤ 2*N)
+      linarith
+    linarith [log_two_mul_le N (by omega)]
+  have hlogN1nn : (0:ℝ) ≤ Real.log ((N+1:ℕ):ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N+1))
+  have hR : (0:ℝ) < (N:ℝ) * (logN N) ^ 2 / paramP N := by
+    have : (0:ℝ) < (logN N) ^ 2 := by positivity
+    positivity
+  have ht1 : 3 / (N:ℝ) ≤ (N:ℝ) * (logN N) ^ 2 / paramP N := by
+    rw [div_le_div_iff₀ hNpos hPpos]
+    have hN3R : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 3 ≤ N)
+    have hNL : (3:ℝ) ≤ (N:ℝ) * (logN N) ^ 2 := by nlinarith [hL1, hN3R]
+    nlinarith [hPle, hNL, hNpos, hPpos]
+  have ht2 : 10 * (N:ℝ) * logN N / paramP N
+      ≤ 10 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by
+    have hL2 : logN N ≤ (logN N) ^ 2 := by nlinarith [hL1]
+    have hPp : (0:ℝ) ≤ paramP N := le_of_lt hPpos
+    have hNN : (0:ℝ) ≤ (N:ℝ) := le_of_lt hNpos
+    calc 10 * (N:ℝ) * logN N / paramP N
+        = 10 * ((N:ℝ) * logN N) / paramP N := by ring
+      _ ≤ 10 * ((N:ℝ) * (logN N) ^ 2) / paramP N := by
+          apply div_le_div_of_nonneg_right _ hPp
+          nlinarith [hL2, hNN]
+      _ = 10 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by ring
+  have ht3 : (5 / 2) * logN N * (2 * paramQ N * (1 + Real.log ((N+1:ℕ):ℝ))
+        + 4 * (N:ℝ) / paramP N)
+      ≤ 35 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by
+    have hQ : paramQ N = (N:ℝ) / paramP N := rfl
+    rw [hQ]
+    have h1log : 1 + Real.log ((N+1:ℕ):ℝ) ≤ 5 * logN N := by linarith
+    have hkey : (5 / 2) * logN N * (2 * ((N:ℝ) / paramP N) * (1 + Real.log ((N+1:ℕ):ℝ))
+          + 4 * (N:ℝ) / paramP N)
+        = 5 * logN N * ((N:ℝ) / paramP N) * (1 + Real.log ((N+1:ℕ):ℝ))
+          + 10 * ((N:ℝ) / paramP N) * logN N := by ring
+    rw [hkey]
+    have hb1 : 5 * logN N * ((N:ℝ) / paramP N) * (1 + Real.log ((N+1:ℕ):ℝ))
+        ≤ 5 * logN N * ((N:ℝ) / paramP N) * (5 * logN N) := by
+      apply mul_le_mul_of_nonneg_left h1log
+      positivity
+    have hb1' : 5 * logN N * ((N:ℝ) / paramP N) * (5 * logN N)
+        = 25 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by
+      field_simp
+      ring
+    have hb2 : 10 * ((N:ℝ) / paramP N) * logN N
+        ≤ 10 * ((N:ℝ) / paramP N) * (logN N) ^ 2 := by
+      have hL2 : logN N ≤ (logN N) ^ 2 := by nlinarith [hL1]
+      have hNN : (0:ℝ) ≤ (N:ℝ) / paramP N := by positivity
+      nlinarith [hL2, hNN]
+    have hb2' : 10 * ((N:ℝ) / paramP N) * (logN N) ^ 2
+        = 10 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by
+      field_simp
+    linarith [hb1, hb2, hb1', hb2']
+  calc ‖residuePhiDeriv N 2‖
+      ≤ 3 / (N:ℝ) + 10 * (N:ℝ) * logN N / paramP N
+          + 5 * logN N / 2 * (2 * paramQ N * (1 + Real.log ((N+1:ℕ):ℝ))
+              + 4 * (N:ℝ) / paramP N) := hmain
+    _ ≤ (N:ℝ) * (logN N) ^ 2 / paramP N + 10 * ((N:ℝ) * (logN N) ^ 2 / paramP N)
+          + 35 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by linarith
+    _ = 46 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by ring
+    _ ≤ 1000 * (N : ℝ) * (logN N) ^ 2 / paramP N := by
+        have hnn : (0:ℝ) ≤ (N:ℝ) * (logN N) ^ 2 / paramP N := le_of_lt hR
+        have he : 1000 * (N:ℝ) * (logN N) ^ 2 / paramP N
+            = 1000 * ((N:ℝ) * (logN N) ^ 2 / paramP N) := by ring
+        rw [he]
+        nlinarith
+
 end Goldbach
