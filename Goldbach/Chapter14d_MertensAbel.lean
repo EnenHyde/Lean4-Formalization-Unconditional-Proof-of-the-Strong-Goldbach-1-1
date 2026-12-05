@@ -354,4 +354,104 @@ lemma exp_neg_sqrt_log_le {c : ℝ} (hc : 0 < c) {x : ℝ} (hx : 1 < x) :
         have hc3 : (0:ℝ) < c ^ 3 := by positivity
         field_simp
 
+/-- `u^4 · e^{−cu} ≤ 120/(c^5 · u)` for `u ≥ 1`, `c > 0` (from `(cu)^5/5! ≤ e^{cu}`). -/
+lemma pow_four_mul_exp_neg_le {c : ℝ} (hc : 0 < c) {u : ℝ} (hu1 : 1 ≤ u) :
+    u ^ 4 * Real.exp (-(c * u)) ≤ 120 / (c ^ 5 * u) := by
+  have hupos : 0 < u := by linarith
+  have hcu : 0 ≤ c * u := mul_nonneg hc.le hupos.le
+  have hlow : (c * u) ^ 5 / (Nat.factorial 5 : ℝ) ≤ Real.exp (c * u) :=
+    Real.pow_div_factorial_le_exp (c * u) hcu 5
+  have hfac : (Nat.factorial 5 : ℝ) = 120 := by norm_num [Nat.factorial]
+  rw [hfac] at hlow
+  have hexp_pos : 0 < Real.exp (c * u) := Real.exp_pos _
+  have hcube5 : (c * u) ^ 5 ≤ 120 * Real.exp (c * u) := by
+    rw [div_le_iff₀ (by norm_num : (0:ℝ) < 120)] at hlow
+    linarith
+  have hstep : (c * u) ^ 5 * (Real.exp (c * u))⁻¹ ≤ 120 := by
+    rw [← div_eq_mul_inv, div_le_iff₀ hexp_pos]
+    linarith
+  have hexp_neg : Real.exp (-(c * u)) = (Real.exp (c * u))⁻¹ := Real.exp_neg _
+  rw [hexp_neg, le_div_iff₀ (by positivity : (0:ℝ) < c ^ 5 * u)]
+  have heq : u ^ 4 * (Real.exp (c * u))⁻¹ * (c ^ 5 * u) = (c * u) ^ 5 * (Real.exp (c * u))⁻¹ := by
+    field_simp
+  rw [heq]
+  linarith
+
+/-- `k^2 · e^{−c√k} ≤ 120/(c^5 · √k)` for `k ≥ 1`. -/
+lemma sq_mul_exp_neg_sqrt_le_inv {c : ℝ} (hc : 0 < c) {k : ℕ} (hk : 1 ≤ k) :
+    (k : ℝ) ^ 2 * Real.exp (-c * Real.sqrt (k : ℝ)) ≤ 120 / (c ^ 5 * Real.sqrt (k : ℝ)) := by
+  have hk1 : (1:ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+  have hkpos : (0:ℝ) < (k : ℝ) := by linarith
+  have hu1 : 1 ≤ Real.sqrt (k : ℝ) := by
+    simpa using Real.sqrt_le_sqrt hk1
+  have h := pow_four_mul_exp_neg_le hc hu1
+  -- `k^2 = (√k)^4`
+  have hku : (k : ℝ) ^ 2 = Real.sqrt (k : ℝ) ^ 4 := by
+    have h := Real.sq_sqrt hkpos.le
+    rw [← h, Real.sqrt_sq (Real.sqrt_nonneg _)]
+    ring
+  rw [hku, show -c * Real.sqrt (k:ℝ) = -(c * Real.sqrt (k:ℝ)) by ring]
+  exact h
+
+/-- Eventually `k^2 · e^{−c√k} ≤ 1`. -/
+lemma eventually_sq_mul_exp_neg_sqrt_le_one {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ k : ℕ in Filter.atTop, (k : ℝ) ^ 2 * Real.exp (-c * Real.sqrt (k : ℝ)) ≤ 1 := by
+  set M : ℝ := (120 / c ^ 5) ^ 2 with hM
+  filter_upwards [Filter.eventually_ge_atTop (max 1 (Nat.ceil M + 1))] with k hk
+  have hk1 : 1 ≤ k := le_trans (le_max_left _ _) hk
+  have hkM : M ≤ (k : ℝ) := by
+    have h2 : (Nat.ceil M : ℝ) ≤ (k : ℝ) := by
+      have : Nat.ceil M + 1 ≤ k := le_trans (le_max_right _ _) hk
+      exact_mod_cast (by omega : Nat.ceil M ≤ k)
+    have hMle : M ≤ (Nat.ceil M : ℝ) := Nat.le_ceil M
+    linarith
+  have hkpos : (0:ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+  have hsqrtpos : 0 < Real.sqrt (k : ℝ) := Real.sqrt_pos.mpr hkpos
+  have hsq := sq_mul_exp_neg_sqrt_le_inv hc hk1
+  have hc5 : (0:ℝ) < c ^ 5 := by positivity
+  -- `120/(c^5 √k) ≤ 1` because `√k ≥ 120/c^5`
+  have hMnonneg : (0:ℝ) ≤ 120 / c ^ 5 := by positivity
+  have hsqrtge : 120 / c ^ 5 ≤ Real.sqrt (k : ℝ) := by
+    have hsq2 : M ≤ (Real.sqrt (k:ℝ)) ^ 2 := by
+      rw [Real.sq_sqrt hkpos.le]; exact hkM
+    have h1 := Real.sqrt_le_sqrt hsq2
+    rw [Real.sqrt_sq hMnonneg, Real.sqrt_sq (Real.sqrt_nonneg _)] at h1
+    exact h1
+  have hle : 120 / (c ^ 5 * Real.sqrt (k : ℝ)) ≤ 1 := by
+    rw [div_le_one (by positivity)]
+    calc 120 = (120 / c ^ 5) * c ^ 5 := by field_simp
+      _ ≤ Real.sqrt (k : ℝ) * c ^ 5 := by
+          apply mul_le_mul_of_nonneg_right hsqrtge hc5.le
+      _ = c ^ 5 * Real.sqrt (k : ℝ) := by ring
+  linarith [hsq, hle]
+
+/-- Summability of `Σ e^{−c√k}` via eventual comparison with `Σ 4/(k+1)^2`. -/
+lemma summable_exp_neg_sqrt {c : ℝ} (hc : 0 < c) :
+    Summable (fun k : ℕ => Real.exp (-c * Real.sqrt (k : ℝ))) := by
+  have hg : Summable (fun k : ℕ => 4 * (1 / ((k : ℝ) + 1) ^ 2)) := by
+    have h0 : Summable (fun n : ℕ => 1 / (n : ℝ) ^ 2) :=
+      (Real.summable_one_div_nat_pow (p := 2)).mpr (by norm_num)
+    have hshift : Summable (fun k : ℕ => 1 / ((k : ℝ) + 1) ^ 2) := by
+      have := (summable_nat_add_iff 1).mpr h0
+      simpa [Nat.cast_add, Nat.cast_one] using this
+    exact hshift.mul_left 4
+  refine Summable.of_norm_bounded_eventually hg ?_
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [eventually_sq_mul_exp_neg_sqrt_le_one hc,
+    Filter.eventually_ge_atTop 1] with k hk hk1
+  have hkpos : (0:ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+  have hkp1 : (0:ℝ) < (k : ℝ) + 1 := by linarith
+  have hexpnn : 0 ≤ Real.exp (-c * Real.sqrt (k : ℝ)) := (Real.exp_pos _).le
+  rw [Real.norm_eq_abs, abs_of_nonneg hexpnn]
+  -- `e^{−c√k} ≤ 1/k^2 ≤ 4/(k+1)^2`
+  have h1 : Real.exp (-c * Real.sqrt (k : ℝ)) ≤ 1 / (k : ℝ) ^ 2 := by
+    rw [le_div_iff₀ (by positivity : (0:ℝ) < (k:ℝ)^2)]
+    nlinarith [hk]
+  have h2 : (1:ℝ) / (k : ℝ) ^ 2 ≤ 4 * (1 / ((k : ℝ) + 1) ^ 2) := by
+    have hk1' : (1:ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
+    rw [show (4:ℝ) * (1 / ((k : ℝ) + 1) ^ 2) = 4 / ((k : ℝ) + 1) ^ 2 by ring]
+    rw [div_le_div_iff₀ (by positivity : (0:ℝ) < (k:ℝ)^2) (by positivity : (0:ℝ) < ((k:ℝ)+1)^2)]
+    nlinarith [hk1', hkpos]
+  linarith
+
 end Goldbach

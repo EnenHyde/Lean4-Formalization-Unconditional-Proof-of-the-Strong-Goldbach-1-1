@@ -6190,3 +6190,32 @@ weights `Σ_{d≤U}μ(d)/d`, `Σ_{d≤U}μ(d)log d/d` in Lemma 14.10.
 
 72 modules / 73 files / **95,772 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 247. Round 278 (`Σ e^{−c√k}` SUMMABLE — condensation + comparison brick)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (358 → 458 lines):
+
+* `pow_four_mul_exp_neg_le`: `u^4·e^{−cu} ≤ 120/(c^5·u)` for `u ≥ 1`
+  (from `(cu)^5/5! ≤ e^{cu}`);
+* `sq_mul_exp_neg_sqrt_le_inv`: `k^2·e^{−c√k} ≤ 120/(c^5·√k)` for `k ≥ 1`;
+* `eventually_sq_mul_exp_neg_sqrt_le_one`: `k^2·e^{−c√k} ≤ 1` eventually
+  (i.e. `e^{−c√k} ≤ 1/k²` eventually);
+* **`summable_exp_neg_sqrt`**: `Summable (fun k => e^{−c√k})` for `c > 0`, by eventual comparison
+  `e^{−c√k} ≤ 4/(k+1)²` with the shifted p-series (`Real.summable_one_div_nat_pow`),
+  via `Summable.of_norm_bounded_eventually` (`Nat.cofinite_eq_atTop`).
+
+This gives the condensed-series convergence needed for
+`Summable (fun n => e^{−c√log n}/n)` (Cauchy condensation
+`summable_condensed_iff_of_eventually_nonneg`), hence the bounded Möbius weights in Lemma 14.10.
+
+### Next (r279)
+
+1. eventual antitonicity of `n ↦ e^{−c√log n}/n`;
+2. Cauchy condensation (`2^k·f(2^k) = e^{−c√log 2·√k}`) + `summable_exp_neg_sqrt` ⇒ summability of
+   `e^{−c√log n}/n`, and the bounded partial-sum constant `K(c)`;
+3. Abel/Mertens bound for `C(U) = Σ_{d≤U}μ(d)log d/d`.
+
+### State
+
+72 modules / 73 files / **95,872 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
