@@ -1536,4 +1536,183 @@ lemma D11DiagR_split (N M T : ℕ) :
     ring
   rw [h2]
 
+
+/-- Nonnegativity of the `ρ`-sequence on the support `Icc 1 N` (`N ≥ 2`). -/
+lemma rhoSeq_nonneg (N n : ℕ) (hn : n ∈ Finset.Icc 1 N) (hN : 1 < N) : 0 ≤ rhoSeq N n := by
+  unfold rhoSeq
+  split_ifs with hp
+  · exact weight_nonneg N n hN hp.pos (Finset.mem_Icc.mp hn).2
+  · norm_num
+
+/-- The prefactor `24·U·(1+log(N+2))` is nonnegative. -/
+lemma diff_prefactor_nonneg (N : ℕ) (hN : 2 ≤ N) :
+    (0 : ℝ) ≤ 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) := by
+  have hU : (0 : ℝ) ≤ vaughanU N := vaughanU_nonneg N
+  have hN' : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+  have hlog : (0 : ℝ) ≤ Real.log ((N : ℝ) + 2) :=
+    Real.log_nonneg (by linarith)
+  have h1 : (0 : ℝ) ≤ 1 + Real.log ((N : ℝ) + 2) := by linarith
+  positivity
+
+/-- **Difference-sum bound**: the `(Λ₁ − Λ₁^main)` part of the coefficient split is bounded by
+`24·U·(1+log(N+2))·Σρ_n`. -/
+lemma eventually_D11DiagR_diff_bound :
+    ∀ᶠ N : ℕ in Filter.atTop, ∃ T : ℕ, 1 ≤ T ∧
+      ∀ M : ℕ, 1 ≤ M → M ≤ 2 * N →
+        |(∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+              (fun n => T + 1 ≤ M - n),
+              (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)|
+          ≤ 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+  filter_upwards [eventually_lambda1_sub_lam1_main_bound, eventually_gt_atTop 1]
+    with N hN hNbig
+  obtain ⟨T₀, hT₀⟩ := hN
+  have hN2 : 2 ≤ N := hNbig
+  refine ⟨max T₀ 1, le_max_right _ _, ?_⟩
+  intro M hM hM2N
+  set T : ℕ := max T₀ 1 with hT
+  have hT1 : 1 ≤ T := le_max_right _ _
+  have hT0 : T₀ ≤ T := le_max_left _ _
+  set s : Finset ℕ := Finset.Icc (max 1 (M - N)) (min N (M - 1)) with hs
+  set R : ℝ := ∑ n ∈ Finset.Icc 1 N, rhoSeq N n with hR
+  have hbound : ∀ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+      |(vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n|
+        ≤ 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) * rhoSeq N n := by
+    intro n hn
+    have hu : T + 1 ≤ M - n := (Finset.mem_filter.mp hn).2
+    have hnmem : n ∈ s := (Finset.mem_filter.mp hn).1
+    rw [hs, Finset.mem_Icc] at hnmem
+    have hu0 : T₀ + 1 ≤ M - n := by omega
+    have huN : M - n ≤ N := by omega
+    have hun : 1 ≤ M - n := by omega
+    have hpt := hT₀ (M - n) hu0 huN
+    have hlogN : Real.log (((M - n : ℕ) : ℝ) + 2) ≤ Real.log ((N : ℝ) + 2) := by
+      apply Real.log_le_log (by positivity)
+      have hcast : ((M - n : ℕ) : ℝ) ≤ (N : ℝ) := by exact_mod_cast huN
+      linarith
+    have hrho : 0 ≤ rhoSeq N n := by
+      refine rhoSeq_nonneg N n ?_ hNbig
+      rw [Finset.mem_Icc]
+      omega
+    rw [abs_mul, abs_of_nonneg hrho]
+    refine mul_le_mul_of_nonneg_right ?_ hrho
+    refine le_trans hpt ?_
+    have hcoef : (0 : ℝ) ≤ 24 * vaughanU N := by
+      have := vaughanU_nonneg N
+      linarith
+    have hinside : (1 : ℝ) + Real.log (((M - n : ℕ) : ℝ) + 2) ≤ 1 + Real.log ((N : ℝ) + 2) := by
+      linarith
+    exact mul_le_mul_of_nonneg_left hinside hcoef
+  have hsum_le : (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n) ≤ R := by
+    rw [hR]
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro n hn
+      have hnmem : n ∈ s := (Finset.mem_filter.mp hn).1
+      rw [hs, Finset.mem_Icc] at hnmem
+      rw [Finset.mem_Icc]
+      omega
+    · intro n hn _
+      exact rhoSeq_nonneg N n hn hNbig
+  calc |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+          (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)|
+      ≤ ∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+          |(vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+          24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) * rhoSeq N n :=
+        Finset.sum_le_sum hbound
+    _ = 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) *
+          (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n) := by
+        rw [Finset.mul_sum]
+    _ ≤ 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) * R :=
+        mul_le_mul_of_nonneg_left hsum_le (diff_prefactor_nonneg N hN2)
+
+
+/-- **Small-`u` sum bound**: the `M−n ≤ T` part of the coefficient split is bounded by
+`2·T·log T·Σρ_n`. -/
+lemma D11DiagR_small_bound (N M T : ℕ) (hT : 1 ≤ T) (hN : 1 < N) :
+    |(∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+          (fun n => ¬ T + 1 ≤ M - n), vaughanLambda1 N (M - n) * rhoSeq N n)|
+      ≤ 2 * (T : ℝ) * Real.log (T : ℝ) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+  set s : Finset ℕ := Finset.Icc (max 1 (M - N)) (min N (M - 1)) with hs
+  set R : ℝ := ∑ n ∈ Finset.Icc 1 N, rhoSeq N n with hR
+  have hTlog : (0 : ℝ) ≤ 2 * (T : ℝ) * Real.log (T : ℝ) := by
+    have hT1 : (1 : ℝ) ≤ (T : ℝ) := by exact_mod_cast hT
+    have hlog : (0 : ℝ) ≤ Real.log (T : ℝ) := Real.log_nonneg hT1
+    positivity
+  have hbound : ∀ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+      |vaughanLambda1 N (M - n) * rhoSeq N n| ≤ 2 * (T : ℝ) * Real.log (T : ℝ) * rhoSeq N n := by
+    intro n hn
+    have hu_le : M - n ≤ T := by
+      have h := (Finset.mem_filter.mp hn).2
+      omega
+    have hnmem : n ∈ s := (Finset.mem_filter.mp hn).1
+    rw [hs, Finset.mem_Icc] at hnmem
+    have hrho : 0 ≤ rhoSeq N n := by
+      refine rhoSeq_nonneg N n ?_ hN
+      rw [Finset.mem_Icc]
+      omega
+    rw [abs_mul, abs_of_nonneg hrho]
+    refine mul_le_mul_of_nonneg_right ?_ hrho
+    rcases Nat.eq_zero_or_pos (M - n) with hu0 | hu0
+    · rw [hu0]
+      simp only [vaughanLambda1_zero, abs_zero]
+      exact hTlog
+    · set u : ℕ := M - n with hu_def
+      have hlam := abs_vaughanLambda1_le N u
+      have hcard : ((u).divisors.card : ℝ) ≤ (u : ℝ) + 1 := by
+        have hsub : u.divisors ⊆ Finset.range (u + 1) := by
+          intro d hd
+          rw [Nat.mem_divisors] at hd
+          rw [Finset.mem_range]
+          have hle : d ≤ u := Nat.le_of_dvd hu0 hd.1
+          omega
+        have h := Finset.card_le_card hsub
+        rw [Finset.card_range] at h
+        exact_mod_cast h
+      have hlog0 : (0 : ℝ) ≤ Real.log (u : ℝ) := Real.log_nonneg (by exact_mod_cast hu0)
+      have hlogb : Real.log (u : ℝ) ≤ Real.log (T : ℝ) := by
+        apply Real.log_le_log (by positivity)
+        rw [hu_def]
+        exact_mod_cast hu_le
+      have hu1 : (1 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu0
+      have hle1 : (u : ℝ) + 1 ≤ 2 * (u : ℝ) := by linarith
+      have huT : (u : ℝ) ≤ (T : ℝ) := by
+        rw [hu_def]
+        exact_mod_cast hu_le
+      calc |vaughanLambda1 N u|
+          ≤ ((u).divisors.card : ℝ) * Real.log (u : ℝ) := hlam
+        _ ≤ ((u : ℝ) + 1) * Real.log (u : ℝ) :=
+            mul_le_mul_of_nonneg_right hcard hlog0
+        _ ≤ (2 * (u : ℝ)) * Real.log (u : ℝ) := by
+            apply mul_le_mul_of_nonneg_right hle1 hlog0
+        _ = 2 * ((u : ℝ) * Real.log (u : ℝ)) := by ring
+        _ ≤ 2 * ((T : ℝ) * Real.log (T : ℝ)) := by
+            apply mul_le_mul_of_nonneg_left _ (by norm_num)
+            apply mul_le_mul huT hlogb hlog0
+            have : (0 : ℝ) ≤ (T : ℝ) := by exact_mod_cast (by omega : 0 ≤ T)
+            linarith
+        _ = 2 * (T : ℝ) * Real.log (T : ℝ) := by ring
+  have hsum_le : (∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n), rhoSeq N n) ≤ R := by
+    rw [hR]
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro n hn
+      have hnmem : n ∈ s := (Finset.mem_filter.mp hn).1
+      rw [hs, Finset.mem_Icc] at hnmem
+      rw [Finset.mem_Icc]
+      omega
+    · intro n hn _
+      exact rhoSeq_nonneg N n hn hN
+  calc |(∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n), vaughanLambda1 N (M - n) * rhoSeq N n)|
+      ≤ ∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+          |vaughanLambda1 N (M - n) * rhoSeq N n| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+          2 * (T : ℝ) * Real.log (T : ℝ) * rhoSeq N n :=
+        Finset.sum_le_sum hbound
+    _ = 2 * (T : ℝ) * Real.log (T : ℝ) *
+          (∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n), rhoSeq N n) := by
+        rw [Finset.mul_sum]
+    _ ≤ 2 * (T : ℝ) * Real.log (T : ℝ) * R :=
+        mul_le_mul_of_nonneg_left hsum_le hTlog
+
 end

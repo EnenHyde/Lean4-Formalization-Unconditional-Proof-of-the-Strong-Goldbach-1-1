@@ -5394,3 +5394,38 @@ Added to `Goldbach/Chapter18c_TypeIPerron.lean` (1449 → 1539 lines, 5 declarat
 4. κ-weighted assembly: the `Σ_large ρ_n` part as a partial κ-sum, plus the Φ(1)-type signed terms.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,529 lines.
+
+## 225. Round 256 (the two error-sum bounds for the coefficient split)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (1539 → 1718 lines, 4 declarations):
+
+* `rhoSeq_nonneg`: `0 ≤ ρ_n` on the support `Icc 1 N` (`N ≥ 2`);
+* `diff_prefactor_nonneg`: `0 ≤ 24·U·(1+log(N+2))`;
+* **`eventually_D11DiagR_diff_bound`**: `∀ᶠ N, ∃ T ≥ 1, ∀ M, 1 ≤ M → M ≤ 2N →`
+  ```
+  |Σ_{M−n≥T+1} (Λ₁ − Λ₁^main)(M−n)·ρ_n| ≤ 24·U·(1+log(N+2))·Σ_{n≤N} ρ_n
+  ```
+  (r255 的逐点差界 + `abs_sum_le_sum_abs` + `Σ_{filter}ρ ≤ Σρ`);
+* **`D11DiagR_small_bound`**: for `T ≥ 1`, `N ≥ 2`,
+  ```
+  |Σ_{M−n≤T} Λ₁(M−n)·ρ_n| ≤ 2·T·log T·Σ_{n≤N} ρ_n
+  ```
+  (`abs_vaughanLambda1_le` → `divisors ⊆ range(u+1)` → `card ≤ u+1` → `(u+1)log u ≤ 2u log u ≤ 2T log T`，
+  再用 `Σ_{filter}ρ ≤ Σρ`).
+
+与 r255 的 `D11DiagR_split` 合并即得
+```
+c_M = Σ_large Λ₁^main(M−n)·ρ_n + (误差 ≤ 24U log(N+2)·Σρ) + (误差 ≤ 2T log T·Σρ).
+```
+
+### Next (r257)
+
+1. 主项改写：用 `lam1_main_eq` + `alpha_bounds` 得
+   `Σ_large Λ₁^mainρ = M₁(U)[Σ_large log(M−n)ρ_n + Σ_large α(M−n)ρ_n] − (B(U)+M₁(U))·Σ_large ρ_n`；
+2. κ-加权三段界：`E`/`α` 段与 `Σρ` 的次指数比较；`Σ_large ρ_n` 的部分 κ-和；
+   `log`-卷积项用 `PerronD31` 的带权 κ-log 和；
+3. 与 r252 的 `V11 = Σκε − Φ(2)/L + c₃Φ(1)` 收口。
+
+**备份提醒**：上次归档 r235，按每 9 轮约定应已到 r244/r253；r257 优先补做一次归档（`goldbach-ch122-Ch1-22-WIP-Prop17.9-r256-*.zip`）。
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,708 lines.
