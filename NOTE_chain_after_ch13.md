@@ -4890,3 +4890,25 @@ every term is now a single explicit `log N`-type coefficient (no `δ`), ready to
 `−1/L` and `Φ(2) ≪ N/P`.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,489 lines.
+## 210. Round 240 (Mellin-integral error bound for the Step-2 approximation of `L₁E₁`)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1537 → 1644 lines, 3 declarations):
+
+* `continuous_L1t`, `continuous_E1t`: continuity in `t` of the Laplace sums `L₁(t)`, `E₁(t)`
+  (`unfold` + `continuous_finsetSum`, inner function cast as `−↑↑n * ↑t` inside `ℂ`);
+* `continuousOn_L1tE1t_model`: the Step-2 model factor `(1/(e^t−1))·Σ_j (−t)^j/j!·E₁^(j)` is
+  `ContinuousOn` on `Icc a 1` (`0 < a ≤ 1`) (`Complex.continuous_ofReal.comp_continuousOn` +
+  `e^t − 1 ≠ 0` from `Real.exp_lt_exp`);
+* **`L1tE1t_error_integral_bound`**: for `Re s = σ ∈ (1,2)` and `N ≥ 2`,
+  ```
+  ∫_{1/N}^1 t^{σ−1}·‖L₁(t)E₁(t) − (1/(e^t−1))·Σ_{j≤J}(−t)^j/j!·E₁^(j)‖ dt
+    ≤ 2(1/N)^{σ−2}/(2−σ) + 4η(1/N)^{σ−2}/(2−σ) + 288V(1+log N)/(σ−1)
+      + 2C_E n₀²/σ + 2b/(σ−1) + (1/J!+1)N^{J+2}/(σ+J)
+  ```
+  proven from the pointwise Step-2 error `L1t_mul_E1t_error_bound` (with the `L₁` asymptotic
+  hypothesis `hEnv`), `integral_mono_on`, and r237's six-term bound.
+
+This is the **bridge from the pointwise Step-2 error estimate to the Mellin integral** that the Step-4
+residue/contour comparison consumes.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,596 lines.

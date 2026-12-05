@@ -1535,3 +1535,110 @@ theorem L1tErrorEnv_mellin_integral_bound_log (X₁ : ℝ) (J N : ℕ) (hN : 3 �
     have hstep := mul_le_mul_of_nonneg_left h1 hη0
     nlinarith [hstep]
   nlinarith [h, hR]
+
+set_option maxHeartbeats 1600000
+
+
+lemma continuous_L1t (N : ℕ) : Continuous (fun t : ℝ => L1t N t) := by
+  unfold L1t
+  refine continuous_finsetSum _ (fun n hn => ?_)
+  have h1 : Continuous (fun t : ℝ => (((n : ℝ) : ℂ) * ((t : ℝ) : ℂ))) :=
+    continuous_const.mul (Complex.continuous_ofReal.comp continuous_id)
+  have h2 : Continuous (fun t : ℝ => -(((n : ℝ) : ℂ) * ((t : ℝ) : ℂ))) := h1.neg
+  exact continuous_const.mul (Complex.continuous_exp.comp h2)
+
+lemma continuous_E1t (N : ℕ) : Continuous (fun t : ℝ => E1t N t) := by
+  unfold E1t
+  refine continuous_finsetSum _ (fun n hn => ?_)
+  have h1 : Continuous (fun t : ℝ => (((n : ℝ) : ℂ) * ((t : ℝ) : ℂ))) :=
+    continuous_const.mul (Complex.continuous_ofReal.comp continuous_id)
+  have h2 : Continuous (fun t : ℝ => -(((n : ℝ) : ℂ) * ((t : ℝ) : ℂ))) := h1.neg
+  exact continuous_const.mul (Complex.continuous_exp.comp h2)
+
+/-- The Step-2 model factor `(1/(e^t−1))·Σ_j (−t)^j/j!·E₁^(j)` is continuous for `t > 0`. -/
+lemma continuousOn_L1tE1t_model (J N : ℕ) (a : ℝ) (ha : 0 < a) (ha1 : a ≤ 1) :
+    ContinuousOn (fun t : ℝ => (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+        * (∑ j ∈ Finset.range (J + 1),
+            (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))
+      (Set.uIcc a 1) := by
+  have hden : ContinuousOn (fun t : ℝ => 1 / (Real.exp t - 1)) (Set.uIcc a 1) := by
+    apply ContinuousOn.div continuousOn_const
+    · exact (by fun_prop : ContinuousOn (fun t : ℝ => Real.exp t - 1) (Set.uIcc a 1))
+    · intro x hx
+      have hxpos : 0 < x := continuousOn_pos_of_mem_uIcc ha ha1 x hx
+      have h1 : Real.exp 0 < Real.exp x := Real.exp_lt_exp.mpr hxpos
+      rw [Real.exp_zero] at h1
+      linarith
+  apply ContinuousOn.mul
+  · exact Complex.continuous_ofReal.comp_continuousOn hden
+  · exact (continuous_finsetSum _ (fun j hj => by fun_prop)).continuousOn
+
+/-- **Mellin-integral error bound for the Step-2 approximation of `L₁(t)E₁(t)`.** For `Re s = σ ∈ (1,2)`,
+the weighted `L¹` integral of the Step-2 product error is bounded by the r237 six-term coefficient. -/
+theorem L1tE1t_error_integral_bound (X₁ : ℝ) (J N : ℕ) (σ : ℝ)
+    (hEnv : ∀ t ∈ Set.Icc (1/(N:ℝ)) 1,
+      |L1tR N t - 1 / (Real.exp t - 1)| ≤ L1tErrorEnv X₁ N t)
+    (hN2 : 2 ≤ N) (hσ1 : 1 < σ) (hσ2 : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * ‖L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
+      ≤ 2 * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 4 * eta1Quant N * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / σ)
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (σ - 1))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast (by omega : 1 ≤ N)
+  have hN1 : 1 < N := by omega
+  -- continuity of the norm integrand
+  have hcontErr : ContinuousOn (fun t : ℝ => L1t N t * E1t N t
+      - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+        * (∑ j ∈ Finset.range (J + 1),
+            (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    ((continuous_L1t N).continuousOn.mul (continuous_E1t N).continuousOn).sub
+      (continuousOn_L1tE1t_model J N (1/(N:ℝ)) ha ha1)
+  have hcont1 : ContinuousOn (fun t : ℝ => t ^ (σ - 1) * ‖L1t N t * E1t N t
+      - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+        * (∑ j ∈ Finset.range (J + 1),
+            (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖)
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+    apply ContinuousOn.mul
+    · exact ContinuousOn.rpow_const (by fun_prop)
+        (fun x hx => Or.inl (ne_of_gt (continuousOn_pos_of_mem_uIcc ha ha1 x hx)))
+    · exact hcontErr.norm
+  have hcont2 : ContinuousOn (fun t : ℝ => t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t)))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    L1tErrorEnv_integrand_continuousOn X₁ J N σ (1/(N:ℝ)) ha ha1
+  -- pointwise comparison
+  have hpw : ∀ t ∈ Set.Icc (1/(N:ℝ)) 1,
+      t ^ (σ - 1) * ‖L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
+      ≤ t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t)) := by
+    intro t ht
+    have ht0 : 0 < t := lt_of_lt_of_le ha ht.1
+    have htle : t ≤ 1 := ht.2
+    have h := L1t_mul_E1t_error_bound X₁ J N t (hEnv t ht) hN1 ht0 htle
+    exact mul_le_mul_of_nonneg_left h (Real.rpow_nonneg ht0.le _)
+  have hmono : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * ‖L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖
+      ≤ ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t)) :=
+    intervalIntegral.integral_mono_on ha1
+      (hcont1.intervalIntegrable (μ := volume))
+      (hcont2.intervalIntegrable (μ := volume)) hpw
+  have hb := L1tErrorEnv_mellin_integral_bound X₁ J N σ (by omega) hσ1 hσ2
+  linarith [hmono, hb]
