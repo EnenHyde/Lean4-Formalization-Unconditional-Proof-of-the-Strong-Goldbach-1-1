@@ -257,3 +257,50 @@ lemma tendsto_eta1_growth (C c : ℝ) (hC : 0 < C) (hc : 0 < c) :
     have := (tendsto_log_sq_mul_exp_neg_log_rpow_eighth (c / (2 * Real.sqrt 2)) hc').const_mul (16 * (C + 1))
     simpa using this
   simpa [add_assoc] using (h1.add h2).add h3
+
+/-- Axer-type bound for `M1Nat m` in terms of `1/m`, `1/√m` and the exponential term
+(the analytic bound side of η₁, before the `log(Nat.sqrt m) ≥ L^{1/4}/8` conversion). -/
+lemma M1Nat_abs_le_axer (m : ℕ) (c C : ℝ) (hc : 0 < c) (hC : 0 < C) (D₀ : ℕ)
+    (hD : ∀ D : ℕ, D₀ ≤ D →
+      |axerFracSum D| ≤ (Nat.sqrt D : ℝ)
+        + 8 * (C + 1) * (D:ℝ) * Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt D : ℝ))))
+          * (1 + Real.log (D:ℝ)))
+    (hm1 : 1 ≤ m) (hmD : D₀ ≤ m) :
+    |M1Nat m| ≤ 1 / (m:ℝ) + 1 / Real.sqrt (m:ℝ)
+      + 8 * (C + 1) * Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt m : ℝ)))) * (1 + Real.log (m:ℝ)) := by
+  have hmpos : (0:ℝ) < (m:ℝ) := by exact_mod_cast hm1
+  have hfrac := hD m hmD
+  have hM1eq : M1Nat m = (1 + axerFracSum m) / (m:ℝ) := by
+    have h1 : M1Nat m = M1U ((m:ℝ)) := by
+      simp [M1Nat, M1U, Nat.ceil_natCast]
+    rw [h1, axer_M1U_natCast m, axer_invSum_eq_div m hm1]
+  rw [hM1eq, abs_div, abs_of_pos hmpos]
+  have hnum : |1 + axerFracSum m| ≤ 1 + |axerFracSum m| := by
+    simpa using abs_add_le (1:ℝ) (axerFracSum m)
+  have hnum2 : |1 + axerFracSum m| ≤ 1 + (Nat.sqrt m : ℝ)
+      + 8 * (C + 1) * (m:ℝ) * Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt m : ℝ)))) * (1 + Real.log (m:ℝ)) := by
+    have hE : (0:ℝ) ≤ Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt m : ℝ)))) := le_of_lt (Real.exp_pos _)
+    have hcoef : (0:ℝ) ≤ 8 * (C + 1) * (m:ℝ) * (1 + Real.log (m:ℝ)) := by
+      have h1 : (0:ℝ) ≤ Real.log (m:ℝ) := Real.log_nonneg (by exact_mod_cast hm1)
+      positivity
+    nlinarith [hnum, hfrac, mul_nonneg hcoef hE]
+  have hmne : (m:ℝ) ≠ 0 := ne_of_gt hmpos
+  have hsqrt_nat_le : (Nat.sqrt m : ℝ) ≤ Real.sqrt (m:ℝ) := by
+    apply Real.le_sqrt_of_sq_le
+    exact_mod_cast Nat.sqrt_le' m
+  calc |1 + axerFracSum m| / (m:ℝ)
+      ≤ (1 + (Nat.sqrt m : ℝ)
+          + 8 * (C + 1) * (m:ℝ) * Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt m : ℝ)))) * (1 + Real.log (m:ℝ))) / (m:ℝ) :=
+        div_le_div_of_nonneg_right hnum2 hmpos.le
+    _ = 1 / (m:ℝ) + (Nat.sqrt m : ℝ) / (m:ℝ)
+          + 8 * (C + 1) * Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt m : ℝ)))) * (1 + Real.log (m:ℝ)) := by
+        field_simp
+    _ ≤ 1 / (m:ℝ) + 1 / Real.sqrt (m:ℝ)
+          + 8 * (C + 1) * Real.exp (-(c * Real.sqrt (Real.log (Nat.sqrt m : ℝ)))) * (1 + Real.log (m:ℝ)) := by
+        have hsq : Real.sqrt (m:ℝ) * Real.sqrt (m:ℝ) = (m:ℝ) := by
+          rw [← pow_two]; exact Real.sq_sqrt hmpos.le
+        have hratio : (Nat.sqrt m : ℝ) / (m:ℝ) ≤ 1 / Real.sqrt (m:ℝ) := by
+          have hs : (0:ℝ) < Real.sqrt (m:ℝ) := Real.sqrt_pos.mpr hmpos
+          rw [div_le_div_iff₀ hmpos hs, one_mul]
+          nlinarith [hsqrt_nat_le, Real.sqrt_nonneg (m:ℝ), hsq]
+        linarith [hratio]

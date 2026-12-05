@@ -4444,3 +4444,20 @@ The remaining analytic bound side of η₁ (`|log N · M1Nat ⌊vaughanU N⌋| �
 using `m = ⌊vaughanU N⌋ ≥ vaughanU N/2`, `m ≤ N`, `log√m ≥ L^{1/4}/8`, and `Nat.sqrt m ≥ √m − 1 ≥ √m/2` for the `Nat.sqrt`-vs-`Real.sqrt` conversion. Planned for r215, then the uniform quantitative mean.
 
 State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
+
+## 187. Round 215 (internal §15.3: analytic bound side of η₁)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean`:
+* **`M1Nat_abs_le_axer`**: for `m ≥ 1`, `m ≥ D₀`,
+  `|M1Nat m| ≤ 1/m + 1/√m + 8(C+1)·exp(-c√log(Nat.sqrt m))·(1+log m)`
+  — proved from `axer_FracSum_bound` + `M1Nat m = (1+axerFracSum m)/m`
+  (`axer_M1U_natCast`, `axer_invSum_eq_div`) + `Nat.sqrt m ≤ √m` (so `(Nat.sqrt m)/m ≤ 1/√m`
+  via `Real.sq_sqrt`), with the exponential term kept in `Nat.sqrt m` form.
+
+Together with r214's `tendsto_eta1_growth`, the remaining step of η₁ is the conversion
+`exp(-c√log(Nat.sqrt m)) ≤ exp(-c'L^{1/8})`, needing the two-sided floor estimate
+`Nat.sqrt m ≥ √m/2` (from `Nat.lt_succ_sqrt`) and `log(Nat.sqrt m) ≥ L^{1/4}/8`
+(from `log m ≥ log(vaughanU N/2) = L^{1/4}/2 − log 2` and `L^{1/4} ≥ 16 log 2`).
+Those are planned for r216 together with the squeeze and the uniform quantitative mean.
+
+State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
