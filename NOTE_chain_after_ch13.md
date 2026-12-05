@@ -5182,3 +5182,40 @@ now available.
 `a < 1 < 2 < b`, then the horizontal-vanishing and left-line bounds (the analytic Step-4 skeleton).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,718 lines.
+
+## 219. Round 249 (rectangle residue identity for `tildeD11·K̃` — §15.3 Step 3/4, residue side)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (767 → 924 lines; new import
+`Goldbach.Chapter18b_TypeIPoles` for `tildeD11`), 2 declarations:
+
+* `vert_eq_rectBoundary`: pure algebra — the truncated vertical integral at `Re s = b` equals the
+  rectangle boundary integral plus the two horizontal edge integrals minus the vertical integral at
+  `Re s = a`;
+* **`rectBoundary_tildeD11_kernelE`**: for `a < 1 < 2 < b`, `T > 0`,
+  ```
+  rectBoundary (fun s => tildeD11 N s * phiHalfKernelE N s) a b T
+    = 2πi·(−(1/L)·Φ(2) + c₃·Φ(1))
+  ```
+  Proof: the two simple-pole layers `−(1/L)·K̃/(s−2)` and `c₃·K̃/(s−1)` are integrated with
+  `rectBoundary_div_sub_eq_two_pi_I_mul` (numerator `K̃` entire, r248), assembled by
+  `rectBoundary_add` with explicit edge integrability (continuity on each of the four edges), and the
+  kernel values `K̃(1) = Φ(1)`, `K̃(2) = Φ(2)` (r248) are substituted.
+
+### Consequence / remaining Step-4 obligations
+
+The residue sum produced here is **exactly** the quantity already bounded in
+`residue_cancellation_11_at_two` and `residue_cancellation_11_at_one` (`o(N/L)`).  Remaining for Step 4:
+the horizontal-edge vanishing and the left-vertical-line bound as `T → ∞`, plus the
+`D₁₁ − tildeD11` difference term.  Planned choice: `a = −1`, `b = 3`, `T = N³` (then the Perron
+truncation error of `D11_phiHalf_approx` is `≪ N³log³N/T = log³N = o(N/L)`, the horizontal edges are
+`≪ Σ_p‖w_p‖·N³/T ≈ log N = o(N/L)`, and the left vertical line is `≪ N^{−1}·Σ_p‖w_p‖·log T = o(N/L)`
+using the pointwise bound `K̃(s) = Σ_p w_p y_p^s/s` (`Σ_p w_p = 0`)).
+
+### Next bricks (r250)
+
+1. `phiHalfKernel_norm_le`: for `s ≠ 0`, `‖K̃(s)‖ ≤ (Σ_p‖w_p‖·y_p^{s.re})/‖s‖`;
+2. the sums `Σ_p ‖w_p‖ ≪ log N` (from `kappa_symPartialSum_le_log_general`) and
+   `Σ_q ‖D11Coeff‖ ≪ N²log²N` (from the `Λ₁` and `ρ` mean bounds);
+3. horizontal-edge and left-vertical-line bounds as `T → ∞`.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,875 lines.

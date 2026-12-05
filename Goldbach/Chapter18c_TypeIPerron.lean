@@ -1,4 +1,5 @@
 import Goldbach.PerronD31
+import Goldbach.Chapter18b_TypeIPoles
 
 /-!
 # Truncated Perron representation of `D_{1,1}` (paper §15.3 Step 1, kernel level)
@@ -763,5 +764,161 @@ lemma phiHalfKernelE_one (N : ℕ) : phiHalfKernelE N 1 = residuePhi N 1 := by
 /-- **Kernel value at the pole `s = 2`**: `K̃(2) = Φ(2) = Σ_k κ(k)(N+k)`. -/
 lemma phiHalfKernelE_two (N : ℕ) : phiHalfKernelE N 2 = residuePhi N 2 := by
   rw [phiHalfKernelE_eq_phiHalfKernel N two_ne_zero, phiHalfKernel_two]
+
+
+/-- **Vertical/rectangle decomposition of the truncated contour integral** (pure algebra):
+the vertical integral at `Re s = b` equals the rectangle boundary integral plus the two horizontal
+edge integrals minus the vertical integral at `Re s = a`. -/
+theorem vert_eq_rectBoundary (f : ℂ → ℂ) (a b T : ℝ) :
+    I • (∫ t : ℝ in (-T)..T, f ((b : ℂ) + t * I))
+      = rectBoundary f a b T
+        + (∫ x : ℝ in a..b, f ((x : ℂ) + T * I))
+        - (∫ x : ℝ in a..b, f ((x : ℂ) + (-T) * I))
+        + I • (∫ t : ℝ in (-T)..T, f ((a : ℂ) + t * I)) := by
+  simp only [rectBoundary, smul_eq_mul]
+  ring
+
+/-- **Rectangle residue identity for `tildeD11·K̃`** (paper §15.3 Step 3/4, residue side):
+for a rectangle straddling the poles `s = 1` and `s = 2` (`a < 1 < 2 < b`), the boundary integral of
+`tildeD11·K̃` equals `2πi` times the residue sum `−(1/L)·Φ(2) + c₃·Φ(1)`. -/
+theorem rectBoundary_tildeD11_kernelE (N : ℕ) {a b T : ℝ}
+    (ha : a < 1) (hb : 2 < b) (hT : 0 < T) :
+    rectBoundary (fun s => tildeD11 N s * phiHalfKernelE N s) a b T
+      = (2 * π * I : ℂ) *
+          (-((1 : ℂ) / (logN N : ℂ)) * residuePhi N 2 + (constC3 : ℂ) * residuePhi N 1) := by
+  have hK : Differentiable ℂ (phiHalfKernelE N) := differentiable_phiHalfKernelE N
+  have hb2 : ∀ w : ℝ, IntervalIntegrable (fun x : ℝ =>
+      phiHalfKernelE N ((x : ℂ) + (-T) * I) / (((x : ℂ) + (-T) * I) - (w : ℂ))) volume a b := by
+    intro w
+    apply Continuous.intervalIntegrable
+    refine Continuous.div (hK.continuous.comp (by fun_prop)) (by fun_prop) ?_
+    intro x h
+    have him := congrArg Complex.im h
+    simp at him
+    linarith
+  have ht2 : ∀ w : ℝ, IntervalIntegrable (fun x : ℝ =>
+      phiHalfKernelE N ((x : ℂ) + T * I) / (((x : ℂ) + T * I) - (w : ℂ))) volume a b := by
+    intro w
+    apply Continuous.intervalIntegrable
+    refine Continuous.div (hK.continuous.comp (by fun_prop)) (by fun_prop) ?_
+    intro x h
+    have him := congrArg Complex.im h
+    simp at him
+    linarith
+  have hr2 : ∀ w : ℝ, w ≠ b → IntervalIntegrable (fun t : ℝ =>
+      phiHalfKernelE N ((b : ℂ) + t * I) / (((b : ℂ) + t * I) - (w : ℂ))) volume (-T) T := by
+    intro w hw
+    apply Continuous.intervalIntegrable
+    refine Continuous.div (hK.continuous.comp (by fun_prop)) (by fun_prop) ?_
+    intro t h
+    have hre := congrArg Complex.re h
+    simp at hre
+    exact hw (by linarith)
+  have hl2 : ∀ w : ℝ, w ≠ a → IntervalIntegrable (fun t : ℝ =>
+      phiHalfKernelE N ((a : ℂ) + t * I) / (((a : ℂ) + t * I) - (w : ℂ))) volume (-T) T := by
+    intro w hw
+    apply Continuous.intervalIntegrable
+    refine Continuous.div (hK.continuous.comp (by fun_prop)) (by fun_prop) ?_
+    intro t h
+    have hre := congrArg Complex.re h
+    simp at hre
+    exact hw (by linarith)
+  have hcong : rectBoundary (fun s => tildeD11 N s * phiHalfKernelE N s) a b T
+      = rectBoundary (fun s => (-((1 : ℂ) / (logN N : ℂ))) * (phiHalfKernelE N s / (s - 2))
+          + (constC3 : ℂ) * (phiHalfKernelE N s / (s - 1))) a b T := by
+    apply rectBoundary_congr
+    · intro x _
+      have hs : ((x : ℂ) + (-T) * I) ≠ 2 := by
+        intro h
+        have him := congrArg Complex.im h
+        simp at him
+        linarith
+      have hs1 : ((x : ℂ) + (-T) * I) ≠ 1 := by
+        intro h
+        have him := congrArg Complex.im h
+        simp at him
+        linarith
+      unfold tildeD11
+      field_simp
+    · intro x _
+      have hs : ((x : ℂ) + T * I) ≠ 2 := by
+        intro h
+        have him := congrArg Complex.im h
+        simp at him
+        linarith
+      have hs1 : ((x : ℂ) + T * I) ≠ 1 := by
+        intro h
+        have him := congrArg Complex.im h
+        simp at him
+        linarith
+      unfold tildeD11
+      field_simp
+    · intro t _
+      have hs : ((b : ℂ) + t * I) ≠ 2 := by
+        intro h
+        have hre := congrArg Complex.re h
+        simp at hre
+        linarith
+      have hs1 : ((b : ℂ) + t * I) ≠ 1 := by
+        intro h
+        have hre := congrArg Complex.re h
+        simp at hre
+        linarith
+      unfold tildeD11
+      field_simp
+    · intro t _
+      have hs : ((a : ℂ) + t * I) ≠ 2 := by
+        intro h
+        have hre := congrArg Complex.re h
+        simp at hre
+        linarith
+      have hs1 : ((a : ℂ) + t * I) ≠ 1 := by
+        intro h
+        have hre := congrArg Complex.re h
+        simp at hre
+        linarith
+      unfold tildeD11
+      field_simp
+  have ha2 : a < (2 : ℂ).re := by simpa using (show a < (2 : ℝ) by linarith)
+  have hb2' : (2 : ℂ).re < b := by simpa using (show (2 : ℝ) < b by linarith)
+  have hT1' : -T < (2 : ℂ).im := by simpa using (show (-T : ℝ) < 0 by linarith)
+  have hT2' : (2 : ℂ).im < T := by simpa using hT
+  have ha1 : a < (1 : ℂ).re := by simpa using (show a < (1 : ℝ) by linarith)
+  have hb1' : (1 : ℂ).re < b := by simpa using (show (1 : ℝ) < b by linarith)
+  have hT1'' : -T < (1 : ℂ).im := by simpa using (show (-T : ℝ) < 0 by linarith)
+  have hT2'' : (1 : ℂ).im < T := by simpa using hT
+  have h2 := rectBoundary_div_sub_eq_two_pi_I_mul (f := phiHalfKernelE N) (w := 2)
+    (a := a) (b := b) (T := T) ha2 hb2' hT1' hT2' hK
+  have h1 := rectBoundary_div_sub_eq_two_pi_I_mul (f := phiHalfKernelE N) (w := 1)
+    (a := a) (b := b) (T := T) ha1 hb1' hT1'' hT2'' hK
+  rw [hcong]
+  have hsm1 : (fun s : ℂ => (-((1 : ℂ) / (logN N : ℂ))) * (phiHalfKernelE N s / (s - 2)))
+      = (fun s : ℂ => (-((1 : ℂ) / (logN N : ℂ))) • (phiHalfKernelE N s / (s - 2))) := by
+    funext s
+    rw [smul_eq_mul]
+  have hsm2 : (fun s : ℂ => (constC3 : ℂ) * (phiHalfKernelE N s / (s - 1)))
+      = (fun s : ℂ => (constC3 : ℂ) • (phiHalfKernelE N s / (s - 1))) := by
+    funext s
+    rw [smul_eq_mul]
+  have hsum : (fun s : ℂ => (-((1 : ℂ) / (logN N : ℂ))) * (phiHalfKernelE N s / (s - 2))
+        + (constC3 : ℂ) * (phiHalfKernelE N s / (s - 1)))
+      = ((fun s : ℂ => (-((1 : ℂ) / (logN N : ℂ))) • (phiHalfKernelE N s / (s - 2)))
+          + (fun s : ℂ => (constC3 : ℂ) • (phiHalfKernelE N s / (s - 1)))) := by
+    funext s
+    simp only [Pi.add_apply]
+    rw [smul_eq_mul, smul_eq_mul]
+  rw [hsum]
+  rw [rectBoundary_add
+    (fun s : ℂ => (-((1 : ℂ) / (logN N : ℂ))) • (phiHalfKernelE N s / (s - 2)))
+    (fun s : ℂ => (constC3 : ℂ) • (phiHalfKernelE N s / (s - 1))) a b T
+    ((hb2 2).const_mul (-((1 : ℂ) / (logN N : ℂ)))) ((ht2 2).const_mul (-((1 : ℂ) / (logN N : ℂ))))
+    ((hr2 2 (by linarith : (2 : ℝ) ≠ b)).const_mul (-((1 : ℂ) / (logN N : ℂ))))
+    ((hl2 2 (by linarith : (2 : ℝ) ≠ a)).const_mul (-((1 : ℂ) / (logN N : ℂ))))
+    ((hb2 1).const_mul (constC3 : ℂ)) ((ht2 1).const_mul (constC3 : ℂ))
+    ((hr2 1 (by linarith : (1 : ℝ) ≠ b)).const_mul (constC3 : ℂ))
+    ((hl2 1 (by linarith : (1 : ℝ) ≠ a)).const_mul (constC3 : ℂ))]
+  rw [rectBoundary_smul, rectBoundary_smul, h2, h1, phiHalfKernelE_two, phiHalfKernelE_one]
+  simp only [smul_eq_mul]
+  ring
 
 end
