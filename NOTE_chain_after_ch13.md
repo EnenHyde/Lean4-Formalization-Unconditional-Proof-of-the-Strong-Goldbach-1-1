@@ -6051,3 +6051,36 @@ Then:
 
 71 modules / 72 files / **95,414 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
 local + mirror verify 91/91.  GitHub push still blocked (network reset); **3 commits queued locally**.
+
+## 242. Round 273 (Mertens bound extracted from `pnt_effective`; new module `Chapter14d`)
+
+New module `Goldbach/Chapter14d_MertensAbel.lean` (registered, 73 files total):
+
+* **`exists_mertensM_bound`**: from the classical axiom `pnt_effective`,
+  `∃ c C x₀ > 0, ∀ x ≥ x₀, |M(x)| ≤ C·x·e^{−c√log x}` (unfolding the `BigO` witness and normalizing
+  the absolute values);
+* **`eventually_mertensM_abs_le`**: the ℕ-indexed form used by `moebius_sum_abel`;
+* **`eventually_mertensM_div_abs_le`**: `|M(n)|/n ≤ C e^{−c√log n}`.
+
+These are the convergence inputs for the Lemma 14.10 evaluation through the discrete Abel identity
+`moebius_sum_abel` (Chapter 15) applied to the Möbius-weighted sums
+`Σ_{d≤D} μ(d)/d` and `Σ_{d≤D} μ(d)log d/d`.
+
+### Observation recorded for r274
+
+The factorial form (§241) and the classical identity `Σ_{d≤Y} μ(d)⌊Y/d⌋ = 1`
+(`axer_sum_moebius_floor_eq_one`) suggest the following elementary evaluation route for Lemma 14.10
+*avoiding* the identification of the Abel limit of `Σ μ(d)/d`:
+
+* group the all-`d` sum with `Σ_{d|n} μ(d) = [n=1]` to isolate the `d ≤ U` range;
+* Stirling expansion `log(m!) = m log m − m + O(log m)` for `m = ⌊X/d⌋`, `d ≤ U`;
+* the only number-theoretic inputs are the Mertens bound (this round) and the Chebyshev bound
+  `ψ(V) = O(V)` (from `pnt_effective`).
+
+Detailed bookkeeping of the `ψ(V)` term is the next brick (r274): prove
+`Σ_{d} μ(d) S_V(⌊X/d⌋) = ψ(V)` using `Σ_{d} μ(d)⌊Y/d⌋ = 1`.
+
+### State
+
+72 modules / 73 files / **95,478 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92; GitHub push synchronised (network recovered).

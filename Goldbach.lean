@@ -65,3 +65,4 @@ import Goldbach.Chapter18b_TypeIPoles
 import Goldbach.Chapter18c_TypeIPerron
 import Goldbach.Chapter19c_V31Difference
 import Goldbach.Chapter14c_Lambda3Prefix
+import Goldbach.Chapter14d_MertensAbel
