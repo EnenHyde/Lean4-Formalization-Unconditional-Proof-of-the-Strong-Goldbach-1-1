@@ -1344,4 +1344,68 @@ theorem exists_bound_moebius_inv_div :
     add_le_add hfirst hsecond
   linarith
 
+/-- The `V`-truncated von-Mangoldt sum `ψ_V = Σ_{e≤V} Λ(e)`. -/
+noncomputable def psiTrunc (N X : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N), vonMangoldt e
+
+/-- The truncated inner sum `S_V(m) = Σ_{e≤V} Λ(e)⌊m/e⌋`. -/
+noncomputable def SVsum (N X m : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+    vonMangoldt e * ((m / e : ℕ) : ℝ)
+
+/-- **Lemma 14.10, decomposition step**: the `Λ₃` prefix sum equals
+`ψ(X) − ψ_V(N) − Σ_{d≤U} μ(d)[log((X/d)!) − S_V(⌊X/d⌋)]`. -/
+theorem sum_Lambda3_eq_psi_sub_small (N X : ℕ) :
+    (∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+      = chebyshevPsi (X : ℝ) - psiTrunc N X
+        - ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+            moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)) := by
+  classical
+  -- the "big" part (d > U) from the factorial form
+  have hfact0 := sum_Lambda3_eq_factorial N X
+  have hfact : (∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+      = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => vaughanU N < (d:ℝ)),
+          moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)) := by
+    rw [hfact0]
+    apply Finset.sum_congr rfl
+    intro d hd
+    simp only [SVsum]
+  -- split the range `d ≤ X` at `d > U`
+  have hnot : (Finset.range (X + 1)).filter (fun d : ℕ => ¬ vaughanU N < (d:ℝ))
+      = (Finset.range (X + 1)).filter (fun d : ℕ => (d:ℝ) ≤ vaughanU N) := by
+    apply Finset.filter_congr
+    intro d hd
+    exact not_lt
+  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range (X + 1))
+    (fun d : ℕ => vaughanU N < (d:ℝ))
+    (fun d => moebius d *
+      (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+  -- the all-`d` sum equals `ψ(X) − ψ_V`
+  have hall : (∑ d ∈ Finset.range (X + 1),
+        moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+      = chebyshevPsi (X : ℝ) - psiTrunc N X := by
+    have h1 : (∑ d ∈ Finset.range (X + 1), moebius d * Real.log (((X / d).factorial : ℕ) : ℝ))
+        = chebyshevPsi (X : ℝ) := (chebyshevPsi_eq_sum_mu_log_factorial X).symm
+    have h2 : (∑ d ∈ Finset.range (X + 1), moebius d * SVsum N X (X / d))
+        = psiTrunc N X := sum_moebius_mul_SV_eq N X
+    have hdist : (∑ d ∈ Finset.range (X + 1),
+          moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+        = (∑ d ∈ Finset.range (X + 1), moebius d * Real.log (((X / d).factorial : ℕ) : ℝ))
+          - ∑ d ∈ Finset.range (X + 1), moebius d * SVsum N X (X / d) := by
+      rw [← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+    rw [hdist, h1, h2]
+  -- rewrite the big part as `all − small`
+  have hbig : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => vaughanU N < (d:ℝ)),
+        moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)))
+      = (chebyshevPsi (X : ℝ) - psiTrunc N X)
+        - ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d:ℝ) ≤ vaughanU N),
+            moebius d * (Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)) := by
+    conv_rhs => rw [← hall]
+    rw [← hsplit, hnot]
+    ring
+  rw [hfact, hbig]
+
 end Goldbach

@@ -6472,3 +6472,36 @@ With `M₁(U)=O(1)` and `C(U)=O(1)` now available:
 2. Stirling (§245) and the Abel sums evaluated with `M₁(U)`, `C(U)` (§255, §256);
 3. `Σ_{d>U} μ(d)⌊N/d⌋ = o(N)` (Abel + Mertens) and `ψ(V)=O(V)`;
 4. conclude `F(N) = −M₁(U)·N log N + O(N)` (Lemma 14.10 / (14.12)).
+
+## 257. Round 288 (Lemma 14.10 decomposition step PROVED)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1348 → 1412 lines):
+
+* new definitions `psiTrunc N X = Σ_{e≤V} Λ(e)`, `SVsum N X m = Σ_{e≤V} Λ(e)⌊m/e⌋`;
+* **`sum_Lambda3_eq_psi_sub_small`**: the decomposition
+  ```
+  Σ_{n≤X} Λ₃(n)
+    = ψ(X) − ψ_V(N) − Σ_{d≤U} μ(d)[ log((X/d)!) − S_V(⌊X/d⌋) ]
+  ```
+  Proof: factorial form (§241) → split `range(X+1)` at `d > U` via
+  `sum_filter_add_sum_filter_not` (`¬(U<d) ↔ d≤U`); the "all-`d`" sum equals
+  `ψ(X) − ψ_V` by `chebyshevPsi_eq_sum_mu_log_factorial` (§244) and
+  `sum_moebius_mul_SV_eq` (§243).
+
+This reduces Lemma 14.10 to evaluating the **small-`d` Möbius sum**
+`Σ_{d≤U} μ(d)[log((X/d)!) − S_V(⌊X/d⌋)]` (plus `ψ(X) − ψ_V`).
+
+### Next (r289): evaluate the small-`d` sum
+
+1. Stirling (§245): `log(m!) = m log m − m + O(1+log m)`, `m = ⌊X/d⌋`;
+2. `m log m = m log(X/d) + O(1)` (since `m = X/d + O(1)`);
+3. `S_V(m) = m·A_V − r`, `|r| ≤ ψ_V`, `A_V = Σ_{e≤V}Λ(e)/e`;
+4. key exact identity `Σ_{d≤U} μ(d)⌊X/d⌋ = 1 − Σ_{d>U} μ(d)⌊X/d⌋` and
+   `Σ_{d≤U} μ(d)⌊X/d⌋ = X·M1U(U) + O(U)` (floor error ≤ 1 per term);
+5. main term: `−X·M1U(U)·log X`; remainder `O(X)` from `C(U)=O(1)` (§255) and
+   `ψ_V = O(V)`, `A_V = O(log²V)`, `UV = o(X)`.
+
+### State
+
+72 modules / 73 files / **96,826 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
