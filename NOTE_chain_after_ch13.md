@@ -5335,3 +5335,34 @@ main term is handled by the weighted κ-sum machinery (Φ(1), Φ(2), Φ′(2) ty
 3. signed κ-weighted bounds for the main term, absolute bound for the remainder.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,341 lines.
+
+## 223. Round 254 (interval form of `c_M`; explicit main-term difference and `α(u)` bounds)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (1351 → 1449 lines, 5 declarations):
+
+* `one_le_sub_iff` : `1 ≤ M − n ↔ n ≤ M − 1` (`M ≥ 1`); `sub_le_iff_sub_le` : `M − n ≤ N ↔ M − N ≤ n`
+  (via `Nat.sub_le_iff_le_add`) — the two arithmetic facts behind the indicator split;
+* **`D11Diag_eq_sum_Icc_rhoSeq`**: the diagonal coefficient as the interval `ρ`-sum
+  ```
+  c_M = Σ_{n ∈ Icc (max 1 (M−N)) (min N (M−1))} Λ₁(M−n)·ρ_n
+  ```
+  (the indicator `1 ≤ M−n ∧ M−n ≤ N` cuts `Icc 1 N` exactly down to this interval);
+* **`lam1_main_eq`**: for `u ≥ 2`,
+  `Λ₁^main(u) = M₁(U)·(log u + α(u)) − (B(U) + M₁(U))`,  `α(u) = (u−1)·log(u/(u−1))`;
+* **`alpha_bounds`**: `1 − 1/u ≤ α(u) ≤ 1` (i.e. `α = 1 + O(1/u)`), from `one_sub_inv_le_log`
+  (`Chapter14_Vaughan.lean:957`) and `Real.log_le_sub_one_of_pos`.
+
+### Plan (r255): assemble the coefficient decomposition
+
+1. split the interval at the mean-form threshold `T`: small-`u` part (`M−n ≤ T`) and large-`u` part
+   (`M−n ≥ T+1`); substitute `eventually_vaughanLambda1_main_decomp` on the latter, giving the exact
+   identity `c_M = Σ_large Λ₁^main·ρ + Σ_large (E-diff)·ρ + Σ_small Λ₁·ρ`;
+2. rewrite the main part with `lam1_main_eq` + `alpha_bounds`:
+   `Σ_large Λ₁^main·ρ = M₁(U)[Σ log(M−n)ρ_n + Σ α(M−n)ρ_n] − (B(U)+M₁(U))·Σ_large ρ_n`;
+3. the `Σ_large ρ_n` term, after κ-weighting, is a **partial κ-sum**
+   `Σ_n ρ_n Σ_{k>n} κ(k)`; bound it with the sharp symmetric κ-sums of Lemma 18.7a
+   (`Chapter18:1228`, `kappa_symPartialSum_le_log_general`) together with `kappa_even`; the `E` and
+   small-`u` parts are absolutely bounded (subexponential `U, P, M₁(U)` versus `N`);
+4. remaining crux: the `M₁(U)·Σ log(M−n)ρ_n` term (see `PerronD31:1015-1030` weighted κ-log sums).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,439 lines.

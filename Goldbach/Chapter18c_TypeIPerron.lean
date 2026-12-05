@@ -1348,4 +1348,102 @@ lemma eventually_vaughanLambda1_main_decomp :
   unfold lam1_main
   ring
 
+
+/-- `1 ≤ M − n ↔ n ≤ M − 1` (for `M ≥ 1`). -/
+lemma one_le_sub_iff {M n : ℕ} (hM : 1 ≤ M) : 1 ≤ M - n ↔ n ≤ M - 1 := by
+  constructor <;> omega
+
+/-- `M − n ≤ N ↔ M − N ≤ n` (no side conditions). -/
+lemma sub_le_iff_sub_le {M N n : ℕ} : M - n ≤ N ↔ M - N ≤ n := by
+  rw [Nat.sub_le_iff_le_add, Nat.sub_le_iff_le_add, Nat.add_comm N n]
+
+/-- The diagonal `D11` coefficient as an interval sum over `ρ` (the indicator
+`1 ≤ M−n ∧ M−n ≤ N` cuts `Icc 1 N` down to `Icc (max 1 (M−N)) (min N (M−1))`). -/
+lemma D11Diag_eq_sum_Icc_rhoSeq (N M : ℕ) (hM : 1 ≤ M) :
+    D11Diag N M
+      = ((∑ n ∈ Finset.Icc (max 1 (M - N)) (min N (M - 1)),
+          vaughanLambda1 N (M - n) * rhoSeq N n : ℝ) : ℂ) := by
+  rw [D11Diag_eq_sum_rhoSeq]
+  congr 1
+  rw [← Finset.sum_filter]
+  apply Finset.sum_congr ?_ (fun _ _ => rfl)
+  ext n
+  simp only [Finset.mem_filter, Finset.mem_Icc]
+  constructor
+  · rintro ⟨⟨hn1, hnN⟩, hm1, hmN⟩
+    have h1 : n ≤ M - 1 := (one_le_sub_iff hM).mp hm1
+    have h2 : M - N ≤ n := (sub_le_iff_sub_le).mp hmN
+    exact ⟨max_le hn1 h2, le_min hnN h1⟩
+  · rintro ⟨hLn, hnU⟩
+    have hn1 : 1 ≤ n := le_trans (le_max_left 1 (M - N)) hLn
+    have hnN : n ≤ N := le_trans hnU (min_le_left N (M - 1))
+    have h1 : 1 ≤ M - n := by
+      refine (one_le_sub_iff hM).mpr ?_
+      omega
+    have h2 : M - n ≤ N := by
+      refine (sub_le_iff_sub_le).mpr ?_
+      omega
+    exact ⟨⟨hn1, hnN⟩, h1, h2⟩
+
+/-- The main-term difference in explicit form (for `u ≥ 2`):
+`Λ₁^main(u) = M₁(U)·(log u + (u−1)·log(u/(u−1))) − (B(U) + M₁(U))`. -/
+lemma lam1_main_eq (N u : ℕ) (hu : 2 ≤ u) :
+    lam1_main N u
+      = M1Nat ⌊vaughanU N⌋₊ *
+          (Real.log (u : ℝ) + ((u : ℝ) - 1) * Real.log ((u : ℝ) / ((u : ℝ) - 1)))
+        - (BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊) := by
+  unfold lam1_main A_main
+  have hu1 : 1 ≤ u := by omega
+  have hcast : ((u - 1 : ℕ) : ℝ) = (u : ℝ) - 1 := by
+    rw [Nat.cast_sub hu1]
+    norm_num
+  rw [hcast]
+  have hden : (0 : ℝ) < ((u : ℝ) - 1) := by
+    have h2 : (2 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu
+    linarith
+  rw [Real.log_div (by positivity : ((u : ℝ)) ≠ 0) (ne_of_gt hden)]
+  field_simp
+  ring
+
+/-- The bounded correction `(u−1)·log(u/(u−1))` lies in `[1 − 1/u, 1]`. -/
+lemma alpha_bounds (u : ℕ) (hu : 2 ≤ u) :
+    1 - 1 / (u : ℝ) ≤ ((u : ℝ) - 1) * Real.log ((u : ℝ) / ((u : ℝ) - 1))
+      ∧ ((u : ℝ) - 1) * Real.log ((u : ℝ) / ((u : ℝ) - 1)) ≤ 1 := by
+  have hu1 : 1 ≤ u := by omega
+  have hcast : ((u - 1 : ℕ) : ℝ) = (u : ℝ) - 1 := by
+    rw [Nat.cast_sub hu1]
+    norm_num
+  have huR : (0 : ℝ) < (u : ℝ) := by exact_mod_cast (by omega : 0 < u)
+  have hden : (0 : ℝ) < ((u : ℝ) - 1) := by
+    have h2 : (2 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu
+    linarith
+  have hx1 : (1 : ℝ) ≤ (u : ℝ) / ((u : ℝ) - 1) := by
+    rw [le_div_iff₀ hden]
+    linarith
+  constructor
+  · -- lower bound: `1 − x⁻¹ ≤ log x` with `x = u/(u−1)`
+    have hlog := one_sub_inv_le_log hx1
+    have hinv : ((u : ℝ) / ((u : ℝ) - 1))⁻¹ = ((u : ℝ) - 1) / (u : ℝ) := by
+      rw [inv_div]
+    rw [hinv] at hlog
+    have h1 : (1 : ℝ) - ((u : ℝ) - 1) / (u : ℝ) = 1 / (u : ℝ) := by
+      field_simp
+      ring
+    rw [h1] at hlog
+    have := mul_le_mul_of_nonneg_left hlog (le_of_lt hden)
+    calc 1 - 1 / (u : ℝ) = ((u : ℝ) - 1) * (1 / (u : ℝ)) := by
+          field_simp
+      _ ≤ ((u : ℝ) - 1) * Real.log ((u : ℝ) / ((u : ℝ) - 1)) := this
+  · -- upper bound: `log x ≤ x − 1`
+    have hlog := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < (u : ℝ) / ((u : ℝ) - 1))
+    have h1 : (u : ℝ) / ((u : ℝ) - 1) - 1 = 1 / ((u : ℝ) - 1) := by
+      field_simp
+      ring
+    rw [h1] at hlog
+    have := mul_le_mul_of_nonneg_left hlog (le_of_lt hden)
+    calc ((u : ℝ) - 1) * Real.log ((u : ℝ) / ((u : ℝ) - 1))
+        ≤ ((u : ℝ) - 1) * (1 / ((u : ℝ) - 1)) := this
+      _ = 1 := by
+          field_simp
+
 end
