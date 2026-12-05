@@ -1350,3 +1350,135 @@ theorem L1tErrorEnv_mellin_integral_bound (X₁ : ℝ) (J N : ℕ) (σ : ℝ)
         + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
             * (1 / (σ - 1))
         + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) := hcomb
+
+set_option maxHeartbeats 1600000
+
+
+/-- **Step-4 difference-term bound at `σ = 2 − δ`** (`0 < δ < 1`): the Mellin integral of the explicit
+Type-I error with weight `t^{1−δ}` is bounded by `N^δ`-type coefficients. -/
+theorem L1tErrorEnv_mellin_integral_bound_delta (X₁ : ℝ) (J N : ℕ) (δ : ℝ)
+    (hN : 1 ≤ N) (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    ∫ t in (1/(N:ℝ))..1, t ^ ((2 - δ) - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ 2 * ((N:ℝ) ^ δ / δ)
+        + 4 * eta1Quant N * ((N:ℝ) ^ δ / δ)
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (1 - δ)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / (2 - δ))
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (1 - δ))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (2 - δ + J))) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hσ1 : 1 < 2 - δ := by linarith
+  have hσ2 : 2 - δ < 2 := by linarith
+  have h := L1tErrorEnv_mellin_integral_bound X₁ J N (2 - δ) hN hσ1 hσ2
+  have hsub : 2 - (2 - δ) = δ := by ring
+  have hone : (2 - δ) - 1 = 1 - δ := by ring
+  have hJ : (2 - δ) + (J:ℝ) = 2 - δ + (J:ℝ) := by ring
+  have hpow : (1/(N:ℝ)) ^ (-δ) = (N:ℝ) ^ δ := by
+    rw [Real.rpow_neg (by positivity)]
+    rw [Real.div_rpow one_pos.le hNpos.le, Real.one_rpow]
+    simp
+  rw [show (2 - δ) - 2 = -δ by ring, hpow] at h
+  simpa [hsub, hone, hJ] using h
+
+/-- **Simplified Step-4 difference-term bound**: for `0 < δ ≤ 1/2` the `σ = 2 − δ` bound collapses to
+a compact coefficient form. -/
+theorem L1tErrorEnv_mellin_integral_bound_delta_simple (X₁ : ℝ) (J N : ℕ) (δ : ℝ)
+    (hN : 1 ≤ N) (hδ0 : 0 < δ) (hδh : δ ≤ 1/2) :
+    ∫ t in (1/(N:ℝ))..1, t ^ ((2 - δ) - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ (2 + 4 * eta1Quant N) * ((N:ℝ) ^ δ / δ)
+        + 576 * (vaughanU N * (1 + Real.log (N:ℝ)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2))
+        + 4 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2)) := by
+  have hδ1 : δ < 1 := by linarith
+  have h := L1tErrorEnv_mellin_integral_bound_delta X₁ J N δ hN hδ0 hδ1
+  have h1 : (0:ℝ) < 1 - δ := by linarith
+  have h2 : (0:ℝ) < 2 - δ := by linarith
+  have h3 : (0:ℝ) < 2 - δ + (J:ℝ) := by
+    have hJ : (0:ℝ) ≤ (J:ℝ) := by positivity
+    linarith
+  have hV : (0:ℝ) ≤ vaughanU N := le_of_lt (vaughanU_pos N)
+  have hL : (0:ℝ) ≤ 1 + Real.log (N:ℝ) := by
+    have h1' : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+    linarith
+  -- pointwise coefficient comparisons
+  have e1 : (1:ℝ) / (1 - δ) ≤ 2 := by
+    rw [div_le_iff₀ h1]
+    linarith
+  have e2 : (1:ℝ) / (2 - δ) ≤ 1 := by
+    rw [div_le_one h2]
+    linarith
+  have e3 : (1:ℝ) / (2 - δ + (J:ℝ)) ≤ 1 := by
+    rw [div_le_one h3]
+    linarith
+  have hVlog : (0:ℝ) ≤ vaughanU N * (1 + Real.log (N:ℝ)) := mul_nonneg hV hL
+  have hn₀ : (0:ℝ) ≤ (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2) := by positivity
+  have hCE : (0:ℝ) ≤ (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1 := by
+    have hV1 : (1:ℝ) ≤ vaughanU N := by
+      unfold vaughanU
+      exact Real.one_le_sqrt.mpr (by simpa [paramP] using paramP_ge_one N)
+    have h2' : (0:ℝ) ≤ 1 + Real.log (vaughanU N) := by
+      have h3' : (0:ℝ) ≤ Real.log (vaughanU N) := Real.log_nonneg hV1
+      linarith
+    have h4 : (0:ℝ) ≤ (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) :=
+      mul_nonneg (by linarith) h2'
+    linarith
+  have hn₀' := mul_nonneg hCE hn₀
+  have hb : (0:ℝ) ≤ eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)) := by
+    have h1' : (0:ℝ) ≤ eta1Quant N := by unfold eta1Quant; positivity
+    have h2' : (0:ℝ) ≤ 1 + Real.log ((N:ℝ) + 2) := by
+      have hN1 : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN
+      have h3' : (0:ℝ) ≤ Real.log ((N:ℝ) + 2) := Real.log_nonneg (by linarith)
+      linarith
+    have hNn : (0:ℝ) ≤ (N:ℝ) := by positivity
+    have h4 : (0:ℝ) ≤ eta1Quant N * (N:ℝ) := mul_nonneg h1' hNn
+    have h5 : (0:ℝ) ≤ 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)) := by positivity
+    linarith
+  have hcN : (0:ℝ) ≤ (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2)) := by
+    have h1 : (0:ℝ) ≤ 1 / (Nat.factorial J : ℝ) := by positivity
+    have h2' : (0:ℝ) ≤ (N:ℝ) ^ (J + 2) := by positivity
+    nlinarith [h1, h2']
+  have hη : (0:ℝ) ≤ 2 + 4 * eta1Quant N := by
+    have h1' : (0:ℝ) ≤ eta1Quant N := by unfold eta1Quant; positivity
+    linarith
+  -- term-by-term monotone bounds
+  have t1 : 2 * ((N:ℝ) ^ δ / δ) + 4 * eta1Quant N * ((N:ℝ) ^ δ / δ)
+      = (2 + 4 * eta1Quant N) * ((N:ℝ) ^ δ / δ) := by ring
+  have t3 : 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (1 - δ)))
+      ≤ 576 * (vaughanU N * (1 + Real.log (N:ℝ))) := by
+    have hstep : vaughanU N * ((1 + Real.log (N:ℝ)) / (1 - δ))
+        ≤ 2 * (vaughanU N * (1 + Real.log (N:ℝ))) := by
+      calc vaughanU N * ((1 + Real.log (N:ℝ)) / (1 - δ))
+          = (vaughanU N * (1 + Real.log (N:ℝ))) * (1 / (1 - δ)) := by ring
+        _ ≤ (vaughanU N * (1 + Real.log (N:ℝ))) * 2 :=
+            mul_le_mul_of_nonneg_left e1 hVlog
+        _ = 2 * (vaughanU N * (1 + Real.log (N:ℝ))) := by ring
+    nlinarith [hstep]
+  have t4 : 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+        * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / (2 - δ))
+      ≤ 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+        * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) := by
+    have hH : (0:ℝ) ≤ 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+        * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) := by linarith [hn₀']
+    have hstep := mul_le_mul_of_nonneg_left e2 hH
+    linarith [hstep]
+  have t5 : 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+        * (1 / (1 - δ))
+      ≤ 4 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2))) := by
+    have hB : (0:ℝ) ≤ 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N
+        * (1 + Real.log ((N:ℝ) + 2))) := by linarith [hb]
+    have hstep := mul_le_mul_of_nonneg_left e1 hB
+    linarith [hstep]
+  have t6 : (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (2 - δ + (J:ℝ))))
+      ≤ (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2)) := by
+    have hform : (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (2 - δ + (J:ℝ))))
+        = ((1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2))) * (1 / (2 - δ + (J:ℝ))) := by
+      ring
+    rw [hform]
+    have hstep := mul_le_mul_of_nonneg_left e3 hcN
+    linarith [hstep]
+  nlinarith [h, t1, t3, t4, t5, t6]

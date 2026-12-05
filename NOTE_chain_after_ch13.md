@@ -4854,3 +4854,21 @@ This closes the explicit-`ε_M` Mellin integral estimate: it is the quantitative
 difference term `D₁₁ − D̃₁₁` at `σ = 2 − δ` in the Step-4/Step-5 chain.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,304 lines.
+## 208. Round 238 (Step-4 bound at `σ = 2 − δ` and its compact coefficient form)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1352 → 1484 lines, `set_option maxHeartbeats` bumped for
+the `Real.rpow_neg`/division normalization):
+
+* **`L1tErrorEnv_mellin_integral_bound_delta`**: for `0 < δ < 1`,
+  `∫_{1/N}^1 t^{1−δ}(2·L1tErrorEnv/t + c·N^{J+2}t^{J+1}/t) ≤ 2N^δ/δ + 4ηN^δ/δ
+   + 288V(1+log N)/(1−δ) + 2C_E n₀²/(2−δ) + 2b/(1−δ) + cN^{J+2}/(2−δ+J)`,
+  obtained from r237 by `σ = 2−δ`, `2−(2−δ)=δ`, `(2−δ)−1 = 1−δ` and the power identity
+  `(1/N)^{−δ} = N^δ` (`Real.rpow_neg` + `Real.div_rpow` + `Real.one_rpow`);
+* **`L1tErrorEnv_mellin_integral_bound_delta_simple`**: for `0 < δ ≤ 1/2` it collapses to the compact
+  coefficient form
+  `≤ (2+4η)·N^δ/δ + 576V(1+log N) + 2C_E n₀² + 4b + c·N^{J+2}`
+  (using `1/(1−δ) ≤ 2`, `1/(2−δ) ≤ 1`, `1/(2−δ+J) ≤ 1`),
+  the shape needed to compare the explicit error against the `s = 2` pole contribution `−1/L` and the
+  `Φ(2) ≪ N/P` cancellation term at scale `σ = 2 − δ`.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,436 lines.
