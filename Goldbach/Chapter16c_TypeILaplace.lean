@@ -197,3 +197,29 @@ lemma eventually_le_eps_of_tendsto_zero {f : ℕ → ℝ}
     simpa [Real.dist_eq, abs_sub_comm] using this
   filter_upwards [h, hfn] with N h1 h2
   exact le_of_lt (lt_of_le_of_lt (le_abs_self (f N)) h1)
+
+/-- `vaughanU N = exp((log N)^{1/4}/2)`. -/
+lemma vaughanU_eq_exp_quarter (N : ℕ) :
+    vaughanU N = Real.exp ((Real.log (N : ℝ)) ^ (1/4 : ℝ) / 2) := by
+  unfold vaughanU arcCutoff
+  rw [Real.sqrt_eq_rpow, ← Real.exp_mul]
+  congr 1
+  ring
+
+/-- `vaughanU N ≤ N` for `N ≥ 3`. -/
+lemma vaughanU_le_N (N : ℕ) (hN : 3 ≤ N) : vaughanU N ≤ (N : ℝ) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : (0:ℝ) < Real.log (N:ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  have hLge1 : (1:ℝ) ≤ Real.log (N:ℝ) := by
+    have h3 : Real.log 3 ≤ Real.log (N:ℝ) := Real.log_le_log (by norm_num) (by exact_mod_cast hN)
+    have hexp : Real.exp 1 ≤ (3:ℝ) := by linarith [Real.exp_one_lt_three]
+    have h1 : 1 = Real.log (Real.exp 1) := (Real.log_exp 1).symm
+    rw [h1]
+    exact le_trans (Real.log_le_log (Real.exp_pos 1) hexp) h3
+  have hquarter : (Real.log (N:ℝ)) ^ (1/4 : ℝ) ≤ Real.log (N:ℝ) := by
+    exact Real.rpow_le_self_of_one_le hLge1 (by norm_num : (1/4:ℝ) ≤ 1)
+  have hhalf : (Real.log (N:ℝ)) ^ (1/4 : ℝ) / 2 ≤ Real.log (N:ℝ) := by linarith
+  rw [vaughanU_eq_exp_quarter]
+  conv_rhs => rw [← Real.exp_log hNpos]
+  rw [Real.exp_le_exp]
+  exact hhalf

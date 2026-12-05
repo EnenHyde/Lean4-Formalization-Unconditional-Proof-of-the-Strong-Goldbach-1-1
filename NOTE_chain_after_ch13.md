@@ -4415,3 +4415,16 @@ Added to `Goldbach/Chapter16c_TypeILaplace.lean` (module gained `open Filter`):
 These are exactly the estimates that upgrade the Chapter14b truncation error `e^{-cL^{1/8}}` (from `M1Nat`/`axerFracSum`) so that `log N · M1Nat ⌊vaughanU N⌋ → 0` (η₁ of Lemma 15.7a) can be squeezed; next step: the η₁ squeeze and the uniform quantitative mean `Σ_{n≤u}Λ₁ = u + O(uη + U log u)`.
 
 State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
+
+## 185. Round 213 (backup r213 + §15.3 vaughanU asymptotics)
+
+**Backup r213** (new file, clean, no wrapper): `goldbach-ch122-Ch1-22-WIP-Prop17.9-r213-20261208.zip`, staging 18,142 files / 1,056.8 MB, zip 232.7 MB, sha256 `91A5E8DF60B9FDB1CAA01CF35BDB6D1A0D24E96764183AA1D56D7871E0FF4C86` (sidecar written), unpacked copy refreshed, script `D:\_work\backup_r213.ps1`.
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean`:
+* `vaughanU_eq_exp_quarter`: `vaughanU N = exp((log N)^{1/4}/2)` (from `arcCutoff` definition, `sqrt = rpow 1/2`, `exp_mul`);
+* `vaughanU_le_N`: `vaughanU N ≤ N` for `N ≥ 3` (via `(log N)^{1/4} ≤ log N` for `log N ≥ 1`, `Real.rpow_le_self_of_one_le`, and RHS-only `conv_rhs` rewrite through `Real.exp_log`).
+
+These give the two geometric inputs of the η₁ squeeze `log N · M1Nat ⌊vaughanU N⌋ → 0`:
+`m := ⌊vaughanU N⌋ ≥ vaughanU N/2` and `log m ≤ log N`. Next round: the η₁ squeeze itself (Axer bound `|M1Nat m| ≤ 1/m + 1/√m + 8(C+1)e^{-c√log√m}(1+log m)` + the three decay lemmas from r212 + `eventually_le_eps_of_tendsto_zero`), then the uniform quantitative Λ₁ mean.
+
+State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
