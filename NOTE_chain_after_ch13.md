@@ -6606,3 +6606,32 @@ local + mirror verify 92/92.
 
 72 modules / 73 files / **97,136 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 261. Round 292 (Möbius floor sum evaluated at the `U`-cut — Lemma 14.10 main-sum brick)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1650 → 1759 lines):
+
+* **`abs_sum_moebius_floor_sub_div_le`**: the total floor error of `Σ_{d≤U} μ(d)(⌊X/d⌋ − X/d)`
+  is at most the number of terms, `≤ U + 1` (each `|⌊X/d⌋ − X/d| ≤ 1`, `d = 0` term vanishes);
+* **`abs_sum_moebius_mul_floor_sub_mul_M1U_le`**: for `U = vaughanU N ≥ 1`, `X ≥ U`,
+  ```
+  |Σ_{d≤U} μ(d)⌊X/d⌋ − X·M1U(U)| ≤ X·(1/U) + (U+1)
+  ```
+  (combines the exact `X·(cut sum)` split, the §290 discrepancy `|cut sum − M1U(U)| ≤ 1/U`,
+  and the floor-error bound).
+
+This is the **main sum** of the Lemma 14.10 evaluation: in the Stirling step the term
+`logX·Σ_{d≤U}μ(d)⌊X/d⌋` produces the leading `X logX·M1U(U)` (with error `logX·(U + X/U)`).
+
+### Next (r293)
+
+1. weighted version: `Σ_{d≤U} μ(d)⌊X/d⌋·log d = X·C(U) + O(U log U + X log U/U)`
+   with `C(U) = Σ_{d≤U} μ(d)log d/d` bounded (§255);
+2. combine Stirling (§245, §258) with `S_V` approximation (§251) and
+   `ψ(X) − ψ_V` from the decomposition (§257);
+3. conclude Lemma 14.10: `F(X) = −M1U(U)·X logX + O(X)`.
+
+### State
+
+72 modules / 73 files / **97,245 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

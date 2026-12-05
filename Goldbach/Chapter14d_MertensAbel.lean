@@ -1646,4 +1646,113 @@ theorem abs_sum_moebius_div_cut_sub_M1U_le (U : ℝ) (hU1 : 1 ≤ U) (X : ℕ) (
         exact_mod_cast hcard
     _ = 1 / U := one_mul _
 
+/-- **Floor-error bound** for the Möbius sum: for `d ≥ 1`, `|⌊X/d⌋ − X/d| < 1`, so
+the total floor error is at most the number of terms `≤ U+1`. -/
+lemma abs_sum_moebius_floor_sub_div_le (N X : ℕ) :
+    |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+        moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)))|
+      ≤ vaughanU N + 1 := by
+  have hzero : ∀ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+      d = 0 → moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) = 0 := by
+    intro d hd hd0
+    subst hd0
+    simp [moebius_zero]
+  -- bound the sum by the number of terms (each term `< 1` in absolute value)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have hcard : ((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)).card
+      ≤ ⌊vaughanU N⌋₊ + 1 := by
+    calc ((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)).card
+        ≤ (Finset.range (⌊vaughanU N⌋₊ + 1)).card := by
+          refine Finset.card_le_card ?_
+          intro d hd
+          rw [Finset.mem_filter, Finset.mem_range] at hd
+          rw [Finset.mem_range]
+          have : d ≤ ⌊vaughanU N⌋₊ := Nat.le_floor hd.2
+          omega
+      _ = ⌊vaughanU N⌋₊ + 1 := Finset.card_range _
+  have hterm : ∀ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+      |moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ))| ≤ 1 := by
+    intro d hd
+    rw [Finset.mem_filter, Finset.mem_range] at hd
+    by_cases hd0 : d = 0
+    · subst hd0
+      simp [moebius_zero]
+    · have hdpos : (0:ℝ) < (d:ℝ) := by
+        have : 0 < d := Nat.pos_of_ne_zero hd0
+        exact_mod_cast this
+      have hfloor : ((X / d : ℕ) : ℝ) ≤ (X : ℝ) / (d : ℝ) := Nat.cast_div_le
+      have hupper : (X : ℝ) / (d : ℝ) ≤ ((X / d : ℕ) : ℝ) + 1 :=
+        cast_div_le_floor_add_one (X := X) (d := d) (by omega : 1 ≤ d)
+      have hmu : |moebius d| ≤ 1 := by
+        have h := ArithmeticFunction.abs_moebius_le_one (n := d)
+        have h' : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ (1:ℝ) := by exact_mod_cast h
+        simpa [moebius] using h'
+      rw [abs_mul]
+      have hb : |((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)| ≤ 1 := by
+        rw [abs_le]
+        constructor <;> linarith
+      calc |moebius d| * |((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)|
+          ≤ 1 * 1 := by
+            apply mul_le_mul hmu hb (abs_nonneg _) (by norm_num)
+        _ = 1 := by norm_num
+  calc (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+        |moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ))|)
+      ≤ ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N), (1:ℝ) :=
+        Finset.sum_le_sum hterm
+    _ = (((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N)).card : ℝ) := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+    _ ≤ ((⌊vaughanU N⌋₊ + 1 : ℕ) : ℝ) := by exact_mod_cast hcard
+    _ ≤ vaughanU N + 1 := by
+        have : ((⌊vaughanU N⌋₊ : ℕ) : ℝ) ≤ vaughanU N := Nat.floor_le (vaughanU_nonneg N)
+        push_cast
+        linarith
+
+/-- **The Möbius floor sum at the `U`-cut**: for `U = vaughanU N ≥ 1`, `X ≥ U`,
+`Σ_{d≤U} μ(d)⌊X/d⌋ = X·M1U(U) + O(X/U + U)`. -/
+theorem abs_sum_moebius_mul_floor_sub_mul_M1U_le (N X : ℕ) (hU1 : 1 ≤ vaughanU N)
+    (hX : vaughanU N ≤ (X : ℝ)) :
+    |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+        moebius d * ((X / d : ℕ) : ℝ)) - (X : ℝ) * M1U (vaughanU N)|
+      ≤ (X : ℝ) * (1 / vaughanU N) + (vaughanU N + 1) := by
+  set U : ℝ := vaughanU N with hUdef
+  -- split into `X·(cut sum)` plus the floor error
+  have hsplit : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * ((X / d : ℕ) : ℝ)) - (X : ℝ) * M1U U
+      = ((X : ℝ) * (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d / (d : ℝ)) - (X : ℝ) * M1U U)
+        + (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ))) := by
+    have hdiff : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)))
+        = (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * ((X / d : ℕ) : ℝ))
+          - ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * ((X : ℝ) / (d : ℝ)) := by
+      rw [← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+    have hX : (X : ℝ) * (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d / (d : ℝ))
+        = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * ((X : ℝ) / (d : ℝ)) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+    rw [hdiff, hX]
+    ring
+  rw [hsplit]
+  refine (abs_add_le _ _).trans ?_
+  have h1 : |(X : ℝ) * (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d / (d : ℝ)) - (X : ℝ) * M1U U| ≤ (X : ℝ) * (1 / U) := by
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : (0:ℝ) ≤ (X : ℝ))]
+    have hXnn : (0:ℝ) ≤ (X : ℝ) := by positivity
+    apply mul_le_mul_of_nonneg_left _ hXnn
+    exact abs_sum_moebius_div_cut_sub_M1U_le U hU1 X hX
+  have h2 : |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)))| ≤ U + 1 :=
+    abs_sum_moebius_floor_sub_div_le N X
+  linarith
+
 end Goldbach
