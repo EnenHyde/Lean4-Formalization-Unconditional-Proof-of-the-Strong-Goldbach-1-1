@@ -5506,3 +5506,43 @@ the weight `(N+k)·log(N+k)`; `wReal/hReal`-type weights will be reused for the 
 3. assemble `|Σ_k κ(k)·c_{N+k}| = o(N/L)` and combine with `V11_eq_kappa_eps_sub_Phi` (r252).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,850 lines.
+
+## 228. Round 259 (structural reduction of `V^{(1,1)}`: diagonal coefficient − major-arc integral)
+
+New in `Goldbach/Chapter20b_TypeITargets.lean` (2572 → 2685 lines, 4 declarations):
+
+* `integral01_F1E1_e_eq_rConvV11_zero`: `∫_0^1 F1·E1·e(−Nα) = rConvV11 N 0` (orthogonality, mirroring
+  `integral_F1_sq_e_eq_rConv11`, `Chapter16:583`);
+* `integral01_F1E1_e_eq_D11Diag`: `∫_0^1 F1·E1·e(−Nα) = D11Diag N N` (the diagonal coefficient `c_N`);
+* **`VminComp_11_eq_integral01_sub_major`**: `V^{(1,1)} = c_N − ∫_𝔐 F1·E1·e(−Nα)`
+  (`minorArcs = Icc \ majorArcs` + `setIntegral_sdiff`, mirroring `Cmin_eq_integral01_sub_major`);
+* **`Vmin_11_of_conv_and_major`**: `(hconv : ‖c_N‖ = o(N/L))` and `(hmajor : ‖∫_𝔐 F1E1e‖ = o(N/L))`
+  imply the `Vmin_11_o_of_NL` target — the exact Type-I analogue of
+  `Vmin_31_of_conv_and_major` (`PerronD31:3036`).
+
+### Strategy findings (recorded so as not to repeat them)
+
+* magnitude ledger: `c_M = Σ_{m+n=M}Λ₁(m)ρ_n ≈ M/L²` (main term); the target is `V11 = o(N/L)`;
+* all "cheap" routes fail:
+  * absolute values: `Σ|κ| ≈ P log²N` times `N/L²` gives `P N log²N/L²`, ratio `P/L → ∞`;
+  * Cauchy–Schwarz: `‖κ‖₂² ≤ 1 + C P² Σ τ(k)²/k² ≈ C P²` (via the pointwise bound
+    `|κ(k)| ≤ P·τ(|k|)/(π|k|)` behind `sum_kappa_le`), and
+    `‖c‖₂² ≤ ‖Λ₁‖₂²‖ρ‖₂² ≈ NL · N/L³ = N²/L²`, giving `|V11| ≲ C P N/L`, ratio `C P → ∞`
+    (the true scale `‖c‖₂ ≈ N^{3/2}/L²` also fails);
+  * `ℓ¹`: fails likewise.
+* hence closure must go through **signed (Abel/Perron) analysis**: the main term of `c_M` cancels
+  against the major-arc integral, and the differences must be dominated using the classical
+  explicit-formula error `O(t^{−1+δ(t)})`, `δ(t) = c(log(1/t))^{−2/3}(log log)^{−1/3}`, whose
+  coefficient-level size is `N^{1−δ}` with `N^{δ} ≫ P`.  (The `12U(1+log)` remainder of Lemma 15.7a
+  is too weak for this saving — consistent with the earlier "E-remainder breaks every absolute bound"
+  observation, `NOTE §226`.)
+
+### Plan (r260)
+
+1. prove `hconv` part: the diagonal coefficient `c_N` has the shape `Σ_mΛ₁(m)(−log(1−m/N))/L`
+   and its main term is `O(N/L²) = o(N/L)`; the remainder needs the PNT-AP saving;
+2. prove `hmajor`: major-arc integral of `F1·E1` via the existing major-arc decomposition
+   (`Chapter16b`) and the Mellin model;
+3. assemble with `Vmin_11_of_conv_and_major`.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,963 lines.

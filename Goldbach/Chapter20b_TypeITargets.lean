@@ -145,6 +145,119 @@ lemma V21_spectral_kappa' (N : ℕ) :
   rw [V21_spectral_kappa]
   exact Finset.sum_congr rfl (fun _ _ => mul_comm _ _)
 
+
+
+/-- The full-circle integral of `F1·E1·e(−Nα)` is the diagonal coefficient `c_N^{(1,1)} = D11Diag N N`
+(orthogonality of the exponential system). -/
+lemma integral01_F1E1_e_eq_rConvV11_zero (N : ℕ) :
+    integral01 (fun α => F1 N α * E1 N α * e (-(N : ℝ) * α)) = rConvV11 N 0 := by
+  unfold integral01
+  have hpt : ∀ α : ℝ, F1 N α * E1 N α * e (-(N : ℝ) * α)
+      = ∑ k ∈ Finset.range (2 * N + 1),
+          rConvV11 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α) :=
+    fun α => F1_E1_e_reindex N α
+  simp_rw [hpt]
+  have hint : ∀ k ∈ Finset.range (2 * N + 1), IntervalIntegrable
+      (fun α : ℝ => rConvV11 N ((k : ℤ) - (N : ℤ)) * e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * α))
+      MeasureTheory.volume (0 : ℝ) 1 := by
+    intro k hk
+    apply Continuous.intervalIntegrable
+    unfold e
+    fun_prop
+  rw [intervalIntegral.integral_finsetSum hint]
+  rw [Finset.sum_eq_single N]
+  · have hzero : ((N : ℤ) - (N : ℤ)) = 0 := by ring
+    rw [hzero, intervalIntegral.integral_const_mul]
+    rw [show (∫ x in (0 : ℝ)..1, e ((((0 : ℤ) : ℤ) : ℝ) * x)) = 1 from by
+      have := integral01_orthogonality 0
+      simpa [integral01] using this]
+    simp
+  · intro k hk hkne
+    rw [intervalIntegral.integral_const_mul]
+    have hne : ((k : ℤ) - (N : ℤ)) ≠ 0 := by
+      intro h
+      exact hkne (by omega)
+    rw [show (∫ x in (0 : ℝ)..1, e ((((k : ℤ) - (N : ℤ) : ℤ) : ℝ) * x)) = 0 from by
+      have := integral01_orthogonality ((k : ℤ) - (N : ℤ))
+      simp [integral01, hne] at this ⊢
+      exact this]
+    simp
+  · intro hN
+    rw [Finset.mem_range] at hN
+    omega
+
+/-- The whole-circle integral equals the diagonal coefficient `D11Diag N N`. -/
+lemma integral01_F1E1_e_eq_D11Diag (N : ℕ) :
+    integral01 (fun α => F1 N α * E1 N α * e (-(N : ℝ) * α)) = (D11Diag N N : ℂ) := by
+  rw [integral01_F1E1_e_eq_rConvV11_zero]
+  have h := rConvV11_eq_D11Diag N N
+  simpa using h
+
+/-- **Reduction of the `(1,1)` component to its whole-circle and major-arc pieces**:
+`V_m^{(1,1)} = c_N^{(1,1)} − ∫_𝔐 F1·E1·e(−Nα)`. -/
+lemma VminComp_11_eq_integral01_sub_major (N : ℕ) :
+    VminComp (majorArcs N) N 1 1
+      = integral01 (fun α => F1 N α * E1 N α * e (-(N : ℝ) * α))
+        - ∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α) := by
+  have hf : MeasureTheory.IntegrableOn (fun α : ℝ => F1 N α * E1 N α * e (-(N : ℝ) * α))
+      (Set.Icc (0 : ℝ) 1) := by
+    apply Continuous.integrableOn_Icc
+    unfold F1 E1 e
+    fun_prop
+  have hmaj : MeasurableSet (majorArcs N) := measurableSet_majorArcs N
+  have hsub : majorArcs N ⊆ Set.Icc (0 : ℝ) 1 := fun x hx => ⟨hx.1, hx.2.1⟩
+  unfold VminComp vaughanF_component vaughanE_component minorArcIntegral
+  simp only [if_true]
+  have hmid : (∫ x in (Set.Icc (0 : ℝ) 1) \ majorArcs N, F1 N x * E1 N x * e (-(N : ℝ) * x))
+      = (∫ x in Set.Icc (0 : ℝ) 1, F1 N x * E1 N x * e (-(N : ℝ) * x))
+        - (∫ x in majorArcs N, F1 N x * E1 N x * e (-(N : ℝ) * x)) := by
+    rw [MeasureTheory.setIntegral_sdiff hmaj hf hsub]
+  rw [hmid, integral01_eq_setIntegral]
+
+/-- **Reduction of `Vmin_11_o_of_NL` to two explicit asymptotic statements**:
+the whole-circle diagonal coefficient and the major-arc integral of `F1·E1` are both `o(N/L)`. -/
+lemma Vmin_11_of_conv_and_major
+    (hconv : Tendsto (fun N : ℕ => ‖(D11Diag N N : ℂ)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0))
+    (hmajor : Tendsto (fun N : ℕ =>
+        ‖∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => (‖VminComp (majorArcs N) N 1 1‖ : ℝ) / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  have hsum : Tendsto (fun N : ℕ =>
+      ‖(D11Diag N N : ℂ)‖ / ((N : ℝ) / logN N)
+        + ‖∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖
+            / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+    simpa using hconv.add hmajor
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum ?_ ?_
+  · filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := by
+      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+      positivity
+    exact div_nonneg (norm_nonneg _) hden.le
+  · filter_upwards [Filter.eventually_ge_atTop 3] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := by
+      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+      positivity
+    rw [VminComp_11_eq_integral01_sub_major N, integral01_F1E1_e_eq_D11Diag N]
+    have h1 : ‖(D11Diag N N : ℂ)
+          - ∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖
+        ≤ ‖(D11Diag N N : ℂ)‖
+          + ‖∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖ :=
+      norm_sub_le _ _
+    calc ‖(D11Diag N N : ℂ)
+          - ∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖
+          / ((N : ℝ) / logN N)
+        ≤ (‖(D11Diag N N : ℂ)‖
+            + ‖∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖)
+            / ((N : ℝ) / logN N) := by
+          apply div_le_div_of_nonneg_right h1 hden.le
+      _ = ‖(D11Diag N N : ℂ)‖ / ((N : ℝ) / logN N)
+            + ‖∫ α in majorArcs N, F1 N α * E1 N α * e (-(N : ℝ) * α)‖
+              / ((N : ℝ) / logN N) := by ring
+
 /-! ## Interface axioms for the Type-I and Chapter-17 leaves (documented, not proved) -/
 
 /-- Paper Theorem 15.7: `V_𝔪^(1,1) = o(N/L)` (§15.3 Perron + residue cancellation). -/
