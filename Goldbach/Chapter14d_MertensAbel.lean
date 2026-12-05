@@ -546,4 +546,84 @@ theorem exists_partial_sum_bound_exp_neg_sqrt_log_div {c : ℝ} (hc : 0 < c) :
     exact hsum.sum_le_tsum (Finset.range (D + 1))
       (fun i _ => exp_neg_sqrt_log_div_nonneg i)
 
+/-- Difference bound for the Abel weight `g n = log n / n`:
+`|log n/n − log(n+1)/(n+1)| ≤ 2(1+log n)/n²` for `n ≥ 1`.
+(Via `a − b = (a − c) + (c − b)` with `c = log(n+1)/n`; both pieces are monotone differences.) -/
+lemma abs_log_div_sub_log_succ_div_le {n : ℕ} (hn : 1 ≤ n) :
+    |Real.log (n : ℝ) / (n : ℝ) - Real.log ((n : ℝ) + 1) / ((n : ℝ) + 1)|
+      ≤ 2 * (1 + Real.log (n : ℝ)) / (n : ℝ) ^ 2 := by
+  have hnpos : (0:ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hn1 : (0:ℝ) < (n : ℝ) + 1 := by linarith
+  have hlogn : (0:ℝ) ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast hn)
+  have hn1le : (n:ℝ) + 1 ≤ 2 * (n:ℝ) := by
+    have : (1:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+    linarith
+  -- split through `c = log(n+1)/n`
+  have hsplit : Real.log (n : ℝ) / (n : ℝ) - Real.log ((n : ℝ) + 1) / ((n : ℝ) + 1)
+      = (Real.log (n : ℝ) / (n : ℝ) - Real.log ((n : ℝ) + 1) / (n : ℝ))
+        + (Real.log ((n : ℝ) + 1) / (n : ℝ)
+          - Real.log ((n : ℝ) + 1) / ((n : ℝ) + 1)) := by
+    field_simp
+    ring
+  rw [hsplit]
+  refine (abs_add_le _ _).trans ?_
+  -- first piece: `(log(n+1) − log n)/n ≤ 1/n²`
+  have hA : |Real.log (n : ℝ) / (n : ℝ) - Real.log ((n : ℝ) + 1) / (n : ℝ)|
+      ≤ 1 / (n : ℝ) ^ 2 := by
+    have heq : Real.log (n : ℝ) / (n : ℝ) - Real.log ((n : ℝ) + 1) / (n : ℝ)
+        = -(Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)) / (n : ℝ) := by
+      field_simp
+      ring
+    rw [heq, abs_div, abs_neg, abs_of_pos hnpos]
+    have hlogdiff : Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)
+        ≤ 1 / (n : ℝ) := by
+      have hlt : Real.log ((n : ℝ) + 1) - Real.log (n : ℝ)
+          = Real.log (((n:ℝ) + 1) / (n:ℝ)) := by
+        rw [Real.log_div (ne_of_gt hn1) (ne_of_gt hnpos)]
+      rw [hlt]
+      have hpos : (0:ℝ) < ((n:ℝ) + 1) / (n:ℝ) := by positivity
+      have := Real.log_le_sub_one_of_pos hpos
+      have heq2 : ((n:ℝ) + 1) / (n:ℝ) - 1 = 1 / (n:ℝ) := by
+        field_simp
+        ring
+      linarith
+    have hlogdiff0 : 0 ≤ Real.log ((n : ℝ) + 1) - Real.log (n : ℝ) := by
+      have := Real.log_le_log hnpos (by linarith : (n:ℝ) ≤ (n:ℝ)+1)
+      linarith
+    rw [abs_of_nonneg hlogdiff0]
+    rw [div_le_div_iff₀ hnpos (by positivity : (0:ℝ) < (n:ℝ)^2)]
+    have hmul : (Real.log ((n:ℝ) + 1) - Real.log (n:ℝ)) * (n:ℝ)^2
+        ≤ (1 / (n:ℝ)) * (n:ℝ)^2 :=
+      mul_le_mul_of_nonneg_right hlogdiff (by positivity)
+    have hnn : (1 / (n:ℝ)) * (n:ℝ)^2 = (n:ℝ) := by field_simp
+    linarith [hmul, hnn]
+  -- second piece: `log(n+1)/(n(n+1)) ≤ log(n+1)/n²`
+  have hB : |Real.log ((n : ℝ) + 1) / (n : ℝ) - Real.log ((n : ℝ) + 1) / ((n : ℝ) + 1)|
+      ≤ Real.log ((n : ℝ) + 1) / (n : ℝ) ^ 2 := by
+    have heq : Real.log ((n : ℝ) + 1) / (n : ℝ) - Real.log ((n : ℝ) + 1) / ((n : ℝ) + 1)
+        = Real.log ((n : ℝ) + 1) / ((n : ℝ) * ((n : ℝ) + 1)) := by
+      field_simp
+      ring
+    rw [heq]
+    have hlog1 : (0:ℝ) ≤ Real.log ((n : ℝ) + 1) := by
+      apply Real.log_nonneg; linarith
+    rw [abs_of_nonneg (by positivity)]
+    rw [div_le_div_iff₀ (by positivity : (0:ℝ) < (n:ℝ)*((n:ℝ)+1)) (by positivity : (0:ℝ) < (n:ℝ)^2)]
+    nlinarith [hlog1, hnpos, hn1]
+  refine (add_le_add hA hB).trans ?_
+  -- final: `1/n² + log(n+1)/n² ≤ 2(1+log n)/n²`
+  have hlog_succ : Real.log ((n : ℝ) + 1) ≤ Real.log (n : ℝ) + 1 := by
+    have hle : Real.log ((n:ℝ)+1) ≤ Real.log (2 * (n:ℝ)) :=
+      Real.log_le_log hn1 hn1le
+    have h2 : Real.log (2 * (n:ℝ)) = Real.log 2 + Real.log (n:ℝ) :=
+      Real.log_mul (by norm_num) (ne_of_gt hnpos)
+    have hlog2 : Real.log 2 ≤ 1 := by
+      have := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)
+      linarith
+    linarith
+  rw [show 1 / (n : ℝ) ^ 2 + Real.log ((n : ℝ) + 1) / (n : ℝ) ^ 2
+      = (1 + Real.log ((n : ℝ) + 1)) / (n : ℝ) ^ 2 by ring]
+  rw [div_le_div_iff₀ (by positivity : (0:ℝ) < (n:ℝ)^2) (by positivity : (0:ℝ) < (n:ℝ)^2)]
+  nlinarith [hlog_succ, hlogn, hnpos]
+
 end Goldbach

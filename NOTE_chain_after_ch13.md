@@ -6249,3 +6249,31 @@ and `(log n/n − log(n+1)/(n+1)) ≤ (1+log n)/n²`; with `|M(n)| ≤ C n e^{�
 
 72 modules / 73 files / **95,964 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 249. Round 280 (Abel weight difference bound for `C(U)`)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (550 → 630 lines):
+
+* **`abs_log_div_sub_log_succ_div_le`**: for `n ≥ 1`,
+  `|log n/n − log(n+1)/(n+1)| ≤ 2(1+log n)/n²`.
+  Proved by splitting through `c = log(n+1)/n`:
+  `a − b = (a − c) + (c − b)` with
+  `|a−c| = (log(n+1)−log n)/n ≤ 1/n²` (`log(1+1/n) ≤ 1/n`) and
+  `|c−b| = log(n+1)/(n(n+1)) ≤ log(n+1)/n²`, then `log(n+1) ≤ log n + 1`.
+
+This is the difference bound for the discrete Abel identity
+`C(U) = M(U)·log U/U + Σ_{n<U} M(n)(log n/n − log(n+1)/(n+1))` used to prove
+`C(U) = Σ_{d≤U} μ(d)log d/d = O(1)`.
+
+### Next (r281)
+
+1. pointwise bound `(1+log n)·e^{−(c/2)√log n} ≤ K` (cleaner route: substitute `u = √log n`
+   first, then reduce to `(1+u²)e^{−(c/2)u} ≤ 2 + 6/(c/2)³`);
+2. combine with §248 (partial sums of `e^{−(c/2)√log n}/n` bounded) and §242 (Mertens bound,
+   finite prefix handled crudely) ⇒ `C(U) = O(1)`;
+3. `M₁(U) = Σ_{d≤U}μ(d)/d = O(1)` similarly (or directly by §242 difference bound).
+
+### State
+
+72 modules / 73 files / **96,044 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
