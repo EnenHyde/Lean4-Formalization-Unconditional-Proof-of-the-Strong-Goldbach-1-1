@@ -4365,3 +4365,15 @@ The former classical axiom `pnt_third_order` (`π(N) = N/L + N/L² + 2N/L³ + O(
 Axiom count **8 -> 7** = **4 internal** (`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) + **3 classical** (`vinogradov_korobov_L_bound`, `pnt_effective`, `siegel_walfisz`). Full build green, 0 sorry, `#print axioms strong_goldbach_conjecture` now lists exactly 7 named axioms (pnt_third_order no longer a dependency). Docs updated to 7.
 
 **Directive (user, round 208): from now on work ONLY on the internal (paper-internal) axioms.** Next: §15.3 (`Vmin_11_o_of_NL`): spectral representation (already proved as `V11_spectral_kappa`) → Laplace–Mellin `D_{1,1}` → mean pole at s=2 (residue −1/L) → residue cancellation via Lemma 18.7a → contour bound; the package already has Chapter16 (Laplace–Mellin), Chapter17 (Ramanujan/spectral, Theorem 17.1/17.3), Chapter18 (pole cancellation, Lemma 18.7a) machinery to be reused.
+
+## 181. Round 209 (clean full backup r209; internal-only work paused)
+
+Created a fresh, clean, self-contained backup (no wrapper README, per user request):
+* archive: `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20261203\goldbach-ch122-Ch1-22-WIP-Prop17.9-r209-20261207.zip`
+* staging: 18,131 files / 1,050.5 MB; zip: 232.3 MB; entries: 19,862; sha256: `84487FE43DF69E1C80819E33F16DBF05BAAA11E2F13EC9174A912FA0CAACB356`
+* contents: full `goldbach-ch122-en` package (incl. `.lake/build` prebuilt oleans; mathlib is vendored as source, its own `.lake` build tree excluded), `repo` mirror (no .git), manuscript, `_work` scripts (`backup_r209.ps1` etc.), `toolchain/` = `lean.exe`, `lake.exe`, patched `lean_patched_4.33.1.exe`; `.sha256` sidecar written.
+* purity: deleted all 121 root-level scratch/check `_*.lean` files before the backup; package root now has only `Goldbach.lean`.
+* reproducibility: `REPRODUCE.md` updated to the current snapshot — Lean 4.33.1, `lake build` expected `Build completed successfully, 8770 jobs`, `verify.ps1` expected `OK: 86/86`, 66 modules + root = 67 files, 88,066 lines, 0 sorry, 7 axiom declarations (3 classical external + 4 interface, listed explicitly), main theorem `strong_goldbach_conjecture`.
+* integrity: zip listing OK; test-extracted `REPRODUCE.md`, `Goldbach/PNTThirdOrder.lean`, `lean-toolchain` — SHA256 all MATCH with the live package.
+
+Current state: **7 axioms = 4 internal + 3 classical**, 0 sorry, full build green, verify 86/86. From round 210 on: work ONLY on the 4 internal axioms, starting with §15.3 (`Vmin_11_o_of_NL`), reusing Chapter16 `D11`/Laplace–Mellin, Chapter17 κ-moment machinery, Chapter18 pole-cancellation/Lemma 18.7a.

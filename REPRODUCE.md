@@ -5,23 +5,21 @@ This archive is a self-contained snapshot of the Lean 4 package `goldbach-ch122-
 ## Toolchain
 * Lean / Lake: `leanprover/lean4:v4.33.1` (see `lean-toolchain`), Windows x86_64.
 * mathlib is vendored as a source checkout in `.lake/packages/mathlib` (no network needed).
-* `toolchain/lean.exe` is a PE-patched copy of the Lean 4.33.1 executable, kept because some
-  antivirus products delete the original; if Lake reports "could not detect the configuration of the
-  Lake installation", copy `toolchain/lean.exe` to `<lean-sysroot>\bin\lean.exe`.
+* `toolchain/lean.exe` + `toolchain/lake.exe` are copies of the Lean 4.33.1 binaries;`toolchain/lean_patched_4.33.1.exe` is a PE-patched Lean copy kept because some antivirus products delete the original. If Lake reports "could not detect the configuration of the Lake installation", copy `toolchain/lean.exe` to `<lean-sysroot>\bin\lean.exe` and `toolchain/lake.exe` to `<lean-sysroot>\bin\lake.exe`.
 
 ## Build
 ```
-lake build            # builds every module of the Goldbach library (expected: Build completed successfully, 8765 jobs)
-powershell -ExecutionPolicy Bypass -File verify.ps1   # expected: OK: 82/82 files match SHA256_MANIFEST.txt
+lake build            # builds every module of the Goldbach library (expected: Build completed successfully, 8770 jobs)
+powershell -ExecutionPolicy Bypass -File verify.ps1   # expected: OK: 86/86 files match SHA256_MANIFEST.txt
 ```
 
 ## Expected state (this snapshot)
 | item | expected |
 |---|---|
-| Lean files | 62 modules in `Goldbach/` + `Goldbach.lean` (63 files) |
-| total lines | 84,406 |
+| Lean files | 66 modules in `Goldbach/` + `Goldbach.lean` (67 files) |
+| total lines | 88,066 |
 | `sorry` | 0 (`Select-String -Path Goldbach\*.lean -Pattern '\bsorry\b'` returns nothing) |
-| axiom declarations | 7 (3 classical external + 4 interface) |
+| axiom declarations | 7 (3 classical external + 4 interface: inogradov_korobov_L_bound, pnt_effective, siegel_walfisz; Vmin_31_perron_axiom, Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL) |
 | main theorem | `Goldbach.Main.strong_goldbach_conjecture` (type-checks; proof depends on the listed axioms) |
 
 ## Audit commands
