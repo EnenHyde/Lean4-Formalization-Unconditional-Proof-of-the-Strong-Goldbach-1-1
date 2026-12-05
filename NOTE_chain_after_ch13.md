@@ -4192,3 +4192,12 @@ Remaining for axiom deletion: because Chapter5 (which uses the axiom) is importe
 
 Note: the full-build failure mode encountered (random mathlib `.olean.private` reads failing under heavy parallel load) was worked around by building the reported modules individually, then re-running the full build.
 
+
+## 165. Round 188 (BACKUP r188)
+
+BACKUP r188: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r188-20261205.zip` (230.6 MB; staging 18,219 files / 1,034.9 MB; sha256 C103D6C9C15ED80422A47F244DFD03D8E96C7136A6ECD84A40C010A36FB3DE46). Snapshot: 64 modules / 65 Lean files / **86,520 lines**, **10 axioms** (5 interface + 5 classical), 0 sorry, build green, verify 84/84, HEAD ee09b7d.
+
+Next target analysis (classical axioms remaining): inogradov_korobov_L_bound, pnt_effective, pnt_third_order, 	otient_sum_estimate, siegel_walfisz.
+* `pnt_third_order` looks reachable from `pnt_effective` by π-θ partial summation: `π(N) = θ(N)/log N + ∫_2^N θ(t)/(t log²t) dt`; main terms give `N/L + N/L² + 2N/L³` and the error `∫ E(t)/(t log²t) dt = O(N e^{-c'√log N}/log²N) = O(N/L⁴)`. Package already has Chapter9 partial-summation machinery for π/θ.
+* `totient_sum_estimate`: `Σ_{n≤X} φ(n)/n = Σ_{d≤X} μ(d)/d ⌊X/d⌋ = X Σ_{d≤X} μ(d)/d² + O(log X)`, with `Σ μ(d)/d² = 6/π²` (tail estimate elementary) — also self-contained but needs Möbius/totient identities.
+
