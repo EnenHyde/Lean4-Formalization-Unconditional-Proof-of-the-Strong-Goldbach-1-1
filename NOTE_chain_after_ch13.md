@@ -6164,3 +6164,29 @@ This is the Stirling input for the Lemma 14.10 evaluation (`log((N/d)!)` for `d 
 
 72 modules / 73 files / **95,729 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92; push synchronised.
+
+## 246. Round 277 (exponential-decay pointwise bounds; summability brick opened)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (315 → 358 lines):
+
+* **`pow_three_mul_exp_neg_le`**: `u^3·e^{−cu} ≤ 6/c³` for `u ≥ 0`, `c > 0`
+  (from mathlib's `Real.pow_div_factorial_le_exp` with `n = 3`; the `u = 0` case separately);
+* **`exp_neg_sqrt_log_le`**: `e^{−c√log x} ≤ 6/(c³·(√log x)³)` for `x > 1`.
+
+These give the per-term majorant
+`e^{−c√log n}/n ≤ 6/(c³·n·(√log n)³)` whose sum is bounded by the integral
+`∫ dx/(x(log x)^{3/2}) = 2/√(log x)` — the remaining summability brick for the bounded Möbius
+weights `Σ_{d≤U}μ(d)/d`, `Σ_{d≤U}μ(d)log d/d` in Lemma 14.10.
+
+### Next (r278)
+
+1. Antitonicity of `x ↦ e^{−c√log x}/x` on `[1,∞)`;
+2. mathlib integral-test comparison `AntitoneOn.sum_Ico_le_integral` +
+   antiderivative `d/dx(−2/√(log x)) = 1/(x(log x)^{3/2})` ⇒
+   `Σ_{n≤D} e^{−c√log n}/n ≤ K(c)`;
+3. then the Abel/Mertens bound for `C(U) = Σ_{d≤U}μ(d)log d/d`.
+
+### State
+
+72 modules / 73 files / **95,772 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

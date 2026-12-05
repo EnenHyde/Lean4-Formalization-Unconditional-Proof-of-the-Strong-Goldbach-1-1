@@ -311,4 +311,47 @@ theorem exists_log_factorial_stirling_bound :
         nlinarith [hlogpos, abs_nonneg (Real.log (Stirling.stirlingSeq 1)),
           abs_nonneg (Real.log (Real.sqrt Real.pi)), abs_nonneg (Real.log 2)]
 
+/-- Elementary exponential decay bound: `u^3 · e^{−cu} ≤ 6/c³` for `u ≥ 0`, `c > 0`.
+(From `(cu)^3/3! ≤ e^{cu}`.)  Per-term bound behind the summability of
+`Σ e^{−c√log n}/n` used for the bounded Möbius weights in Lemma 14.10. -/
+lemma pow_three_mul_exp_neg_le {c : ℝ} (hc : 0 < c) {u : ℝ} (hu : 0 ≤ u) :
+    u ^ 3 * Real.exp (-(c * u)) ≤ 6 / c ^ 3 := by
+  rcases eq_or_lt_of_le hu with rfl | hu_pos
+  · have : (0:ℝ) ≤ 6 / c ^ 3 := by positivity
+    simpa using this
+  have hcu : 0 ≤ c * u := mul_nonneg hc.le hu_pos.le
+  have hlow : (c * u) ^ 3 / (Nat.factorial 3 : ℝ) ≤ Real.exp (c * u) :=
+    Real.pow_div_factorial_le_exp (x := c * u) hcu 3
+  have hfac : (Nat.factorial 3 : ℝ) = 6 := by norm_num [Nat.factorial]
+  rw [hfac] at hlow
+  have hcube : c ^ 3 * u ^ 3 / 6 ≤ Real.exp (c * u) := by
+    have hc3 : (c * u) ^ 3 = c ^ 3 * u ^ 3 := by ring
+    rwa [hc3] at hlow
+  have hexp_neg : Real.exp (-(c * u)) = (Real.exp (c * u))⁻¹ := Real.exp_neg _
+  have hcube' : c ^ 3 * u ^ 3 ≤ 6 * Real.exp (c * u) := by
+    nlinarith [hcube, Real.exp_pos (c * u)]
+  rw [hexp_neg, le_div_iff₀ (by positivity : (0:ℝ) < c ^ 3)]
+  have heq : u ^ 3 * (Real.exp (c * u))⁻¹ * c ^ 3 = (c ^ 3 * u ^ 3) / Real.exp (c * u) := by
+    field_simp
+  rw [heq, div_le_iff₀ (Real.exp_pos (c * u))]
+  linarith
+
+/-- Pointwise bound: for `x > 1` and `c > 0`,
+`e^{−c√log x} ≤ 6 / (c³ · (√log x)³)`. -/
+lemma exp_neg_sqrt_log_le {c : ℝ} (hc : 0 < c) {x : ℝ} (hx : 1 < x) :
+    Real.exp (-c * Real.sqrt (Real.log x))
+      ≤ 6 / (c ^ 3 * (Real.sqrt (Real.log x)) ^ 3) := by
+  have hlog : 0 < Real.log x := Real.log_pos hx
+  have hsqrt : 0 < Real.sqrt (Real.log x) := Real.sqrt_pos.mpr hlog
+  have hkey := pow_three_mul_exp_neg_le hc hsqrt.le
+  rw [le_div_iff₀ (by positivity : (0:ℝ) < c ^ 3 * (Real.sqrt (Real.log x)) ^ 3)]
+  calc Real.exp (-c * Real.sqrt (Real.log x)) * (c ^ 3 * (Real.sqrt (Real.log x)) ^ 3)
+      = ((Real.sqrt (Real.log x)) ^ 3 * Real.exp (-(c * Real.sqrt (Real.log x)))) * c ^ 3 := by
+        ring
+    _ ≤ (6 / c ^ 3) * c ^ 3 := by
+        apply mul_le_mul_of_nonneg_right hkey (by positivity)
+    _ = 6 := by
+        have hc3 : (0:ℝ) < c ^ 3 := by positivity
+        field_simp
+
 end Goldbach
