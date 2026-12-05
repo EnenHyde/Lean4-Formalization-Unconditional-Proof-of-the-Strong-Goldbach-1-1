@@ -4262,3 +4262,18 @@ MILESTONE BACKUP r195 created separately (per user request) after full compile p
 * Docs made consistent with the source: README authoritative axiom section rewritten (9 axioms, correct dependency list, full reduction history), AUDIT given a CURRENT STATUS block (old tables marked historical), REPRODUCE counts 11 -> 9, FIDELITY C13 rows marked DELETED.
 
 Perron / residue-theorem question (user): NOT needed as axioms — `Goldbach/PerronContour.lean` (1,115 lines, **0 axioms, 0 sorry**) already proves the truncated Perron formula (`perronVert_truncation_unified`, `perronVert_sum_truncation`, ...) and the rectangle-contour residue identities (`rectBoundary_div_sub_eq_two_pi_I_mul`, `rectBoundary_div_sub_sq_eq_two_pi_I_mul_deriv`, ...). Axiomatising them would add axioms for content already proved, and would still not discharge the 4 remaining interface axioms: `Vmin_31_perron_axiom` needs paper Lemma 17.10a (R(k) decomposition) + Prop 17.10 estimates on top of the Perron/R1 part; `Vmin_11/21` need the §15.3/§15.4 residue-cancellation + Type-I estimates; `Cmin_o_of_N` needs the §19.5 nine-component major/minor-arc analysis. Historical evidence: a weak `perron_representation_axiom` existed and was deleted (r110) as unusable/unused precisely because raw Perron with a weak error cannot give the sharp targets.
+
+## 173. Round 198 (internal-axiom audit + mu-square-sum tail bound)
+
+**Internal axioms audit (after C13 deletion, 4 remain).** None is a mere Perron/residue corollary:
+* `Vmin_31_perron_axiom`: package reduction already exists — `PerronD31.Vmin_31_of_conv_and_major` reduces it to TWO explicit limits: (hconv) the `D31` double-sum minus `R1` is o(N/L), and (hmajor) the major-arc integral of `F3·E1·e(-Nα)` is o(N/L). `tildeD31_phi_contour_fixed_rect` (PR #17 contour machinery) supplies the residue/contour side; the retained core is the contour-vs-sum truncation/truncation-vanishing estimate (paper Lemma 17.10a + Prop 17.10).
+* `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL`: only spectral forms (`V11_spectral_kappa`, `V21_spectral_kappa`) and the (i,2) targets (`Vmin_i2_target`) exist; sharp (i,1) bounds need the paper §15.3/§15.4 cancellation. Cauchy-Schwarz with the available L² bounds is NOT enough (the resulting bound is `(log^5 N / log N)^{1/2} → ∞`).
+* `Cmin_o_of_N`: paper Theorem 19.8 = §19.5 nine-component major/minor-arc analysis; no contour short-cut.
+Perron+residue are already fully proved in `Goldbach/PerronContour.lean` (0 axioms, 0 sorry), so axiomatising them would add axioms without closing any of the above.
+
+**New theorems landed in `Goldbach/TotientSumEstimate.lean`** (towards the `totient_sum_estimate` axiom, 9 -> 8):
+* `muSqFun_norm_le`: `‖μ(n)/n²‖ ≤ 1/n²`;
+* `sum_range_inv_sq_shift_le`: `Σ_{k<n} 1/(N+k)² ≤ 2/N` (telescoping `1/(N+k)² ≤ 1/((N+k-1)(N+k))` with `Finset.sum_range_sub'`);
+* `tsum_inv_sq_shift_le`: `Σ'_k 1/(N+k)² ≤ 2/N` (`Real.tsum_le_of_sum_le` + finite-set-to-range extension);
+* `muSqFun_tail_le`: `|Σ'_k μ(N+k)/(N+k)²| ≤ 2/N` (via `norm_tsum_le_tsum_norm`, comparison with `tsum_inv_sq_shift_le`).
+Next: combine with `hasSum_mu_div_sq` (`Σ_{n<N} μ/n² = 6/π² + O(1/N)`), the divisor-sum swap, the totient identity and a harmonic bound to obtain `Σ_{n≤N} φ(n)/n = 6N/π² + O(log N)`, then the real-`X` version and the axiom replacement.

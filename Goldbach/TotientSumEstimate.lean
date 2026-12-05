@@ -2,6 +2,7 @@ import Goldbach.Literature
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+import Mathlib.Analysis.SumIntegralComparisons
 
 
 /-!
@@ -247,3 +248,110 @@ lemma sum_Icc_divisors_swap (N : ℕ) (f : ℕ → ℝ) :
     rw [Finset.sum_filter]
   rw [hstep, Finset.sum_const, card_Icc_filter_dvd d N hdpos, nsmul_eq_mul]
   ring
+
+/-- Pointwise norm bound for `muSqFun`. -/
+lemma muSqFun_norm_le (n : ℕ) : ‖muSqFun n‖ ≤ 1 / (n : ℝ) ^ 2 := by
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · subst hn; simp [muSqFun]
+  · have hn0 : n ≠ 0 := by omega
+    have hden : (0 : ℝ) < (n : ℝ) ^ 2 := by positivity
+    rw [muSqFun, if_neg hn0, Real.norm_eq_abs, abs_div, abs_of_pos hden]
+    have habs : |((ArithmeticFunction.moebius n : ℤ) : ℝ)| ≤ 1 := by
+      have h := ArithmeticFunction.abs_moebius_le_one (n := n)
+      have h1 : ((|ArithmeticFunction.moebius n| : ℤ) : ℝ) ≤ ((1 : ℤ) : ℝ) := by exact_mod_cast h
+      simpa using h1
+    exact div_le_div_of_nonneg_right habs hden.le
+
+/-- `∑_{k<n} 1/(N+k)² ≤ 2/N` for `N ≥ 1`. -/
+lemma sum_range_inv_sq_shift_le (N n : ℕ) (hN : 1 ≤ N) :
+    (∑ k ∈ Finset.range n, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2) ≤ 2 / (N : ℝ) := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+  · subst hn0
+    simp only [Finset.range_zero, Finset.sum_empty]
+    positivity
+  · -- split off k = 0
+    have hsplit : (∑ k ∈ Finset.range n, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2)
+        = 1 / (N : ℝ) ^ 2
+          + ∑ k ∈ Finset.range (n - 1), (1 : ℝ) / ((N + (k + 1) : ℕ) : ℝ) ^ 2 := by
+      conv_lhs => rw [show n = (n - 1) + 1 from (Nat.sub_add_cancel (by omega : 1 ≤ n)).symm]
+      rw [Finset.sum_range_succ']
+      ring
+    rw [hsplit]
+    have hbound : (∑ k ∈ Finset.range (n - 1), (1 : ℝ) / ((N + (k + 1) : ℕ) : ℝ) ^ 2)
+        ≤ ∑ k ∈ Finset.range (n - 1), ((1 : ℝ) / ((N + k : ℕ) : ℝ) - 1 / ((N + (k + 1) : ℕ) : ℝ)) := by
+      apply Finset.sum_le_sum
+      intro k hk
+      have h1 : (0 : ℝ) < ((N + k : ℕ) : ℝ) := by positivity
+      have h2 : ((N + k : ℕ) : ℝ) ≤ ((N + (k + 1) : ℕ) : ℝ) := by
+        have : N + k ≤ N + (k + 1) := by omega
+        exact_mod_cast this
+      have h3 : (0 : ℝ) < ((N + (k + 1) : ℕ) : ℝ) := by positivity
+      have heq : (1 : ℝ) / ((N + k : ℕ) : ℝ) - 1 / ((N + (k + 1) : ℕ) : ℝ)
+          = (((N + (k + 1) : ℕ) : ℝ) - ((N + k : ℕ) : ℝ)) / (((N + k : ℕ) : ℝ) * ((N + (k + 1) : ℕ) : ℝ)) := by
+        field_simp
+      rw [heq]
+      have hnum : (((N + (k + 1) : ℕ) : ℝ) - ((N + k : ℕ) : ℝ)) = 1 := by
+        push_cast [Nat.cast_add]; ring
+      rw [hnum]
+      have hle : ((N + k : ℕ) : ℝ) * ((N + (k + 1) : ℕ) : ℝ)
+          ≤ ((N + (k + 1) : ℕ) : ℝ) ^ 2 := by
+        nlinarith [h1, h2, h3]
+      exact div_le_div_of_nonneg_left (by norm_num) (by positivity) hle
+    have htel : (∑ k ∈ Finset.range (n - 1),
+          ((1 : ℝ) / ((N + k : ℕ) : ℝ) - 1 / ((N + (k + 1) : ℕ) : ℝ)))
+        = 1 / (N : ℝ) - 1 / ((N + (n - 1) : ℕ) : ℝ) := by
+      have h := Finset.sum_range_sub' (fun k => (1 : ℝ) / ((N + k : ℕ) : ℝ)) (n - 1)
+      simpa [Nat.zero_add] using h
+    rw [htel] at hbound
+    have hnonneg : (0 : ℝ) ≤ 1 / ((N + (n - 1) : ℕ) : ℝ) := by positivity
+    have h1 : 1 / (N : ℝ) ^ 2 + (1 / (N : ℝ) - 1 / ((N + (n - 1) : ℕ) : ℝ))
+        ≤ 1 / (N : ℝ) ^ 2 + 1 / (N : ℝ) := by linarith
+    have h2 : 1 / (N : ℝ) ^ 2 + 1 / (N : ℝ) ≤ 2 / (N : ℝ) := by
+      have h3 : 1 / (N : ℝ) ^ 2 ≤ 1 / (N : ℝ) := by
+        apply one_div_le_one_div_of_le hNpos
+        have : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+        nlinarith
+      have h4 : 2 / (N : ℝ) = 1 / (N : ℝ) + 1 / (N : ℝ) := by ring
+      rw [h4]
+      linarith [h3]
+    linarith [hbound, h1, h2]
+/-- `∑' k, 1/(N+k)² ≤ 2/N`. -/
+lemma tsum_inv_sq_shift_le (N : ℕ) (hN : 1 ≤ N) :
+    (∑' k : ℕ, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2) ≤ 2 / (N : ℝ) := by
+  apply Real.tsum_le_of_sum_le
+  · intro k; positivity
+  · intro u
+    rcases Finset.eq_empty_or_nonempty u with rfl | hne
+    · simp only [Finset.sum_empty]
+      positivity
+    · have hsub : u ⊆ Finset.range (u.max' hne + 1) := by
+        intro k hk
+        rw [Finset.mem_range]
+        have := Finset.le_max' u k hk
+        omega
+      calc (∑ k ∈ u, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2)
+          ≤ ∑ k ∈ Finset.range (u.max' hne + 1), (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2 :=
+            Finset.sum_le_sum_of_subset_of_nonneg hsub (fun k _ _ => by positivity)
+        _ ≤ 2 / (N : ℝ) := sum_range_inv_sq_shift_le N (u.max' hne + 1) hN
+
+/-- Tail bound: `|Σ'_k μ(N+k)/(N+k)²| ≤ 2/N` for `N ≥ 1`. -/
+lemma muSqFun_tail_le (N : ℕ) (hN : 1 ≤ N) :
+    |(∑' k : ℕ, muSqFun (N + k))| ≤ 2 / (N : ℝ) := by
+  -- summability of the shifted norm series
+  have hnorm : Summable (fun k : ℕ => ‖muSqFun (N + k)‖) :=
+    muSqFun_summable.comp_injective (fun a b h => Nat.add_left_cancel h)
+  -- summability of the comparison series
+  have hcmp : Summable (fun k : ℕ => (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2) := by
+    rcases Nat.eq_zero_or_pos N with hN0 | hNpos
+    · subst hN0; simp only [Nat.zero_add]
+      exact Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)
+    · exact (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)).comp_injective
+        (fun a b h => Nat.add_left_cancel h)
+  have h1 : |(∑' k : ℕ, muSqFun (N + k))| ≤ ∑' k : ℕ, ‖muSqFun (N + k)‖ :=
+    norm_tsum_le_tsum_norm hnorm
+  have h2 : (∑' k : ℕ, ‖muSqFun (N + k)‖) ≤ ∑' k : ℕ, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2 :=
+    hnorm.tsum_le_tsum (fun k => muSqFun_norm_le (N + k)) hcmp
+  have h3 : (∑' k : ℕ, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2) ≤ 2 / (N : ℝ) :=
+    tsum_inv_sq_shift_le N hN
+  linarith [h1, h2, h3]
