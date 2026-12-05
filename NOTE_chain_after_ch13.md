@@ -4646,3 +4646,17 @@ New module `Goldbach/Chapter18b_TypeIPoles.lean` (353 lines), downstream of both
   — the product form of §15.3 Step 2, combining r224's `L₁` asymptotics with the `E₁` moment expansion.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms (4 internal + 3 classical).
+## 196. Round 226 (backup #4: r226 archive)
+
+Full build confirmed green (`Build completed successfully (8772 jobs)`), then the scheduled 9-round
+backup was created with `D:\_work\backup_r226.ps1` (same clean layout as r217: package without
+`README` wrappers, `repo` mirror without `.git`, manuscript, `_work`, `toolchain`):
+
+* staging: `D:\_backup_staging_r226` — 18,130 files / 1,026.7 MB;
+* archive: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r226-20261210.zip` — 225.3 MB;
+* SHA256: `26A82C4A969592E88B4869E8810017833A08C58737143167F330FE772F6C65DC` (sidecar `.sha256` written);
+* unpacked reference copy `Goldbach-LEAN4-.../goldbach-ch122` refreshed; its `verify.ps1` reports
+  `OK: 88/88`, 68 modules, `REPRODUCE.md` = 8772 jobs / 88 files / 69 Lean files / 90,305 lines.
+
+State at backup time: 69 Lean files in the package, 90,305 lines, 0 sorry, 7 axioms
+(4 internal + 3 classical), mirror HEAD `1cf7cac`.
