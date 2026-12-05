@@ -1030,4 +1030,101 @@ lemma L2normSq_E1_le (N : ℕ) (hN : 1 < N) : L2normSq (E1 N) ≤ (N : ℝ) + 1 
           _ = ((N + 1 : ℕ) : ℝ) := by rw [h2]
     _ = (N : ℝ) + 1 := by push_cast; ring
 
+/-- `Σ_{k=1}^{N} log k = log(N!)`. -/
+lemma log_factorial_eq_sum : ∀ N : ℕ,
+    Real.log (Nat.factorial N : ℝ) = ∑ k ∈ Finset.Icc 1 N, Real.log (k : ℝ)
+  | 0 => by simp
+  | (n + 1) => by
+    rw [Nat.factorial_succ, Nat.cast_mul,
+      Real.log_mul (by positivity : ((n + 1 : ℕ) : ℝ) ≠ 0)
+        (by positivity : ((Nat.factorial n : ℕ) : ℝ) ≠ 0)]
+    rw [log_factorial_eq_sum n]
+    rw [show Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) from by
+      ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega]
+    rw [Finset.sum_insert (by simp only [Finset.mem_Icc]; omega)]
+
+/-- `Σ_{k=1}^{N} log(N/k) = N log N − log(N!) ≤ N`. -/
+lemma sum_log_div_int_le (N : ℕ) (hN : 0 < N) :
+    (∑ k ∈ Finset.Icc 1 N, (logN N - Real.log (k : ℝ))) ≤ (N : ℝ) := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+  have hcard : (Finset.Icc 1 N).card = N := by
+    rw [Nat.card_Icc]; omega
+  have hsum : (∑ k ∈ Finset.Icc 1 N, (logN N - Real.log (k : ℝ)))
+      = (N : ℝ) * logN N - Real.log (Nat.factorial N : ℝ) := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, hcard, nsmul_eq_mul, log_factorial_eq_sum]
+  have hstirling : (N : ℝ) * logN N - (N : ℝ) ≤ Real.log (Nat.factorial N : ℝ) := by
+    have h := Stirling.le_log_factorial_stirling (show N ≠ 0 by omega)
+    have hnonneg : 0 ≤ Real.log (N : ℝ) / 2 + Real.log (2 * Real.pi) / 2 := by
+      have h1 : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+      have h2 : 0 ≤ Real.log (2 * Real.pi) := Real.log_nonneg (by linarith [Real.pi_gt_three])
+      linarith
+    unfold logN
+    linarith
+  rw [hsum]
+  linarith
+
+/-- The total `ρ`-mass is `≤ N/log N`: `Σ_{p≤N} log(N/p) ≤ N`. -/
+lemma sum_weight_prime_le (N : ℕ) (hN : 1 < N) :
+    (∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime), weight N p)
+      ≤ (N : ℝ) / logN N := by
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by
+    unfold logN
+    apply Real.log_pos
+    exact_mod_cast hN
+  have hterm : ∀ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime),
+      weight N p = (logN N - Real.log (p : ℝ)) / logN N := by
+    intro p hp
+    rw [Finset.mem_filter, Finset.mem_range] at hp
+    have hp0 : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp.2.pos
+    unfold weight logN
+    rw [Real.log_div (ne_of_gt hNpos) (ne_of_gt hp0)]
+  have hsub : (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime) ⊆ Finset.Icc 1 N := by
+    intro p hp
+    rw [Finset.mem_filter, Finset.mem_range] at hp
+    have hp2 : 2 ≤ p := hp.2.two_le
+    rw [Finset.mem_Icc]
+    omega
+  have hnonneg : ∀ k ∈ Finset.Icc 1 N, 0 ≤ logN N - Real.log (k : ℝ) := by
+    intro k hk
+    rw [Finset.mem_Icc] at hk
+    unfold logN
+    apply sub_nonneg.mpr
+    apply Real.log_le_log (by exact_mod_cast hk.1)
+    exact_mod_cast hk.2
+  have hle : (∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime),
+        (logN N - Real.log (p : ℝ)))
+      ≤ ∑ k ∈ Finset.Icc 1 N, (logN N - Real.log (k : ℝ)) :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub (fun k hk _ => hnonneg k hk)
+  have hmain : (∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime),
+        (logN N - Real.log (p : ℝ))) ≤ (N : ℝ) :=
+    le_trans hle (sum_log_div_int_le N (by omega))
+  calc (∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime), weight N p)
+      = (1 / logN N) * ∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime),
+          (logN N - Real.log (p : ℝ)) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro p hp
+        rw [hterm p hp]
+        ring
+    _ ≤ (1 / logN N) * (N : ℝ) := mul_le_mul_of_nonneg_left hmain (by positivity)
+    _ = (N : ℝ) / logN N := by ring
+
+/-- Sharpened `L²` bound for `E1`: `‖E1‖₂² = Σ_p ρ_p² ≤ Σ_p ρ_p ≤ N/log N`. -/
+lemma L2normSq_E1_le_N_div_L (N : ℕ) (hN : 1 < N) : L2normSq (E1 N) ≤ (N : ℝ) / logN N := by
+  rw [L2normSq_E1]
+  have hpoint : ∀ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime),
+      (weight N p) ^ 2 ≤ weight N p := by
+    intro p hp
+    rw [Finset.mem_filter, Finset.mem_range] at hp
+    have hp0 : 0 < p := hp.2.pos
+    have hpN : p ≤ N := by omega
+    have h1 : weight N p ≤ 1 := weight_le_one N p hN hp0
+    have h0 : 0 ≤ weight N p := weight_nonneg N p hN hp0 hpN
+    nlinarith
+  calc ∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime), (weight N p) ^ 2
+      ≤ ∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime), weight N p :=
+        Finset.sum_le_sum hpoint
+    _ ≤ (N : ℝ) / logN N := sum_weight_prime_le N hN
+
 end

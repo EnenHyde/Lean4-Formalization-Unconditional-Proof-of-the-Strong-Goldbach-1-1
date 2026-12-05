@@ -5546,3 +5546,49 @@ New in `Goldbach/Chapter20b_TypeITargets.lean` (2572 → 2685 lines, 4 declarati
 3. assemble with `Vmin_11_of_conv_and_major`.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,963 lines.
+
+## 229. Round 260 (numerical calibration of `V^{(1,1)}`; sharpened `L²` bound for `E1`)
+
+### Exact numerical experiment (decisive for the strategy)
+
+`V11 = Σ_{k∈Icc(2−N,N)} κ(k)·c_{N+k}` was computed exactly for `N = 50 … 3200` (`κ` from exact
+arc integration `κ(k) = δ_{k0} − Σ_arcs ∫ e(−kα)`, `c_M = Σ_{m+n=M}Λ₁(m)ρ_n` exact, `P = e^{L^{1/4}}`,
+`Δ_q = 1/(qQ)`):
+
+| `N` | `|V11|` | `N/L` | ratio |
+|---|---|---|---|
+| 50 | 0.443 | 12.78 | 0.035 |
+| 100 | 1.873 | 21.72 | 0.086 |
+| 200 | 4.532 | 37.75 | 0.120 |
+| 400 | 9.005 | 66.76 | 0.135 |
+| 800 | 16.58 | 119.7 | 0.139 |
+| 1600 | 29.61 | 216.9 | 0.137 |
+| 3200 | 51.46 | 396.5 | 0.130 |
+
+So `V11 = Θ(N/L^{1+o(1)})`, **not** the `N/L²` main-term scale: the target `o(N/L)` is a
+**near-critical** estimate (the current margin is only `≈ 1/0.13`, and it has to tend to `0`).
+Consequences:
+
+* neither `L¹`, `L²` nor absolute-value κ-bounds can close it (they miss `o(N/L)` — see `NOTE §228`);
+* the "main terms are `N/L²` hence negligible" heuristic is **wrong**: the positive `N/L`-scale
+  contribution of `c_M` must cancel against the major-arc integral — this cancellation *is* the
+  analytic content of §15.3 Steps 2–4.
+
+### New in `Goldbach/Chapter15_TypeIEstimate.lean` (1033 → 1130 lines, 4 declarations)
+
+* `log_factorial_eq_sum`: `Σ_{k=1}^{N} log k = log(N!)`;
+* `sum_log_div_int_le`: `Σ_{k=1}^{N} log(N/k) = N·logN − log(N!) ≤ N` (Stirling lower bound
+  `Stirling.le_log_factorial_stirling`);
+* **`sum_weight_prime_le`**: `Σ_{p≤N}ρ_p ≤ N/log N` (the prime sum is dominated by the full integer
+  sum — no PNT needed, only monotonicity and Stirling);
+* **`L2normSq_E1_le_N_div_L`**: `‖E1‖₂² = Σ_p ρ_p² ≤ Σ_p ρ_p ≤ N/log N`, sharpening
+  `L2normSq_E1_le` from `N+1` (a factor `L` gain).
+
+### Plan (r261)
+
+`L²` Cauchy–Schwarz with the new bound gives at best `‖V11‖ ≤ √(L2 F1)·√(N/L)`; the existing
+`L2normSq_F1_le_N` (lossy by `L⁵`) must be replaced by the true-scale bound `ΣΛ₁² ≲ NL`, and then
+the *minor-arc-restricted* version (large-sieve type) is needed to gain the final `o(1)` factor.
+Next: (a) true-scale `ΣΛ₁² ≲ NL` bound; (b) minor-arc `L²` refinement.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,060 lines.
