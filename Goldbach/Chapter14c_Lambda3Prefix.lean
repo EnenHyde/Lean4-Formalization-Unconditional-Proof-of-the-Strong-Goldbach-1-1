@@ -284,4 +284,68 @@ theorem sum_Lambda3_eq (N X : ℕ) :
   rw [Finset.sum_congr rfl (fun d _ => hU d)]
   rw [← Finset.sum_filter (s := Finset.range (X + 1)) (p := fun d : ℕ => vaughanU N < (d:ℝ))]
 
+/-- `log (m!)` as a sum of logs. -/
+lemma log_factorial_cast (m : ℕ) :
+    Real.log ((m.factorial : ℕ) : ℝ) = ∑ n ∈ Finset.range m, Real.log ((n : ℝ) + 1) := by
+  induction m with
+  | zero => simp
+  | succ k ih =>
+    have hfac : ((k + 1).factorial : ℕ) = (k + 1) * k.factorial := rfl
+    have hkpos : (0:ℝ) < (k.factorial : ℝ) := by
+      have : 0 < k.factorial := Nat.factorial_pos k
+      exact_mod_cast this
+    have hk1 : (0:ℝ) < (k : ℝ) + 1 := by positivity
+    rw [hfac, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Real.log_mul (ne_of_gt hk1) (ne_of_gt hkpos)]
+    rw [Finset.sum_range_succ]
+    linarith [ih]
+
+/-- **`log(m!)` as a von-Mangoldt sum** (the `Λ * 1 = log` identity summed):
+`log(m!) = Σ_{e≤m} Λ(e)·⌊m/e⌋`. -/
+lemma log_factorial_eq_sum_vonMangoldt (m : ℕ) :
+    Real.log ((m.factorial : ℕ) : ℝ)
+      = ∑ e ∈ Finset.range (m + 1), vonMangoldt e * ((m / e : ℕ) : ℝ) := by
+  classical
+  rw [log_factorial_cast m]
+  -- rewrite each `log(n+1)` as a sum over `e ≤ m` with the divisibility indicator
+  have hpt : ∀ n ∈ Finset.range m,
+      Real.log ((n : ℝ) + 1) = ∑ e ∈ Finset.range (m + 1),
+        (if e ∣ n + 1 then vonMangoldt e else 0) := by
+    intro n hn
+    have hn1 : 0 < n + 1 := by omega
+    have hnle : n + 1 ≤ m := by have := Finset.mem_range.mp hn; omega
+    rw [show Real.log ((n : ℝ) + 1) = Real.log ((n + 1 : ℕ) : ℝ) by push_cast; ring]
+    rw [log_eq_sum_vonMangoldt (n + 1)]
+    have hset : (n + 1).divisors
+        = (Finset.range (m + 1)).filter (fun e => e ∣ n + 1) := by
+      ext e
+      simp only [Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
+      constructor
+      · rintro ⟨hdvd, hne⟩
+        exact ⟨by have := Nat.le_of_dvd hn1 hdvd; omega, hdvd⟩
+      · rintro ⟨hemem, hdvd⟩
+        exact ⟨hdvd, by omega⟩
+    rw [hset, Finset.sum_filter]
+  rw [Finset.sum_congr rfl hpt]
+  -- swap the two sums
+  rw [Finset.sum_comm]
+  -- count the multiples of `e` in `{1, …, m}`
+  have hcount : ∀ e ∈ Finset.range (m + 1),
+      (∑ n ∈ Finset.range m, (if e ∣ n + 1 then vonMangoldt e else 0))
+        = vonMangoldt e * ((m / e : ℕ) : ℝ) := by
+    intro e he
+    by_cases he0 : e = 0
+    · subst he0
+      have hzero : ∀ n : ℕ, ¬ (0 ∣ n + 1) := by
+        intro n h
+        have : n + 1 = 0 := Nat.eq_zero_of_zero_dvd h
+        omega
+      rw [Finset.sum_eq_zero (fun n _ => by rw [if_neg (hzero n)])]
+      rw [show ((m / 0 : ℕ) : ℝ) = 0 by simp]
+      ring
+    · have hepos : 0 < e := Nat.pos_of_ne_zero he0
+      rcases Goldbach.EvenMoment.sum_ite_dvd_succ m e hepos (vonMangoldt e) with h
+      rw [h]
+      ring
+  rw [Finset.sum_congr rfl hcount]
+
 end Goldbach

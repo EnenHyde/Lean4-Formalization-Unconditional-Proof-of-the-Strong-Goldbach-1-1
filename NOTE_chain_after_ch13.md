@@ -5990,3 +5990,32 @@ missing input for the V31 axiom.
 
 71 modules / 72 files / **95,295 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
 local + mirror verify 91/91.
+
+## 240. Round 271 (`log(m!) = Σ_{e≤m} Λ(e)⌊m/e⌋` PROVED — Lemma 14.10 reduction step)
+
+`Goldbach/Chapter14c_Lambda3Prefix.lean` (288 → 352 lines):
+
+* `log_factorial_cast`: `log(m!) = Σ_{n<m} log(n+1)` (induction, `Real.log_mul`);
+* **`log_factorial_eq_sum_vonMangoldt`**: `log(m!) = Σ_{e≤m} vonMangoldt(e)·⌊m/e⌋`
+  — `log n = Σ_{e|n} Λ(e)` (`log_eq_sum_vonMangoldt`) summed over `n ≤ m`, then divisor-swap and the
+  multiplicity count `#{n < m : e ∣ n+1} = ⌊m/e⌋`.
+
+With this, the backbone identity of §239 immediately gives
+`Σ_{n≤X} Λ₃(n) = Σ_{d>U} μ(d)·[ log((X/d)!) − Σ_{e≤V} Λ(e)⌊(X/d)/e⌋ ]`,
+i.e. the prefix sum is a single Möbius sum of log-factorials minus the small `V`-truncation sum.
+The evaluation `= −M₁(U)X log X + O(X)` (Lemma 14.10) then reduces to:
+* `Σ_{d≤D} μ(d)/d → 0` (Mertens' theorem, from `pnt_effective`'s Mertens bound via Abel summation);
+* Stirling-type expansion `log(m!) = m log m − m + O(log m)` plus Abel summation of the Möbius weights;
+* boundedness of the `log d / d`-weighted Möbius sum and of the `V`-truncation term.
+
+### ✓ reading of Lemma 14.10 (manuscript L1823–L1847)
+
+The paper proves (14.12) by Perron inversion using `L₃(s) ~ −M₁(U)/(s−1)²` (Lemma 14.10's stated
+proof). The elementary route above is *equivalent* (same statement, same constants) and reuses the
+Axer/Mertens machinery already in the repo, so it stays faithful to (14.12) without new analytic input.
+
+### State
+
+71 modules / 72 files / **95,359 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
+local + mirror verify 91/91.  Push to GitHub still blocked by network reset (`20.6.7.17:22`);
+two commits (`346b026`, pending new one) are queued locally in `D:\upload\repo`.
