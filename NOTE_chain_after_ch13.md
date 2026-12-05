@@ -4481,3 +4481,24 @@ This completes the truncation-error input of the quantitative Lemma 15.7a. Next:
 `sum_vaughanLambda1_partial_main_form` + `M1Nat→0`, `BNat→−1`, η₁; then `L₁(t) = 1/t + o(1/t)`.
 
 Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
+
+## 189. Round 218 (internal §15.3: UNIFORM QUANTITATIVE MEAN OF Λ₁ = Lemma 15.7a)
+
+**`exists_sum_vaughanLambda1_mean_uniform` proved** in `Goldbach/Chapter16c_TypeILaplace.lean`:
+there is `X₁ ≥ 1` (from `sum_log_factorial_estimate_real`) such that for every `ε > 0`,
+`∀ᶠ N`, every `u` with `⌈X₁·vaughanU N⌉ ≤ u ≤ N` satisfies
+`|Σ_{n≤u} Λ₁(n) − u| ≤ ε·u + 12·vaughanU N·(1 + log(u+2))`.
+
+Proof:
+* `sum_vaughanLambda1_partial_main_form X₁` gives the Stirling decomposition with error
+  `|E| ≤ 12·U·(1+log(u+2))`;
+* the three small inputs are made quantitative via `eventually_le_eps_of_tendsto_zero`:
+  η₁ (`|log N|·|M1Nat| ≤ ε/4`), `BNat ⌊U⌋ → −1` (`|BNat+1| ≤ ε/4`), `M1Nat ⌊U⌋ → 0` (`|M1Nat| ≤ ε/4`);
+* the filter equality `{d ≤ u : 0<d ∧ d ≤ U} = {d < ⌊U⌋+1 : 0<d}` (for `u ≥ ⌊U⌋`) identifies the
+  truncated Möbius sums with `M1Nat ⌊U⌋` / `BNat ⌊U⌋`;
+* hence `|ΣΛ₁ − u| ≤ u·(3ε/4) + |E| ≤ ε u + 12U(1+log(u+2))`.
+
+This closes the quantitative mean input of §15.3. Next: insert into `L1t_abel_identity` to get
+`L₁(t) = 1/t + o(1/t)` (Abel sum with `e^{-nt}`), then the `E₁` moment asymptotics and the `D11` pole data.
+
+Full build green, 0 sorry, 7 axioms.
