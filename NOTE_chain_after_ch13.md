@@ -4912,3 +4912,22 @@ This is the **bridge from the pointwise Step-2 error estimate to the Mellin inte
 residue/contour comparison consumes.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,596 lines.
+## 211. Round 241 (complex Mellin Step-2 error bounds)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1644 → 1738 lines, 2 theorems):
+
+* **`L1tE1t_mellin_error_integral_bound`**: for `Re s ∈ (1,2)`, `N ≥ 2`,
+  ```
+  ‖∫_{1/N}^1 (t:ℂ)^{s−1}·(L₁E₁ − Step-2 model) dt‖
+    ≤ 2(1/N)^{Re s−2}/(2−Re s) + 4η(1/N)^{Re s−2}/(2−Re s) + 288V(1+log N)/(Re s−1)
+      + 2C_E n₀²/Re s + 2b/(Re s−1) + (1/J!+1)N^{J+2}/(Re s+J)
+  ```
+  via `intervalIntegral.norm_integral_le_integral_norm` +
+  `Complex.norm_cpow_eq_rpow_re_of_pos` (`‖↑t^y‖ = t^{y.re}`) + `integral_congr` + r240;
+* **`L1tE1t_mellin_error_integral_bound_delta`**: the same at `s.re = 2 − δ` (`0 < δ < 1`), with the
+  `(1/N)^{−δ} = N^δ` normalization, giving the `N^δ/δ`-type coefficients.
+
+These are the complex-analytic (Mellin side) inputs for the Step-4 contour comparison of `D₁₁` against
+its pole model `tildeD₁₁`.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,690 lines.

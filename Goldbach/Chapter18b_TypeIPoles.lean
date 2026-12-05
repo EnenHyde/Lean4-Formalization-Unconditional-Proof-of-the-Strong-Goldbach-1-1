@@ -1642,3 +1642,97 @@ theorem L1tE1t_error_integral_bound (X₁ : ℝ) (J N : ℕ) (σ : ℝ)
       (hcont2.intervalIntegrable (μ := volume)) hpw
   have hb := L1tErrorEnv_mellin_integral_bound X₁ J N σ (by omega) hσ1 hσ2
   linarith [hmono, hb]
+
+set_option maxHeartbeats 1600000
+
+
+/-- **Complex Mellin form of the Step-2 error bound.** For `Re s ∈ (1,2)` and `N ≥ 2`, the Mellin
+integral of the Step-2 product error is bounded by the r237 six-term coefficient. -/
+theorem L1tE1t_mellin_error_integral_bound (X₁ : ℝ) (J N : ℕ) (s : ℂ)
+    (hEnv : ∀ t ∈ Set.Icc (1/(N:ℝ)) 1,
+      |L1tR N t - 1 / (Real.exp t - 1)| ≤ L1tErrorEnv X₁ N t)
+    (hN2 : 2 ≤ N) (hσ1 : 1 < s.re) (hσ2 : s.re < 2) :
+    ‖∫ t in (1/(N:ℝ))..1, (t : ℂ) ^ (s - 1) * (L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      ≤ 2 * ((1/(N:ℝ)) ^ (s.re - 2) / (2 - s.re))
+        + 4 * eta1Quant N * ((1/(N:ℝ)) ^ (s.re - 2) / (2 - s.re))
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (s.re - 1)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / s.re)
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (s.re - 1))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (s.re + J))) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast (by omega : 1 ≤ N)
+  -- step 1: norm of the integral ≤ integral of the norm
+  have h1 : ‖∫ t in (1/(N:ℝ))..1, (t : ℂ) ^ (s - 1) * (L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      ≤ ∫ t in (1/(N:ℝ))..1, ‖(t : ℂ) ^ (s - 1) * (L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖ :=
+    intervalIntegral.norm_integral_le_integral_norm ha1
+  -- step 2: pointwise `‖↑t^{s−1}·err‖ = t^{Re s −1}·‖err‖`
+  have hpt : ∀ t ∈ Set.uIcc (1/(N:ℝ)) 1, ‖(t : ℂ) ^ (s - 1) * (L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      = t ^ (s.re - 1) * ‖L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖ := by
+    intro t ht
+    have ht0 : 0 < t := continuousOn_pos_of_mem_uIcc ha ha1 t ht
+    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht0 (s - 1)]
+    have hre : (s - 1).re = s.re - 1 := by
+      simp [Complex.sub_re]
+    rw [hre]
+  have heq : ∫ t in (1/(N:ℝ))..1, ‖(t : ℂ) ^ (s - 1) * (L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      = ∫ t in (1/(N:ℝ))..1, t ^ (s.re - 1) * ‖L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ))‖ :=
+    intervalIntegral.integral_congr hpt
+  have hb := L1tE1t_error_integral_bound X₁ J N s.re hEnv hN2 hσ1 hσ2
+  linarith [h1, heq, hb]
+
+/-- **Complex Mellin Step-2 error bound at `s.re = 2 − δ`** (`0 < δ < 1`). -/
+theorem L1tE1t_mellin_error_integral_bound_delta (X₁ : ℝ) (J N : ℕ) (s : ℂ) (δ : ℝ)
+    (hEnv : ∀ t ∈ Set.Icc (1/(N:ℝ)) 1,
+      |L1tR N t - 1 / (Real.exp t - 1)| ≤ L1tErrorEnv X₁ N t)
+    (hN2 : 2 ≤ N) (hδ0 : 0 < δ) (hδ1 : δ < 1) (hsre : s.re = 2 - δ) :
+    ‖∫ t in (1/(N:ℝ))..1, (t : ℂ) ^ (s - 1) * (L1t N t * E1t N t
+        - (((1 / (Real.exp t - 1) : ℝ)) : ℂ)
+          * (∑ j ∈ Finset.range (J + 1),
+              (-(t : ℂ)) ^ j / (Nat.factorial j : ℂ) * (E1moment N j : ℂ)))‖
+      ≤ 2 * ((N:ℝ) ^ δ / δ)
+        + 4 * eta1Quant N * ((N:ℝ) ^ δ / δ)
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (1 - δ)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / (2 - δ))
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (1 - δ))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (2 - δ + J))) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hσ1 : 1 < s.re := by rw [hsre]; linarith
+  have hσ2 : s.re < 2 := by rw [hsre]; linarith
+  have h := L1tE1t_mellin_error_integral_bound X₁ J N s hEnv hN2 hσ1 hσ2
+  have hsub : 2 - (2 - δ) = δ := by ring
+  have hone : (2 - δ) - 1 = 1 - δ := by ring
+  have hJ : (2 - δ) + (J:ℝ) = 2 - δ + (J:ℝ) := by ring
+  have hpow : (1/(N:ℝ)) ^ (-δ) = (N:ℝ) ^ δ := by
+    rw [Real.rpow_neg (by positivity)]
+    rw [Real.div_rpow one_pos.le hNpos.le, Real.one_rpow]
+    simp
+  rw [hsre, show (2 - δ) - 2 = -δ by ring, hpow] at h
+  simpa [hsub, hone, hJ] using h
