@@ -9,15 +9,15 @@ This archive is a self-contained snapshot of the Lean 4 package `goldbach-ch122-
 
 ## Build
 ```
-lake build            # builds every module of the Goldbach library (expected: Build completed successfully, 8772 jobs)
-powershell -ExecutionPolicy Bypass -File verify.ps1   # expected: OK: 88/88 files match SHA256_MANIFEST.txt
+lake build            # builds every module of the Goldbach library (expected: Build completed successfully, 8773 jobs)
+powershell -ExecutionPolicy Bypass -File verify.ps1   # expected: OK: 89/89 files match SHA256_MANIFEST.txt
 ```
 
 ## Expected state (this snapshot)
 | item | expected |
 |---|---|
-| Lean files | 68 modules in `Goldbach/` + `Goldbach.lean` (69 files) |
-| total lines | 91,868 |
+| Lean files | 69 modules in `Goldbach/` + `Goldbach.lean` (70 files) |
+| total lines | 92,144 |
 | `sorry` | 0 (`Select-String -Path Goldbach\*.lean -Pattern '\bsorry\b'` returns nothing) |
 | axiom declarations | 7 (3 classical external + 4 interface: vinogradov_korobov_L_bound, pnt_effective, siegel_walfisz; Vmin_31_perron_axiom, Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL) |
 | main theorem | `Goldbach.Main.strong_goldbach_conjecture` (type-checks; proof depends on the listed axioms) |

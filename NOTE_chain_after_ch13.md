@@ -4983,3 +4983,56 @@ Honest assessment: with 13 rounds left in the current goal budget (r243 → r256
 are **not** closable; the realistic target is bricks 1–2 of `Vmin_11_o_of_NL` (plus, at best, a start on 3).
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,868 lines.
+
+## 213. Round 243 (`D11` truncated-Perron bricks and the half-integer difference kernel for §15.3 Step 1)
+
+New module `Goldbach/Chapter18c_TypeIPerron.lean` (275 lines, 19 declarations), imported from
+`Goldbach.lean` (now 69 modules / 70 files):
+
+* `D11Idx`, `D11Coeff`, `D11_index_pos`: the index set `1 ≤ m,n ≤ N` and the coefficient `Λ₁(m)ρ_n` of `D₁₁`;
+* `D11_mul_perronNum`: Dirichlet ↔ Perron bridge `D₁₁(s)·M^s = Σ Λ₁(m)ρ_n (M/(m+n))^s`;
+* `D11_perronVert_sum`, `D11_perron_truncation`: the mirror of `D31_perronVert_sum` /
+  `D31_perron_truncation` — truncated Perron representation of `D₁₁` with the explicit
+  `O(y^c/(T|log y|))` error;
+* `D11_kernel_perronVert_sum`: **weighted Perron superposition** for an arbitrary finite kernel
+  `Σ_i w_i (x_i)^s`:
+  `I·∫ D₁₁(c+it)·(Σ_i w_i (x_i)^{c+it})/(c+it) dt = Σ_i w_i Σ_{m,n} Λ₁ρ·perronVert (x_i/(m+n)) c T`;
+* `phiHalfIdx`, `phiHalfBase`, `phiHalfWeight`, `phiHalfBase_pos`, `phiHalfIdx_mem_true/false`,
+  `phiHalfIdx_sum_pair`: the **half-integer difference kernel**
+  `K(s) = Σ_k κ(k)·((N+k+1/2)^s − (N+k−1/2)^s)/s` and its index-shift calculus;
+* `D11_phiHalf_perronVert_sum`, `D11_phiHalfKernel_perronVert_sum`: the half-integer-kernel form of the
+  truncated Perron representation of `D₁₁·K`;
+* `perronNum_one`, `perronNum_two`; `residuePhi_one_eq_kappa_sum`, `residuePhi_two_eq_kappa_sum`;
+  `phiHalfKernel_one` (**`K(1) = Φ(1) = Σκ(k)`**), `phiHalfKernel_two`
+  (**`K(2) = Φ(2) = Σκ(k)(N+k)`**).
+
+### Design note: why the half-integer kernel (rigorous §15.3 Step 1)
+
+The paper's Step 1 writes `V^{(1,1)} = (1/2πi)∫ D₁₁(s)Φ(s)ds` with `Φ(s)=Σ_kκ(k)(N+k)^{s-1}`. In Lean the
+Perron indicator carries the `1/s` kernel, and the physical coefficient sits at the *integer* point
+`m+n = N+k`, i.e. exactly at the `y = 1` endpoint of `(1/2πi)∫ y^s ds/s`. Differencing the two
+half-integer shifts `N+k ± 1/2` removes the endpoint: the indicator limit of `K` is exactly
+`2πi·[m+n = N+k]`, i.e. the coefficient sum `V^{(1,1)} = Σ_k κ(k)c_{N+k}`. Moreover the finite
+differences reproduce the paper's finite-truncation data *exactly*:
+`K(1) = Σκ(k) = Φ(1)` and `K(2) = Σκ(k)(N+k) = Φ(2)`, so the Step-3 bounds `|Φ(1)| ≪ 1/P`,
+`|Φ(2)| ≪ N/P` (`residuePhi_tendsto_zero`, `residuePhi_two_norm_le`) apply verbatim in the residue
+comparison.
+
+### Ledger update
+
+Axiom `Vmin_11_o_of_NL`: bricks A2 (Dirichlet↔Perron bridge) and A3 (κ-weighted/superposition Perron
+representation) are now done, and brick A1 turned out to be definitional (`D11` is *defined* as the
+Dirichlet double sum in Chapter 16, so no separate expansion brick is needed). Remaining: **8–11 bricks**
+(finite indicator identity → quantitative Step-1 bound → residue comparison against `tildeD11` → contour
+estimate → difference term → assembly).
+
+### Next bricks (r244)
+
+1. finite indicator identity
+   `Σ_p w_p Σ_q coeff·[1 < x_p/(m+n)] = Σ_k κ(k)·c_{N+k}` (the `V^{(1,1)}` coefficient sum);
+2. quantitative Step-1 bound
+   `‖(1/2πi)·I•∫ D₁₁·K − V^{(1,1)}‖ ≤ (1/2π)Σ_p‖w_p‖Σ_q‖coeff‖·2·y^c/(|log y|·T)`;
+3. identification `Σ_k κ(k)c_{N+k} = VminComp (majorArcs N) N 1 1` via `V11_spectral_kappa` /
+   `rConvV11_eq_sum`.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,144 lines.

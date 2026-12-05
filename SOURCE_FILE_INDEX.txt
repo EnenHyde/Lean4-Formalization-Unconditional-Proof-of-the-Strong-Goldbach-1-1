@@ -37,6 +37,7 @@ Source file index - English edition, Chapters 1-22
    5086  Goldbach/Chapter17_Ramanujan.lean
    3138  Goldbach/Chapter18_PoleCancellation.lean
    1916  Goldbach/Chapter18b_TypeIPoles.lean
+    275  Goldbach/Chapter18c_TypeIPerron.lean
     704  Goldbach/Chapter19_ZeroResidual.lean
     763  Goldbach/Chapter19b_V31Major.lean
     637  Goldbach/Chapter20_FivePiece.lean
@@ -70,7 +71,7 @@ Source file index - English edition, Chapters 1-22
   15122  Goldbach/SwWeighted.lean
     682  Goldbach/TotientSumEstimate.lean
     295  Goldbach/ZetaZeros.lean
-     64  Goldbach.lean
+     65  Goldbach.lean
   -------  ----
-  91868  total (69 Lean files)
+  92144  total (70 Lean files)
 

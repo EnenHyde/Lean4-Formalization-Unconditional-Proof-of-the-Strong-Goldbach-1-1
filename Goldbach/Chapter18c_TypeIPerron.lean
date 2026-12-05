@@ -1,0 +1,275 @@
+import Goldbach.PerronD31
+
+/-!
+# Truncated Perron representation of `D_{1,1}` (paper §15.3 Step 1, kernel level)
+
+`D11 N s = ∑_{m,n ≤ N} Λ₁(m) ρ_n (m+n)^{-s}` is the finite Dirichlet polynomial of the Type I
+(long-sum) component (Chapter16_LaplaceMellin).  Perron's truncated formula applied to it, with the
+inversion kernel of §15.3, gives the contour representation of the spectral sum
+`V^(1,1) = ∑_k κ(k) c_k`.
+
+Because the physical coefficient point `m+n = N+k` is an *integer*, the `y = 1` endpoint of the
+Perron indicator must be avoided.  We therefore use the **half-integer difference kernel**
+
+`K(s) = ∑_k κ(k) · ((N+k+1/2)^s − (N+k−1/2)^s) / s`,
+
+whose indicator limit is `2πi·[m+n = N+k]` (no endpoint), and whose values at the two poles are
+`K(1) = Φ(1) = ∑κ(k)` and `K(2) = Φ(2) = ∑κ(k)(N+k)` — exactly the finite-truncation data used in
+Step 3 of Theorem 15.7.
+-/
+
+open Complex MeasureTheory intervalIntegral Filter Set
+open scoped Real NNReal ENNReal Topology Interval BigOperators
+
+noncomputable section
+
+/-- The index set of `D11`: pairs `(m,n)` with `1 ≤ m, n ≤ N`. -/
+abbrev D11Idx (N : ℕ) : Finset (ℕ × ℕ) := (Finset.Icc 1 N).product (Finset.Icc 1 N)
+
+/-- The coefficient of the pair `(m,n)` in `D11`: `Λ₁(m)·ρ_n`. -/
+abbrev D11Coeff (N : ℕ) (p : ℕ × ℕ) : ℂ := (vaughanLambda1 N p.1 : ℂ) * rhoWeight N p.2
+
+/-- Every `D11` base `m+n` is positive (`m,n ≥ 1`). -/
+lemma D11_index_pos (N : ℕ) (p : ℕ × ℕ) (hp : p ∈ D11Idx N) : (0 : ℝ) < (p.1 + p.2 : ℕ) := by
+  have hp' := Finset.mem_product.mp hp
+  have h1 : 1 ≤ p.1 := (Finset.mem_Icc.mp hp'.1).1
+  have h2 : 1 ≤ p.2 := (Finset.mem_Icc.mp hp'.2).1
+  have hsum : 0 < p.1 + p.2 := by omega
+  exact_mod_cast hsum
+
+/-- **Dirichlet ↔ Perron bridge for `D11`**: `D11 N s · M^s = ∑ Λ₁(m)ρ_n · (M/(m+n))^s`. -/
+lemma D11_mul_perronNum (N : ℕ) (M : ℝ) (hM : 0 < M) (s : ℂ) :
+    D11 N s * perronNum M s
+      = ∑ p ∈ D11Idx N, D11Coeff N p * perronNum (M / (p.1 + p.2 : ℕ)) s := by
+  simp only [D11, D11Idx, D11Coeff, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro p hp
+  have hb := perronNum_mul_cpow_neg M ((p.1 + p.2 : ℕ) : ℝ) hM (D11_index_pos N p hp) s
+  have hcast : (((p.1 + p.2 : ℕ) : ℝ) : ℂ) = ((p.1 + p.2 : ℕ) : ℂ) := by simp
+  rw [hcast] at hb
+  rw [show (vaughanLambda1 N p.1 * rhoWeight N p.2 * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)) * perronNum M s
+      = (vaughanLambda1 N p.1 * rhoWeight N p.2) *
+        (perronNum M s * ((p.1 + p.2 : ℕ) : ℂ) ^ (-s)) by ring]
+  rw [hb]
+
+/-- **Truncated Perron representation of `D11`** (Theorem 18.5, contour form):
+`I·∫_{-T}^{T} D11(c+it)·M^{c+it}/(c+it) dt = ∑ Λ₁(m)ρ_n · perronVert (M/(m+n)) c T`. -/
+theorem D11_perronVert_sum (N : ℕ) (M : ℝ) (hM : 0 < M) {c : ℝ} (hc : c ≠ 0) (T : ℝ) :
+    I • ∫ t : ℝ in (-T)..T, D11 N (c + t * I) * perronNum M (c + t * I) / (c + t * I)
+      = ∑ p ∈ D11Idx N, D11Coeff N p * perronVert (M / (p.1 + p.2 : ℕ)) c T := by
+  have hint : (∫ t : ℝ in (-T)..T, D11 N (c + t * I) * perronNum M (c + t * I) / (c + t * I))
+      = ∫ t : ℝ in (-T)..T,
+        (∑ p ∈ D11Idx N, D11Coeff N p * perronNum (M / (p.1 + p.2 : ℕ)) (c + t * I))
+          / (c + t * I) := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    simp only [D11_mul_perronNum N M hM]
+  rw [hint]
+  exact perronVert_sum (D11Idx N) (D11Coeff N) (fun p => M / (p.1 + p.2 : ℕ)) hc T
+
+/-- **Truncation error for the `D11` Perron representation**, valid when `M` avoids every base
+`m+n` (the standard Perron non-endpoint condition `M/(m+n) ≠ 1`). -/
+theorem D11_perron_truncation (N : ℕ) (M : ℝ) (hM : 0 < M)
+    (hMne : ∀ p ∈ D11Idx N, M ≠ ((p.1 + p.2 : ℕ) : ℝ))
+    {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 < T) :
+    ‖∑ p ∈ D11Idx N, D11Coeff N p * perronVert (M / (p.1 + p.2 : ℕ)) c T
+      - (2 * π * I : ℂ) * ∑ p ∈ (D11Idx N).filter (fun p => 1 < M / (p.1 + p.2 : ℕ)),
+          D11Coeff N p‖
+      ≤ ∑ p ∈ D11Idx N, ‖D11Coeff N p‖ *
+        (2 * (Real.exp (c * Real.log (M / (p.1 + p.2 : ℕ))) /
+          |Real.log (M / (p.1 + p.2 : ℕ))| / T)) := by
+  apply perronVert_sum_truncation (D11Idx N) (D11Coeff N) (fun p => M / (p.1 + p.2 : ℕ))
+  · intro p hp
+    exact div_pos hM (D11_index_pos N p hp)
+  · intro p hp
+    intro h
+    apply hMne p hp
+    have h_eq := (div_eq_one_iff_eq (D11_index_pos N p hp).ne').mp h
+    exact_mod_cast h_eq
+  · exact hc
+  · exact hT
+
+/-- **Weighted Perron superposition for `D11`**: for any finite family of Perron numerators
+`Σ_i w_i (x_i)^s`, the vertical integral of `D11 · Σ_i w_i (x_i)^s / s` is the `w`-weighted sum of
+the coefficient-level Perron sums `Σ_i w_i Σ_{m,n} Λ₁(m)ρ_n perronVert (x_i/(m+n))`. -/
+theorem D11_kernel_perronVert_sum (N : ℕ) {ι : Type*} (K : Finset ι) (x : ι → ℝ) (w : ι → ℂ)
+    (hx : ∀ i ∈ K, 0 < x i) {c : ℝ} (hc : c ≠ 0) (T : ℝ) :
+    I • ∫ t : ℝ in (-T)..T,
+        D11 N (c + t * I) * (∑ i ∈ K, w i * perronNum (x i) (c + t * I)) / (c + t * I)
+      = ∑ i ∈ K, w i * ∑ q ∈ D11Idx N,
+          D11Coeff N q * perronVert (x i / (q.1 + q.2 : ℕ)) c T := by
+  have hbridge : ∀ s : ℂ, D11 N s * (∑ i ∈ K, w i * perronNum (x i) s)
+      = ∑ iq ∈ K.product (D11Idx N),
+          (w iq.1 * D11Coeff N iq.2) *
+            perronNum (x iq.1 / (iq.2.1 + iq.2.2 : ℕ)) s := by
+    intro s
+    rw [Finset.product_eq_sprod, Finset.sum_product, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [show D11 N s * (w i * perronNum (x i) s)
+        = w i * (D11 N s * perronNum (x i) s) by ring]
+    rw [D11_mul_perronNum N (x i) (hx i hi) s, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro q hq
+    ring
+  have hint : (∫ t : ℝ in (-T)..T,
+        D11 N (c + t * I) * (∑ i ∈ K, w i * perronNum (x i) (c + t * I)) / (c + t * I))
+      = ∫ t : ℝ in (-T)..T,
+        (∑ iq ∈ K.product (D11Idx N),
+            (w iq.1 * D11Coeff N iq.2) *
+              perronNum (x iq.1 / (iq.2.1 + iq.2.2 : ℕ)) (c + t * I)) / (c + t * I) := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    simp only [hbridge]
+  rw [hint]
+  rw [perronVert_sum (K.product (D11Idx N))
+    (fun iq => w iq.1 * D11Coeff N iq.2)
+    (fun iq => x iq.1 / (iq.2.1 + iq.2.2 : ℕ)) hc T]
+  rw [Finset.product_eq_sprod, Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro q hq
+  ring
+
+/-- The index set of the half-integer difference kernel: integers `k` in the support of `Φ`
+together with the two shifts `±1/2`. -/
+abbrev phiHalfIdx (N : ℕ) : Finset (ℤ × Bool) :=
+  (Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)).product (Finset.univ : Finset Bool)
+
+/-- The base `N + k ± 1/2` of the half-integer difference kernel (`true` = plus `1/2`). -/
+noncomputable def phiHalfBase (N : ℕ) (p : ℤ × Bool) : ℝ :=
+  (N : ℝ) + (p.1 : ℝ) + (if p.2 then (1 / 2 : ℝ) else -(1 / 2 : ℝ))
+
+/-- The weight `±κ(k)` of the half-integer difference kernel (`true` = plus). -/
+noncomputable def phiHalfWeight (N : ℕ) (p : ℤ × Bool) : ℂ :=
+  if p.2 then (kappa N p.1 : ℂ) else -((kappa N p.1 : ℂ))
+
+/-- The half-integer bases are positive: `N + k − 1/2 ≥ 3/2`. -/
+lemma phiHalfBase_pos (N : ℕ) (p : ℤ × Bool) (hp : p ∈ phiHalfIdx N) : 0 < phiHalfBase N p := by
+  have hk : p.1 ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) := (Finset.mem_product.mp hp).1
+  have h1 : (2 : ℤ) - (N : ℤ) ≤ p.1 := (Finset.mem_Icc.mp hk).1
+  have h2 : (2 : ℝ) ≤ (N : ℝ) + (p.1 : ℝ) := by
+    have : (2 : ℤ) ≤ (N : ℤ) + p.1 := by omega
+    exact_mod_cast this
+  unfold phiHalfBase
+  split <;> linarith
+
+/-- **Half-integer difference kernel: the truncated Perron representation of the weighted `D11`
+spectral sum.**  This is the rigorous form of paper §15.3 Step 1: the `y = 1` endpoint of the
+Perron indicator is avoided by differencing the two half-integer shifts, so that the indicator
+limit picks out exactly `m+n = N+k`. -/
+theorem D11_phiHalf_perronVert_sum (N : ℕ) {c : ℝ} (hc : c ≠ 0) (T : ℝ) :
+    I • ∫ t : ℝ in (-T)..T,
+        D11 N (c + t * I) *
+          (∑ p ∈ phiHalfIdx N, phiHalfWeight N p * perronNum (phiHalfBase N p) (c + t * I))
+          / (c + t * I)
+      = ∑ p ∈ phiHalfIdx N, phiHalfWeight N p * ∑ q ∈ D11Idx N,
+          D11Coeff N q * perronVert (phiHalfBase N p / (q.1 + q.2 : ℕ)) c T :=
+  D11_kernel_perronVert_sum N (phiHalfIdx N) (phiHalfBase N) (phiHalfWeight N)
+    (fun p hp => phiHalfBase_pos N p hp) hc T
+
+
+/-- Split a sum over the half-integer index set into its two shifts (`true` = `+1/2`). -/
+lemma phiHalfIdx_sum_pair {M : Type*} [AddCommMonoid M] (N : ℕ) (f : ℤ × Bool → M) :
+    (∑ p ∈ phiHalfIdx N, f p)
+      = (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), f (k, true))
+        + (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), f (k, false)) := by
+  rw [phiHalfIdx, Finset.product_eq_sprod, Finset.sum_product]
+  simp only [Fintype.sum_bool]
+  rw [Finset.sum_add_distrib]
+
+/-- `perronNum x 1 = x` for `x > 0`. -/
+lemma perronNum_one (x : ℝ) (hx : 0 < x) : perronNum x 1 = (x : ℂ) := by
+  unfold perronNum
+  rw [one_mul, Complex.ofReal_log hx.le, Complex.exp_log (by exact_mod_cast hx.ne')]
+
+/-- `perronNum x 2 = x^2` for `x > 0`. -/
+lemma perronNum_two (x : ℝ) (hx : 0 < x) : perronNum x 2 = (x : ℂ) ^ 2 := by
+  unfold perronNum
+  rw [show (2 : ℂ) * (Real.log x : ℂ) = (Real.log x : ℂ) + (Real.log x : ℂ) by ring,
+    Complex.exp_add, Complex.ofReal_log hx.le, Complex.exp_log (by exact_mod_cast hx.ne')]
+  ring
+
+/-- `Φ(1) = Σ_k κ(k)`: the zeroth moment of the inversion kernel. -/
+lemma residuePhi_one_eq_kappa_sum (N : ℕ) :
+    residuePhi N 1 = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) := by
+  unfold residuePhi
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [show (1 : ℂ) - 1 = 0 by ring, Complex.cpow_zero, mul_one]
+
+/-- `Φ(2) = Σ_k κ(k)(N+k)`: the first moment of the inversion kernel. -/
+lemma residuePhi_two_eq_kappa_sum (N : ℕ) :
+    residuePhi N 2
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) * ((N : ℂ) + (k : ℂ)) := by
+  unfold residuePhi
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [show (2 : ℂ) - 1 = 1 by ring, Complex.cpow_one]
+
+/-- The **half-integer difference kernel** `K(s)` of paper §15.3 Step 1:
+`K(s) = Σ_k κ(k)·((N+k+1/2)^s − (N+k−1/2)^s)/s`.  The two half-integer shifts avoid the `y = 1`
+endpoint of the Perron indicator, so the indicator limit picks out exactly `m+n = N+k`; at the two
+poles, `K(1) = Φ(1)` and `K(2) = Φ(2)` (the finite-truncation data of Step 3). -/
+noncomputable def phiHalfKernel (N : ℕ) (s : ℂ) : ℂ :=
+  (∑ p ∈ phiHalfIdx N, phiHalfWeight N p * perronNum (phiHalfBase N p) s) / s
+
+/-- Membership of the two shifts in the half-integer index set. -/
+lemma phiHalfIdx_mem_true (N : ℕ) (k : ℤ)
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) : (k, true) ∈ phiHalfIdx N := by
+  rw [phiHalfIdx, Finset.product_eq_sprod, Finset.mem_product]
+  exact ⟨hk, Finset.mem_univ _⟩
+
+/-- Membership of the two shifts in the half-integer index set. -/
+lemma phiHalfIdx_mem_false (N : ℕ) (k : ℤ)
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) : (k, false) ∈ phiHalfIdx N := by
+  rw [phiHalfIdx, Finset.product_eq_sprod, Finset.mem_product]
+  exact ⟨hk, Finset.mem_univ _⟩
+
+/-- **Kernel value at the mean pole `s = 1`**: `K(1) = Φ(1) = Σ_k κ(k)`. -/
+lemma phiHalfKernel_one (N : ℕ) : phiHalfKernel N 1 = residuePhi N 1 := by
+  rw [phiHalfKernel, div_one, residuePhi_one_eq_kappa_sum,
+    phiHalfIdx_sum_pair N (fun p => phiHalfWeight N p * perronNum (phiHalfBase N p) 1)]
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro k hk
+  have hx : 0 < phiHalfBase N (k, true) := phiHalfBase_pos N _ (phiHalfIdx_mem_true N k hk)
+  have hy : 0 < phiHalfBase N (k, false) := phiHalfBase_pos N _ (phiHalfIdx_mem_false N k hk)
+  rw [perronNum_one _ hx, perronNum_one _ hy]
+  simp only [phiHalfWeight, phiHalfBase]
+  push_cast
+  ring
+
+/-- **Kernel value at the pole `s = 2`**: `K(2) = Φ(2) = Σ_k κ(k)(N+k)`. -/
+lemma phiHalfKernel_two (N : ℕ) : phiHalfKernel N 2 = residuePhi N 2 := by
+  rw [phiHalfKernel, residuePhi_two_eq_kappa_sum,
+    phiHalfIdx_sum_pair N (fun p => phiHalfWeight N p * perronNum (phiHalfBase N p) 2)]
+  rw [← Finset.sum_add_distrib]
+  rw [div_eq_mul_inv, show ((2 : ℂ))⁻¹ = 1 / 2 by norm_num, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro k hk
+  have hx : 0 < phiHalfBase N (k, true) := phiHalfBase_pos N _ (phiHalfIdx_mem_true N k hk)
+  have hy : 0 < phiHalfBase N (k, false) := phiHalfBase_pos N _ (phiHalfIdx_mem_false N k hk)
+  rw [perronNum_two _ hx, perronNum_two _ hy]
+  simp only [phiHalfWeight, phiHalfBase]
+  push_cast
+  ring
+
+
+/-- **Half-integer kernel form of the truncated Perron representation**: the vertical integral of
+`D11·K` is the kernel-weighted sum of coefficient-level Perron sums. -/
+theorem D11_phiHalfKernel_perronVert_sum (N : ℕ) {c : ℝ} (hc : c ≠ 0) (T : ℝ) :
+    I • ∫ t : ℝ in (-T)..T, D11 N (c + t * I) * phiHalfKernel N (c + t * I)
+      = ∑ p ∈ phiHalfIdx N, phiHalfWeight N p * ∑ q ∈ D11Idx N,
+          D11Coeff N q * perronVert (phiHalfBase N p / (q.1 + q.2 : ℕ)) c T := by
+  have hfun : (fun t : ℝ => D11 N (c + t * I) * phiHalfKernel N (c + t * I))
+      = (fun t : ℝ => D11 N (c + t * I) *
+          (∑ p ∈ phiHalfIdx N, phiHalfWeight N p * perronNum (phiHalfBase N p) (c + t * I))
+          / (c + t * I)) := by
+    funext t
+    rw [phiHalfKernel, mul_div_assoc]
+  rw [hfun]
+  exact D11_phiHalf_perronVert_sum N hc T
+end
