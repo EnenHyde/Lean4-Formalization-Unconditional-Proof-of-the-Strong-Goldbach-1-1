@@ -6306,3 +6306,30 @@ Then `M₁(U) = Σ_{d≤U}μ(d)/d = O(1)` by the same Abel argument with `g n = 
 
 72 modules / 73 files / **96,109 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 251. Round 282 (Abel weights and trivial Mertens bound for the `C(U)` assembly)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (695 → 768 lines):
+
+* `abelLogWeight`, `abelInvWeight`: the two Abel weights `log n/n`, `1/n` (with value `0` at `n = 0`);
+  basic reduction lemmas `abelLogWeight_of_pos`, `abelInvWeight_of_pos`;
+* **`abs_mertensM_le_succ`**: `|M(n)| ≤ n+1` (from `ArithmeticFunction.abs_moebius_le_one`),
+  used for the finite prefix in the Abel sums;
+* **`abs_abelLogWeight_diff_le`**: `|g_log n − g_log(n+1)| ≤ 2(1+log n)/n²` for all `n`
+  (`n=0` degenerate case is `0 ≤ 0`; general case = §249);
+* **`abs_abelInvWeight_diff_le`**: `|g_inv n − g_inv(n+1)| ≤ 1/n²` for `n ≥ 1`
+  (note: the uniform statement fails at `n = 0` because Lean's `1/0 = 0`; the `n = 0` term is
+  handled separately as a finite constant in the assembly).
+
+### Next (r283): `C(U) = O(1)`
+
+Apply `moebius_sum_abel` with `g = abelLogWeight`:
+`C(U) = M(U)·g(U) + Σ_{n<U} M(n)(g(n)−g(n+1))`, split the second sum at the Mertens threshold `x₀`
+(finite prefix by `|M(n)| ≤ n+1`, tail by `|M(n)| ≤ C n e^{−c√log n}` and
+`(1+log n)e^{−(c/2)√log n} = O(1)` with §248 partial bounds, §250);
+`M(U)g(U) ≤ C logU e^{−c√logU} = O(1)` (`u²e^{−cu}` bound).  Same pattern for `M₁(U)` with `g_inv`.
+
+### State
+
+72 modules / 73 files / **96,182 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

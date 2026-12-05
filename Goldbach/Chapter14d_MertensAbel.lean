@@ -691,4 +691,77 @@ lemma exists_one_add_log_mul_exp_neg_half_sqrt_log_le {c : ℝ} (hc : 0 < c) :
     rw [hlogn_eq]
     simpa [mul_assoc, neg_mul] using one_add_sq_mul_exp_neg_le hc2 hunonneg
 
+/-- The Abel weight `g(n) = log n / n` (with `g 0 = 0`). -/
+noncomputable def abelLogWeight (n : ℕ) : ℝ := if n = 0 then 0 else Real.log (n : ℝ) / (n : ℝ)
+
+/-- The Abel weight `g(n) = 1 / n` (with `g 0 = 0`). -/
+noncomputable def abelInvWeight (n : ℕ) : ℝ := if n = 0 then 0 else 1 / (n : ℝ)
+
+lemma abelLogWeight_zero : abelLogWeight 0 = 0 := by simp [abelLogWeight]
+lemma abelInvWeight_zero : abelInvWeight 0 = 0 := by simp [abelInvWeight]
+
+lemma abelLogWeight_of_pos {n : ℕ} (hn : 0 < n) :
+    abelLogWeight n = Real.log (n : ℝ) / (n : ℝ) := by
+  unfold abelLogWeight
+  rw [if_neg (by omega)]
+
+lemma abelInvWeight_of_pos {n : ℕ} (hn : 0 < n) :
+    abelInvWeight n = 1 / (n : ℝ) := by
+  unfold abelInvWeight
+  rw [if_neg (by omega)]
+
+/-- `|M(n)| ≤ n+1` (trivial bound on the Mertens sum). -/
+lemma abs_mertensM_le_succ (n : ℕ) : |mertensM (n : ℝ)| ≤ (n : ℝ) + 1 := by
+  rw [mertensM_natCast]
+  calc |∑ k ∈ Finset.range (n + 1), moebius k|
+      ≤ ∑ k ∈ Finset.range (n + 1), |moebius k| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ k ∈ Finset.range (n + 1), (1 : ℝ) := by
+        apply Finset.sum_le_sum
+        intro k hk
+        have h : |ArithmeticFunction.moebius k| ≤ (1 : ℤ) := ArithmeticFunction.abs_moebius_le_one
+        have h' : |((ArithmeticFunction.moebius k : ℤ) : ℝ)| ≤ (1 : ℝ) := by
+          exact_mod_cast h
+        simpa [moebius] using h'
+    _ = (n : ℝ) + 1 := by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+        push_cast
+        ring
+
+/-- Difference bound for the log Abel weight, valid for all `n` (the `n = 0` case is degenerate). -/
+lemma abs_abelLogWeight_diff_le (n : ℕ) :
+    |abelLogWeight n - abelLogWeight (n + 1)|
+      ≤ 2 * (1 + Real.log (n : ℝ)) / (n : ℝ) ^ 2 := by
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h
+    rw [abelLogWeight_zero]
+    have h1 : abelLogWeight 1 = 0 := by
+      have := abelLogWeight_of_pos (n := 1) (by omega)
+      rw [this]
+      simp
+    rw [h1]
+    simp
+  · have hn : 1 ≤ n := h
+    rw [abelLogWeight_of_pos (n := n) (by omega),
+      abelLogWeight_of_pos (n := n + 1) (by omega)]
+    have hcast : ((n + 1 : ℕ) : ℝ) = (n:ℝ) + 1 := by push_cast; ring
+    rw [hcast]
+    exact abs_log_div_sub_log_succ_div_le hn
+
+/-- Difference bound for the inverse Abel weight (for `n ≥ 1`). -/
+lemma abs_abelInvWeight_diff_le {n : ℕ} (hn : 1 ≤ n) :
+    |abelInvWeight n - abelInvWeight (n + 1)| ≤ 1 / (n : ℝ) ^ 2 := by
+  have hnpos : (0:ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hn1 : (0:ℝ) < (n : ℝ) + 1 := by linarith
+  rw [abelInvWeight_of_pos (n := n) (by omega),
+    abelInvWeight_of_pos (n := n + 1) (by omega)]
+  have hcast : ((n + 1 : ℕ) : ℝ) = (n:ℝ) + 1 := by push_cast; ring
+  rw [hcast]
+  have heq : 1 / (n : ℝ) - 1 / ((n : ℝ) + 1) = 1 / ((n : ℝ) * ((n : ℝ) + 1)) := by
+    field_simp
+    ring
+  rw [heq, abs_of_nonneg (by positivity)]
+  rw [div_le_div_iff₀ (by positivity : (0:ℝ) < (n:ℝ) * ((n:ℝ)+1))
+    (by positivity : (0:ℝ) < (n:ℝ)^2)]
+  nlinarith [hnpos, hn1]
+
 end Goldbach
