@@ -554,4 +554,132 @@ theorem D11_phiHalf_approx (N : ℕ) {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 < 
         intro q hq
         ring
 
+
+/-- `D11Diag` as a nested sum. -/
+lemma D11Diag_eq_nested_sum (N M : ℕ) :
+    D11Diag N M = ∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
+      (if m + n = M then D11Coeff N (m, n) else 0) := by
+  unfold D11Diag
+  exact Finset.sum_product (Finset.Icc 1 N) (Finset.Icc 1 N)
+    (fun p : ℕ × ℕ => if p.1 + p.2 = M then D11Coeff N p else 0)
+
+/-- The inner sum of the diagonal: a single endpoint term. -/
+lemma D11_inner_sum_ite (N M m : ℕ) (f : ℕ → ℂ) :
+    (∑ n ∈ Finset.Icc 1 N, (if m + n = M then f n else (0 : ℂ)))
+      = if 1 ≤ M - m ∧ M - m ≤ N then f (M - m) else 0 := by
+  have hterm : ∀ n : ℕ, 1 ≤ n →
+      (if m + n = M then f n else (0 : ℂ)) = (if n = M - m then f n else 0) := by
+    intro n hn1
+    by_cases hn : m + n = M
+    · have hmle : m ≤ M := by
+        rw [← hn]; exact Nat.le_add_right m n
+      have hsum : m + (M - m) = M := Nat.add_sub_of_le hmle
+      have hnm : n = M - m := by
+        have h' : n + m = M := by rw [Nat.add_comm]; exact hn
+        exact Nat.eq_sub_of_add_eq h'
+      rw [if_pos hn, if_pos hnm]
+    · have hnm : n ≠ M - m := by
+        intro he
+        have hmle : m ≤ M := by omega
+        have hsum : m + (M - m) = M := Nat.add_sub_of_le hmle
+        apply hn
+        rw [he, hsum]
+      rw [if_neg hn, if_neg hnm]
+  have hsum_eq : ∀ n ∈ Finset.Icc 1 N,
+      (if m + n = M then f n else (0 : ℂ)) = (if n = M - m then f n else 0) := by
+    intro n hn
+    rw [Finset.mem_Icc] at hn
+    exact hterm n hn.1
+  rw [Finset.sum_congr rfl hsum_eq, Finset.sum_ite_eq']
+  by_cases h : M - m ∈ Finset.Icc 1 N
+  · rw [if_pos h, if_pos (Finset.mem_Icc.mp h)]
+  · rw [if_neg h]
+    have hc : ¬ (1 ≤ M - m ∧ M - m ≤ N) := fun hc => h (Finset.mem_Icc.mpr hc)
+    rw [if_neg hc]
+
+/-- `D11Diag` as a single sum over the first index. -/
+lemma D11Diag_eq_single_sum (N M : ℕ) :
+    D11Diag N M = ∑ m ∈ Finset.Icc 1 N,
+      (if 1 ≤ M - m ∧ M - m ≤ N then D11Coeff N (m, M - m) else 0) := by
+  rw [D11Diag_eq_nested_sum]
+  apply Finset.sum_congr rfl
+  intro m hm
+  exact D11_inner_sum_ite N M m (fun n => D11Coeff N (m, n))
+
+/-- `rhoWeight` vanishes on non-primes. -/
+lemma rhoWeight_zero_of_not_prime (N n : ℕ) (h : ¬ n.Prime) : rhoWeight N n = 0 := by
+  unfold rhoWeight
+  simp [h]
+
+/-- **Coefficient match**: the spectral convolution coefficient `c_{M-N}^{(1,1)}` is the diagonal
+`D11` coefficient sum at `M` (the `D11` analogue of `rConv_eq_convDiag`). -/
+lemma rConvV11_eq_D11Diag (N M : ℕ) :
+    rConvV11 N ((M : ℤ) - (N : ℤ)) = D11Diag N M := by
+  unfold rConvV11
+  rw [show ((N : ℤ) + ((M : ℤ) - (N : ℤ))).toNat = M from by
+    rw [show (N : ℤ) + ((M : ℤ) - (N : ℤ)) = (M : ℤ) by ring]; simp]
+  rw [D11Diag_eq_single_sum, ← Finset.sum_filter]
+  change (∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ => m ≤ M ∧ M - m ≤ N),
+      (vaughanLambda1 N m : ℂ) *
+        (if Nat.Prime (M - m) then (weight N (M - m) : ℂ) else 0))
+    = ∑ m ∈ (Finset.Icc 1 N).filter (fun m : ℕ => 1 ≤ M - m ∧ M - m ≤ N),
+        D11Coeff N (m, M - m)
+  have hstep1 : (∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ =>
+          m ≤ M ∧ M - m ≤ N ∧ 1 ≤ m ∧ 1 ≤ M - m ∧ (M - m).Prime),
+          (vaughanLambda1 N m : ℂ) *
+            (if Nat.Prime (M - m) then (weight N (M - m) : ℂ) else 0))
+      = ∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ => m ≤ M ∧ M - m ≤ N),
+          (vaughanLambda1 N m : ℂ) *
+            (if Nat.Prime (M - m) then (weight N (M - m) : ℂ) else 0) := by
+    refine Finset.sum_subset ?_ ?_
+    · intro m hm
+      obtain ⟨hrm, hmm, hmN, -, -, -⟩ := Finset.mem_filter.mp hm
+      exact Finset.mem_filter.mpr ⟨hrm, hmm, hmN⟩
+    · intro m hmA hmT
+      obtain ⟨hrm, hmm, hmN⟩ := Finset.mem_filter.mp hmA
+      rw [Finset.mem_range] at hrm
+      by_cases hm0 : m = 0
+      · rw [hm0, vaughanLambda1_zero]; simp
+      have hm1 : 1 ≤ m := by omega
+      by_cases hM0 : M - m = 0
+      · have hnp : ¬ Nat.Prime (M - m) := by rw [hM0]; exact Nat.not_prime_zero
+        rw [if_neg hnp, mul_zero]
+      · have hMm1 : 1 ≤ M - m := by omega
+        have hnp : ¬ Nat.Prime (M - m) := by
+          intro hc
+          refine hmT (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hrm, hmm, hmN, hm1, hMm1, hc⟩)
+        rw [if_neg hnp, mul_zero]
+  have hstep2 : (∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ =>
+          m ≤ M ∧ M - m ≤ N ∧ 1 ≤ m ∧ 1 ≤ M - m ∧ (M - m).Prime),
+          (vaughanLambda1 N m : ℂ) *
+            (if Nat.Prime (M - m) then (weight N (M - m) : ℂ) else 0))
+      = ∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ =>
+          m ≤ M ∧ M - m ≤ N ∧ 1 ≤ m ∧ 1 ≤ M - m ∧ (M - m).Prime),
+          D11Coeff N (m, M - m) := by
+    apply Finset.sum_congr rfl
+    intro m hm
+    have hprim : (M - m).Prime := (Finset.mem_filter.mp hm).2.2.2.2.2
+    unfold D11Coeff rhoWeight
+    rw [if_pos hprim]
+  have hstep3 : (∑ m ∈ (Finset.range (N + 1)).filter (fun m : ℕ =>
+          m ≤ M ∧ M - m ≤ N ∧ 1 ≤ m ∧ 1 ≤ M - m ∧ (M - m).Prime),
+          D11Coeff N (m, M - m))
+      = ∑ m ∈ (Finset.Icc 1 N).filter (fun m : ℕ => 1 ≤ M - m ∧ M - m ≤ N),
+          D11Coeff N (m, M - m) := by
+    refine Finset.sum_subset ?_ ?_
+    · intro m hm
+      obtain ⟨hrm, hmm, hmN, hm1, hMm1, hprim⟩ := Finset.mem_filter.mp hm
+      rw [Finset.mem_range] at hrm
+      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hm1, by omega⟩, hMm1, hmN⟩
+    · intro m hmB hmT
+      obtain ⟨hmIcc, hMm1, hmN⟩ := Finset.mem_filter.mp hmB
+      rw [Finset.mem_Icc] at hmIcc
+      have hnp : ¬ (M - m).Prime := by
+        intro hc
+        refine hmT (Finset.mem_filter.mpr
+          ⟨Finset.mem_range.mpr (by omega), ⟨by omega, hmN, hmIcc.1, hMm1, hc⟩⟩)
+      unfold D11Coeff
+      rw [rhoWeight_zero_of_not_prime N (M - m) hnp, mul_zero]
+  exact (hstep1.symm).trans (hstep2.trans hstep3)
+
 end

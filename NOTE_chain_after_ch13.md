@@ -5093,3 +5093,31 @@ contour integral of `D₁₁` against the entire half-integer kernel `K`, with a
    (the r240–r242 Mellin bounds feed the difference term).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,426 lines.
+
+## 216. Round 246 (coefficient match `c_{M−N}^{(1,1)} = D11Diag N M`)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (557 → 685 lines, 5 declarations):
+
+* `D11Diag_eq_nested_sum`, `D11_inner_sum_ite`, `D11Diag_eq_single_sum`: the diagonal coefficient sum
+  in nested and single-index form (the `D11` analogues of `convDiag_eq_nested_sum`,
+  `inner_sum_ite`, `convDiag_eq_single_sum`);
+* `rhoWeight_zero_of_not_prime`: local copy of the `ρ`-weight vanishing (Chapter19b's copy is not in
+  this module's import cone);
+* **`rConvV11_eq_D11Diag`**: `rConvV11 N (M − N) = D11Diag N M` — the spectral convolution
+  coefficient `c_{M−N}^{(1,1)}` equals the diagonal `D11` coefficient sum (analogue of
+  `rConv_eq_convDiag`; no index swap is needed here because `Λ₁` sits on the first factor in both
+  definitions).
+
+Note: the import cone of `Chapter18c` reaches `Chapter15_TypeIEstimate` (verified by `#check rConvV11`),
+so the coefficient match can live next to the Perron bricks without extra imports.
+
+### Next bricks (r247)
+
+1. in `Goldbach/Chapter20b_TypeITargets.lean`, prove
+   `VminComp (majorArcs N) N 1 1 = Σ k ∈ Icc (2−N) N, (kappa N k : ℂ) * D11Diag N ((N+k).toNat)`
+   from `V11_spectral_kappa` + `kappaComplex_eq_kappa` + `rConvV11_eq_D11Diag`;
+2. combine with `D11_phiHalf_approx` (r245) to obtain the unconditional truncated-Perron
+   representation of `V^{(1,1)}` with explicit error, then begin Step 4 (residue comparison against
+   `tildeD11`).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,554 lines.
