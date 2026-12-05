@@ -634,3 +634,45 @@ lemma exists_sum_vaughanLambda1_mean_uniform :
             mul_le_mul_of_nonneg_left hcomb hu_nonneg
           nlinarith [h2, hu_nonneg, hε]
         linarith [h1, hE]
+
+/-- Telescoping identity: `Σ_{n<N} (g n − g (n+1)) = g 0 − g N`. -/
+lemma sum_range_telescope_exp (N : ℕ) (t : ℝ) :
+    (∑ n ∈ Finset.range N,
+        (((n : ℂ) * Complex.exp (-((n : ℝ) * t)))
+          - ((n + 1 : ℕ) : ℂ) * Complex.exp (-(((n + 1 : ℕ) : ℝ) * t))))
+      = -((N : ℂ) * Complex.exp (-((N : ℝ) * t))) := by
+  have h := Finset.sum_range_sub'
+    (fun m : ℕ => (m : ℂ) * Complex.exp (-((m : ℝ) * t))) N
+  rw [h]
+  simp
+
+/-- Abel main-term identity: `Σ_{n<N} n(f_n − f_{n+1}) + N f_N = Σ_{n<N} f_{n+1}`
+for `f_n = e^{-nt}`. -/
+lemma sum_range_abel_main (N : ℕ) (t : ℝ) :
+    (∑ n ∈ Finset.range N,
+        ((n : ℂ) * (Complex.exp (-((n : ℝ) * t)) - Complex.exp (-(((n + 1 : ℕ) : ℝ) * t)))))
+      + (N : ℂ) * Complex.exp (-((N : ℝ) * t))
+      = ∑ n ∈ Finset.range N, Complex.exp (-(((n + 1 : ℕ) : ℝ) * t)) := by
+  have htelescope := sum_range_telescope_exp N t
+  have hsplit : (∑ n ∈ Finset.range N,
+        ((n : ℂ) * (Complex.exp (-((n : ℝ) * t)) - Complex.exp (-(((n + 1 : ℕ) : ℝ) * t)))))
+      = (∑ n ∈ Finset.range N,
+          ((n : ℂ) * Complex.exp (-((n : ℝ) * t))
+            - ((n : ℂ) + 1) * Complex.exp (-(((n + 1 : ℕ) : ℝ) * t))))
+        + ∑ n ∈ Finset.range N, Complex.exp (-(((n + 1 : ℕ) : ℝ) * t)) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  rw [hsplit]
+  have hshift : (∑ n ∈ Finset.range N,
+        ((n : ℂ) * Complex.exp (-((n : ℝ) * t))
+          - ((n : ℂ) + 1) * Complex.exp (-(((n + 1 : ℕ) : ℝ) * t))))
+      = -((N : ℂ) * Complex.exp (-((N : ℝ) * t))) := by
+    rw [← htelescope]
+    apply Finset.sum_congr rfl
+    intro n _
+    push_cast
+    ring
+  rw [hshift]
+  ring

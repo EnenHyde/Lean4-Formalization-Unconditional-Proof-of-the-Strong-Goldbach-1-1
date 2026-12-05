@@ -4502,3 +4502,18 @@ This closes the quantitative mean input of §15.3. Next: insert into `L1t_abel_i
 `L₁(t) = 1/t + o(1/t)` (Abel sum with `e^{-nt}`), then the `E₁` moment asymptotics and the `D11` pole data.
 
 Full build green, 0 sorry, 7 axioms.
+
+## 190. Round 219 (internal §15.3: Abel main-term identity for `L₁(t)`)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean`:
+* `sum_range_telescope_exp`: `Σ_{n<N} (g n − g (n+1)) = −N·e^{-Nt}` for `g n = n e^{-nt}`
+  (via mathlib `Finset.sum_range_sub'`);
+* **`sum_range_abel_main`**: `Σ_{n<N} n(f_n − f_{n+1}) + N f_N = Σ_{n<N} f_{n+1}`,
+  `f_n = e^{-nt}` — the exact main-term identity in the Abel representation of `L₁(t)`.
+
+So, inserting the quantitative mean of `Λ₁` (r218) into `L1t_abel_identity` (r210), the main term of
+`L₁(t)` is `Σ_{n∈range N} e^{-(n+1)t}`, whose value is `1/t + O(1 + e^{-Nt}/t)`; the remaining work is
+(i) the main-term bound `|Σ e^{-(n+1)t} − 1/t| ≤ C(1 + e^{-Nt}/t)` (geometric formula + `e^t−1 ≥ t`,
+`1−e^{-t} ≥ t/2`, `|e^t−1−t| ≤ t²`), and (ii) the error sums using the uniform mean.
+
+Next round is the **r220 full-check milestone**: fresh full `lake build`, `verify.ps1` local+mirror, docs/counts audit.
