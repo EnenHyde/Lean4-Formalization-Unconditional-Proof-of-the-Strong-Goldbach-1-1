@@ -728,3 +728,92 @@ lemma rpow_mul_taylor (σ t X : ℝ) (J : ℕ) (ht : 0 < t) :
   congr 1
   ring
 
+/-- Pointwise Mellin majorant of the explicit Type-I error:
+`t^{σ−1}·(2·L1tErrorEnv/t + c·N^{J+2}t^J)` is dominated by the six monomial pieces whose integrals are
+bounded in r228–r229 (this is the pointwise half of the §15.3 Step-4 difference-term estimate). -/
+lemma L1tErrorEnv_mellin_pointwise_majorant (X₁ : ℝ) (N J : ℕ) (σ t : ℝ) (ht0 : 0 < t) :
+    t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ 2 * (Real.exp (-((N:ℝ) * t)) * t ^ (σ - 3))
+        + 4 * eta1Quant N * t ^ (σ - 3)
+        + 288 * (vaughanU N * (1 + Real.log (1 / t)) * t ^ (σ - 2))
+        + 2 * ((((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2) * t ^ (σ - 1))
+        + 2 * ((eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+              * Real.exp (-((N:ℝ) * t)) * t ^ (σ - 2))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1)) := by
+  set η := eta1Quant N with hη
+  set V := vaughanU N with hV
+  set CE : ℝ := (Real.log (N:ℝ) + 1) * (1 + Real.log V) + 1 with hCE
+  set hnn : ℝ := (((⌈X₁ * V⌉₊ : ℕ) : ℝ)) ^ 2 with hh
+  set b : ℝ := η * (N:ℝ) + 12 * V * (1 + Real.log ((N:ℝ) + 2)) with hb
+  set c : ℝ := 1 / (Nat.factorial J : ℝ) + 1 with hc
+  have hM : L1tErrorEnv X₁ N t
+      ≤ Real.exp (-((N:ℝ)*t))/t + (2*η/t + 144*V*(1 + Real.log (1/t))) + CE*(t*hnn)
+        + b*Real.exp (-((N:ℝ)*t)) := by
+    rw [hη, hV, hCE, hh, hb]
+    exact L1tErrorEnv_le_majorant X₁ N t
+  have hdiv : L1tErrorEnv X₁ N t / t
+      ≤ (Real.exp (-((N:ℝ)*t))/t + (2*η/t + 144*V*(1 + Real.log (1/t))) + CE*(t*hnn)
+        + b*Real.exp (-((N:ℝ)*t))) / t :=
+    div_le_div_of_nonneg_right hM ht0.le
+  have hM2 : (Real.exp (-((N:ℝ)*t))/t + (2*η/t + 144*V*(1 + Real.log (1/t))) + CE*(t*hnn)
+        + b*Real.exp (-((N:ℝ)*t))) / t
+      = Real.exp (-((N:ℝ)*t))/t^2 + (2*η/t^2 + 144*V*(1 + Real.log (1/t))/t) + CE*hnn
+        + b*Real.exp (-((N:ℝ)*t))/t := by
+    field_simp
+  have hkey : 2 * (L1tErrorEnv X₁ N t / t) + c * ((N:ℝ)^(J+2) * t^(J+1) / t)
+      ≤ 2 * (Real.exp (-((N:ℝ)*t))/t^2 + (2*η/t^2 + 144*V*(1 + Real.log (1/t))/t) + CE*hnn
+            + b*Real.exp (-((N:ℝ)*t))/t)
+        + c * ((N:ℝ)^(J+2) * t^(J+1) / t) := by
+    have h2 : 2 * (L1tErrorEnv X₁ N t / t)
+        ≤ 2 * (Real.exp (-((N:ℝ)*t))/t^2 + (2*η/t^2 + 144*V*(1 + Real.log (1/t))/t) + CE*hnn
+            + b*Real.exp (-((N:ℝ)*t))/t) := by
+      rw [← hM2]
+      exact mul_le_mul_of_nonneg_left hdiv (by norm_num)
+    linarith [h2]
+  have hmul := mul_le_mul_of_nonneg_left hkey (Real.rpow_pos_of_pos ht0 (σ - 1)).le
+  have e1 : t ^ (σ - 1) * ((2 * Real.exp (-((N:ℝ)*t))) / t ^ 2)
+      = (2 * Real.exp (-((N:ℝ)*t))) * t ^ (σ - 3) :=
+    rpow_mul_div_sq σ t (2 * Real.exp (-((N:ℝ)*t))) ht0
+  have e2 : t ^ (σ - 1) * ((4 * η) / t ^ 2) = (4 * η) * t ^ (σ - 3) :=
+    rpow_mul_div_sq σ t (4 * η) ht0
+  have e3 : t ^ (σ - 1) * ((288 * (V * (1 + Real.log (1/t)))) / t)
+      = (288 * (V * (1 + Real.log (1/t)))) * t ^ (σ - 2) :=
+    rpow_mul_div σ t (288 * (V * (1 + Real.log (1/t)))) ht0
+  have e4 : t ^ (σ - 1) * (2 * (CE * hnn)) = (2 * (CE * hnn)) * t ^ (σ - 1) := by ring
+  have e5 : t ^ (σ - 1) * ((2 * (b * Real.exp (-((N:ℝ)*t)))) / t)
+      = (2 * (b * Real.exp (-((N:ℝ)*t)))) * t ^ (σ - 2) :=
+    rpow_mul_div σ t (2 * (b * Real.exp (-((N:ℝ)*t)))) ht0
+  have e6 : t ^ (σ - 1) * ((c * (N:ℝ)^(J+2)) * t ^ (J+1) / t)
+      = (c * (N:ℝ)^(J+2)) * t ^ (σ + J - 1) :=
+    rpow_mul_taylor σ t (c * (N:ℝ)^(J+2)) J ht0
+  calc t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + c * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ t ^ (σ - 1) * (2 * (Real.exp (-((N:ℝ)*t))/t^2
+            + (2*η/t^2 + 144*V*(1 + Real.log (1/t))/t) + CE*hnn
+            + b*Real.exp (-((N:ℝ)*t))/t)
+          + c * ((N:ℝ)^(J+2) * t^(J+1) / t)) := hmul
+    _ = t ^ (σ - 1) * ((2 * Real.exp (-((N:ℝ)*t))) / t ^ 2)
+          + t ^ (σ - 1) * ((4 * η) / t ^ 2)
+          + t ^ (σ - 1) * ((288 * (V * (1 + Real.log (1/t)))) / t)
+          + t ^ (σ - 1) * (2 * (CE * hnn))
+          + t ^ (σ - 1) * ((2 * (b * Real.exp (-((N:ℝ)*t)))) / t)
+          + t ^ (σ - 1) * ((c * (N:ℝ)^(J+2)) * t ^ (J+1) / t) := by ring
+    _ = (2 * Real.exp (-((N:ℝ)*t))) * t ^ (σ - 3)
+          + (4 * η) * t ^ (σ - 3)
+          + (288 * (V * (1 + Real.log (1/t)))) * t ^ (σ - 2)
+          + (2 * (CE * hnn)) * t ^ (σ - 1)
+          + (2 * (b * Real.exp (-((N:ℝ)*t)))) * t ^ (σ - 2)
+          + (c * (N:ℝ)^(J+2)) * t ^ (σ + J - 1) := by
+        rw [e1, e2, e3, e4, e5, e6]
+    _ = 2 * (Real.exp (-((N:ℝ) * t)) * t ^ (σ - 3))
+        + 4 * eta1Quant N * t ^ (σ - 3)
+        + 288 * (vaughanU N * (1 + Real.log (1 / t)) * t ^ (σ - 2))
+        + 2 * ((((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2) * t ^ (σ - 1))
+        + 2 * ((eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+              * Real.exp (-((N:ℝ) * t)) * t ^ (σ - 2))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1)) := by
+        rw [hη, hV, hCE, hh, hb, hc]
+        ring

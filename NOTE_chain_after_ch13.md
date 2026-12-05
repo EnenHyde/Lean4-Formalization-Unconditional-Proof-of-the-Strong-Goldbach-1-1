@@ -4729,3 +4729,20 @@ These are the exponent bookkeeping identities needed to rewrite the Step-4 point
 `N^{J+2}t^{σ+J−1}` whose integrals were bounded in r228–r229.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 90,682 lines.
+## 201. Round 231 (pointwise Mellin majorant of the Type-I error)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (730 → 819 lines):
+
+* **`L1tErrorEnv_mellin_pointwise_majorant`**: for `t > 0`,
+  `t^{σ−1}·(2·L1tErrorEnv/t + (1/J!+1)N^{J+2}t^{J+1}/t) ≤ 2e^{−Nt}t^{σ−3} + 4ηt^{σ−3}
+   + 288V(1+log(1/t))t^{σ−2} + 2C_E n₀²t^{σ−1} + 2(ηN+12V(1+log(N+2)))e^{−Nt}t^{σ−2}
+   + (1/J!+1)N^{J+2}t^{σ+J−1}`.
+
+Proof: `L1tErrorEnv_le_majorant` (r229) → divide by `t` (`div_le_div_of_nonneg_right`) →
+`(A/t + … + CE·t·n₀²)/t` expansion → multiply by `t^{σ−1}` → per-piece exponent identities of r230
+(`rpow_mul_div_sq`, `rpow_mul_div`, `rpow_mul_taylor`). This is the **pointwise half of the §15.3
+Step-4 difference-term estimate**; each of the six monomials has an integral bound from r228–r229.
+
+Also re-pushed the pending r230 commit (network recovered: `1125d6d..dd7b5a6`).
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 90,771 lines.
