@@ -4214,3 +4214,12 @@ Planned proof of `totient_sum_estimate` (`Σ_{q≤X} φ(q)/q = 6/π² X + O(log�
 
 Draft `_scratch189.lean`: muSqFun definition + coprimality multiplicativity + summability drafted; the Euler-product assembly (μ side vs inverted ζ side, factor computation 1−p⁻², final tsum equality) is drafted with 12 remaining tactic errors (coprime 0 n edge cases, mu_apply_prime_pow rewriting, zeta product inversion plumbing). Continue next round.
 
+
+## 167. Round 190 (mu-series: first block compiles)
+
+**Compiled (part A, scratch)**: in an early-module-compatible file (imports `Goldbach.Literature` + mathlib `EulerProduct.Basic`, `ZetaValues`, `ArithmeticFunction.Moebius`): `muSqFun (n) = (if n=0 then 0 else μ(n)/n²)`, `muSqFun_zero`, `muSqFun_one`, `muSqFun_coprime` (multiplicative on coprime pairs, including 0/1 edge cases via `Nat.coprime_zero_left/right`), `muSqFun_summable` (`‖μ(n)/n²‖ ≤ 1/n²` via `abs_moebius_le_one` + `Real.summable_one_div_nat_pow`).
+
+**Drafted (part B, 5 errors)**: `hasSum_mu_div_sq` via μ Euler product (`ArithmeticFunction.IsMultiplicative.eulerProduct_tprod`) with factor computation `Σ'_e f(p^e) = 1 - 1/p²` (`tsum_eq_sum` over {0,1} + `moebius_apply_prime_pow`), and ζ side (`g n = 1/n²` as `ℕ →*₀ ℝ`, `eulerProduct_completely_multiplicative_hasProd` + `HasProd.inv` → `∏(1-1/p²) = 6/π²`), final tprod equality. Residual errors were caused by a mis-computed truncation index when rewriting the scratch (cut in mid-lemma), not by the math.
+
+Tech notes for next round: `Nat.coprime_zero_left n : Coprime 0 n ↔ n = 1` (explicit argument); `abs_pow` did not match in the norm bound — use `abs_of_pos hden` on the denominator instead; `div_le_div_of_nonneg_right habs hpos.le`; `field_simp` may close the goal so do not append `ring`.
+
