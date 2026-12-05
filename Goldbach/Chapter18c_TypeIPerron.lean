@@ -1238,4 +1238,114 @@ lemma D11Diag_eq_sum_rhoSeq (N M : ℕ) :
   rw [hcomm]
   exact D11_inner_sum_ite_real N M n (fun m => vaughanLambda1 N m * rhoSeq N n)
 
+
+/-- The explicit main term of the `Λ₁` partial sum at scale `u` (from Lemma 15.7a):
+`A_main(u) = u·(log u·M₁(U) − B(U) − M₁(U))`. -/
+noncomputable def A_main (N : ℕ) (u : ℕ) : ℝ :=
+  (u : ℝ) * (Real.log (u : ℝ) * M1Nat ⌊vaughanU N⌋₊ - BNat ⌊vaughanU N⌋₊ - M1Nat ⌊vaughanU N⌋₊)
+
+/-- The main-term difference `Λ₁^main(u) = A_main(u) − A_main(u−1)` (the mean main term of `Λ₁`). -/
+noncomputable def lam1_main (N u : ℕ) : ℝ := A_main N u - A_main N (u - 1)
+
+/-- For `u ≥ ⌊U⌋` the filtered `M₁`-sum of the main form is the full `M₁(U)`. -/
+lemma lambda1_Msum_eq (N u : ℕ) (hu : ⌊vaughanU N⌋₊ ≤ u) :
+    (∑ d ∈ (Finset.range (u + 1)).filter
+        (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N), moebius d / (d : ℝ))
+      = M1Nat ⌊vaughanU N⌋₊ := by
+  unfold M1Nat
+  have hset : (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N)
+      = (Finset.range (⌊vaughanU N⌋₊ + 1)).filter (fun d : ℕ => 0 < d) := by
+    ext d
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hdu, hd0, hdU⟩
+      exact ⟨by have := Nat.le_floor hdU; omega, hd0⟩
+    · rintro ⟨hdU, hd0⟩
+      refine ⟨by omega, hd0, ?_⟩
+      have hle : d ≤ ⌊vaughanU N⌋₊ := by omega
+      exact le_trans (by exact_mod_cast hle) (Nat.floor_le (vaughanU_nonneg N))
+  rw [hset]
+
+/-- For `u ≥ ⌊U⌋` the filtered `B`-sum of the main form is the full `B(U)`. -/
+lemma lambda1_Bsum_eq (N u : ℕ) (hu : ⌊vaughanU N⌋₊ ≤ u) :
+    (∑ d ∈ (Finset.range (u + 1)).filter
+        (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N), moebius d * Real.log (d : ℝ) / (d : ℝ))
+      = BNat ⌊vaughanU N⌋₊ := by
+  unfold BNat
+  have hset : (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N)
+      = Finset.Icc 1 ⌊vaughanU N⌋₊ := by
+    ext d
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
+    constructor
+    · rintro ⟨hdu, hd0, hdU⟩
+      exact ⟨hd0, Nat.le_floor hdU⟩
+    · rintro ⟨hd1, hdU⟩
+      refine ⟨by omega, hd1, ?_⟩
+      exact le_trans (by exact_mod_cast hdU) (Nat.floor_le (vaughanU_nonneg N))
+  rw [hset]
+
+/-- **Pointwise main-term decomposition of `Λ₁`** (uniform for large `N`, for `u` above the
+threshold `⌈X₀U⌉`): `Λ₁(u) = Λ₁^main(u) + (E(u) − E(u−1))` with both error terms bounded by
+`12·U·(1+log(u+2))`. -/
+lemma eventually_vaughanLambda1_main_decomp :
+    ∀ᶠ N : ℕ in Filter.atTop, ∃ T : ℕ, ∀ u : ℕ, T + 1 ≤ u → u ≤ N →
+      ∃ E₁ E₂ : ℝ,
+        |E₁| ≤ 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 2)) ∧
+        |E₂| ≤ 12 * vaughanU N * (1 + Real.log ((u : ℝ) + 1)) ∧
+        vaughanLambda1 N u = lam1_main N u + (E₁ - E₂) := by
+  rcases Filter.eventually_atTop.mp sum_log_factorial_estimate_real with ⟨X₀, hX₀⟩
+  set X₁ : ℝ := max X₀ 1 with hX₁
+  have hX₁1 : (1 : ℝ) ≤ X₁ := le_max_right _ _
+  have hX₁' : ∀ x : ℝ, X₁ ≤ x →
+      |(∑ m ∈ Finset.range (⌊x⌋₊ + 1), Real.log (m : ℝ)) - (x * Real.log x - x)| ≤
+        6 * (1 + Real.log x) :=
+    fun x hx => hX₀ x (le_trans (le_max_left _ _) hx)
+  filter_upwards [sum_vaughanLambda1_partial_main_form X₁ hX₁1 hX₁'] with N hN
+  have hfloor_le : ⌊vaughanU N⌋₊ ≤ ⌈X₁ * vaughanU N⌉₊ := by
+    have h1 : (⌊vaughanU N⌋₊ : ℝ) ≤ vaughanU N := Nat.floor_le (vaughanU_nonneg N)
+    have h2 : vaughanU N ≤ X₁ * vaughanU N := by
+      have hU : (0 : ℝ) ≤ vaughanU N := vaughanU_nonneg N
+      nlinarith
+    have h3 : (⌊vaughanU N⌋₊ : ℝ) ≤ X₁ * vaughanU N := le_trans h1 h2
+    have h4 : (⌊vaughanU N⌋₊ : ℝ) ≤ (⌈X₁ * vaughanU N⌉₊ : ℝ) := le_trans h3 (Nat.le_ceil _)
+    exact_mod_cast h4
+  refine ⟨⌈X₁ * vaughanU N⌉₊, ?_⟩
+  intro u hu huN
+  have huT : ⌈X₁ * vaughanU N⌉₊ ≤ u := by omega
+  have huT' : ⌈X₁ * vaughanU N⌉₊ ≤ u - 1 := by omega
+  have huN' : u - 1 ≤ N := by omega
+  obtain ⟨E₁, hE₁, hA₁⟩ := hN u huT huN
+  obtain ⟨E₂, hE₂, hA₂⟩ := hN (u - 1) huT' huN'
+  have hu1' : 1 ≤ u := by omega
+  have hlog1 : Real.log (((u - 1 : ℕ) : ℝ) + 2) = Real.log ((u : ℝ) + 1) := by
+    congr 1
+    rw [Nat.cast_sub hu1']
+    ring
+  rw [hlog1] at hE₂
+  refine ⟨E₁, E₂, hE₁, hE₂, ?_⟩
+  have hM₁ := lambda1_Msum_eq N u (le_trans hfloor_le huT)
+  have hB₁ := lambda1_Bsum_eq N u (le_trans hfloor_le huT)
+  have hu1 : 1 ≤ u := by omega
+  have hfl1 : ⌊vaughanU N⌋₊ ≤ u - 1 := by omega
+  have hM₂ : (∑ d ∈ (Finset.range (u - 1 + 1)).filter
+      (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N), moebius d / (d : ℝ))
+      = M1Nat ⌊vaughanU N⌋₊ :=
+    lambda1_Msum_eq N (u - 1) hfl1
+  have hB₂ : (∑ d ∈ (Finset.range (u - 1 + 1)).filter
+      (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N), moebius d * Real.log (d : ℝ) / (d : ℝ))
+      = BNat ⌊vaughanU N⌋₊ :=
+    lambda1_Bsum_eq N (u - 1) hfl1
+  rw [hM₁, hB₁] at hA₁
+  rw [show u - 1 + 1 = u - 1 + 1 from rfl] at hA₂
+  rw [hM₂, hB₂] at hA₂
+  -- `Λ₁(u) = A(u) − A(u−1)`
+  have htel := Lambda1Sum_sub N u
+  have hA1' : Lambda1Sum N u = A_main N u + E₁ := by
+    rw [Lambda1Sum, hA₁]; rfl
+  have hA2' : Lambda1Sum N (u - 1) = A_main N (u - 1) + E₂ := by
+    rw [Lambda1Sum, hA₂]; rfl
+  rw [← htel, hA1', hA2']
+  unfold lam1_main
+  ring
+
 end

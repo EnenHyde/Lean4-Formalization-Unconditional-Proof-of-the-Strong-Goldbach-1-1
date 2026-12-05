@@ -5303,3 +5303,35 @@ This round first **inventoried the existing library** (the omission that caused 
 6. Tendsto assembly.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,231 lines.
+
+## 222. Round 253 (pointwise mean-main-term decomposition of `Λ₁`)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (1241 → 1351 lines, 5 declarations):
+
+* `A_main N u = u·(log u·M₁(U) − B(U) − M₁(U))` — the explicit mean main term of the `Λ₁` partial sum
+  (`M₁(U) = M1Nat ⌊U⌋`, `B(U) = BNat ⌊U⌋`, both existing in Chapter16c);
+* `lam1_main N u := A_main N u − A_main N (u−1)` — the mean main term of `Λ₁` itself;
+* `lambda1_Msum_eq` / `lambda1_Bsum_eq`: for `u ≥ ⌊U⌋` the filtered Möbius sums of the
+  main-form lemma collapse to the full `M1Nat ⌊U⌋` / `BNat ⌊U⌋` (via `Nat.le_floor` / `Nat.floor_le`);
+* **`eventually_vaughanLambda1_main_decomp`**: for large `N` there is `T = ⌈X₁U⌉` such that for all
+  `T+1 ≤ u ≤ N`
+  ```
+  Λ₁(u) = Λ₁^main(u) + (E(u) − E(u−1)),
+  |E(u)| ≤ 12U(1+log(u+2)),   |E(u−1)| ≤ 12U(1+log(u+1)),
+  ```
+  obtained by applying `sum_vaughanLambda1_partial_main_form` (`Chapter14b:1126`) to `u` and `u−1`
+  and telescoping with `Lambda1Sum_sub`.
+
+This is the **pointwise input** for the §15.3 Step-4 coefficient difference: after substituting it into
+`c_M = Σ_n Λ₁(M−n)ρ_n`, only the explicit mean main term and the explicit `12U(1+log)` remainder
+appear — the mean-error part can then be bounded absolutely in the signed κ-weighted sum, while the
+main term is handled by the weighted κ-sum machinery (Φ(1), Φ(2), Φ′(2) types).
+
+### Next bricks (r254)
+
+1. interval form of `c_M`: the indicator `1 ≤ M−n ∧ M−n ≤ N` cuts `Icc 1 N` down to
+   `Icc (max 1 (M−N)) (min N (M−1))`;
+2. substitute the mean decomposition: `c_M = Σ Λ₁^main(M−n)ρ_n + Σ (E-diff)ρ_n + (small-u terms)`;
+3. signed κ-weighted bounds for the main term, absolute bound for the remainder.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,341 lines.
