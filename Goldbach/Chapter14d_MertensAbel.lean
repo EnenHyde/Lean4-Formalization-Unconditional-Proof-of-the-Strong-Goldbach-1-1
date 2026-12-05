@@ -1408,4 +1408,123 @@ theorem sum_Lambda3_eq_psi_sub_small (N X : ℕ) :
     ring
   rw [hfact, hbig]
 
+/-- Stirling expansion with explicit error (from §245). -/
+theorem log_factorial_stirling_err :
+    ∃ C : ℝ, 0 < C ∧ ∀ m : ℕ, 1 ≤ m →
+      |Real.log ((m.factorial : ℕ) : ℝ) - ((m : ℝ) * Real.log (m : ℝ) - (m : ℝ))|
+        ≤ C * (1 + Real.log (m : ℝ)) :=
+  exists_log_factorial_stirling_bound
+
+/-- Floor comparison: `X/d ≤ m + 1` for `m = X/d`, `d ≥ 1`. -/
+lemma cast_div_le_floor_add_one {X d : ℕ} (hd : 1 ≤ d) :
+    (X : ℝ) / (d : ℝ) ≤ ((X / d : ℕ) : ℝ) + 1 := by
+  obtain ⟨q, r, hr, hXeq⟩ : ∃ q r : ℕ, r < d ∧ X = q * d + r := by
+    refine ⟨X / d, X % d, Nat.mod_lt _ (by omega), ?_⟩
+    exact (Nat.div_add_mod X d).symm.trans (by ring_nf)
+  have hdr : (0:ℝ) < (d:ℝ) := by exact_mod_cast (by omega : 0 < d)
+  have hcast : (X:ℝ) = (q:ℝ) * (d:ℝ) + (r:ℝ) := by
+    rw [hXeq]; push_cast; ring
+  have hrle : (r:ℝ) < (d:ℝ) := by exact_mod_cast hr
+  have hdiv : (X:ℝ) / (d:ℝ) = (q:ℝ) + (r:ℝ) / (d:ℝ) := by
+    rw [hcast]; field_simp
+  have hlt : (r:ℝ) / (d:ℝ) < 1 := by
+    rw [div_lt_one hdr]; exact hrle
+  have hq : q = X / d := by
+    have hdiv : X / d = q := by
+      rw [hXeq, show q * d + r = d * q + r by ring, Nat.mul_add_div (by omega : 0 < d),
+        Nat.div_eq_of_lt hr, add_zero]
+    omega
+  rw [hdiv, hq]
+  linarith
+
+/-- **Shifted-log comparison (upper side)**: for `d ≥ 1`, `d ≤ X`,
+`m·log(X/d) − m·log m ≤ 1` where `m = ⌊X/d⌋`. -/
+lemma mul_log_div_sub_mul_log_floor_le {X d : ℕ} (hd : 1 ≤ d) (hX : d ≤ X) :
+    (X / d : ℕ) * Real.log ((X : ℝ) / (d : ℝ))
+        - (X / d : ℕ) * Real.log ((X / d : ℕ) : ℝ) ≤ 1 := by
+  set m : ℕ := X / d with hm
+  have hm1 : 1 ≤ m := Nat.div_pos hX hd
+  have hmpos : (0:ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hdr : (0:ℝ) < (d:ℝ) := by exact_mod_cast (by omega : 0 < d)
+  have hXpos : (0:ℝ) < (X:ℝ) := by exact_mod_cast (by omega : 0 < X)
+  have hmle : (m : ℝ) ≤ (X : ℝ) / (d : ℝ) := Nat.cast_div_le
+  have hmlt : (X : ℝ) / (d : ℝ) ≤ (m : ℝ) + 1 := by
+    have h := cast_div_le_floor_add_one (X := X) (d := d) hd
+    rw [← hm] at h
+    exact h
+  have hlogdiff : Real.log ((X:ℝ) / (d:ℝ)) - Real.log ((m : ℕ) : ℝ) ≤ 1 / (m : ℝ) := by
+    have hposd : (0:ℝ) < (X:ℝ) / (d:ℝ) := by positivity
+    have h1 : Real.log ((X:ℝ) / (d:ℝ)) - Real.log ((m:ℕ) : ℝ)
+        = Real.log (((X:ℝ) / (d:ℝ)) / ((m:ℕ) : ℝ)) := by
+      rw [Real.log_div (ne_of_gt hposd) (ne_of_gt hmpos)]
+    rw [h1]
+    have hratio : ((X:ℝ) / (d:ℝ)) / ((m:ℕ) : ℝ) ≤ 1 + 1 / (m:ℝ) := by
+      rw [div_le_iff₀ hmpos]
+      calc (X:ℝ) / (d:ℝ) ≤ (m:ℝ) + 1 := hmlt
+        _ = (1 + 1 / (m:ℝ)) * (m:ℝ) := by field_simp
+    have hlog_le : Real.log (((X:ℝ) / (d:ℝ)) / ((m:ℕ) : ℝ)) ≤ 1 / (m:ℝ) := by
+      have hpos : (0:ℝ) < ((X:ℝ) / (d:ℝ)) / ((m:ℕ) : ℝ) := by positivity
+      have := Real.log_le_sub_one_of_pos hpos
+      have hsub : ((X:ℝ) / (d:ℝ)) / ((m:ℕ) : ℝ) - 1 ≤ 1 / (m:ℝ) := by linarith
+      linarith
+    exact hlog_le
+  calc (m : ℝ) * Real.log ((X : ℝ) / (d : ℝ)) - (m : ℝ) * Real.log ((X / d : ℕ) : ℝ)
+      = (m : ℝ) * (Real.log ((X : ℝ) / (d : ℝ)) - Real.log ((m : ℕ) : ℝ)) := by
+        rw [hm]; ring
+    _ ≤ (m : ℝ) * (1 / (m : ℝ)) := mul_le_mul_of_nonneg_left hlogdiff hmpos.le
+    _ = 1 := by field_simp
+
+/-- **Shifted-log comparison (lower side)**: `m·log m ≤ m·log(X/d)`. -/
+lemma mul_log_floor_le {X d : ℕ} (hd : 1 ≤ d) (hX : d ≤ X) :
+    (X / d : ℕ) * Real.log ((X / d : ℕ) : ℝ) ≤ (X / d : ℕ) * Real.log ((X : ℝ) / (d : ℝ)) := by
+  set m : ℕ := X / d with hm
+  have hm1 : 1 ≤ m := Nat.div_pos hX hd
+  have hmpos : (0:ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
+  have hdr : (0:ℝ) < (d:ℝ) := by exact_mod_cast (by omega : 0 < d)
+  apply mul_le_mul_of_nonneg_left _ hmpos.le
+  apply Real.log_le_log hmpos
+  exact Nat.cast_div_le
+
+/-- `S_V(m) = Σ_{e≤V} Λ(e)⌊m/e⌋` differs from `m·A_V` by at most `Σ_{e≤V}Λ(e)`:
+`|S_V(m) − m·A_V| ≤ Σ_{e≤V}Λ(e)`. -/
+lemma abs_SVsum_sub_mul_AV_le (N X m : ℕ) :
+    |SVsum N X m - (m : ℝ) * (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N),
+        vonMangoldt e / (e : ℝ))|
+      ≤ ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N), vonMangoldt e := by
+  unfold SVsum
+  have hsplit : (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N),
+        vonMangoldt e * ((m / e : ℕ) : ℝ))
+      - (m : ℝ) * (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N),
+        vonMangoldt e / (e : ℝ))
+      = ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N),
+        vonMangoldt e * (((m / e : ℕ) : ℝ) - (m:ℝ) / (e:ℝ)) := by
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro e he
+    ring
+  rw [hsplit]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  apply Finset.sum_le_sum
+  intro e he
+  rw [Finset.mem_filter] at he
+  obtain ⟨hemem, heV⟩ := he
+  by_cases he0 : e = 0
+  · subst he0
+    simp [vonMangoldt_zero]
+  · have hepos : (0:ℝ) < (e:ℝ) := by
+      have : 0 < e := Nat.pos_of_ne_zero he0
+      exact_mod_cast this
+    have hfloor : |((m / e : ℕ) : ℝ) - (m:ℝ) / (e:ℝ)| ≤ 1 := by
+      have h1 : ((m / e : ℕ) : ℝ) ≤ (m:ℝ) / (e:ℝ) := Nat.cast_div_le
+      have h2 : (m:ℝ) / (e:ℝ) ≤ ((m / e : ℕ) : ℝ) + 1 :=
+        cast_div_le_floor_add_one (X := m) (d := e) (by omega : 1 ≤ e)
+      rw [abs_le]
+      constructor <;> linarith
+    have hΛnn : 0 ≤ vonMangoldt e := vonMangoldt_nonneg e
+    calc |vonMangoldt e * (((m / e : ℕ) : ℝ) - (m:ℝ) / (e:ℝ))|
+        = vonMangoldt e * |((m / e : ℕ) : ℝ) - (m:ℝ) / (e:ℝ)| := by
+          rw [abs_mul, abs_of_nonneg hΛnn]
+      _ ≤ vonMangoldt e * 1 := mul_le_mul_of_nonneg_left hfloor hΛnn
+      _ = vonMangoldt e := by ring
+
 end Goldbach

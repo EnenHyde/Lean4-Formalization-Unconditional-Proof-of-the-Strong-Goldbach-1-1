@@ -6505,3 +6505,33 @@ This reduces Lemma 14.10 to evaluating the **small-`d` Möbius sum**
 
 72 modules / 73 files / **96,826 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 258. Round 289 (floor/Stirling/S_V bricks for the Lemma 14.10 evaluation)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1412 → 1531 lines):
+
+* `log_factorial_stirling_err`: alias of the §245 Stirling bound;
+* **`cast_div_le_floor_add_one`**: `X/d ≤ ⌊X/d⌋ + 1` (`d ≥ 1`);
+* **`mul_log_div_sub_mul_log_floor_le`**: for `d ≥ 1`, `d ≤ X`, `m = ⌊X/d⌋`:
+  `m·log(X/d) − m·log m ≤ 1` (via `X/d ≤ m+1` and `log(1+1/m) ≤ 1/m`);
+* **`mul_log_floor_le`**: `m·log m ≤ m·log(X/d)`;
+* **`abs_SVsum_sub_mul_AV_le`**: `|S_V(m) − m·A_V| ≤ Σ_{e≤V}Λ(e)` where
+  `A_V = Σ_{e≤V}Λ(e)/e` (each floor error is `< 1`).
+
+These are exactly the pointwise inputs for the small-`d` sum evaluation:
+`log((X/d)!) = m log m − m + O(1+log m)` with `m log m = m log(X/d) + O(1)` and
+`S_V(m) = m·A_V + O(ψ_V)`.
+
+### Next (r290): assemble the small-`d` sum
+
+1. `Σ_{d≤U} μ(d)·m_d = X·M1U(U) + O(U)` (floor error `≤ 1` per term; `M1U` definition);
+2. `Σ_{d≤U} μ(d)·m_d·log d = X·C(U) + O(U log U)` with `C(U)` bounded (§255);
+3. combine: `Σ_{d≤U} μ(d)[log((X/d)!) − S_V(m_d)]`
+   `= X·logX·M1U(U) − X·C(U) − (1+A_V)·X·M1U(U) + O(...)`;
+4. conclude Lemma 14.10: `F(X) = −M1U(vaughanU N)·X·log X + O(X)`
+   (error terms: `U log X + U log U + U·ψ_V + V`).
+
+### State
+
+72 modules / 73 files / **96,945 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
