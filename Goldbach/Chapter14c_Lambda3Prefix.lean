@@ -348,4 +348,59 @@ lemma log_factorial_eq_sum_vonMangoldt (m : ℕ) :
       ring
   rw [Finset.sum_congr rfl hcount]
 
+/-- **Factorial form of the `Λ₃` prefix sum**: the prefix sum equals a single Möbius-weighted sum of
+log-factorials minus the small `V`-truncation sum.  (Reduction step towards Lemma 14.10, (14.12).) -/
+theorem sum_Lambda3_eq_factorial (N X : ℕ) :
+    (∑ n ∈ Finset.range (X + 1), vaughanLambda3 N n)
+      = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => vaughanU N < (d : ℝ)),
+          moebius d *
+            (Real.log (((X / d).factorial : ℕ) : ℝ)
+              - ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+                  vonMangoldt e * (((X / d) / e : ℕ) : ℝ)) := by
+  classical
+  rw [sum_Lambda3_eq]
+  apply Finset.sum_congr rfl
+  intro d hd
+  congr 1
+  -- `X/(d·e) = (X/d)/e`
+  have hdiv : ∀ e : ℕ, ((X / (d * e) : ℕ) : ℝ) = (((X / d) / e : ℕ) : ℝ) := by
+    intro e
+    congr 1
+    rw [Nat.div_div_eq_div_mul]
+  simp_rw [hdiv]
+  -- extend the log-factorial sum from `range(X/d+1)` to `range(X+1)` (terms beyond vanish)
+  have hext : (∑ e ∈ Finset.range (X + 1), vonMangoldt e * (((X / d) / e : ℕ) : ℝ))
+      = ∑ e ∈ Finset.range (X / d + 1), vonMangoldt e * (((X / d) / e : ℕ) : ℝ) := by
+    refine (Finset.sum_subset ?_ ?_).symm
+    · intro e he
+      rw [Finset.mem_range] at he ⊢
+      have hxd : X / d ≤ X := Nat.div_le_self X d
+      omega
+    · intro e he hnot
+      rw [Finset.mem_range] at he
+      have hex : X / d < e := by
+        by_contra h
+        exact hnot (Finset.mem_range.mpr (by omega))
+      rw [show ((X / d) / e : ℕ) = 0 by
+        exact Nat.div_eq_of_lt hex]
+      simp
+  -- split the full `e`-sum into the `V < e` and `e ≤ V` parts
+  have hnot : (Finset.range (X + 1)).filter (fun e : ℕ => ¬ vaughanV N < (e:ℝ))
+      = (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N) := by
+    apply Finset.filter_congr
+    intro e he
+    exact not_lt
+  have hsplit : (∑ e ∈ Finset.range (X + 1), vonMangoldt e * (((X / d) / e : ℕ) : ℝ))
+      = (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => vaughanV N < (e:ℝ)),
+            vonMangoldt e * (((X / d) / e : ℕ) : ℝ))
+        + (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e:ℝ) ≤ vaughanV N),
+            vonMangoldt e * (((X / d) / e : ℕ) : ℝ)) := by
+    rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (X + 1))
+      (fun e : ℕ => vaughanV N < (e:ℝ)), hnot]
+  have hlog := log_factorial_eq_sum_vonMangoldt (X / d)
+  rw [hlog]
+  rw [← hext]
+  rw [hsplit]
+  ring
+
 end Goldbach

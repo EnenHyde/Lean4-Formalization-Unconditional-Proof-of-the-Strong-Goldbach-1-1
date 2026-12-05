@@ -6019,3 +6019,35 @@ Axer/Mertens machinery already in the repo, so it stays faithful to (14.12) with
 71 modules / 72 files / **95,359 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
 local + mirror verify 91/91.  Push to GitHub still blocked by network reset (`20.6.7.17:22`);
 two commits (`346b026`, pending new one) are queued locally in `D:\upload\repo`.
+
+## 241. Round 272 (factorial form of the `Λ₃` prefix sum PROVED)
+
+`Goldbach/Chapter14c_Lambda3Prefix.lean` (352 → 407 lines):
+
+* **`sum_Lambda3_eq_factorial`**:
+  ```
+  Σ_{n≤X} Λ₃(n) = Σ_{d>U} μ(d)·( log((X/d)!) − Σ_{e≤V} Λ(e)⌊(X/d)/e⌋ )
+  ```
+  obtained from the backbone identity `sum_Lambda3_eq` by
+  (i) `X/(d·e) = (X/d)/e` (`Nat.div_div_eq_div_mul`),
+  (ii) extending the `e`-range from `range(X/d+1)` to `range(X+1)` (terms with `e > X/d` vanish),
+  (iii) the log-factorial identity of §240 and the split `Σ_{all} = Σ_{V<e} + Σ_{e≤V}`
+  (`Finset.sum_filter_add_sum_filter_not` + `not_lt`).
+
+So the Lemma 14.10 evaluation is now reduced to a **single Möbius sum**:
+`Σ_{d>U} μ(d)·log((X/d)!)` (main) minus the small `V`-truncation sum.
+
+### Next (r273)
+
+Brick A of the evaluation: derive `Σ_{d≤D} μ(d)/d → 0` (Mertens' theorem) from the classical axiom
+`pnt_effective` (which supplies `mertensM x = O(x e^{−c√log x})`) by Abel summation over
+`natCast`-step differences; this is the only genuinely new analytic input for Lemma 14.10.
+Then:
+* Stirling-type `log(m!) = m log m − m + O(log m)` combined with Abel summation of the Möbius weights;
+* boundedness of `Σ μ(d) log d / d` (also by Abel);
+* the `V`-truncation sum (`O(X log V e^{−c√log X})`).
+
+### State
+
+71 modules / 72 files / **95,414 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
+local + mirror verify 91/91.  GitHub push still blocked (network reset); **3 commits queued locally**.
