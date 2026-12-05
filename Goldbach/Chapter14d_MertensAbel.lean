@@ -7,6 +7,7 @@ Mertens bound in the ℕ-indexed shape needed there.
 -/
 import Goldbach.AxerM1U
 import Goldbach.Chapter15_TypeIEstimate
+import Goldbach.Chapter14c_Lambda3Prefix
 
 open Finset
 open scoped BigOperators
@@ -146,5 +147,68 @@ theorem sum_moebius_mul_SV_eq (N X : ℕ) :
       ring
     rw [hinner, sum_moebius_mul_div_div_eq_one X e he1 heX]
     ring
+
+/-- `Λ(n) = Σ_{d|n} μ(d)·log(n/d)`: the `μ * log` decomposition of von Mangoldt. -/
+lemma vonMangoldt_eq_sum_moebius_log (n : ℕ) :
+    vonMangoldt n = ∑ d ∈ n.divisors, moebius d * Real.log ((n / d : ℕ) : ℝ) := by
+  have h := congrFun (congrArg DFunLike.coe LambdaArith_eq_moebius_mul_log) n
+  rw [LambdaArith_apply] at h
+  rw [h]
+  show (∑ x ∈ Nat.divisorsAntidiagonal n, moebius x.1 * ArithmeticFunction.log x.2)
+      = ∑ d ∈ n.divisors, moebius d * Real.log ((n / d : ℕ) : ℝ)
+  rw [Nat.sum_divisorsAntidiagonal (fun d m => moebius d * ArithmeticFunction.log m)]
+  apply Finset.sum_congr rfl
+  intro d hd
+  rw [Nat.mem_divisors] at hd
+  obtain ⟨hdvd, hn0⟩ := hd
+  have hdm : n / d ≠ 0 := by
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd (Nat.pos_of_ne_zero hn0)
+    exact (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hdvd) hdpos).ne'
+  simp only [ArithmeticFunction.log_apply, if_neg hdm]
+
+/-- **`ψ(X) = Σ_{d} μ(d)·log((X/d)!)`** (the "all-`d`" Möbius/log-factorial identity):
+`ψ(X) = Σ_{n≤X} Λ(n) = Σ_{d≤X} μ(d) Σ_{m≤X/d} log m`. -/
+theorem chebyshevPsi_eq_sum_mu_log_factorial (X : ℕ) :
+    chebyshevPsi (X : ℝ)
+      = ∑ d ∈ Finset.range (X + 1), moebius d * Real.log (((X / d).factorial : ℕ) : ℝ) := by
+  classical
+  have hpsi : chebyshevPsi (X : ℝ) = ∑ n ∈ Finset.range (X + 1), vonMangoldt n := by
+    unfold chebyshevPsi
+    simp
+  rw [hpsi]
+  have hexp : (∑ n ∈ Finset.range (X + 1), vonMangoldt n)
+      = ∑ n ∈ Finset.range (X + 1), ∑ d ∈ n.divisors,
+          moebius d * Real.log ((n / d : ℕ) : ℝ) := by
+    apply Finset.sum_congr rfl
+    intro n hn
+    rw [vonMangoldt_eq_sum_moebius_log n]
+  rw [hexp]
+  rw [sum_divisors_swap (M := ℝ) X (fun d m => moebius d * Real.log (m : ℝ))]
+  -- reduce the inner sum to `log((X/d)!)`
+  have hinner : ∀ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => 0 < d),
+      (∑ m ∈ (Finset.range (X / d + 1)).filter (fun m : ℕ => 0 < m),
+          moebius d * Real.log (m : ℝ))
+        = moebius d * Real.log (((X / d).factorial : ℕ) : ℝ) := by
+    intro d hd
+    rw [← Finset.mul_sum]
+    congr 1
+    rw [log_factorial_cast (X / d)]
+    rw [Finset.sum_filter]
+    rw [Finset.sum_range_succ']
+    simp
+  rw [Finset.sum_congr rfl hinner]
+  -- extend the `d > 0` filter to the full range (`μ(0) = 0`)
+  have hR : (∑ d ∈ Finset.range (X + 1), moebius d * Real.log (((X / d).factorial : ℕ) : ℝ))
+      = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => 0 < d),
+          moebius d * Real.log (((X / d).factorial : ℕ) : ℝ) := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro d hd
+    by_cases h : 0 < d
+    · rw [if_pos h]
+    · have h0 : d = 0 := by omega
+      subst h0
+      rw [if_neg h, moebius_zero, zero_mul]
+  exact hR.symm
 
 end Goldbach

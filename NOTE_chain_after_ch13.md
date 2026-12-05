@@ -6109,3 +6109,31 @@ expansion of the `d ≤ U` part (bounded Möbius weights via Abel/Mertens, §242
 
 72 modules / 73 files / **95,565 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92; push synchronised.
+
+## 244. Round 275 (`ψ(X) = Σ_d μ(d)·log((X/d)!)` PROVED — all-`d` sum identified)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (151 → 214 lines; imports `Chapter14c`):
+
+* `vonMangoldt_eq_sum_moebius_log`: `Λ(n) = Σ_{d|n} μ(d)·log(n/d)` (from `Λ = μ * log`,
+  `ArithmeticFunction.mul_apply` + `Nat.sum_divisorsAntidiagonal`);
+* **`chebyshevPsi_eq_sum_mu_log_factorial`**:
+  ```
+  ψ(X) = Σ_{n≤X} Λ(n) = Σ_{d≤X} μ(d)·log((X/d)!)
+  ```
+  by expanding `Λ`, swapping the divisor sum (`sum_divisors_swap`), and the log-factorial identity
+  of §240.
+
+This **identifies the previously unknown all-`d` sum** `A(X) = Σ_d μ(d)log((X/d)!)` with `ψ(X)`,
+which is `X + O(X e^{−c√log X})` by the classical axiom.  Consequently the decomposition of §243 reads
+```
+F(X) = Σ_{n≤X}Λ₃(n) = ψ(X) − ψ(V) − Σ_{d≤U} μ(d)[ log((X/d)!) − S_V(⌊X/d⌋) ]
+```
+with the remaining `d ≤ U` sum to be estimated by Stirling expansion
+(`log(m!) = m log m − m + O(log m)`), the bounded Möbius weights
+`M₁(U) = Σ_{d≤U}μ(d)/d`, `C(U) = Σ_{d≤U}μ(d)log d/d = O(1)` (§242 + Abel), and
+`Σ_{d>U}μ(d)⌊X/d⌋ = o(X)` (Abel + Mertens).
+
+### State
+
+72 modules / 73 files / **95,629 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92; push synchronised.
