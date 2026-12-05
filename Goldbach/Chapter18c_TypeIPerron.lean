@@ -1756,4 +1756,105 @@ lemma D11DiagR_main_rewrite (N M T : ℕ) (hT : 1 ≤ T) :
   rw [lam1_main_eq_core N (M - n) hu2]
   ring
 
+
+/-- **Generic discrete Abel inequality** (absolute-difference form): for arbitrary real sequences
+`a, b`,
+`|∑_{k≤n} a_k b_k| ≤ |A_n|·|b_n| + ∑_{j<n} |A_j|·|b_{j+1} − b_j|`, `A_j = ∑_{k≤j} a_k`.
+No monotonicity of `b` is required. -/
+lemma abs_sum_mul_le_abel (a b : ℕ → ℝ) (n : ℕ) :
+    |∑ k ∈ Finset.range (n + 1), a k * b k|
+      ≤ |∑ k ∈ Finset.range (n + 1), a k| * |b n|
+        + ∑ j ∈ Finset.range n,
+            |∑ k ∈ Finset.range (j + 1), a k| * |b (j + 1) - b j| := by
+  rw [abel_sum_range]
+  set A : ℝ := ∑ k ∈ Finset.range (n + 1), a k with hA
+  set S : ℝ := ∑ j ∈ Finset.range n,
+    (∑ k ∈ Finset.range (j + 1), a k) * (b (j + 1) - b j) with hS
+  calc |A * b n - S|
+      ≤ |A * b n| + |S| := by
+        simpa [sub_eq_add_neg] using abs_add_le (A * b n) (-S)
+    _ = |A| * |b n| + |S| := by rw [abs_mul]
+    _ ≤ |A| * |b n| + ∑ j ∈ Finset.range n,
+          |∑ k ∈ Finset.range (j + 1), a k| * |b (j + 1) - b j| := by
+        apply add_le_add (le_refl _)
+        refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+        apply Finset.sum_le_sum
+        intro j _
+        rw [abs_mul]
+
+/-- One-sided partial κ-sum in terms of the symmetric one. -/
+lemma symPartialSum_kappa_one_sided (N m : ℕ) :
+    (∑ k ∈ Finset.range m, kappa N ((k + 1 : ℕ) : ℤ))
+      = (symPartialSum m (fun k => kappa N k) - kappa N 0) / 2 := by
+  have h := symPartialSum_kappa_eq_zero_add N m
+  linarith
+
+/-- **One-sided sharp bound**: `|∑_{k=1}^{m} κ(k)| ≤ ½(2Q/(2m+1) + 2P(P+1)/Q + |κ(0)|)`. -/
+lemma sum_kappa_one_sided_abs_le (N m : ℕ) (hN : 0 < N)
+    (hstrict : 2 * paramP N * paramP N < (N : ℝ)) :
+    |∑ k ∈ Finset.range m, kappa N ((k + 1 : ℕ) : ℤ)|
+      ≤ (2 * paramQ N / ((2 * m + 1 : ℕ) : ℝ)
+          + 2 * paramP N * (paramP N + 1) / paramQ N + |kappa N 0|) / 2 := by
+  rw [symPartialSum_kappa_one_sided]
+  have hsh := dirichlet_kernel_truncation_sharp N m hN hstrict
+  have h1 : |symPartialSum m (fun k => kappa N k) - kappa N 0|
+      ≤ 2 * paramQ N / ((2 * m + 1 : ℕ) : ℝ)
+          + 2 * paramP N * (paramP N + 1) / paramQ N + |kappa N 0| := by
+    have := abs_add_le (symPartialSum m (fun k => kappa N k)) (-(kappa N 0))
+    have h2 : |-(kappa N 0)| = |kappa N 0| := abs_neg _
+    calc |symPartialSum m (fun k => kappa N k) - kappa N 0|
+        = |symPartialSum m (fun k => kappa N k) + -(kappa N 0)| := by ring_nf
+      _ ≤ |symPartialSum m (fun k => kappa N k)| + |-(kappa N 0)| := this
+      _ = |symPartialSum m (fun k => kappa N k)| + |kappa N 0| := by rw [h2]
+      _ ≤ _ := by linarith
+  rw [abs_div]
+  have h2 : |(2 : ℝ)| = 2 := by norm_num
+  rw [h2]
+  exact div_le_div_of_nonneg_right h1 (by norm_num)
+
+/-- `|κ(0)| ≤ 1` (it is the measure of the minor arcs). -/
+lemma abs_kappa_zero_le_one (N : ℕ) : |kappa N 0| ≤ 1 :=
+  kappa_zero_le_one N
+
+/-- **Aggregated one-sided bound**: `∑_{m=1}^{N} |∑_{k=1}^{m}κ(k)| ≪ N·L/P`. -/
+lemma sum_abs_one_sided_kappa_le (N : ℕ)
+    (hP4 : paramP N ^ 4 ≤ (N : ℝ)) (hN4 : 4 < N) :
+    ∑ m ∈ Finset.Icc 1 N, |∑ k ∈ Finset.range m, kappa N ((k + 1 : ℕ) : ℤ)|
+      ≤ (2 * paramQ N * (1 + Real.log ((N + 1 : ℕ) : ℝ)) + 4 * (N : ℝ) / paramP N) / 2
+        + (N : ℝ) / 2 := by
+  have hNpos : 0 < N := by omega
+  have hstrict := two_mul_paramP_sq_lt_of_pow4_le N hP4 hN4
+  have hterm : ∀ m ∈ Finset.Icc 1 N,
+      |∑ k ∈ Finset.range m, kappa N ((k + 1 : ℕ) : ℤ)|
+        ≤ |symPartialSum m (fun k => kappa N k)| / 2 + 1 / 2 := by
+    intro m _
+    rw [symPartialSum_kappa_one_sided]
+    have hb : |kappa N 0| ≤ 1 := abs_kappa_zero_le_one N
+    have hsplit : |symPartialSum m (fun k => kappa N k) - kappa N 0|
+        ≤ |symPartialSum m (fun k => kappa N k)| + 1 := by
+      have := abs_add_le (symPartialSum m (fun k => kappa N k)) (-(kappa N 0))
+      have h2 : |-(kappa N 0)| = |kappa N 0| := abs_neg _
+      calc |symPartialSum m (fun k => kappa N k) - kappa N 0|
+          = |symPartialSum m (fun k => kappa N k) + -(kappa N 0)| := by ring_nf
+        _ ≤ |symPartialSum m (fun k => kappa N k)| + |-(kappa N 0)| := this
+        _ = |symPartialSum m (fun k => kappa N k)| + |kappa N 0| := by rw [h2]
+        _ ≤ |symPartialSum m (fun k => kappa N k)| + 1 := by linarith
+    rw [abs_div]
+    have h2 : |(2 : ℝ)| = 2 := by norm_num
+    rw [h2]
+    calc |symPartialSum m (fun k => kappa N k) - kappa N 0| / 2
+        ≤ (|symPartialSum m (fun k => kappa N k)| + 1) / 2 := by
+          apply div_le_div_of_nonneg_right hsplit (by norm_num)
+      _ = |symPartialSum m (fun k => kappa N k)| / 2 + 1 / 2 := by ring
+  calc ∑ m ∈ Finset.Icc 1 N, |∑ k ∈ Finset.range m, kappa N ((k + 1 : ℕ) : ℤ)|
+      ≤ ∑ m ∈ Finset.Icc 1 N, (|symPartialSum m (fun k => kappa N k)| / 2 + 1 / 2) :=
+        Finset.sum_le_sum hterm
+    _ = (∑ m ∈ Finset.Icc 1 N, |symPartialSum m (fun k => kappa N k)|) / 2 + (N : ℝ) / 2 := by
+        rw [Finset.sum_add_distrib, Finset.sum_div, Finset.sum_const, Nat.card_Icc]
+        simp
+        ring
+    _ ≤ _ := by
+        have hS := sum_abs_symPartialSum_kappa_le N hP4 hN4
+        linarith
+
 end

@@ -5472,3 +5472,37 @@ repo's own Prop 18.4b docstring states ("the pole layer … only through signed 
    `V11 = Σκε − Φ(2)/L + c₃Φ(1)` identity.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,749 lines.
+
+## 227. Round 258 (generic Abel tool and one-sided κ-bounds)
+
+New in `Goldbach/Chapter18c_TypeIPerron.lean` (1759 → 1860 lines, 6 declarations):
+
+* **`abs_sum_mul_le_abel`**: the generic discrete Abel inequality in absolute-difference form
+  ```
+  |Σ_{k≤n} a_k b_k| ≤ |A_n|·|b_n| + Σ_{j<n} |A_j|·|b_{j+1} − b_j|,   A_j = Σ_{k≤j} a_k,
+  ```
+  from `abel_sum_range` (`PerronD31:1698`); **no monotonicity of `b` is needed** — so it applies to
+  oscillatory weights such as `log(N+k−n)`;
+* `symPartialSum_kappa_one_sided`: `Σ_{k=1}^{m}κ(k) = (symPartialSum m κ − κ(0))/2`;
+* **`sum_kappa_one_sided_abs_le`**: sharp one-sided bound
+  `|Σ_{k≤m}κ(k)| ≤ ½(2Q/(2m+1) + 2P(P+1)/Q + |κ(0)|)` (from `dirichlet_kernel_truncation_sharp`);
+* `abs_kappa_zero_le_one`: `|κ(0)| ≤ 1` (Ch17 `kappa_zero_le_one`);
+* **`sum_abs_one_sided_kappa_le`**: aggregated form
+  `Σ_{m=1}^{N}|Σ_{k≤m}κ(k)| ≤ ½(2Q(1+log(N+1)) + 4N/P) + N/2` (from
+  `sum_abs_symPartialSum_kappa_le`).
+
+These are the reusable core of the signed κ-sum estimates required by §15.3 Step 4 (and by the V31
+`epsilonMPole` layer).  The existing template in `PerronD31:1961–2310`
+(`wReal`, `hReal`, `sum_wReal_pair`, `sum_kappa_h_abel`, `symPartialSum_kappa_eq_zero_add`,
+`phiDeriv_two_real_identity`, `phiDeriv_two_real_abs_le`) shows how to instantiate the same scheme for
+the weight `(N+k)·log(N+k)`; `wReal/hReal`-type weights will be reused for the `ε_{N+k}` assembly.
+
+### Plan (r259)
+
+1. instantiate `abs_sum_mul_le_abel` for the weight `f(k) = log(N+k−n)` (uniform in `n`), using
+   `sum_abs_one_sided_kappa_le` to aggregate — this is the `M₁(U)`-weighted log-convolution layer of
+   `D11DiagR_main_rewrite`;
+2. handle the `(B(U)+M₁(U))·Σρ_n` layer as the partial κ-sum `Σ_nρ_n Σ_{k>n}κ(k)`;
+3. assemble `|Σ_k κ(k)·c_{N+k}| = o(N/L)` and combine with `V11_eq_kappa_eps_sub_Phi` (r252).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,850 lines.
