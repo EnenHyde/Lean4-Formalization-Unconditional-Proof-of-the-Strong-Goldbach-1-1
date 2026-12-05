@@ -6417,3 +6417,33 @@ The remaining step is the final assembly `C(U) = O(1)`.
 
 72 modules / 73 files / **96,465 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 255. Round 286 (backup r286 + `C(U) = O(1)` ASSEMBLED)
+
+**Backup**: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r286-20261220.zip` (230.7 MB, sha256
+`FA0AB288498CAD00409DDDC16AFEC684E2DAD6D2AA95AE1270D5F1309BACB155`, staged 18,176 files/1,064.2 MB)
+in `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20261203\`.
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1051 → 1140 lines):
+
+* **`exists_bound_moebius_log_div`**: `∃ K > 0, ∀ U, |Σ_{n≤U} μ(n)·log n/n| ≤ K`
+  — the discrete Abel formula `moebius_sum_abel` +
+  first term (§252) + finite prefix (§253) + tail (§254), threshold
+  `N₀ = ⌈max(x₀,1)⌉+1`, with explicit constant
+  `C·max 1 (6/c³) + (N₀+1)(1+log(N₀+1)) + N₀·(2(N₀+1)(1+log(N₀+1))) + 2CK₂K₃ + 1`.
+
+**This closes the bounded-Möbius-weight input of Lemma 14.10** (the `Σ_{d≤U} μ(d)log d/d = O(1)` piece).
+
+### Next (r287)
+
+1. `M₁(U) = Σ_{d≤U} μ(d)/d = O(1)` — same Abel assembly with `abelInvWeight`
+   (first term: `M(U)/U ≤ C e^{−c√log U}`, tail via `Σ e^{−(c/2)√log n}/n`, finite prefix trivial);
+2. then Lemma 14.10 evaluation:
+   `F(N) = Σ_{d≤U} μ(d)[log((N/d)!) − S_V(⌊N/d⌋)]`-expansion using §244 ψ-identity,
+   Stirling (§245), `M₁(U)`, `C(U)`, `Σ_{d>U}μ(d)⌊N/d⌋ = o(N)`, `ψ(V)=O(V)`;
+3. full compile check (round 40 window approaching).
+
+### State
+
+72 modules / 73 files / **96,554 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

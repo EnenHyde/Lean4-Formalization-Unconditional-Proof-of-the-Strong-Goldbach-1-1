@@ -1047,4 +1047,93 @@ lemma sum_abs_mertensM_mul_abelLogWeight_diff_le_tail {c C x₀ K₂ K₃ : ℝ}
   rw [hcomm]
   exact mul_le_mul_of_nonneg_left (hK₃ U) (by positivity)
 
+/-- **Bounded Möbius log-weight `C(U) = Σ_{d≤U} μ(d) log d / d = O(1)`**: the Abel sum
+`Σ_{n≤U} μ(n)·log n/n` is uniformly bounded. -/
+theorem exists_bound_moebius_log_div :
+    ∃ K : ℝ, 0 < K ∧ ∀ U : ℕ,
+      |∑ n ∈ Finset.range (U + 1), moebius n * abelLogWeight n| ≤ K := by
+  obtain ⟨c, C, x₀, hc, hC, hM⟩ := eventually_mertensM_abs_le
+  obtain ⟨K₂, hK₂pos, hK₂⟩ := exists_one_add_log_mul_exp_neg_half_sqrt_log_le hc
+  have hc2 : (0:ℝ) < c / 2 := by positivity
+  obtain ⟨K₃, hK₃pos, hK₃⟩ := exists_partial_sum_bound_exp_neg_sqrt_log_div hc2
+  -- threshold beyond the Mertens range
+  set M₀ : ℝ := max x₀ 1 with hM₀def
+  set N₀ : ℕ := Nat.ceil M₀ + 1 with hN₀def
+  have hN₀1 : 1 ≤ N₀ := by omega
+  have hM₀_le_N₀ : M₀ ≤ (N₀:ℝ) := by
+    have h1 : M₀ ≤ (Nat.ceil M₀ : ℝ) := Nat.le_ceil M₀
+    have h2 : ((Nat.ceil M₀ : ℕ) : ℝ) ≤ (N₀ : ℝ) := by
+      have hle : Nat.ceil M₀ ≤ N₀ := by omega
+      exact_mod_cast hle
+    linarith
+  have hthresh : ∀ n : ℕ, N₀ ≤ n → x₀ ≤ (n:ℝ) := by
+    intro n hn
+    have hx₀ : x₀ ≤ M₀ := le_max_left _ _
+    have hcast : (N₀:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+    linarith
+  have hlogN0 : (0:ℝ) ≤ Real.log ((N₀:ℝ)+1) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N₀+1))
+  refine ⟨C * max 1 (6/c^3) + ((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))
+      + (N₀:ℝ)*(2*((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))) + 2*C*K₂*K₃ + 1, ?_, fun U => ?_⟩
+  · -- positivity of the constant
+    have hmax : (0:ℝ) < max 1 (6/c^3) := by positivity
+    have h1 : (0:ℝ) < C * max 1 (6/c^3) := mul_pos hC hmax
+    have h2 : (0:ℝ) ≤ ((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1)) := by
+      apply mul_nonneg (by positivity)
+      linarith
+    have h3 : (0:ℝ) ≤ (N₀:ℝ)*(2*((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))) := by
+      apply mul_nonneg (by positivity)
+      apply mul_nonneg (by positivity)
+      linarith
+    have h4 : (0:ℝ) ≤ 2*C*K₂*K₃ := by positivity
+    linarith
+  · rw [moebius_sum_abel U abelLogWeight]
+    have hfirst := abs_mertensM_mul_abelLogWeight_le hc hC hM N₀ hN₀1 hthresh U
+    have hsecond : |∑ n ∈ Finset.range U,
+          mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|
+        ≤ (N₀:ℝ)*(2*((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))) + 2*C*K₂*K₃ := by
+      refine (Finset.abs_sum_le_sum_abs
+        (fun n : ℕ => mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1)))
+        (Finset.range U)).trans ?_
+      have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range U)
+        (fun n : ℕ => n < N₀)
+        (fun n : ℕ => |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+      rw [← hsplit]
+      refine add_le_add ?_ ?_
+      · -- finite prefix
+        have hle : (∑ n ∈ (Finset.range U).filter (fun n : ℕ => n < N₀),
+              |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|)
+            ≤ ∑ n ∈ Finset.range N₀,
+              |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))| := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg
+            (s := (Finset.range U).filter (fun n : ℕ => n < N₀))
+            (t := Finset.range N₀)
+            (f := fun n : ℕ => |mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|) ?_ ?_
+          · intro n hn
+            rw [Finset.mem_filter, Finset.mem_range] at hn
+            exact Finset.mem_range.mpr (by omega)
+          · intro n hn1 hn2
+            exact abs_nonneg _
+        exact hle.trans (sum_abs_mertensM_mul_abelLogWeight_diff_le_finite N₀ N₀ (le_refl N₀))
+      · -- tail
+        have hfilter : (Finset.range U).filter (fun n : ℕ => ¬ n < N₀)
+            = (Finset.range U).filter (fun n : ℕ => N₀ ≤ n) := by
+          apply Finset.filter_congr
+          intro n hn
+          omega
+        rw [hfilter]
+        exact sum_abs_mertensM_mul_abelLogWeight_diff_le_tail hc hC hK₂pos hK₃pos hM hK₂ hK₃
+          N₀ hN₀1 hthresh U
+    calc |mertensM (U:ℝ) * abelLogWeight U
+          + ∑ n ∈ Finset.range U, mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))|
+        ≤ |mertensM (U:ℝ) * abelLogWeight U|
+          + |∑ n ∈ Finset.range U, mertensM (n : ℝ) * (abelLogWeight n - abelLogWeight (n + 1))| :=
+          abs_add_le _ _
+      _ ≤ (C * max 1 (6/c^3) + ((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1)))
+          + ((N₀:ℝ)*(2*((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))) + 2*C*K₂*K₃) :=
+          add_le_add hfirst hsecond
+      _ ≤ C * max 1 (6/c^3) + ((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))
+          + (N₀:ℝ)*(2*((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))) + 2*C*K₂*K₃ + 1 := by
+          linarith
+
 end Goldbach

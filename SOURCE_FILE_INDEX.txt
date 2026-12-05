@@ -31,7 +31,7 @@ Source file index - English edition, Chapters 1-22
    1681  Goldbach/Chapter14_Vaughan.lean
    1889  Goldbach/Chapter14b_Lambda1Mean.lean
     406  Goldbach/Chapter14c_Lambda3Prefix.lean
-   1050  Goldbach/Chapter14d_MertensAbel.lean
+   1139  Goldbach/Chapter14d_MertensAbel.lean
    1185  Goldbach/Chapter15_TypeIEstimate.lean
    2672  Goldbach/Chapter16_LaplaceMellin.lean
    1388  Goldbach/Chapter16b_MajorArcDecomp.lean
@@ -76,5 +76,5 @@ Source file index - English edition, Chapters 1-22
     295  Goldbach/ZetaZeros.lean
      68  Goldbach.lean
   -------  ----
-  96465  total (73 Lean files)
+  96554  total (73 Lean files)
 
