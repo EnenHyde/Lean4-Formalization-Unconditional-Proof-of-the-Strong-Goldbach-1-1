@@ -211,10 +211,6 @@ axiom pnt_effective :
 
 /-! ## §3.2 Third-order expansion of the PNT -/
 
-/-- Theorem 2.3: `π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `L = log N`. External. -/
-axiom pnt_third_order :
-    BigO (fun N : ℝ => primeCount N - (N / Real.log N + N / (Real.log N)^2 + 2 * N / (Real.log N)^3))
-         (fun N => N / (Real.log N)^4)
 
 /-! ## §3.3 Siegel–Walfisz -/
 

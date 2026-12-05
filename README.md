@@ -143,7 +143,7 @@ proved), exactly as in the paper.
 
 **Issue-1 fix (`Goldbach_issue_1.patch`, verified and applied).** The custom axiom
 `dirichlet_convergence` was **false as stated** (interval integral without periodicity: `g(x)=x`,
-`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11 → 10 → 9 → 8); the only
+`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11 → 10 → 9 → 8 → 7); the only
 place that used it (Theorem 17.3(i)) is now proved from the **Riemann–Lebesgue lemma**. See
 `NOTE_issue1_fix.md`.
 
@@ -456,7 +456,7 @@ and `#print sorries` lists any remaining placeholders.
 
 ## Authoritative axiom status (round 110+, supersedes older counts above)
 
-The package declares exactly **8 axioms** (round 200):
+The package declares exactly **7 axioms** (round 207):
 
 * **4 interface axioms** (paper-internal results, not classical external theorems):
   `Vmin_31_perron_axiom` (Ch19), `Cmin_o_of_N` (Ch19),

@@ -4351,3 +4351,17 @@ Added to `Goldbach/PNTThirdOrder.lean`:
   (θ error `≤ Cθ x e^{-c√log x}`, decay `e^{-c√log x} ≤ K₀ (log x)^{-3}`, then `(log x)^{-3}/log x = (log x)^{-4}` via `Real.rpow_add` + `Real.rpow_neg`).
 
 Remaining for the axiom deletion: the `θ`-error **integral** `∫_2^x (θ−t)/(t log²t) dt = O(x/log⁴x)` (split at `√x`, exponential decay `e^{-(c/√2)√log x}` on the high part, constant absorption on `[2,b]`), then the `BigO` assembly for `pnt_third_order` using `primeCount_eq_theta_div_add_integral` + `integral_one_div_log_sq_residual_eventually` + the two error bounds, then delete the axiom from `Literature.lean` (8 -> 7) and update docs.
+
+## 180. Round 207-208 (AXIOM DELETED: pnt_third_order, 8 -> 7; internal-only from here)
+
+The former classical axiom `pnt_third_order` (`π(N) = N/L + N/L² + 2N/L³ + O(N/L⁴)`, `Literature.lean`) is now **proved as a theorem** in `Goldbach/PNTThirdOrder.lean` and deleted from `Literature.lean`; `Chapter5_WeightedSubstitution` imports the module (same theorem name). Proof chain (all in `PNTThirdOrder.lean`, mathlib + `SumLogSqPrimes` only, no new axioms):
+* `chebyshevTheta_eq_theta`, `primeCount_eq_primeCounting_floor`, `primeCount_eq_theta_div_add_integral`: package θ/π = mathlib θ/π, and mathlib's Abel identity `π(x) = θ(x)/log x + ∫_2^x θ/(t log²t)`;
+* two integration-by-parts identities `∫_2^x dt/log²t = x/log²x − 2/log²2 + 2∫dt/log³t`, `∫_2^x dt/log³t = x/log³x − 2/log³2 + 3∫dt/log⁴t` (with derivative lemmas);
+* `integral_one_div_log_pow_le`, `eventually_sqrt_div_le`, `eventually_ratio_log_pow_ge`, `integral_one_div_log_four_eventually` (split at √x), hence `integral_one_div_log_sq_residual_eventually`: `|∫dt/log²t − (x/log²x+2x/log³x)| ≤ (2/log²2+4/log³2+102)x/log⁴x`;
+* `eventually_exp_neg_sqrt_log_le_pow`, `theta_error_div_log_eventually`: `|θ(x)−x|/log x ≤ K x/log⁴x`;
+* `chebyshevTheta_mono`, `intervalIntegrable_theta_error`, pointwise bounds (`theta_error_pointwise_small/mid/high`), `integral_theta_error_eventually`: `|∫_2^x (θ−t)/(t log²t)| = O(x/log⁴x)`;
+* **`pnt_third_order`**: `BigO` assembly.
+
+Axiom count **8 -> 7** = **4 internal** (`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) + **3 classical** (`vinogradov_korobov_L_bound`, `pnt_effective`, `siegel_walfisz`). Full build green, 0 sorry, `#print axioms strong_goldbach_conjecture` now lists exactly 7 named axioms (pnt_third_order no longer a dependency). Docs updated to 7.
+
+**Directive (user, round 208): from now on work ONLY on the internal (paper-internal) axioms.** Next: §15.3 (`Vmin_11_o_of_NL`): spectral representation (already proved as `V11_spectral_kappa`) → Laplace–Mellin `D_{1,1}` → mean pole at s=2 (residue −1/L) → residue cancellation via Lemma 18.7a → contour bound; the package already has Chapter16 (Laplace–Mellin), Chapter17 (Ramanujan/spectral, Theorem 17.1/17.3), Chapter18 (pole cancellation, Lemma 18.7a) machinery to be reused.

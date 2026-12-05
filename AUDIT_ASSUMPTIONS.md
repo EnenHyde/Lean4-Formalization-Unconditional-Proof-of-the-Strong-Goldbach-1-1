@@ -48,9 +48,9 @@ theorem strong_goldbach_of_finite_check (M : ℕ)
 which makes the missing finite verification an explicit input.  **The classical all-even-`N` form is
 not claimed.**
 
-## CURRENT STATUS (round 200): 8 axioms — read this first
+## CURRENT STATUS (round 207): 7 axioms — read this first
 
-The authoritative current inventory is **8 axioms = 4 interface + 4 classical**:
+The authoritative current inventory is **7 axioms = 4 interface + 3 classical**:
 
 * interface: `Vmin_31_perron_axiom` (Ch19), `Cmin_o_of_N` (Ch19),
   `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b);

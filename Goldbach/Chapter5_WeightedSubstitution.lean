@@ -1,6 +1,7 @@
 import Goldbach.Definitions
 import Goldbach.Literature
 import Goldbach.SumLogSqPrimes
+import Goldbach.PNTThirdOrder
 
 /-!
 # Chapter 5: The von Mangoldt Weighted Substitution and Cancellation of the First Two Orders
