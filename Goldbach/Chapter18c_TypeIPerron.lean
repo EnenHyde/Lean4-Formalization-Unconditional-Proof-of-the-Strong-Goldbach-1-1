@@ -272,4 +272,137 @@ theorem D11_phiHalfKernel_perronVert_sum (N : ℕ) {c : ℝ} (hc : c ≠ 0) (T :
     rw [phiHalfKernel, mul_div_assoc]
   rw [hfun]
   exact D11_phiHalf_perronVert_sum N hc T
+
+
+/-- Diagonal `D11` coefficient sum: `c(M) = Σ_{m+n=M} Λ₁(m)ρ_n` (the coefficient `c_M^{(1,1)}`). -/
+noncomputable def D11Diag (N M : ℕ) : ℂ :=
+  ∑ q ∈ D11Idx N, if q.1 + q.2 = M then D11Coeff N q else 0
+
+/-- Cumulative `D11` coefficient sum: `C(M) = Σ_{m+n<M} Λ₁(m)ρ_n`. -/
+noncomputable def D11Cum (N M : ℕ) : ℂ :=
+  ∑ q ∈ D11Idx N, if q.1 + q.2 < M then D11Coeff N q else 0
+
+/-- Diagonal sums are differences of consecutive cumulative sums. -/
+lemma D11Diag_eq_sub (N M : ℕ) : D11Diag N M = D11Cum N (M + 1) - D11Cum N M := by
+  unfold D11Diag D11Cum
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro q hq
+  by_cases h : q.1 + q.2 = M
+  · have hlt : q.1 + q.2 < M + 1 := by omega
+    simp [h]
+  · by_cases hlt : q.1 + q.2 < M
+    · have hlt' : q.1 + q.2 < M + 1 := by omega
+      simp [h, hlt, hlt']
+    · have hlt' : ¬ q.1 + q.2 < M + 1 := by omega
+      simp [h, hlt, hlt']
+
+/-- Half-integer form of the cumulative sum:
+`C(M) = Σ_q c_q·[1 < (M−1/2)/(m+n)]` — the non-endpoint form used by the Perron inversion. -/
+lemma D11Cum_eq_half (N M : ℕ) (hM : 1 ≤ M) :
+    D11Cum N M = ∑ q ∈ D11Idx N,
+      D11Coeff N q *
+        (if (1 : ℝ) < ((M : ℝ) - 1 / 2) / ((q.1 + q.2 : ℕ) : ℝ) then 1 else 0) := by
+  unfold D11Cum
+  apply Finset.sum_congr rfl
+  intro q hq
+  have hpos : (0 : ℝ) < ((q.1 + q.2 : ℕ) : ℝ) := D11_index_pos N q hq
+  have hcond : (1 : ℝ) < ((M : ℝ) - 1 / 2) / ((q.1 + q.2 : ℕ) : ℝ) ↔ q.1 + q.2 < M := by
+    rw [one_lt_div hpos]
+    constructor
+    · intro h
+      by_contra hge
+      push Not at hge
+      have hcast : (M : ℝ) ≤ ((q.1 + q.2 : ℕ) : ℝ) := by exact_mod_cast hge
+      linarith
+    · intro h
+      have hle : q.1 + q.2 ≤ M - 1 := by omega
+      have hcastM : (M : ℝ) - 1 = ((M - 1 : ℕ) : ℝ) := by
+        rw [← Nat.cast_one, ← Nat.cast_sub hM]
+      have hcast : ((q.1 + q.2 : ℕ) : ℝ) ≤ (M : ℝ) - 1 := by
+        rw [hcastM]; exact_mod_cast hle
+      linarith
+  by_cases h : q.1 + q.2 < M
+  · rw [if_pos (hcond.mpr h), if_pos h]; ring
+  · rw [if_neg (fun hc => h (hcond.mp hc)), if_neg h]; ring
+
+/-- The `+1/2` shift base. -/
+lemma phiHalfBase_true (N : ℕ) (k : ℤ) :
+    phiHalfBase N (k, true) = (N : ℝ) + (k : ℝ) + 1 / 2 := by
+  simp [phiHalfBase]
+
+/-- The `−1/2` shift base. -/
+lemma phiHalfBase_false (N : ℕ) (k : ℤ) :
+    phiHalfBase N (k, false) = (N : ℝ) + (k : ℝ) - 1 / 2 := by
+  simp [phiHalfBase]
+  ring
+
+/-- The two half-integer shifts adjacent to `N+k` pick out exactly the diagonal `D11` coefficient
+`c_{N+k}`: `κ·(C(N+k+1) − C(N+k)) = κ·c_{N+k}`. -/
+lemma D11_half_pair_eq_diag (N : ℕ) (k : ℤ)
+    (hk : k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)) :
+    (kappa N k : ℂ) *
+        (∑ q ∈ D11Idx N, D11Coeff N q *
+          (if (1 : ℝ) < phiHalfBase N (k, true) / ((q.1 + q.2 : ℕ) : ℝ) then 1 else 0))
+      - (kappa N k : ℂ) *
+        (∑ q ∈ D11Idx N, D11Coeff N q *
+          (if (1 : ℝ) < phiHalfBase N (k, false) / ((q.1 + q.2 : ℕ) : ℝ) then 1 else 0))
+      = (kappa N k : ℂ) * D11Diag N (((N : ℤ) + k).toNat) := by
+  have hnonneg : (0 : ℤ) ≤ (N : ℤ) + k := by
+    have h1 : (2 : ℤ) - (N : ℤ) ≤ k := (Finset.mem_Icc.mp hk).1
+    omega
+  have hto : ((((N : ℤ) + k).toNat : ℕ) : ℤ) = (N : ℤ) + k := Int.toNat_of_nonneg hnonneg
+  have htoR : ((((N : ℤ) + k).toNat : ℕ) : ℝ) = (N : ℝ) + (k : ℝ) := by
+    calc (((((N : ℤ) + k).toNat : ℕ)) : ℝ) = ((((N : ℤ) + k).toNat : ℤ) : ℝ) := by push_cast; ring
+      _ = (((N : ℤ) + k : ℤ) : ℝ) := by rw [hto]
+      _ = (N : ℝ) + (k : ℝ) := by push_cast; ring
+  have hM1 : 1 ≤ ((N : ℤ) + k).toNat := by
+    have h1 : (1 : ℤ) ≤ (N : ℤ) + k := by
+      have h0 : (2 : ℤ) - (N : ℤ) ≤ k := (Finset.mem_Icc.mp hk).1
+      omega
+    omega
+  have hbaseT : phiHalfBase N (k, true)
+      = ((((N : ℤ) + k).toNat : ℕ) : ℝ) + 1 - 1 / 2 := by
+    rw [phiHalfBase_true, htoR]; ring
+  have hbaseF : phiHalfBase N (k, false)
+      = ((((N : ℤ) + k).toNat : ℕ) : ℝ) - 1 / 2 := by
+    rw [phiHalfBase_false, htoR]
+  have hplus : (∑ q ∈ D11Idx N, D11Coeff N q *
+        (if (1 : ℝ) < phiHalfBase N (k, true) / ((q.1 + q.2 : ℕ) : ℝ) then 1 else 0))
+      = D11Cum N ((((N : ℤ) + k).toNat) + 1) := by
+    rw [hbaseT]
+    rw [show (((((N : ℤ) + k).toNat : ℕ) : ℝ) + 1 - 1 / 2)
+        = ((((((N : ℤ) + k).toNat) + 1 : ℕ) : ℝ) - 1 / 2) by push_cast; ring]
+    rw [← D11Cum_eq_half N ((((N : ℤ) + k).toNat) + 1) (by omega)]
+  have hminus : (∑ q ∈ D11Idx N, D11Coeff N q *
+        (if (1 : ℝ) < phiHalfBase N (k, false) / ((q.1 + q.2 : ℕ) : ℝ) then 1 else 0))
+      = D11Cum N ((((N : ℤ) + k).toNat)) := by
+    rw [hbaseF, ← D11Cum_eq_half N ((((N : ℤ) + k).toNat)) hM1]
+  have hdiag := D11Diag_eq_sub N (((N : ℤ) + k).toNat)
+  rw [hplus, hminus, hdiag]
+  ring
+
+/-- **Half-integer indicator identity for §15.3 Step 1**: the weighted indicator sum produced by the
+half-integer difference kernel equals the `κ`-weighted diagonal coefficient sum `Σ_k κ(k)c_{N+k}`
+(the spectral sum of `V^{(1,1)}`). -/
+theorem D11_phiHalf_indicator_eq (N : ℕ) :
+    (∑ p ∈ phiHalfIdx N, phiHalfWeight N p *
+      ∑ q ∈ D11Idx N, D11Coeff N q *
+        (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N k : ℂ) * D11Diag N (((N : ℤ) + k).toNat) := by
+  rw [phiHalfIdx_sum_pair N (fun p =>
+    phiHalfWeight N p * ∑ q ∈ D11Idx N, D11Coeff N q *
+      (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))]
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro k hk
+  have hpair := D11_half_pair_eq_diag N k hk
+  have hw : phiHalfWeight N (k, true) = (kappa N k : ℂ) := by
+    simp [phiHalfWeight]
+  have hw' : phiHalfWeight N (k, false) = -((kappa N k : ℂ)) := by
+    simp [phiHalfWeight]
+  rw [hw, hw', neg_mul]
+  simpa [sub_eq_add_neg] using hpair
+
 end

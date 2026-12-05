@@ -5036,3 +5036,32 @@ estimate → difference term → assembly).
    `rConvV11_eq_sum`.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,144 lines.
+
+## 214. Round 244 (`D11` convolution-sum layer and the half-integer indicator identity for §15.3 Step 1)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (275 → 408 lines, 8 declarations):
+
+* `D11Diag`: the diagonal coefficient sum `c(M) = Σ_{m+n=M} Λ₁(m)ρ_n` (paper's `c_M^{(1,1)}`);
+* `D11Cum`: the cumulative coefficient sum `C(M) = Σ_{m+n<M} Λ₁(m)ρ_n`;
+* `D11Diag_eq_sub`: `c(M) = C(M+1) − C(M)`;
+* `D11Cum_eq_half`: `C(M) = Σ_q c_q·[1 < (M−1/2)/(m+n)]` — the non-endpoint form consumed by Perron;
+* `phiHalfBase_true` / `phiHalfBase_false`: the two half-integer bases as `N+k ± 1/2`;
+* `D11_half_pair_eq_diag`: `κ·(C(N+k+1) − C(N+k)) = κ·c_{N+k}` — the two half-integer shifts pick out
+  exactly one diagonal coefficient;
+* **`D11_phiHalf_indicator_eq`**: the weighted indicator sum of the half-integer difference kernel equals
+  the `κ`-weighted diagonal coefficient sum `Σ_k κ(k)c_{N+k}` (the spectral sum `V^{(1,1)}`):
+  `Σ_p w_p Σ_q c_q·[1 < x_p/(m+n)] = Σ_k κ(k)·D11Diag N (N+k)`.
+
+This is the discrete heart of paper §15.3 Step 1: combined with `D11_phiHalfKernel_perronVert_sum`
+(r243) it converts the contour integral of `D₁₁·K` into the coefficient sum `Σκ(k)c_{N+k}`; only the
+Perron truncation error remains to be quantified (next brick).
+
+### Next bricks (r245–r246)
+
+1. quantitative Step-1 bound
+   `‖(1/2πi)·I•∫ D₁₁·K − Σ_k κ(k)c_{N+k}‖ ≤ (1/2π)Σ_p‖w_p‖Σ_q‖c_q‖·2·y^c/(|log y|·T)`
+   by applying `perronVert_truncation_unified` pair by pair and the indicator identity;
+2. identification `Σ_k κ(k)c_{N+k} = VminComp (majorArcs N) N 1 1` (mirror of `rConv_eq_convDiag` for
+   `rConvV11`, plus `V11_spectral_kappa`).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,277 lines.
