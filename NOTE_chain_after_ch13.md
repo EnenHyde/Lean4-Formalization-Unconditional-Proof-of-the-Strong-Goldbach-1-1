@@ -6754,3 +6754,34 @@ These are all the pointwise inputs for the final Lemma 14.10 assembly.
 
 72 modules / 73 files / **97,857 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 266. Round 297 (backup r297 + Lemma 14.10 final-assembly draft)
+
+**Backup**: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r297-20261227.zip` (231.3 MB, sha256
+`49742ADE5722A4EE31E2ECECCE535493459709F4FF028FA37A403DEB363B23B8`, staged 18,177 files/1,066.2 MB)
+in `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20261203\`
+(overdue: previous backup r286).
+
+**Lemma 14.10 final assembly (draft, not yet committed)**: the full proof of
+`∃ K X₀, ∀ X ≥ X₀, |Σ_{n≤X}Λ₃(n) + M1Ufloor(U)·X logX| ≤ K·X` is drafted:
+* `K = (Cψ+1) + KV + |C1Ufloor| + (1+KA)|M1Ufloor| + (U+1) + (U+1)logU + (1+KA)(U+1)
+  + (U+1)(C₁+1+KV) + (U+1)C₁ + 1`, threshold `X₀ = max(1, ⌈xψ⌉+1, ⌈U⌉+1, ⌈V⌉+1)`;
+* PNT bound `|ψ(X)| ≤ (Cψ+1)X` for `X ≥ xψ` (from the `BigO` definition of `pnt_effective`);
+* decomposition (§257) + pointwise expansion (§265) + main sums (§295) + `A_V`, `ψ_V` bounds (§265);
+* remaining Lean issues: the `choose`-extracted error function is membership-dependent
+  (`err d hd`), and `Finset.sum_filter` rewriting direction in `hS_eq` — fix by
+  `Finset.sum_subset` and `let errf : ℕ → ℝ := if hd : d ∈ S0 then (hex d hd).choose else 0`.
+Draft saved at `D:\_work\r297_draft_lemma1410.lean` (for r298).
+
+### Next (r298): fix the draft and prove Lemma 14.10
+
+1. replace the `choose` extraction by the non-dependent `errf`;
+2. replace `rw [Finset.sum_filter]` by `Finset.sum_subset` (direction `Σ_{S0} = Σ_S`, `.symm`);
+3. finish the final triangle-inequality estimate with the bounds `|e₁| ≤ U+1`,
+   `|e₂| ≤ (U+1)logU`, `|E| ≤ (U+1)(C₁(1+logX)+1+KV)`, `|A_V| ≤ KA`, `|ψ_V| ≤ KV`;
+4. append and full-build.
+
+### State
+
+72 modules / 73 files / **97,857 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
