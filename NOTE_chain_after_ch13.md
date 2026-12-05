@@ -6721,3 +6721,36 @@ all bracket terms `O(X)` for fixed `N` (constants depend on `U, V, ψ_V, A_V, M1
 
 72 modules / 73 files / **97,685 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 265. Round 296 (`A_V`, `ψ_V` bounds + pointwise Stirling/S_V expansion — Lemma 14.10 bricks)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (2199 → 2371 lines):
+
+* definition **`AVsum N X = Σ_{e≤V} Λ(e)/e`** (`A_V`), with **`abs_AVsum_le`**:
+  `|A_V| ≤ ⌊V⌋+1` (each `Λ(e)/e ≤ 1`; also covers the case `V > X` by a card bound);
+* **`abs_psiTrunc_le`**: `|ψ_V| ≤ (⌊V⌋+1)²` (using `Λ(e) ≤ e` and `#terms ≤ ⌊V⌋+1`);
+* **`log_factorial_sub_SVsum_expansion`**: pointwise, for `1 ≤ d ≤ X`,
+  ```
+  ∃ err, log((X/d)!) − S_V(⌊X/d⌋)
+      = ⌊X/d⌋·log(X/d) − (1+A_V)·⌊X/d⌋ + err,
+    |err| ≤ C₁·(1+log ⌊X/d⌋) + 1 + ψ_V
+  ```
+  combining Stirling (§245), the shift bound `0 ≤ m log(X/d) − m log m ≤ 1` (§258) and
+  `|S_V(m) − m·A_V| ≤ ψ_V` (§251).
+
+These are all the pointwise inputs for the final Lemma 14.10 assembly.
+
+### Next (r297): final assembly of Lemma 14.10
+
+1. sum the pointwise expansion over `d ∈ filter (d ≤ U)` (using `|μ(d)| ≤ 1`, `#terms ≤ U+1`,
+   `log ⌊X/d⌋ ≤ log X`);
+2. `Σ μ(d)⌊X/d⌋ = X·M1Ufloor + O(U)` (§295), `Σ μ(d)⌊X/d⌋log d = X·C1Ufloor + O(U log U)` (§295);
+3. PNT bound `|ψ(X)| ≤ (C+1)X` for `X ≥ x₀` (from `pnt_effective` BigO definition);
+4. conclude
+   `F(X) = −M1Ufloor(U)·X logX + O(X)`, i.e.
+   `∃ K X₀, ∀ X ≥ X₀, |Σ_{n≤X}Λ₃(n) + M1Ufloor(U)·X logX| ≤ K·X`.
+
+### State
+
+72 modules / 73 files / **97,857 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

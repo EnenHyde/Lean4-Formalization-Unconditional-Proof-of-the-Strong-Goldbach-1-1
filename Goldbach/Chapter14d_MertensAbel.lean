@@ -2195,4 +2195,176 @@ theorem abs_sum_moebius_floor_mul_log_sub_mul_C1Ufloor_le {U : ℝ} (hU1 : 1 ≤
         have : (⌊U⌋₊ : ℝ) ≤ U := Nat.floor_le hU0
         linarith
 
+/-- The `V`-truncated harmonic von-Mangoldt sum `A_V = Σ_{e≤V} Λ(e)/e`. -/
+noncomputable def AVsum (N X : ℕ) : ℝ :=
+  ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+    vonMangoldt e / (e : ℝ)
+
+/-- Crude bound: `|A_V| ≤ ⌊V⌋+1` (each term `Λ(e)/e ≤ 1`). -/
+lemma abs_AVsum_le (N X : ℕ) : |AVsum N X| ≤ ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have hterm : ∀ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+      |vonMangoldt e / (e : ℝ)| ≤ 1 := by
+    intro e he
+    rw [Finset.mem_filter, Finset.mem_range] at he
+    obtain ⟨hemem, heV⟩ := he
+    by_cases he0 : e = 0
+    · subst he0
+      simp [vonMangoldt_zero]
+    · have hepos_nat : 0 < e := Nat.pos_of_ne_zero he0
+      have hepos : (0:ℝ) < (e:ℝ) := by exact_mod_cast hepos_nat
+      have hΛnn : 0 ≤ vonMangoldt e := vonMangoldt_nonneg e
+      have hΛle : vonMangoldt e ≤ (e:ℝ) := by
+        have hlog : vonMangoldt e ≤ Real.log (e:ℝ) := vonMangoldt_le_log e
+        have hlog_e : Real.log (e:ℝ) ≤ (e:ℝ) := by
+          have h := Real.log_le_sub_one_of_pos hepos
+          linarith
+        linarith
+      rw [abs_of_nonneg (by positivity : (0:ℝ) ≤ vonMangoldt e / (e:ℝ))]
+      rw [div_le_one hepos]
+      exact hΛle
+  calc (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+        |vonMangoldt e / (e : ℝ)|)
+      ≤ ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N), (1:ℝ) :=
+        Finset.sum_le_sum hterm
+    _ = (((Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card : ℝ) := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+    _ ≤ ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := by
+        have hcard : ((Finset.range (X + 1)).filter
+            (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card ≤ ⌊vaughanV N⌋₊ + 1 := by
+          by_cases hVX : vaughanV N ≤ (X : ℝ)
+          · rw [filter_le_floor_eq_range (vaughanV_nonneg N) hVX, Finset.card_range]
+          · push_neg at hVX
+            have h1 : ((Finset.range (X + 1)).filter
+                (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card ≤ X + 1 := by
+              calc ((Finset.range (X + 1)).filter
+                    (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card
+                  ≤ (Finset.range (X + 1)).card :=
+                    Finset.card_le_card (Finset.filter_subset _ _)
+                _ = X + 1 := Finset.card_range _
+            have h2 : X ≤ ⌊vaughanV N⌋₊ := Nat.le_floor (le_of_lt hVX)
+            omega
+        exact_mod_cast hcard
+
+/-- Crude bound on the `V`-truncated von-Mangoldt sum: `|ψ_V| ≤ (⌊V⌋+1)²`. -/
+lemma abs_psiTrunc_le (N X : ℕ) :
+    |psiTrunc N X| ≤ (((⌊vaughanV N⌋₊ + 1 : ℕ)) : ℝ) ^ 2 := by
+  have hV0 : (0:ℝ) ≤ vaughanV N := vaughanV_nonneg N
+  have hVbound : ∀ e : ℕ, (e:ℝ) ≤ vaughanV N → e ≤ ⌊vaughanV N⌋₊ := fun e he =>
+    Nat.le_floor he
+  have hterm : ∀ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+      |vonMangoldt e| ≤ ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := by
+    intro e he
+    rw [Finset.mem_filter, Finset.mem_range] at he
+    obtain ⟨hemem, heV⟩ := he
+    have hΛnn : 0 ≤ vonMangoldt e := vonMangoldt_nonneg e
+    rw [abs_of_nonneg hΛnn]
+    have hlog : vonMangoldt e ≤ Real.log (e:ℝ) := vonMangoldt_le_log e
+    have he_le : (e:ℝ) ≤ ((⌊vaughanV N⌋₊ : ℕ) : ℝ) := by
+      exact_mod_cast hVbound e heV
+    have h1 : vonMangoldt e ≤ (e:ℝ) := by
+      by_cases he0 : e = 0
+      · subst he0
+        simp [vonMangoldt_zero]
+      · have hepos : (0:ℝ) < (e:ℝ) := by
+          have : 0 < e := Nat.pos_of_ne_zero he0
+          exact_mod_cast this
+        have h2 : Real.log (e:ℝ) ≤ (e:ℝ) := by
+          have h := Real.log_le_sub_one_of_pos hepos
+          linarith
+        linarith
+    have h3 : (e:ℝ) ≤ ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := by
+      push_cast
+      linarith
+    linarith
+  unfold psiTrunc
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+        |vonMangoldt e|)
+      ≤ ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+          ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := Finset.sum_le_sum hterm
+    _ = (((Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card : ℝ)
+          * ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) * ((⌊vaughanV N⌋₊ + 1 : ℕ) : ℝ) := by
+        apply mul_le_mul_of_nonneg_right _ (by positivity)
+        have hcard : ((Finset.range (X + 1)).filter
+            (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card ≤ ⌊vaughanV N⌋₊ + 1 := by
+          by_cases hVX : vaughanV N ≤ (X : ℝ)
+          · rw [filter_le_floor_eq_range (vaughanV_nonneg N) hVX, Finset.card_range]
+          · push Not at hVX
+            have h1 : ((Finset.range (X + 1)).filter
+                (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card ≤ X + 1 := by
+              calc ((Finset.range (X + 1)).filter
+                    (fun e : ℕ => (e : ℝ) ≤ vaughanV N)).card
+                  ≤ (Finset.range (X + 1)).card :=
+                    Finset.card_le_card (Finset.filter_subset _ _)
+                _ = X + 1 := Finset.card_range _
+            have h2 : X ≤ ⌊vaughanV N⌋₊ := Nat.le_floor (le_of_lt hVX)
+            omega
+        exact_mod_cast hcard
+    _ = (((⌊vaughanV N⌋₊ + 1 : ℕ)) : ℝ) ^ 2 := by ring
+
+
+/-- **Pointwise expansion** of `log((X/d)!) − S_V(⌊X/d⌋)`:
+`= ⌊X/d⌋·log(X/d) − (1+A_V)·⌊X/d⌋ + err` with
+`|err| ≤ C₁(1+log⌊X/d⌋) + 1 + ψ_V`. -/
+lemma log_factorial_sub_SVsum_expansion (N X d : ℕ) (C₁ : ℝ) (hStir : ∀ m : ℕ, 1 ≤ m →
+      |Real.log ((m.factorial : ℕ) : ℝ) - ((m : ℝ) * Real.log (m : ℝ) - (m : ℝ))|
+        ≤ C₁ * (1 + Real.log (m : ℝ)))
+    (hd : 1 ≤ d) (hdX : d ≤ X) :
+    ∃ err : ℝ,
+      Real.log (((X / d).factorial : ℕ) : ℝ) - SVsum N X (X / d)
+        = ((X / d : ℕ) : ℝ) * Real.log ((X : ℝ) / (d : ℝ))
+            - (1 + AVsum N X) * ((X / d : ℕ) : ℝ) + err
+      ∧ |err| ≤ C₁ * (1 + Real.log ((X / d : ℕ) : ℝ)) + 1 + |psiTrunc N X| := by
+  set m : ℕ := X / d with hm
+  have hm1 : 1 ≤ m := Nat.div_pos hdX hd
+  have hstir := hStir m hm1
+  obtain ⟨ε, hεeq, hεbound⟩ : ∃ ε : ℝ,
+      Real.log ((m.factorial : ℕ) : ℝ) = ((m:ℝ) * Real.log (m:ℝ) - (m:ℝ)) + ε
+      ∧ |ε| ≤ C₁ * (1 + Real.log (m:ℝ)) := by
+    refine ⟨Real.log ((m.factorial : ℕ) : ℝ) - ((m:ℝ) * Real.log (m:ℝ) - (m:ℝ)),
+      by ring, ?_⟩
+    exact hstir
+  obtain ⟨η, hηeq, hηnn, hηle⟩ : ∃ η : ℝ,
+      (m:ℝ) * Real.log (m:ℝ) = (m:ℝ) * Real.log ((X:ℝ)/(d:ℝ)) - η ∧ 0 ≤ η ∧ η ≤ 1 := by
+    refine ⟨(m:ℝ) * Real.log ((X:ℝ)/(d:ℝ)) - (m:ℝ) * Real.log (m:ℝ), by ring, ?_, ?_⟩
+    · have h := mul_log_floor_le (X := X) (d := d) hd hdX
+      simp only [hm] at h ⊢
+      linarith
+    · have h := mul_log_div_sub_mul_log_floor_le (X := X) (d := d) hd hdX
+      linarith
+  obtain ⟨ρ, hρeq, hρbound⟩ : ∃ ρ : ℝ,
+      SVsum N X (X / d) = (m:ℝ) * AVsum N X + ρ ∧ |ρ| ≤ |psiTrunc N X| := by
+    refine ⟨SVsum N X (X / d) - (m:ℝ) * AVsum N X, by ring, ?_⟩
+    have h := abs_SVsum_sub_mul_AV_le N X (X / d)
+    have hnn : 0 ≤ psiTrunc N X := by
+      unfold psiTrunc
+      exact Finset.sum_nonneg (fun e _ => vonMangoldt_nonneg e)
+    rw [abs_of_nonneg hnn]
+    simpa [psiTrunc, AVsum] using h
+  refine ⟨-η + ε - ρ, ?_, ?_⟩
+  · rw [show Real.log (((X / d).factorial : ℕ) : ℝ) = ((m:ℝ) * Real.log (m:ℝ) - (m:ℝ)) + ε
+        from hεeq]
+    rw [show SVsum N X (X / d) = (m:ℝ) * AVsum N X + ρ from hρeq]
+    rw [show (m:ℝ) * Real.log (m:ℝ) = (m:ℝ) * Real.log ((X:ℝ)/(d:ℝ)) - η from hηeq]
+    ring
+  · have hεb : |ε| ≤ C₁ * (1 + Real.log (m:ℝ)) := hεbound
+    have hρb : |ρ| ≤ |psiTrunc N X| := hρbound
+    have step : |-η + ε - ρ| ≤ |η| + |ε| + |ρ| := by
+      have h1 := abs_add_le (-η + ε) (-ρ)
+      have h2 := abs_add_le (-η) ε
+      calc |-η + ε - ρ| = |(-η + ε) + (-ρ)| := by ring_nf
+        _ ≤ |-η + ε| + |-ρ| := h1
+        _ ≤ (|-η| + |ε|) + |-ρ| := by linarith
+        _ = |η| + |ε| + |ρ| := by rw [abs_neg, abs_neg]
+    have hηabs : |η| = η := abs_of_nonneg hηnn
+    calc |-η + ε - ρ| ≤ |η| + |ε| + |ρ| := step
+      _ ≤ η + C₁ * (1 + Real.log (m:ℝ)) + |psiTrunc N X| := by
+          rw [hηabs] at *
+          nlinarith [hεb, hρb, hηle, hηnn]
+      _ ≤ 1 + C₁ * (1 + Real.log (m:ℝ)) + |psiTrunc N X| := by linarith
+      _ = C₁ * (1 + Real.log ((X / d : ℕ) : ℝ)) + 1 + |psiTrunc N X| := by
+          rw [← hm]; ring
+
 end Goldbach
