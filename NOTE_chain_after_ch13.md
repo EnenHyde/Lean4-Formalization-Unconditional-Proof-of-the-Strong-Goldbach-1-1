@@ -5219,3 +5219,22 @@ using the pointwise bound `K̃(s) = Σ_p w_p y_p^s/s` (`Σ_p w_p = 0`)).
 3. horizontal-edge and left-vertical-line bounds as `T → ∞`.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,875 lines.
+
+## 220. Round 250 (pointwise bounds for the half-integer kernel and the mean-pole model)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (924 → 1040 lines, 6 declarations):
+
+* `phiHalfBase_le_three_mul`: every kernel base satisfies `N+k+1/2 ≤ 3N` (`N ≥ 1`);
+* `one_le_phiHalfBase`: every kernel base is `≥ 1` (indeed `≥ 3/2`);
+* `sum_abs_kappa_Icc_le`: `Σ_{k∈Icc(2−N,N)}|κ(k)| ≤ 1 + P·(2/π)(1+log(N+1))²` (from `sum_kappa_le`,
+  by embedding the `Icc` support into the `range (2N+1)` sum);
+* `sum_norm_phiHalfWeight_le`: `Σ_p ‖w_p‖ ≤ 2·(1 + P·(2/π)(1+log(N+1))²)` (the weight norm-sum used in
+  every contour estimate);
+* `phiHalfKernelE_eq_sum_div`: `K̃(s) = (Σ_p w_p y_p^s)/s` for `s ≠ 0`;
+* `norm_phiHalfKernelE_le`: `‖K̃(s)‖ ≤ (Σ_p ‖w_p‖·y_p^{Re s})/‖s‖` for `s ≠ 0`
+  (via `perronNum_eq_cpow` and `Complex.norm_cpow_eq_rpow_re_of_pos`).
+
+Also prepared (moved to `D:\_work\scratch251b.lean` for the next round): the pointwise bounds
+`‖tildeD11(x+iT)‖ ≤ (1+|c₃|)/T`, `‖K̃(x+iT)‖ ≤ (Σ‖w‖(3N)³)/T`.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,991 lines.

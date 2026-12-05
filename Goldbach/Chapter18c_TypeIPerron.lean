@@ -921,4 +921,120 @@ theorem rectBoundary_tildeD11_kernelE (N : ℕ) {a b T : ℝ}
   simp only [smul_eq_mul]
   ring
 
+
+/-- Every half-integer kernel base is at most `3N` (for `N ≥ 1`): `N+k+1/2 ≤ 2N+1/2 ≤ 3N`. -/
+lemma phiHalfBase_le_three_mul (N : ℕ) (p : ℤ × Bool) (hp : p ∈ phiHalfIdx N) (hN : 1 ≤ N) :
+    phiHalfBase N p ≤ 3 * (N : ℝ) := by
+  have hk : p.1 ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) := (Finset.mem_product.mp hp).1
+  have h2 : p.1 ≤ (N : ℤ) := (Finset.mem_Icc.mp hk).2
+  have h2' : (p.1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast h2
+  have hN' : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  unfold phiHalfBase
+  split <;> nlinarith
+
+/-- Every half-integer kernel base is at least `3/2`: `N+k−1/2 ≥ 3/2`. -/
+lemma one_le_phiHalfBase (N : ℕ) (p : ℤ × Bool) (hp : p ∈ phiHalfIdx N) :
+    (1 : ℝ) ≤ phiHalfBase N p := by
+  have hk : p.1 ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ) := (Finset.mem_product.mp hp).1
+  have h1 : (2 : ℤ) - (N : ℤ) ≤ p.1 := (Finset.mem_Icc.mp hk).1
+  have h2 : (2 : ℝ) ≤ (N : ℝ) + (p.1 : ℝ) := by
+    have : (2 : ℤ) ≤ (N : ℤ) + p.1 := by omega
+    exact_mod_cast this
+  unfold phiHalfBase
+  split <;> linarith
+
+/-- The `κ`-sum over the `Icc` support is bounded by the `range` sum of `sum_kappa_le`. -/
+lemma sum_abs_kappa_Icc_le (N : ℕ) (hM : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+      ≤ 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+  refine le_trans ?_ (sum_kappa_le N hM)
+  set s : Finset ℕ := (Finset.range (2 * N + 1)).filter (fun j : ℕ => 2 ≤ j) with hs
+  have h1 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k|)
+      = ∑ j ∈ s, |kappa N (((j : ℤ) - (N : ℤ)))| := by
+    refine Finset.sum_bij (fun k _ => (k + (N : ℤ)).toNat) ?_ ?_ ?_ ?_
+    · intro k hk
+      rw [Finset.mem_Icc] at hk
+      rw [hs, Finset.mem_filter, Finset.mem_range]
+      have hnonneg : (0 : ℤ) ≤ k + (N : ℤ) := by omega
+      have hcast : ((((k + (N : ℤ)).toNat : ℤ))) = k + (N : ℤ) := Int.toNat_of_nonneg hnonneg
+      constructor
+      · have h1' : (k + (N : ℤ)) ≤ 2 * (N : ℤ) := by omega
+        have h2' : (((k + (N : ℤ)).toNat : ℤ)) < (2 * N + 1 : ℕ) := by omega
+        exact_mod_cast h2'
+      · have h2' : (2 : ℤ) ≤ k + (N : ℤ) := by omega
+        exact (Int.le_toNat hnonneg).mpr h2'
+    · intro k1 hk1 k2 hk2 h
+      rw [Finset.mem_Icc] at hk1 hk2
+      have h1' : (0 : ℤ) ≤ k1 + (N : ℤ) := by omega
+      have h2' : (0 : ℤ) ≤ k2 + (N : ℤ) := by omega
+      have c1 : ((((k1 + (N : ℤ)).toNat : ℤ))) = k1 + (N : ℤ) := Int.toNat_of_nonneg h1'
+      have c2 : ((((k2 + (N : ℤ)).toNat : ℤ))) = k2 + (N : ℤ) := Int.toNat_of_nonneg h2'
+      omega
+    · intro j hj
+      rw [hs, Finset.mem_filter, Finset.mem_range] at hj
+      obtain ⟨hjrange, hj2⟩ := hj
+      refine ⟨(j : ℤ) - (N : ℤ), ?_, ?_⟩
+      · rw [Finset.mem_Icc]; omega
+      · have hkey : ((j : ℤ) - (N : ℤ)) + (N : ℤ) = (j : ℤ) := by ring
+        show (((j : ℤ) - (N : ℤ)) + (N : ℤ)).toNat = j
+        rw [hkey]
+        simp
+    · intro k hk
+      rw [Finset.mem_Icc] at hk
+      have hnonneg : (0 : ℤ) ≤ k + (N : ℤ) := by omega
+      have hcast : ((((k + (N : ℤ)).toNat : ℤ))) = k + (N : ℤ) := Int.toNat_of_nonneg hnonneg
+      show |kappa N k| = |kappa N (((((k + (N : ℤ)).toNat : ℤ)) - (N : ℤ)))|
+      rw [hcast]; ring_nf
+  rw [h1]
+  refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+  · intro j hj
+    exact (Finset.mem_filter.mp hj).1
+  · intro j _ _; exact abs_nonneg _
+
+/-- The norm-sum of the half-integer kernel weights: `Σ_p ‖w_p‖ ≤ 2·Σ_k |κ(k)|`. -/
+lemma sum_norm_phiHalfWeight_le (N : ℕ) (hM : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖) ≤
+      2 * (1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2) := by
+  rw [phiHalfIdx_sum_pair N (fun p => ‖phiHalfWeight N p‖)]
+  have h1 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖phiHalfWeight N (k, true)‖)
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| := by
+    apply Finset.sum_congr rfl
+    intro k _
+    simp [phiHalfWeight]
+  have h2 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖phiHalfWeight N (k, false)‖)
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| := by
+    apply Finset.sum_congr rfl
+    intro k _
+    simp [phiHalfWeight]
+  rw [h1, h2]
+  have h := sum_abs_kappa_Icc_le N hM
+  linarith
+
+/-- The entire kernel equals the `1/s`-form sum away from `0`: `K̃(s) = (Σ_p w_p y_p^s)/s`. -/
+lemma phiHalfKernelE_eq_sum_div (N : ℕ) {s : ℂ} (hs : s ≠ 0) :
+    phiHalfKernelE N s
+      = (∑ p ∈ phiHalfIdx N, phiHalfWeight N p * perronNum (phiHalfBase N p) s) / s := by
+  rw [phiHalfKernelE_eq_phiHalfKernel N hs]
+  unfold phiHalfKernel
+  rfl
+
+/-- **Pointwise norm bound for the half-integer kernel**:
+`‖K̃(s)‖ ≤ (Σ_p ‖w_p‖·y_p^{Re s})/‖s‖` for `s ≠ 0`. -/
+lemma norm_phiHalfKernelE_le (N : ℕ) {s : ℂ} (hs : s ≠ 0) :
+    ‖phiHalfKernelE N s‖ ≤
+      (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (phiHalfBase N p) ^ (s.re)) / ‖s‖ := by
+  rw [phiHalfKernelE_eq_sum_div N hs, norm_div]
+  apply div_le_div_of_nonneg_right ?_ (norm_nonneg _)
+  calc ‖∑ p ∈ phiHalfIdx N, phiHalfWeight N p * perronNum (phiHalfBase N p) s‖
+      ≤ ∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p * perronNum (phiHalfBase N p) s‖ :=
+        norm_sum_le _ _
+    _ = ∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ *
+          (phiHalfBase N p) ^ (s.re) := by
+        apply Finset.sum_congr rfl
+        intro p hp
+        rw [norm_mul]
+        congr 1
+        rw [perronNum_eq_cpow (phiHalfBase N p) (phiHalfBase_pos N p hp) s,
+          Complex.norm_cpow_eq_rpow_re_of_pos (phiHalfBase_pos N p hp)]
+
 end
