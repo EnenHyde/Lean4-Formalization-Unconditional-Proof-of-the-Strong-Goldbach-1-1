@@ -1003,3 +1003,72 @@ lemma integral_piece_taylor_le (C : ℝ) (J N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (
     rw [intervalIntegral.integral_const_mul]
   rw [hrew]
   exact mul_le_mul_of_nonneg_left h hC
+
+/-- `L1tErrorEnv` is continuous in `t` on `Icc a 1` (`0 < a ≤ 1`). -/
+lemma L1tErrorEnv_continuousOn (X₁ : ℝ) (N : ℕ) (a : ℝ) (ha : 0 < a) (ha1 : a ≤ 1) :
+    ContinuousOn (fun t : ℝ => L1tErrorEnv X₁ N t) (Set.uIcc a 1) := by
+  have hpos : ∀ x ∈ Set.uIcc a 1, (0:ℝ) < x := continuousOn_pos_of_mem_uIcc ha ha1
+  have h1 : ContinuousOn (fun t : ℝ => Real.exp (-((N:ℝ)*t)) / t) (Set.uIcc a 1) := by
+    apply ContinuousOn.div (by fun_prop) (by fun_prop)
+    intro x hx
+    exact ne_of_gt (hpos x hx)
+  have h2 : ContinuousOn (fun t : ℝ =>
+      2 * eta1Quant N / t + 144 * vaughanU N * (1 + Real.log (1/t))) (Set.uIcc a 1) := by
+    apply ContinuousOn.add
+    · apply ContinuousOn.div continuousOn_const (by fun_prop)
+      intro x hx
+      exact ne_of_gt (hpos x hx)
+    · apply ContinuousOn.mul continuousOn_const
+      apply ContinuousOn.add continuousOn_const
+      apply ContinuousOn.log
+      · apply ContinuousOn.div continuousOn_const (by fun_prop)
+        intro x hx
+        exact ne_of_gt (hpos x hx)
+      · intro x hx
+        exact div_ne_zero one_ne_zero (ne_of_gt (hpos x hx))
+  have h3 : ContinuousOn (fun t : ℝ =>
+      min (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+            * (t * ((((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2)))
+        (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1) * (4 / t)))
+      (Set.uIcc a 1) := by
+    apply ContinuousOn.inf
+    · apply ContinuousOn.mul continuousOn_const
+      exact continuousOn_id.mul continuousOn_const
+    · apply ContinuousOn.mul continuousOn_const
+      apply ContinuousOn.div continuousOn_const (by fun_prop)
+      intro x hx
+      exact ne_of_gt (hpos x hx)
+  have h4 : ContinuousOn (fun t : ℝ =>
+      (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+        * Real.exp (-((N:ℝ)*t))) (Set.uIcc a 1) := by
+    apply ContinuousOn.mul continuousOn_const
+    fun_prop
+  have hsum := ((h1.add h2).add h3).add h4
+  refine hsum.congr ?_
+  intro t _
+  simp only [Pi.add_apply]
+  unfold L1tErrorEnv
+  ring
+
+/-- Continuity of the explicit Type-I error integrand on `Icc a 1`. -/
+lemma L1tErrorEnv_integrand_continuousOn (X₁ : ℝ) (J N : ℕ) (σ : ℝ) (a : ℝ)
+    (ha : 0 < a) (ha1 : a ≤ 1) :
+    ContinuousOn (fun t : ℝ => t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t)))
+      (Set.uIcc a 1) := by
+  have hpos : ∀ x ∈ Set.uIcc a 1, (0:ℝ) < x := continuousOn_pos_of_mem_uIcc ha ha1
+  have hL : ContinuousOn (fun t : ℝ => L1tErrorEnv X₁ N t) (Set.uIcc a 1) :=
+    L1tErrorEnv_continuousOn X₁ N a ha ha1
+  apply ContinuousOn.mul
+  · exact ContinuousOn.rpow_const (by fun_prop)
+      (fun x hx => Or.inl (ne_of_gt (hpos x hx)))
+  · apply ContinuousOn.add
+    · apply ContinuousOn.mul continuousOn_const
+      exact hL.div (by fun_prop) (fun x hx => ne_of_gt (hpos x hx))
+    · apply ContinuousOn.mul continuousOn_const
+      apply ContinuousOn.div
+      · apply ContinuousOn.mul continuousOn_const
+        exact (by fun_prop : ContinuousOn (fun t : ℝ => t ^ (J + 1)) (Set.uIcc a 1))
+      · exact (by fun_prop : ContinuousOn (fun t : ℝ => t) (Set.uIcc a 1))
+      · intro x hx
+        exact ne_of_gt (hpos x hx)

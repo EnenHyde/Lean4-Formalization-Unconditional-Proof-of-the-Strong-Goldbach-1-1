@@ -4780,3 +4780,19 @@ instantiation with `C = 2`, `4η`, `288V`, `2C_E n₀²`, `2b`, `(1/J!+1)N^{J+2}
 `integral_mono_on`/`integral_add` is the remaining r234 assembly step.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 90,957 lines.
+## 204. Round 234 (continuity of `L1tErrorEnv` and of the explicit Type-I error integrand)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1005 → 1074 lines, 2 lemmas):
+* **`L1tErrorEnv_continuousOn`**: `t ↦ L1tErrorEnv X₁ N t` is continuous on `Icc a 1` (`0 < a ≤ 1`),
+  assembled from the five atom continuities (`exp/t`, `η/t + V(1+log(1/t))` via `ContinuousOn.log`,
+  `min(···)` via `ContinuousOn.inf`, `b·e^{−Nt}`) with the `Pi.add_apply`/`ring` reconciliation
+  learned in r232;
+* **`L1tErrorEnv_integrand_continuousOn`**: the full Step-4 integrand
+  `t ↦ t^{σ−1}(2·L1tErrorEnv/t + c·N^{J+2}t^{J+1}/t)` is `ContinuousOn` on `Icc a 1`.
+
+These are exactly the two `IntervalIntegrable` side conditions needed by
+`intervalIntegral.integral_mono_on` in the Step-4 assembly; the assembly theorem itself (six-piece
+integral splitting) is the remaining r236 step. (This round's first assembly attempt hit ~12 errors in
+the six-piece splitting; rather than leave a broken state, the assembly was deferred.)
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,026 lines.
