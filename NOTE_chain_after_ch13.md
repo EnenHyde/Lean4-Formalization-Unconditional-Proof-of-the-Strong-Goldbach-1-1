@@ -6655,3 +6655,35 @@ local + mirror verify 92/92.
 
 72 modules / 73 files / **97,281 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 263. Round 294 (weighted Möbius floor sum with `log d` PROVED)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1795 → 2033 lines):
+
+* **`abs_sum_moebius_log_div_cut_sub_C1U_le`**: `U ≥ 1`, `X ≥ U` ⇒
+  `|Σ_{d≤⌊U⌋} μ(d)log d/d − C1U(U)| ≤ 1`
+  (both sums differ only at `d = ⌈U⌉`; handled by the `S1 \ S0 ⊆ {⌈U⌉}` pattern of §290,
+  the single term bounded by `|μ|·|log⌈U⌉|/⌈U⌉ ≤ 1`);
+* **`abs_sum_moebius_floor_mul_log_sub_mul_C1U_le`**: for `U = vaughanU N ≥ 1`, `X ≥ U`,
+  ```
+  |Σ_{d≤U} μ(d)⌊X/d⌋·log d − X·C1U(U)| ≤ X + (U+1)·log U
+  ```
+  (split into `X·Σ μ logd/d` + floor error; floor error bound `≤ (⌊U⌋+1)log U ≤ (U+1)log U`).
+
+Both ingredients of the Lemma 14.10 evaluation are now in place:
+* main sum: `Σ μ(d)⌊X/d⌋ = X·M1U(U) + O(X/U + U)` (§261);
+* log-weighted sum: `Σ μ(d)⌊X/d⌋ log d = X·C1U(U) + O(X + U log U)` (this round);
+* `C1U` bounded (§262), `M1U` bounded (Ch12l).
+
+### Next (r295): assemble Lemma 14.10
+
+With Stirling (2.5, §258), the per-`d` shift bounds (§258), the `S_V` approximation (§251) and
+the decomposition (§257):
+`Σ_{d≤U} μ(d)[log((X/d)!) − S_V(⌊X/d⌋)]`
+  `= X logX·M1U(U) − X·C1U(U) − (1+A_V)·X·M1U(U) + O(X + U logU + U logX + U·ψ_V)`,
+hence `F(X) = −M1U(U)·X logX + O(X)`.
+
+### State
+
+72 modules / 73 files / **97,519 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

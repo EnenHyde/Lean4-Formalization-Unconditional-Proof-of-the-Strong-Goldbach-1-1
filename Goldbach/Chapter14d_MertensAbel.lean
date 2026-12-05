@@ -1791,4 +1791,242 @@ lemma C1U_bounded : ∃ K : ℝ, 0 < K ∧ ∀ U : ℝ, |C1U U| ≤ K := by
   rw [C1U_eq_abelLogWeight_sum U]
   exact hK ⌈U⌉₊
 
+/-- **`C1U` versus the floor-cut log-weight sum**: for `U ≥ 1` and `X ≥ U`,
+`|Σ_{d≤⌊U⌋} μ(d)log d/d − C1U(U)| ≤ 1` (the two differ only at `d = ⌈U⌉`). -/
+theorem abs_sum_moebius_log_div_cut_sub_C1U_le (U : ℝ) (hU1 : 1 ≤ U) (X : ℕ)
+    (hUX : U ≤ (X : ℝ)) :
+    |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * Real.log (d : ℝ) / (d : ℝ)) - C1U U| ≤ 1 := by
+  have hUpos : (0:ℝ) < U := by linarith
+  have hceilpos : (0:ℝ) < (⌈U⌉₊ : ℝ) := lt_of_lt_of_le hUpos (Nat.le_ceil U)
+  have hceil_le_X : ⌈U⌉₊ ≤ X := by
+    have h1 : ((⌈U⌉₊ : ℕ) : ℝ) < U + 1 := Nat.ceil_lt_add_one (le_of_lt hUpos)
+    have h2 : ((⌈U⌉₊ : ℕ) : ℝ) < (X : ℝ) + 1 := by linarith
+    have h3 : ⌈U⌉₊ < X + 1 := by exact_mod_cast h2
+    omega
+  set S0 : Finset ℕ := (Finset.range (X + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ U) with hS0
+  set S1 : Finset ℕ := (Finset.range (X + 1)).filter (fun d : ℕ => 0 < d ∧ d ≤ ⌈U⌉₊) with hS1
+  -- the target sum equals the `S0` sum (the `d = 0` term vanishes)
+  have htoS0 : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * Real.log (d : ℝ) / (d : ℝ))
+      = ∑ d ∈ S0, moebius d * Real.log (d : ℝ) / (d : ℝ) := by
+    have hsub0 : S0 ⊆ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U) := by
+      intro d hd
+      rw [hS0, Finset.mem_filter] at hd
+      exact Finset.mem_filter.mpr ⟨hd.1, hd.2.2⟩
+    have hout : ∀ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        d ∉ S0 → moebius d * Real.log (d : ℝ) / (d : ℝ) = 0 := by
+      intro d hd hdnot
+      rw [Finset.mem_filter] at hd
+      have hd0 : d = 0 := by
+        rw [hS0, Finset.mem_filter] at hdnot
+        by_contra h
+        exact hdnot ⟨hd.1, Nat.pos_of_ne_zero h, hd.2⟩
+      subst hd0
+      simp [moebius_zero]
+    exact (Finset.sum_subset hsub0 hout).symm
+  -- `C1U U` equals the `S1` sum
+  have hC1U : C1U U = ∑ d ∈ S1, moebius d * Real.log (d : ℝ) / (d : ℝ) := by
+    unfold C1U
+    rw [hS1]
+    refine Finset.sum_subset ?_ ?_
+    · intro d hd
+      rw [Finset.mem_filter, Finset.mem_range] at hd ⊢
+      exact ⟨by omega, hd.2, by omega⟩
+    · intro d hd hnot
+      rw [Finset.mem_filter, Finset.mem_range] at hd
+      obtain ⟨_, hdpos, hdceil⟩ := hd
+      exfalso
+      apply hnot
+      rw [Finset.mem_filter, Finset.mem_range]
+      exact ⟨by omega, hdpos⟩
+  have hsub : S0 ⊆ S1 := by
+    intro d hd
+    rw [hS0, Finset.mem_filter] at hd
+    obtain ⟨hdmem, hdpos, hdU⟩ := hd
+    have hd_ceil : d ≤ ⌈U⌉₊ := by
+      have h1 : (d : ℝ) ≤ (⌈U⌉₊ : ℝ) := le_trans hdU (Nat.le_ceil U)
+      exact_mod_cast h1
+    rw [hS1]
+    exact Finset.mem_filter.mpr ⟨hdmem, hdpos, hd_ceil⟩
+  have hsd : S1 \ S0 ⊆ {⌈U⌉₊} := by
+    intro d hd
+    rw [Finset.mem_sdiff] at hd
+    obtain ⟨hdS1, hdS0⟩ := hd
+    rw [hS1, Finset.mem_filter, Finset.mem_range] at hdS1
+    obtain ⟨hdlt, hdpos, hdceil⟩ := hdS1
+    rw [Finset.mem_singleton]
+    by_contra hne
+    apply hdS0
+    rw [hS0, Finset.mem_filter, Finset.mem_range]
+    refine ⟨hdlt, ?_⟩
+    have hdltceil : d < ⌈U⌉₊ := lt_of_le_of_ne hdceil hne
+    have hd_le_U : (d : ℝ) ≤ U := by
+      have hd1 : d ≤ ⌈U⌉₊ - 1 := by omega
+      have hcast : (d : ℝ) ≤ ((⌈U⌉₊ : ℕ) : ℝ) - 1 := by
+        have : (d : ℝ) ≤ ((⌈U⌉₊ - 1 : ℕ) : ℝ) := by exact_mod_cast hd1
+        rcases Nat.eq_zero_or_pos ⌈U⌉₊ with h0 | h0
+        · omega
+        · rw [Nat.cast_sub h0] at this
+          simpa using this
+      have hUgt : ((⌈U⌉₊ : ℕ) : ℝ) - 1 < U := by
+        have h := Nat.ceil_lt_add_one (le_of_lt hUpos)
+        linarith
+      linarith
+    exact ⟨hdpos, hd_le_U⟩
+  have hsumdiff : (∑ d ∈ S0, moebius d * Real.log (d : ℝ) / (d : ℝ))
+      - (∑ d ∈ S1, moebius d * Real.log (d : ℝ) / (d : ℝ))
+      = -∑ d ∈ (S1 \ S0), moebius d * Real.log (d : ℝ) / (d : ℝ) := by
+    have h := Finset.sum_sdiff (f := fun d : ℕ => moebius d * Real.log (d : ℝ) / (d : ℝ)) hsub
+    linarith
+  rw [htoS0, hC1U, hsumdiff, abs_neg]
+  refine (Finset.abs_sum_le_sum_abs
+    (fun d : ℕ => moebius d * Real.log (d : ℝ) / (d : ℝ)) (S1 \ S0)).trans ?_
+  have hcard : (S1 \ S0).card ≤ 1 := by
+    have h := Finset.card_le_card hsd
+    simpa using h
+  calc (∑ d ∈ (S1 \ S0), |moebius d * Real.log (d : ℝ) / (d : ℝ)|)
+      ≤ ∑ d ∈ (S1 \ S0), (1:ℝ) := by
+        apply Finset.sum_le_sum
+        intro d hd
+        have hd_eq : d = ⌈U⌉₊ := by simpa using hsd hd
+        rw [hd_eq, abs_div, abs_mul, abs_of_pos hceilpos]
+        have hmu1 : |moebius ⌈U⌉₊| ≤ 1 := by
+          have h := ArithmeticFunction.abs_moebius_le_one (n := ⌈U⌉₊)
+          have h' : |((ArithmeticFunction.moebius ⌈U⌉₊ : ℤ) : ℝ)| ≤ (1:ℝ) := by
+            exact_mod_cast h
+          simpa [moebius] using h'
+        have hlog_le : |Real.log (⌈U⌉₊ : ℝ)| ≤ (⌈U⌉₊ : ℝ) := by
+          by_cases h1 : (⌈U⌉₊ : ℝ) ≤ 1
+          · have hpos1 : (⌈U⌉₊ : ℝ) = 1 := by
+              have h1' : (1:ℝ) ≤ (⌈U⌉₊ : ℝ) := by
+                exact_mod_cast (Nat.ceil_pos.mpr hUpos)
+              linarith
+            rw [hpos1]
+            norm_num
+          · rw [abs_of_nonneg (Real.log_nonneg (lt_of_not_ge h1).le)]
+            have h := Real.log_le_sub_one_of_pos hceilpos
+            linarith
+        have hnum : |moebius ⌈U⌉₊| * |Real.log (⌈U⌉₊ : ℝ)| ≤ (⌈U⌉₊ : ℝ) := by
+          calc |moebius ⌈U⌉₊| * |Real.log (⌈U⌉₊ : ℝ)| ≤ 1 * (⌈U⌉₊ : ℝ) := by
+                apply mul_le_mul hmu1 hlog_le (abs_nonneg _) (by norm_num)
+            _ = (⌈U⌉₊ : ℝ) := one_mul _
+        exact (div_le_one hceilpos).mpr hnum
+    _ = ((S1 \ S0).card : ℝ) := by rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+    _ ≤ 1 := by exact_mod_cast hcard
+
+/-- **Weighted floor sum at the `U`-cut**: for `U = vaughanU N ≥ 1`, `X ≥ U`,
+`Σ_{d≤U} μ(d)⌊X/d⌋·log d = X·C1U(U) + O(X + U·log U)`. -/
+theorem abs_sum_moebius_floor_mul_log_sub_mul_C1U_le (N X : ℕ) (hU1 : 1 ≤ vaughanU N)
+    (hUX : vaughanU N ≤ (X : ℝ)) :
+    |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ vaughanU N),
+        moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ)) - (X : ℝ) * C1U (vaughanU N)|
+      ≤ (X : ℝ) + (vaughanU N + 1) * Real.log (vaughanU N) := by
+  set U : ℝ := vaughanU N with hUdef
+  have hUpos : (0:ℝ) < U := by linarith
+  have hlogUnn : (0:ℝ) ≤ Real.log U := Real.log_nonneg hU1
+  -- split into the main part `X·Σ μ logd/d` and the floor error
+  have hsplit : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ)) - (X : ℝ) * C1U U
+      = ((X : ℝ) * (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * Real.log (d : ℝ) / (d : ℝ)) - (X : ℝ) * C1U U)
+        + (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) * Real.log (d : ℝ)) := by
+    have hX : (X : ℝ) * (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+          moebius d * Real.log (d : ℝ) / (d : ℝ))
+        = ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * ((X : ℝ) / (d : ℝ)) * Real.log (d : ℝ) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+    have hdiff : (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+          moebius d * ((X / d : ℕ) : ℝ) * Real.log (d : ℝ))
+        = (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+            moebius d * ((X : ℝ) / (d : ℝ)) * Real.log (d : ℝ))
+          + ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+              moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) * Real.log (d : ℝ) := by
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+    rw [hdiff, ← hX]
+    ring
+  rw [hsplit]
+  refine (abs_add_le _ _).trans ?_
+  have h1 : |(X : ℝ) * (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * Real.log (d : ℝ) / (d : ℝ)) - (X : ℝ) * C1U U| ≤ (X : ℝ) := by
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : (0:ℝ) ≤ (X : ℝ))]
+    have hXnn : (0:ℝ) ≤ (X : ℝ) := by positivity
+    calc (X : ℝ) * |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+          moebius d * Real.log (d : ℝ) / (d : ℝ)) - C1U U|
+        ≤ (X : ℝ) * 1 := by
+          apply mul_le_mul_of_nonneg_left _ hXnn
+          exact abs_sum_moebius_log_div_cut_sub_C1U_le U hU1 X hUX
+      _ = (X : ℝ) := by ring
+  have h2 : |(∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) * Real.log (d : ℝ))|
+      ≤ (U + 1) * Real.log U := by
+    have hterm : ∀ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+        |moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) * Real.log (d : ℝ)|
+          ≤ Real.log U := by
+      intro d hd
+      rw [Finset.mem_filter, Finset.mem_range] at hd
+      obtain ⟨hdmem, hdU⟩ := hd
+      by_cases hd0 : d = 0
+      · subst hd0
+        simp [moebius_zero]
+        exact hlogUnn
+      · have hdpos_nat : 0 < d := Nat.pos_of_ne_zero hd0
+        have hdpos : (0:ℝ) < (d:ℝ) := by exact_mod_cast hdpos_nat
+        have hd1 : (1:ℝ) ≤ (d:ℝ) := by exact_mod_cast hdpos_nat
+        have hlogd : Real.log (d:ℝ) ≤ Real.log U := Real.log_le_log hdpos hdU
+        have hlogdnn : (0:ℝ) ≤ Real.log (d:ℝ) := Real.log_nonneg hd1
+        have hfloor : |((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)| ≤ 1 := by
+          have hle : ((X / d : ℕ) : ℝ) ≤ (X : ℝ) / (d : ℝ) := Nat.cast_div_le
+          have hle2 : (X : ℝ) / (d : ℝ) ≤ ((X / d : ℕ) : ℝ) + 1 :=
+            cast_div_le_floor_add_one (X := X) (d := d) hdpos_nat
+          rw [abs_le]
+          constructor <;> linarith
+        have hmu : |moebius d| ≤ 1 := by
+          have h := ArithmeticFunction.abs_moebius_le_one (n := d)
+          have h' : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ (1:ℝ) := by exact_mod_cast h
+          simpa [moebius] using h'
+        rw [abs_mul, abs_mul, abs_of_nonneg hlogdnn]
+        calc |moebius d| * |((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)| * Real.log (d : ℝ)
+            ≤ 1 * 1 * Real.log U := by
+              apply mul_le_mul (mul_le_mul hmu hfloor (abs_nonneg _) (by norm_num)) hlogd
+                hlogdnn (by norm_num)
+          _ = Real.log U := by ring
+    refine (Finset.abs_sum_le_sum_abs
+      (fun d : ℕ => moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) * Real.log (d : ℝ))
+      ((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U))).trans ?_
+    calc (∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U),
+          |moebius d * (((X / d : ℕ) : ℝ) - (X : ℝ) / (d : ℝ)) * Real.log (d : ℝ)|)
+        ≤ ∑ d ∈ (Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U), Real.log U :=
+          Finset.sum_le_sum hterm
+      _ = (((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U)).card : ℝ) * Real.log U := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ((⌊U⌋₊ + 1 : ℕ) : ℝ) * Real.log U := by
+          apply mul_le_mul_of_nonneg_right _ hlogUnn
+          have hcard : ((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U)).card
+              ≤ ⌊U⌋₊ + 1 := by
+            calc ((Finset.range (X + 1)).filter (fun d : ℕ => (d : ℝ) ≤ U)).card
+                ≤ (Finset.range (⌊U⌋₊ + 1)).card := by
+                  refine Finset.card_le_card ?_
+                  intro d hd
+                  rw [Finset.mem_filter, Finset.mem_range] at hd
+                  rw [Finset.mem_range]
+                  have : d ≤ ⌊U⌋₊ := Nat.le_floor hd.2
+                  omega
+              _ = ⌊U⌋₊ + 1 := Finset.card_range _
+          exact_mod_cast hcard
+      _ ≤ (U + 1) * Real.log U := by
+          have hFloorU : ((⌊U⌋₊ : ℕ) : ℝ) ≤ U := Nat.floor_le (le_of_lt hUpos)
+          have : ((⌊U⌋₊ + 1 : ℕ) : ℝ) ≤ U + 1 := by
+            push_cast
+            linarith
+          exact mul_le_mul_of_nonneg_right this hlogUnn
+  linarith
+
 end Goldbach
