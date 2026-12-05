@@ -4249,3 +4249,7 @@ Full build green (new module 8709 jobs; whole package builds), 10 axioms unchang
 Full build green (module 8709 jobs; whole package), 10 axioms, 0 sorry, verify 85/85, `#print axioms strong_goldbach_conjecture` = 8 named (Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL, Vmin_31_perron_axiom, pnt_effective, pnt_third_order, siegel_walfisz, vinogradov_korobov_L_bound) + 3 logical. (Earlier "7 named" was a truncated print: VK line was cut; the correct count has always been 8.)
 
 MILESTONE BACKUP r195 created separately (per user request) after full compile passed.
+
+## 171. MILESTONE BACKUP r195 (separate target-version backup)
+
+`goldbach-ch122-Ch1-22-WIP-Prop17.9-r195-20261205.zip` — 231.0 MB zip, staging 18,236 files / 1,041.4 MB, sha256 5D45925EE60B41F859AA38FD028FA41061802736488BDB61AD15E7FD36966D45. Snapshot: 65 modules / 66 Lean files / 86,770 lines, 10 axioms, 0 sorry, full build green, verify 85/85, HEAD d974817. Created AFTER the full compile passed (user request).
