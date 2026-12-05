@@ -474,4 +474,265 @@ lemma eventually_residuePhiDeriv_two_norm_le :
         rw [he]
         nlinarith
 
+/-- Total mass of the zero coefficients: `Σ_ρ ‖m_ρ‖` (a constant). -/
+noncomputable def zeroCoeffMass1 : ℝ :=
+  ∑ ρ ∈ zetaZeros, ‖(zetaZeroMult ρ : ℂ)‖
+
+lemma zeroCoeffMass1_nonneg : (0:ℝ) ≤ zeroCoeffMass1 :=
+  Finset.sum_nonneg (fun ρ _ => norm_nonneg _)
+
+/-- `log N / N → 0`. -/
+lemma tendsto_logN_div_N : Tendsto (fun N : ℕ => logN N / (N : ℝ)) atTop (nhds 0) := by
+  refine squeeze_zero' ?_ ?_ log_plus_one_div_N_tendsto_zero
+  · filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hL : (0:ℝ) ≤ logN N := by
+      unfold logN
+      exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+    positivity
+  · filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hL : (0:ℝ) ≤ logN N := by
+      unfold logN
+      exact Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+    apply div_le_div_of_nonneg_right _ hNpos.le
+    unfold logN
+    linarith
+
+/-- Eventually `‖Φ(ρ)‖ ≤ 100·P·L²` for every zero `ρ`. -/
+lemma eventually_zero_phi_norm_le :
+    ∀ᶠ N : ℕ in atTop, ∀ ρ ∈ zetaZeros,
+      ‖residuePhi N ρ‖ ≤ 100 * paramP N * (logN N) ^ 2 := by
+  filter_upwards [paramP_sq_le_eventually, Filter.eventually_gt_atTop 4] with N hP2 hN4
+  intro ρ hρ
+  have hN2 : 2 ≤ N := by omega
+  have hN3 : 3 ≤ N := by omega
+  have hPpos : (0:ℝ) < paramP N := paramP_pos N
+  have hL1 : (1:ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN3
+    have hle := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hstrip := zeta_zeros_critical_strip ρ hρ
+  have hnorm := residuePhi_norm_le_of_lt_one N ρ hstrip.2 hN2
+  have hpow : (2:ℝ) ^ (ρ.re - 1) ≤ 1 := by
+    have h := Real.rpow_le_one_of_one_le_of_nonpos (by norm_num : (1:ℝ) ≤ 2) (by linarith : ρ.re - 1 ≤ 0)
+    simpa using h
+  have hlogN1nn : (0:ℝ) ≤ Real.log ((N+1:ℕ):ℝ) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N+1))
+  have hlogN1 : Real.log ((N+1:ℕ):ℝ) ≤ 4 * logN N := by
+    have hle : Real.log ((N+1:ℕ):ℝ) ≤ Real.log (2 * (N:ℝ)) := by
+      apply Real.log_le_log (by positivity)
+      have : ((N+1:ℕ):ℝ) ≤ 2*(N:ℝ) := by exact_mod_cast (by omega : N+1 ≤ 2*N)
+      linarith
+    linarith [log_two_mul_le N hN3]
+  have hsq : (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2 ≤ 25 * (logN N) ^ 2 := by
+    have h1' : (1 + Real.log ((N+1:ℕ):ℝ)) ≤ 5 * logN N := by linarith
+    have h2' : (0:ℝ) ≤ 1 + Real.log ((N+1:ℕ):ℝ) := by linarith
+    nlinarith [h1', h2', hL1]
+  have hsum := sum_abs_kappa_Icc_le N hP2
+  have hsum' : (∑ k ∈ Finset.Icc (2 - (N:ℤ)) (N:ℤ), |kappa N k|)
+      ≤ 100 * paramP N * (logN N) ^ 2 := by
+    set x : ℝ := paramP N * (2 / Real.pi) * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2 with hx
+    have hsum_le : (∑ k ∈ Finset.Icc (2 - (N:ℤ)) (N:ℤ), |kappa N k|) ≤ 1 + x := by
+      refine hsum.trans (le_of_eq ?_)
+      rw [hx]
+    have hx_le : x ≤ 25 * (paramP N * (logN N) ^ 2) := by
+      rw [hx]
+      have h2pi : (2 / Real.pi) ≤ 1 := by
+        rw [div_le_one (by positivity)]
+        linarith [Real.pi_gt_three]
+      have hP_coef : paramP N * (2 / Real.pi) ≤ paramP N :=
+        mul_le_of_le_one_right hPpos.le h2pi
+      have hstep : paramP N * (2 / Real.pi) * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2
+          ≤ paramP N * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2 :=
+        mul_le_mul_of_nonneg_right hP_coef (by positivity)
+      refine hstep.trans ?_
+      calc paramP N * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2
+          ≤ paramP N * (25 * (logN N) ^ 2) :=
+            mul_le_mul_of_nonneg_left hsq hPpos.le
+        _ = 25 * (paramP N * (logN N) ^ 2) := by ring
+    have hone : (1:ℝ) ≤ paramP N * (logN N) ^ 2 := by
+      have hsq1 : (1:ℝ) ≤ (logN N) ^ 2 := by nlinarith [hL1]
+      nlinarith [paramP_ge_one N, hsq1, hPpos]
+    have hq0 : (0:ℝ) ≤ paramP N * (logN N) ^ 2 := by positivity
+    linarith [hsum_le, hx_le, hone, hq0]
+  calc ‖residuePhi N ρ‖
+      ≤ (2:ℝ) ^ (ρ.re - 1) * ∑ k ∈ Finset.Icc (2 - (N:ℤ)) (N:ℤ), |kappa N k| := hnorm
+    _ ≤ 1 * (100 * paramP N * (logN N) ^ 2) := by
+        apply mul_le_mul hpow hsum' (by positivity) (by norm_num)
+    _ = 100 * paramP N * (logN N) ^ 2 := by ring
+
+noncomputable def poleLayerSum (N : ℕ) : ℂ :=
+  ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+    (kappa N j : ℂ) * epsilonMPole N (((N : ℤ) + j).toNat)
+
+noncomputable def poleT1 (N : ℕ) : ℂ :=
+  -((M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ)) * residuePhi N 2
+noncomputable def poleT2 (N : ℕ) : ℂ :=
+  ((M1U (paramP N) : ℂ) / (logN N : ℂ)) * residuePhiDeriv N 2
+noncomputable def poleT3 (N : ℕ) : ℂ :=
+  -((constC3 : ℂ) * (M1U (paramP N) : ℂ) * residuePhiDeriv N 1)
+noncomputable def poleT4 (N : ℕ) : ℂ := (g0 : ℂ) * residuePhi N 1
+noncomputable def poleT5 (N : ℕ) : ℂ := R1 N
+noncomputable def poleT6 (N : ℕ) : ℂ :=
+  -((constC3 : ℂ) * ∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) * residuePhi N ρ)
+
+theorem poleLayerSum_eq_six (N : ℕ) :
+    poleLayerSum N = poleT1 N + poleT2 N + poleT3 N + poleT4 N + poleT5 N + poleT6 N := by
+  rw [poleLayerSum, sum_kappa_epsilonMPole_eq N]
+  unfold poleT1 poleT2 poleT3 poleT4 poleT5 poleT6
+  ring
+
+noncomputable def poleE1 (N : ℕ) : ℝ :=
+  9 * (|M1U (paramP N)| + |constC0| / logN N) * (logN N / paramP N)
+noncomputable def poleE2 (N : ℕ) : ℝ :=
+  1000 * |M1U (paramP N)| * (logN N) ^ 2 / paramP N
+noncomputable def poleE3 (N : ℕ) : ℝ :=
+  1000 * |constC3| * |M1U (paramP N)| * (paramP N * (logN N) ^ 4 / (N : ℝ))
+noncomputable def poleE4 (N : ℕ) : ℝ :=
+  |g0| * ‖residuePhi N 1‖ * (logN N / (N : ℝ))
+noncomputable def poleE5 (N : ℕ) : ℝ :=
+  ‖R1 N‖ / ((N : ℝ) / logN N)
+noncomputable def poleE6 (N : ℕ) : ℝ :=
+  100 * |constC3| * zeroCoeffMass1 * (paramP N * (logN N) ^ 3 / (N : ℝ))
+
+noncomputable def poleMajorant (N : ℕ) : ℝ :=
+  poleE1 N + poleE2 N + poleE3 N + poleE4 N + poleE5 N + poleE6 N
+
+lemma eventually_denpos : ∀ᶠ N : ℕ in atTop, (0:ℝ) < (N:ℝ) / logN N := by
+  filter_upwards [Filter.eventually_gt_atTop 3] with N hN
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast (by omega : 1 < N))
+  positivity
+
+lemma eventually_Lpos : ∀ᶠ N : ℕ in atTop, 0 < logN N := by
+  filter_upwards [Filter.eventually_gt_atTop 1] with N hN
+  unfold logN
+  exact Real.log_pos (by exact_mod_cast hN)
+
+lemma eventually_Npos : ∀ᶠ N : ℕ in atTop, (0:ℝ) < (N:ℝ) := by
+  filter_upwards [Filter.eventually_gt_atTop 0] with N hN
+  exact_mod_cast hN
+
+lemma poleRatio_le_one :
+    ∀ᶠ N : ℕ in atTop, ‖poleT1 N‖ / ((N:ℝ) / logN N) ≤ poleE1 N := by
+  filter_upwards [eventually_denpos, eventually_Lpos, eventually_Npos,
+    paramP_sq_le_eventually, Goldbach.EvenMoment.eventually_paramP_pow4_le',
+    Filter.eventually_gt_atTop 4] with N hden hLpos hNpos hP2 hP4 hN4
+  have hN1 : 1 ≤ N := by omega
+  have hPpos : (0:ℝ) < paramP N := paramP_pos N
+  have hΦ : ‖residuePhi N 2‖ ≤ 9 * (N:ℝ) / paramP N := residuePhi_two_norm_le N hN1 hP4 hN4
+  have hA : ‖((M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ))‖
+      ≤ |M1U (paramP N)| + |constC0| / logN N := by
+    refine le_trans (norm_add_le _ _) ?_
+    have h1 : ‖(M1U (paramP N) : ℂ)‖ = |M1U (paramP N)| := by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+    have h2 : ‖(constC0 : ℂ) / (logN N : ℂ)‖ = |constC0| / logN N := by
+      rw [norm_div]
+      have hc : ‖(constC0 : ℂ)‖ = |constC0| := by
+        rw [Complex.norm_real, Real.norm_eq_abs]
+      have hL : ‖(logN N : ℂ)‖ = logN N := by
+        rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hLpos]
+      rw [hc, hL]
+    rw [h1, h2]
+  have hstep : ‖((M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ))‖ * ‖residuePhi N 2‖
+      ≤ (|M1U (paramP N)| + |constC0| / logN N) * (9 * (N:ℝ) / paramP N) :=
+    mul_le_mul hA hΦ (norm_nonneg _) (by positivity)
+  unfold poleT1 poleE1
+  rw [neg_mul, norm_neg, norm_mul, div_le_iff₀ hden]
+  calc ‖((M1U (paramP N) : ℂ) + (constC0 : ℂ) / (logN N : ℂ))‖ * ‖residuePhi N 2‖
+      ≤ (|M1U (paramP N)| + |constC0| / logN N) * (9 * (N:ℝ) / paramP N) := hstep
+    _ = 9 * (|M1U (paramP N)| + |constC0| / logN N) * (logN N / paramP N)
+          * ((N : ℝ) / logN N) := by
+        field_simp
+
+lemma poleRatio_le_two :
+    ∀ᶠ N : ℕ in atTop, ‖poleT2 N‖ / ((N:ℝ) / logN N) ≤ poleE2 N := by
+  filter_upwards [eventually_denpos, eventually_Lpos, eventually_Npos,
+    eventually_residuePhiDeriv_two_norm_le] with N hden hLpos hNpos hΦ
+  have hB : ‖((M1U (paramP N) : ℂ) / (logN N : ℂ))‖ = |M1U (paramP N)| / logN N := by
+    rw [norm_div]
+    have h1 : ‖(M1U (paramP N) : ℂ)‖ = |M1U (paramP N)| := by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+    have h2 : ‖(logN N : ℂ)‖ = logN N := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hLpos]
+    rw [h1, h2]
+  unfold poleT2 poleE2
+  rw [norm_mul, hB, div_le_iff₀ hden]
+  calc (|M1U (paramP N)| / logN N) * ‖residuePhiDeriv N 2‖
+      ≤ (|M1U (paramP N)| / logN N) * (1000 * (N:ℝ) * (logN N) ^ 2 / paramP N) :=
+        mul_le_mul_of_nonneg_left hΦ (by positivity)
+    _ = 1000 * |M1U (paramP N)| * (logN N) ^ 2 / paramP N * ((N : ℝ) / logN N) := by
+        field_simp
+
+lemma poleRatio_le_three :
+    ∀ᶠ N : ℕ in atTop, ‖poleT3 N‖ / ((N:ℝ) / logN N) ≤ poleE3 N := by
+  filter_upwards [eventually_denpos, eventually_Lpos, eventually_Npos,
+    eventually_residuePhiDeriv_one_norm_le] with N hden hLpos hNpos hΦ
+  have hC : ‖((constC3 : ℂ) * (M1U (paramP N) : ℂ))‖ = |constC3| * |M1U (paramP N)| := by
+    rw [norm_mul]
+    congr 1
+    · rw [Complex.norm_real, Real.norm_eq_abs]
+    · rw [Complex.norm_real, Real.norm_eq_abs]
+  have hEq : poleT3 N = -(((constC3 : ℂ) * (M1U (paramP N) : ℂ)) * residuePhiDeriv N 1) := by
+    unfold poleT3
+    ring
+  unfold poleE3
+  rw [hEq, norm_neg, norm_mul, hC, div_le_iff₀ hden]
+  calc (|constC3| * |M1U (paramP N)|) * ‖residuePhiDeriv N 1‖
+      ≤ (|constC3| * |M1U (paramP N)|) * (1000 * paramP N * (logN N) ^ 3) :=
+        mul_le_mul_of_nonneg_left hΦ (by positivity)
+    _ = 1000 * |constC3| * |M1U (paramP N)| * (paramP N * (logN N) ^ 4 / (N : ℝ))
+          * ((N : ℝ) / logN N) := by
+        field_simp
+
+lemma poleRatio_eq_four :
+    ∀ᶠ N : ℕ in atTop, ‖poleT4 N‖ / ((N:ℝ) / logN N) = poleE4 N := by
+  filter_upwards with N
+  unfold poleT4 poleE4
+  rw [norm_mul]
+  have hg : ‖(g0 : ℂ)‖ = |g0| := by rw [Complex.norm_real, Real.norm_eq_abs]
+  rw [hg, div_div_eq_mul_div]
+  ring
+
+lemma poleRatio_eq_five :
+    ∀ᶠ N : ℕ in atTop, ‖poleT5 N‖ / ((N:ℝ) / logN N) = poleE5 N := by
+  filter_upwards with N
+  rfl
+
+lemma poleRatio_le_six :
+    ∀ᶠ N : ℕ in atTop, ‖poleT6 N‖ / ((N:ℝ) / logN N) ≤ poleE6 N := by
+  filter_upwards [eventually_denpos, eventually_Lpos, eventually_Npos,
+    eventually_zero_phi_norm_le, Filter.eventually_ge_atTop 1] with N hden hLpos hNpos hΦ hN1
+  have hsum : ‖∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) * residuePhi N ρ‖
+      ≤ zeroCoeffMass1 * (100 * paramP N * (logN N) ^ 2) := by
+    refine (norm_sum_le _ _).trans ?_
+    have hterm : ∀ ρ ∈ zetaZeros,
+        ‖(zetaZeroMult ρ : ℂ) * residuePhi N ρ‖
+          ≤ ‖(zetaZeroMult ρ : ℂ)‖ * (100 * paramP N * (logN N) ^ 2) := by
+      intro ρ hρ
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left (hΦ ρ hρ) (norm_nonneg _)
+    refine (Finset.sum_le_sum hterm).trans ?_
+    unfold zeroCoeffMass1
+    rw [Finset.sum_mul]
+  have hc : ‖(constC3 : ℂ)‖ = |constC3| := by rw [Complex.norm_real, Real.norm_eq_abs]
+  have hEq : poleT6 N = -((constC3 : ℂ) * ∑ ρ ∈ zetaZeros,
+      (zetaZeroMult ρ : ℂ) * residuePhi N ρ) := by
+    unfold poleT6
+    ring
+  unfold poleE6
+  rw [hEq, norm_neg, norm_mul, hc, div_le_iff₀ hden]
+  have hbound : |constC3| * ‖∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) * residuePhi N ρ‖
+      ≤ |constC3| * (zeroCoeffMass1 * (100 * paramP N * (logN N) ^ 2)) :=
+    mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
+  calc |constC3| * ‖∑ ρ ∈ zetaZeros, (zetaZeroMult ρ : ℂ) * residuePhi N ρ‖
+      ≤ |constC3| * (zeroCoeffMass1 * (100 * paramP N * (logN N) ^ 2)) := hbound
+    _ = 100 * |constC3| * zeroCoeffMass1 * (paramP N * (logN N) ^ 3 / (N : ℝ))
+          * ((N : ℝ) / logN N) := by
+        field_simp
+
 end Goldbach

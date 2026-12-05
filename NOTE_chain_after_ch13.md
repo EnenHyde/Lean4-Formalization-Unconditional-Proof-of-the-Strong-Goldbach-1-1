@@ -5842,3 +5842,33 @@ V11/V21/Cmin).
 
 Module `Chapter19c` build errors introduced by the interrupted append are fixed; full build green
 (8774 jobs), 70 modules/71 files/94,593 lines, 0 sorry, 7 axioms.
+
+## 236. Round 267 (pole table in Lean: six row definitions and the six row/ratio lemmas)
+
+`Chapter19c_V31Difference.lean` (567 → 739 lines):
+
+* `poleLayerSum` — the pole-layer κ-sum; `poleT1 … poleT6` — the six table rows as complex terms
+  (affine, logarithm, `s=1` double pole, constant, zero residues, `s=ρ`);
+* **`poleLayerSum_eq_six`**: `poleLayerSum = T1+…+T6` (re-assembles the r264 expansion);
+* `poleE1 … poleE6`, `poleMajorant` — the six row bounds of the paper's table (Lemma 18.7a family);
+* **six row/ratio lemmas**:
+  `poleRatio_le_one` (`‖T1‖/(N/L) ≤ 9(|M1|+|c0|/L)L/P`),
+  `poleRatio_le_two` (`≤ 10³|M1|L²/P`),
+  `poleRatio_le_three` (`≤ 10³|c3||M1|PL⁴/N`),
+  `poleRatio_eq_four` (constant row equality),
+  `poleRatio_eq_five` (`= ‖R1‖/(N/L)`),
+  `poleRatio_le_six` (`≤ 100|c3|·Σ_ρ‖m_ρ‖·PL³/N`),
+  each proved from ONE existing sharp estimate:
+  `residuePhi_two_norm_le`, `eventually_residuePhiDeriv_two_norm_le`,
+  `eventually_residuePhiDeriv_one_norm_le`, `eventually_zero_phi_norm_le`, `R1_target`.
+
+This implements **exactly the paper's pole-layer table (L2452–L2468)** row by row — the faithful,
+short route (as opposed to the discarded generic-majorant engineering).
+
+### Next (r268)
+
+1. `Tendsto poleEi → 0` for `i = 1..6` (`tendsto_M1U_paramP`, `tendsto_logN_div_paramP`,
+   `tendsto_logN_sq_div_paramP_zero`, `tendsto_paramP_log4_div_N`, `residuePhi_tendsto_zero`,
+   `tendsto_logN_div_N`, `R1_target`);
+2. assemble `hpole` (squeeze with `poleMajorant`);
+3. combine with `Vmin_31_of_pole_and_smooth` ⇒ V31 axiom ⟺ smooth layer only.
