@@ -3,6 +3,7 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Analysis.SumIntegralComparisons
+import Mathlib.NumberTheory.Harmonic.Bounds
 
 
 /-!
@@ -355,3 +356,40 @@ lemma muSqFun_tail_le (N : ℕ) (hN : 1 ≤ N) :
   have h3 : (∑' k : ℕ, (1 : ℝ) / ((N + k : ℕ) : ℝ) ^ 2) ≤ 2 / (N : ℝ) :=
     tsum_inv_sq_shift_le N hN
   linarith [h1, h2, h3]
+
+/-- `Σ_{d∈[1,M]} 1/d ≤ 1 + log M`. -/
+lemma harmonic_Icc_le_log (M : ℕ) :
+    (∑ d ∈ Finset.Icc 1 M, (1 : ℝ) / (d : ℝ)) ≤ 1 + Real.log (M : ℝ) := by
+  induction M with
+  | zero => simp
+  | succ M ih =>
+      rcases Nat.eq_zero_or_pos M with hM0 | hMpos
+      · subst hM0; norm_num
+      · rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ M + 1)]
+        have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := by push_cast; ring
+        rw [hcast]
+        have hlog_eq : Real.log (((M : ℝ) + 1) / (M : ℝ))
+            = Real.log ((M : ℝ) + 1) - Real.log (M : ℝ) := by
+          rw [Real.log_div (by positivity) (by positivity)]
+        have hx : 0 < ((M : ℝ) + 1) / (M : ℝ) := by positivity
+        have hle := Real.one_sub_inv_le_log_of_pos hx
+        have hsimp : 1 - (((M : ℝ) + 1) / (M : ℝ))⁻¹ = 1 / ((M : ℝ) + 1) := by
+          field_simp
+          ring
+        rw [hsimp, hlog_eq] at hle
+        linarith [ih, hle]
+
+/-- `Σ_{d<N} μ(d)/d² = 6/π² + O(1/N)`. -/
+lemma sum_muSq_range_close (N : ℕ) (hN : 1 ≤ N) :
+    |(∑ d ∈ Finset.range N, muSqFun d) - 6 / Real.pi ^ 2| ≤ 2 / (N : ℝ) := by
+  have hsum := hasSum_mu_div_sq.summable.sum_add_tsum_nat_add N
+  have htail : |(∑' i : ℕ, muSqFun (i + N))| ≤ 2 / (N : ℝ) := by
+    have hfun : (fun i : ℕ => muSqFun (i + N)) = fun i : ℕ => muSqFun (N + i) := by
+      funext i; rw [Nat.add_comm]
+    rw [hfun]
+    exact muSqFun_tail_le N hN
+  have htsum : (∑' i : ℕ, muSqFun i) = 6 / Real.pi ^ 2 := hasSum_mu_div_sq.tsum_eq
+  have hEq : (∑ d ∈ Finset.range N, muSqFun d) - 6 / Real.pi ^ 2 = -(∑' i : ℕ, muSqFun (i + N)) := by
+    linarith
+  rw [hEq, abs_neg]
+  exact htail

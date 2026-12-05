@@ -4277,3 +4277,11 @@ Perron+residue are already fully proved in `Goldbach/PerronContour.lean` (0 axio
 * `tsum_inv_sq_shift_le`: `Σ'_k 1/(N+k)² ≤ 2/N` (`Real.tsum_le_of_sum_le` + finite-set-to-range extension);
 * `muSqFun_tail_le`: `|Σ'_k μ(N+k)/(N+k)²| ≤ 2/N` (via `norm_tsum_le_tsum_norm`, comparison with `tsum_inv_sq_shift_le`).
 Next: combine with `hasSum_mu_div_sq` (`Σ_{n<N} μ/n² = 6/π² + O(1/N)`), the divisor-sum swap, the totient identity and a harmonic bound to obtain `Σ_{n≤N} φ(n)/n = 6N/π² + O(log N)`, then the real-`X` version and the axiom replacement.
+
+## 174. Round 199 (totient estimate: harmonic bound + mu-square closure)
+
+Two more pieces of `totient_sum_estimate` landed in `Goldbach/TotientSumEstimate.lean`:
+* `harmonic_Icc_le_log (M)`: `Σ_{d∈[1,M]} 1/d ≤ 1 + log M` (induction; step uses mathlib `Real.one_sub_inv_le_log_of_pos` at `x = (M+1)/M`).
+* `sum_muSq_range_close (N) (1 ≤ N)`: `|Σ_{d<N} μ(d)/d² − 6/π²| ≤ 2/N` — combine `hasSum_mu_div_sq` with `Summable.sum_add_tsum_nat_add N` and the r198 tail bound `muSqFun_tail_le`.
+
+Current state: 9 axioms (4 interface + 5 classical), 0 sorry, full build green, verify 85/85, 65 modules / 66 files / 86,906 lines. Remaining for the axiom replacement: assemble `|Σ_{n<N} φ(n)/n − 6N/π²| ≤ log N + 6` from `totient_div_eq_sum_moebius` + `sum_Icc_divisors_swap` + `sum_muSq_range_close` + `harmonic_Icc_le_log`, then the real-X (ceil) version, then delete the axiom from `Literature.lean` and import the module in Chapters 7 and 21.
