@@ -4428,3 +4428,19 @@ These give the two geometric inputs of the η₁ squeeze `log N · M1Nat ⌊vaug
 `m := ⌊vaughanU N⌋ ≥ vaughanU N/2` and `log m ≤ log N`. Next round: the η₁ squeeze itself (Axer bound `|M1Nat m| ≤ 1/m + 1/√m + 8(C+1)e^{-c√log√m}(1+log m)` + the three decay lemmas from r212 + `eventually_le_eps_of_tendsto_zero`), then the uniform quantitative Λ₁ mean.
 
 State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
+
+## 186. Round 214 (internal §15.3: η₁ growth envelope)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean`:
+* `sqrt_vaughanU_eq_exp`: `√(vaughanU N) = exp((log N)^{1/4}/4)` (needed for the `log N/√m` decay term);
+* **`tendsto_eta1_growth (C c)`**: the η₁ growth envelope
+  `2·L·e^{-(1/2)L^{1/4}} + √2·L·e^{-(1/4)L^{1/4}} + 16(C+1)·L²·e^{-(c/(2√2))L^{1/8}} → 0`
+  (each summand from the r212 decay lemmas, `const_mul` limits normalised by `simpa`).
+
+The remaining analytic bound side of η₁ (`|log N · M1Nat ⌊vaughanU N⌋| ≤ envelope`) needs:
+`M1Nat m = (1+axerFracSum m)/m` + `axer_FracSum_bound`, then the three termwise estimates
+`L/m ≤ 2L e^{-L^{1/4}/2}`, `L/√m ≤ √2 L e^{-L^{1/4}/4}`,
+`8(C+1)L e^{-c√log√m}(1+log m) ≤ 16(C+1)L²e^{-c'L^{1/8}}`,
+using `m = ⌊vaughanU N⌋ ≥ vaughanU N/2`, `m ≤ N`, `log√m ≥ L^{1/4}/8`, and `Nat.sqrt m ≥ √m − 1 ≥ √m/2` for the `Nat.sqrt`-vs-`Real.sqrt` conversion. Planned for r215, then the uniform quantitative mean.
+
+State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.

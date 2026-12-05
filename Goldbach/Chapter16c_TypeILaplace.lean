@@ -223,3 +223,37 @@ lemma vaughanU_le_N (N : ℕ) (hN : 3 ≤ N) : vaughanU N ≤ (N : ℝ) := by
   conv_rhs => rw [← Real.exp_log hNpos]
   rw [Real.exp_le_exp]
   exact hhalf
+
+/-- `√(vaughanU N) = exp((log N)^{1/4}/4)`. -/
+lemma sqrt_vaughanU_eq_exp (N : ℕ) :
+    Real.sqrt (vaughanU N) = Real.exp ((Real.log (N : ℝ)) ^ (1/4 : ℝ) / 4) := by
+  rw [vaughanU_eq_exp_quarter, Real.sqrt_eq_rpow, ← Real.exp_mul]
+  congr 1
+  ring
+
+/-- The decay of the η₁ growth envelope: all three terms tend to `0`. -/
+lemma tendsto_eta1_growth (C c : ℝ) (hC : 0 < C) (hc : 0 < c) :
+    Filter.Tendsto (fun N : ℕ =>
+        2 * (Real.log (N : ℝ) * Real.exp (-((1/2 : ℝ) * (Real.log (N : ℝ)) ^ (1/4 : ℝ))))
+        + Real.sqrt 2 * (Real.log (N : ℝ) * Real.exp (-((1/4 : ℝ) * (Real.log (N : ℝ)) ^ (1/4 : ℝ))))
+        + 16 * (C + 1) *
+            ((Real.log (N : ℝ)) ^ 2 * Real.exp (-((c / (2 * Real.sqrt 2)) * (Real.log (N : ℝ)) ^ (1/8 : ℝ)))))
+      Filter.atTop (nhds 0) := by
+  have h1 : Filter.Tendsto (fun N : ℕ =>
+      2 * (Real.log (N : ℝ) * Real.exp (-((1/2 : ℝ) * (Real.log (N : ℝ)) ^ (1/4 : ℝ)))))
+      Filter.atTop (nhds 0) := by
+    have := (tendsto_log_mul_exp_neg_log_rpow_quarter (1/2) (by norm_num)).const_mul 2
+    simpa using this
+  have h2 : Filter.Tendsto (fun N : ℕ =>
+      Real.sqrt 2 * (Real.log (N : ℝ) * Real.exp (-((1/4 : ℝ) * (Real.log (N : ℝ)) ^ (1/4 : ℝ)))))
+      Filter.atTop (nhds 0) := by
+    have := (tendsto_log_mul_exp_neg_log_rpow_quarter (1/4) (by norm_num)).const_mul (Real.sqrt 2)
+    simpa using this
+  have h3 : Filter.Tendsto (fun N : ℕ =>
+      16 * (C + 1) * ((Real.log (N : ℝ)) ^ 2
+        * Real.exp (-((c / (2 * Real.sqrt 2)) * (Real.log (N : ℝ)) ^ (1/8 : ℝ)))))
+      Filter.atTop (nhds 0) := by
+    have hc' : (0:ℝ) < c / (2 * Real.sqrt 2) := by positivity
+    have := (tendsto_log_sq_mul_exp_neg_log_rpow_eighth (c / (2 * Real.sqrt 2)) hc').const_mul (16 * (C + 1))
+    simpa using this
+  simpa [add_assoc] using (h1.add h2).add h3
