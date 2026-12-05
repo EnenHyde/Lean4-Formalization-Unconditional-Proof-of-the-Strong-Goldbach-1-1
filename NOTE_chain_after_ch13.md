@@ -4326,3 +4326,19 @@ Added to `Goldbach/PNTThirdOrder.lean` (module now imports mathlib interval inte
 Hence `∫_2^x dt/log²t − (x/log²x + 2x/log³x) = −2/log²2 − 4/log³2 + 6∫_2^x dt/log⁴t`, reducing the required two-term expansion to a bound `∫_2^x dt/log⁴t = O(x/log⁴x)` (monotonicity split at √x, next round), then the error parts (`|E(x)|/log x`, `∫ E/(t log²t)`) and the BigO assembly.
 
 State: 8 axioms (4 interface + 4 classical), 0 sorry, full build green, docs/manifest untouched this round (only early module content added), ~87.4k lines.
+
+## 178. Round 204 (backup r204 + pnt_third_order step 3: O(x/log^4 x) residual)
+
+**Backup r204 (milestone: 8 axioms).** New archive `goldbach-ch122-Ch1-22-WIP-Prop17.9-r204-20261206.zip`: staging 18,250 files / 1,049.0 MB; zip 231.8 MB; sha256 `7B108374F09D333FBACB4425EBF520648BD55B7F401C5E3E53AC635CA30AA4B0`; unpacked copy refreshed; script `D:\_work\backup_r204.ps1`. Snapshot: 66 modules / 67 Lean files / ~87.5k lines / 0 sorry / 8 axioms (4 classical + 4 interface) / full build green / verify 86-86.
+
+Added to `Goldbach/PNTThirdOrder.lean`:
+* `integral_one_div_log_pow_le (k)`: monotonicity bound `∫_a^b dt/(log t)^k ≤ (b-a)/(log a)^k` (1 < a ≤ b);
+* `eventually_sqrt_div_le`: eventually `√x/(log 2)^4 ≤ x/(log x)^4` (from mathlib `isLittleO_log_rpow_rpow_atTop`);
+* `eventually_ratio_log_pow_ge (C)`: eventually `C ≤ x/(log x)^4` for any constant `C > 0`;
+* `intervalIntegrable_one_div_log_four`: integrability of `1/log⁴t` on `[a,b]`, `1 < a ≤ b`;
+* **`integral_one_div_log_four_eventually`**: eventually `∫_2^x dt/log⁴t ≤ 17 x/(log x)^4` (split at `√x`: `(√x−2)/log⁴2 ≤ x/log⁴x` by `eventually_sqrt_div_le`, and `(x−√x)/(log √x)^4 = 16(x−√x)/log⁴x ≤ 16x/log⁴x`);
+* **`integral_one_div_log_sq_residual_eventually`**: eventually
+  `|∫_2^x dt/log²t − (x/log²x + 2x/log³x)| ≤ (2/log²2 + 4/log³2 + 102)·x/log⁴x`
+  (from the two IBP identities plus the log⁴ bound; constants absorbed using `eventually_ratio_log_pow_ge`).
+
+Next: the `θ`-error parts (`|E(x)|/log x`, `∫ E/(t log²t)`), then the `BigO` assembly for `pnt_third_order` and axiom deletion (8 -> 7).
