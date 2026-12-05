@@ -6687,3 +6687,37 @@ hence `F(X) = −M1U(U)·X logX + O(X)`.
 
 72 modules / 73 files / **97,519 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 264. Round 295 (floor-cut coefficients `M1Ufloor`, `C1Ufloor` — Lemma 14.10 as stated)
+
+**Key formalization finding** (resolves a discrepancy): the paper's `M₁(U) = Σ_{d≤U} μ(d)/d`
+for real `U` means the **floor** cut `d ≤ ⌊U⌋` (integers `d ≤ U`), while the archive's `M1U`
+uses the **ceil** cut `d ≤ ⌈U⌉`. The two differ by `μ(⌈U⌉)/⌈U⌉` when `U` is non-integer, and with the
+ceil-cut coefficient the asymptotic `F(X) = −M1U·X log X + O(X)` is **false** (the mismatch gives a
+spurious `δ·X log X` term). Hence Lemma 14.10 must be stated with the floor-cut coefficient.
+
+`Goldbach/Chapter14d_MertensAbel.lean` (2033 → 2199 lines):
+
+* definitions **`M1Ufloor U = Σ_{d≤⌊U⌋} μ(d)/d`**, **`C1Ufloor U = Σ_{d≤⌊U⌋} μ(d)log d/d`**
+  (the paper's `M₁(U)`, `C₁(U)`);
+* `filter_le_floor_eq_range`: `{d < X+1 : d ≤ U} = range (⌊U⌋+1)` for `0 ≤ U ≤ X`;
+* `abs_sum_moebius_floor_sub_div_le'`: general floor-error bound `≤ U+1`;
+* **`abs_sum_moebius_mul_floor_sub_mul_M1Ufloor_le`**:
+  `|Σ_{d≤U} μ(d)⌊X/d⌋ − X·M1Ufloor(U)| ≤ U+1`
+  — *exact* main sum: the `X/d` part equals `X·M1Ufloor` **without any discrepancy**;
+* **`abs_sum_moebius_floor_mul_log_sub_mul_C1Ufloor_le`**:
+  `|Σ_{d≤U} μ(d)⌊X/d⌋ log d − X·C1Ufloor(U)| ≤ (U+1)log U`.
+
+These clean (no `X/U` errors) estimates make the final Lemma 14.10 assembly feasible.
+
+### Next (r296): assemble Lemma 14.10 (floor-cut form)
+
+`F(X) = ψ(X) − ψ_V − Σ_{d≤U} μ(d)[log((X/d)!) − S_V(⌊X/d⌋)]` (§257), and with Stirling/`S_V`
+approximations:
+`= −M1Ufloor(U)·X logX + [ψ(X) + X·C1Ufloor + (1+A_V)·X·M1Ufloor − ψ_V + O(logX(U+1) + ...)]`,
+all bracket terms `O(X)` for fixed `N` (constants depend on `U, V, ψ_V, A_V, M1Ufloor`).
+
+### State
+
+72 modules / 73 files / **97,685 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
