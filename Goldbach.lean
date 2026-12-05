@@ -25,6 +25,7 @@ import Goldbach.Chapter14_Vaughan
 import Goldbach.Chapter14b_Lambda1Mean
 import Goldbach.Chapter15_TypeIEstimate
 import Goldbach.Chapter16_LaplaceMellin
+import Goldbach.Chapter16c_TypeILaplace
 import Goldbach.Chapter16b_MajorArcDecomp
 import Goldbach.Chapter17_Ramanujan
 import Goldbach.Chapter18_PoleCancellation

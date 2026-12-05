@@ -335,7 +335,7 @@ recomputes the SHA-256 of every source and configuration file and compares it
 with `SHA256_MANIFEST.txt`. Expected output:
 
 ```
-OK: 86/86 files match SHA256_MANIFEST.txt
+OK: 87/87 files match SHA256_MANIFEST.txt
 ```
 
 ## Custom axioms and the classical results they stand for

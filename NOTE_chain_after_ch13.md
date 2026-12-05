@@ -4377,3 +4377,17 @@ Created a fresh, clean, self-contained backup (no wrapper README, per user reque
 * integrity: zip listing OK; test-extracted `REPRODUCE.md`, `Goldbach/PNTThirdOrder.lean`, `lean-toolchain` — SHA256 all MATCH with the live package.
 
 Current state: **7 axioms = 4 internal + 3 classical**, 0 sorry, full build green, verify 86/86. From round 210 on: work ONLY on the 4 internal axioms, starting with §15.3 (`Vmin_11_o_of_NL`), reusing Chapter16 `D11`/Laplace–Mellin, Chapter17 κ-moment machinery, Chapter18 pole-cancellation/Lemma 18.7a.
+
+## 182. Round 210 (internal axiom work starts: §15.3 Laplace/Abel brick)
+
+New module `Goldbach/Chapter16c_TypeILaplace.lean` (registered in `Goldbach.lean`), first brick of the §15.3 (`Vmin_11_o_of_NL`) analytic pipeline:
+* `laplace_abel_range (a t N)`: generic Abel/summation-by-parts identity for Laplace-type sums,
+  `Σ_{n<N+1} a_n e^{-nt} = Σ_{n<N} (Σ_{k≤n} a_k)(e^{-nt} − e^{-(n+1)t}) + (Σ_{k≤N} a_k) e^{-Nt}`
+  (proved by induction; no summation axioms, pure algebra);
+* `L1t_eq_sum_range`: `L₁(t)` (Chapter16 def, `Σ_{1≤n≤N} Λ₁(n)e^{-nt}`) as a `range (N+1)` sum;
+* `L1t_abel_identity`: the Abel identity specialised to `Λ₁`, which is the starting point of
+  "Lemma 15.7a (mean of Λ₁) → mean pole at s=2 with residue −1/L → residue cancellation → contour estimate".
+
+A first attempt at a crude norm bound `‖L₁(t)‖ ≤ N log(N+1)/(1−e^{-t})` hit several small cast/case issues and was dropped for this round (to be redone with the sharp main-term decomposition, where it is needed only in truncated form).
+
+State unchanged: 7 axioms (4 internal + 3 classical), 0 sorry, full build green. Next (§15.3): quantitative uniform mean `Σ_{n≤u}Λ₁ = u + O(U log u + u·ε(u))` from Chapter14b `sum_vaughanLambda1_partial_main_form` + `moebius_log_frac_sum_bound` + `M1U` error, then feed it into `L1t_abel_identity` to get `L₁(t) = 1/t + o(1/t)` for `1/N ≤ t ≤ 1/U`-type ranges, then the `E₁` moment asymptotics and the `D11` pole data.
