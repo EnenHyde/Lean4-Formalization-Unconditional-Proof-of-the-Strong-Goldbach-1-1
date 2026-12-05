@@ -6571,3 +6571,38 @@ substantial contour machinery in `PerronD31.lean` (2884 lines): the truncation e
 
 72 modules / 73 files / **97,064 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 260. Round 291 (`Φ(1)` bounds PROVED — first brick of the V11 Perron route)
+
+`Goldbach/Chapter19b_V31Major.lean` (763 → 836 lines, new `namespace Goldbach` block):
+
+* `residuePhi_one_eq_sum_kappa`: `Φ(1) = Σ_k κ(k)`;
+* `norm_residuePhi_one_le_sum_abs`: `‖Φ(1)‖ ≤ Σ_k |κ(k)|`;
+* **`norm_residuePhi_one_le`**: for `2·P² ≤ N`,
+  `‖Φ(1)‖ ≤ 1 + (2/π)·P·(1+log(N+1))²` (via `sum_kappa_le` of Ch17 and an explicit real-valued
+  reindexing `Icc (2−N) N ↔ Icc 2 (2N) ↔ range (2N+1)` by `sum_bij`).
+
+### Route assessment for the four internal axioms (rounds 290–291 audit)
+
+* **V11** (`Vmin_11_o_of_NL`): the reduction is essentially complete in the repo:
+  `V11_eq_sum_D11Diag`, `V11_phiHalf_approx` (unconditional truncated-Perron approximation of
+  `V11` with explicit error), `V11_eq_kappa_eps_sub_Phi` (Step-4 coefficient identity) and
+  `residue_cancellation_11_at_two`. The remaining need is the κ-weighted **ε-sum**
+  `Σ_k κ(k)·(D11Diag N (N+k) + (N+k)/L − c₃) = o(N/L)`; this round's `Φ(1)` bounds control the
+  `c₃·Φ(1)` piece (for fixed `c₃`, `‖c₃Φ(1)‖/(N/L) → 0` because `P·L³/N → 0`), so only the
+  ε-sum itself is left.
+* **V31**: equivalent to the smooth-layer bound `hsmooth` (Ch19c), which is the truncated-Perron
+  dictionary; machinery partially present in `PerronD31`/`Chapter18c`.
+* **Cmin**: §19.5 nine-component decomposition — the individual component estimates are absent.
+
+**Plan**: next rounds attack the V11 ε-sum, the closest milestone to an axiom deletion:
+1. express `D11Diag N M` via the half-kernel contour integral (`V11_phiHalf_approx` gives the
+   aggregate, `D11_mul_perronNum` the pointwise kernel form);
+2. use `tildeD11` pole data (Ch18b) to isolate `−M/L + c₃` and bound the remainder by the
+   `L1tE1t` Mellin error bounds (Ch18b final theorems);
+3. assemble `Σκ ε = o(N/L)` and close `Vmin_11_o_of_NL`.
+
+### State
+
+72 modules / 73 files / **97,136 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

@@ -761,3 +761,75 @@ lemma abs_kappa_sub_le_two (N : ℕ) (j : ℤ) : |kappa N (j - 1) - kappa N j| �
     _ = 2 := by norm_num
 
 open Goldbach Filter
+
+noncomputable section
+
+namespace Goldbach
+
+/-- `Φ(1) = Σ_k κ(k)` (the `s = 1` value of the Perron kernel). -/
+lemma residuePhi_one_eq_sum_kappa (N : ℕ) :
+    residuePhi N 1 = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) := by
+  unfold residuePhi
+  apply Finset.sum_congr rfl
+  intro k hk
+  simp
+
+/-- **Bound on `Φ(1)`**: `‖Φ(1)‖ ≤ Σ_k |κ(k)|`. -/
+lemma norm_residuePhi_one_le_sum_abs (N : ℕ) :
+    ‖residuePhi N 1‖
+      ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| := by
+  rw [residuePhi_one_eq_sum_kappa]
+  calc ‖∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N k : ℂ)‖
+      ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), ‖(kappa N k : ℂ)‖ :=
+        norm_sum_le _ _
+    _ = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N k| := by
+        apply Finset.sum_congr rfl
+        intro k hk
+        rw [Complex.norm_real, Real.norm_eq_abs]
+
+/-- **`L¹` bound on `Φ(1)`**: for `2·P² ≤ N`,
+`‖Φ(1)‖ ≤ 1 + (2/π)·P·(1+log(N+1))²`, where `P = paramP N`. -/
+lemma norm_residuePhi_one_le (N : ℕ) (hM : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    ‖residuePhi N 1‖
+      ≤ 1 + paramP N * (2 / Real.pi) * (1 + Real.log ((N + 1 : ℕ) : ℝ)) ^ 2 := by
+  refine (norm_residuePhi_one_le_sum_abs N).trans ?_
+  -- reindex the `Icc (2-N) N` sum as an `Icc 2 (2N)` sum (real-valued version)
+  have hreindex : (∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), |kappa N j|)
+      = ∑ k ∈ Finset.Icc 2 (2 * N), |kappa N ((k : ℤ) - (N : ℤ))| := by
+    refine Finset.sum_bij (fun j _ => ((j + (N : ℤ)).toNat)) ?_ ?_ ?_ ?_
+    · intro j hj
+      rw [Finset.mem_Icc] at hj ⊢
+      have h0 : (0 : ℤ) ≤ j + (N : ℤ) := by omega
+      have hcast : (((j + (N : ℤ)).toNat : ℤ)) = j + (N : ℤ) := Int.toNat_of_nonneg h0
+      omega
+    · intro j1 hj1 j2 hj2 h
+      rw [Finset.mem_Icc] at hj1 hj2
+      have h0 : (0 : ℤ) ≤ j1 + (N : ℤ) := by omega
+      have h0' : (0 : ℤ) ≤ j2 + (N : ℤ) := by omega
+      have c1 : (((j1 + (N : ℤ)).toNat : ℤ)) = j1 + (N : ℤ) := Int.toNat_of_nonneg h0
+      have c2 : (((j2 + (N : ℤ)).toNat : ℤ)) = j2 + (N : ℤ) := Int.toNat_of_nonneg h0'
+      have hh : j1 = j2 := by omega
+      exact hh
+    · intro k hk
+      rw [Finset.mem_Icc] at hk
+      refine ⟨(k : ℤ) - (N : ℤ), ?_, ?_⟩
+      · rw [Finset.mem_Icc]; omega
+      · rw [show ((k : ℤ) - (N : ℤ) + (N : ℤ)) = (k : ℤ) by ring]
+        simp
+    · intro j hj
+      rw [Finset.mem_Icc] at hj
+      have h0 : (0 : ℤ) ≤ j + (N : ℤ) := by omega
+      rw [Int.toNat_of_nonneg h0]
+      ring_nf
+  rw [hreindex]
+  refine (Finset.sum_le_sum_of_subset_of_nonneg
+    (s := Finset.Icc 2 (2 * N)) (t := Finset.range (2 * N + 1))
+    (f := fun k : ℕ => |kappa N ((k : ℤ) - (N : ℤ))|) ?_ ?_).trans (sum_kappa_le N hM)
+  · intro k hk
+    rw [Finset.mem_Icc] at hk
+    rw [Finset.mem_range]
+    omega
+  · intro k hk1 hk2
+    exact abs_nonneg _
+
+end Goldbach
