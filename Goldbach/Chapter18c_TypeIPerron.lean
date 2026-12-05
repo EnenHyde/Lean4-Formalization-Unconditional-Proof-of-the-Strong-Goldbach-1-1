@@ -681,5 +681,14 @@ lemma rConvV11_eq_D11Diag (N M : ℕ) :
       unfold D11Coeff
       rw [rhoWeight_zero_of_not_prime N (M - m) hnp, mul_zero]
   exact (hstep1.symm).trans (hstep2.trans hstep3)
-
+/-- Diagonal sums vanish for `M < 2` (every `D11` index has `m + n ≥ 2`). -/
+lemma D11Diag_eq_zero_of_lt_two (N M : ℕ) (h : M < 2) : D11Diag N M = 0 := by
+  unfold D11Diag
+  apply Finset.sum_eq_zero
+  intro p hp
+  have hp' := Finset.mem_product.mp hp
+  have h1 := (Finset.mem_Icc.mp hp'.1).1
+  have h2 := (Finset.mem_Icc.mp hp'.2).1
+  have hne : p.1 + p.2 ≠ M := by omega
+  simp [hne]
 end

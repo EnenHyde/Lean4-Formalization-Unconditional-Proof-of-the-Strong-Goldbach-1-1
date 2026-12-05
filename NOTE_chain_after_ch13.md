@@ -5121,3 +5121,35 @@ so the coefficient match can live next to the Perron bricks without extra import
    `tildeD11`).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,554 lines.
+
+## 217. Round 247 (`V^{(1,1)} = Σ κ(k)c_{N+k}` and the unconditional truncated-Perron representation)
+
+In `Goldbach/Chapter20b_TypeITargets.lean` (2452 → 2533 lines; new import
+`Goldbach.Chapter18c_TypeIPerron`), inserted **below** `kappaComplex_eq_kappa` (its dependency):
+
+* **`V11_eq_sum_D11Diag`**:
+  `VminComp (majorArcs N) N 1 1 = Σ j ∈ Icc (2−N) N, (kappa N j : ℂ)·D11Diag N ((N+j).toNat)`.
+  Proof: `V11_spectral_kappa` + `kappaComplex_eq_kappa`; the `k = 0, 1` terms of the `range (2N+1)`
+  sum vanish (`rConvV11_eq_D11Diag` + `D11Diag_eq_zero_of_lt_two`); then `Finset.sum_bij` with
+  `j ↦ (N+j).toNat` (same reindexing scheme as `V31_eq_sum_convDiag_Icc`).
+* **`V11_phiHalf_approx`**: the **unconditional truncated-Perron representation** of `V^{(1,1)}`:
+  `‖I•∫_{-T}^{T} D₁₁(c+it)·K(c+it) dt − 2πi·V^{(1,1)}‖ ≤ Σ_p Σ_q ‖w_p‖‖c_q‖·2y_{pq}^c/(|log y_{pq}|·T)`.
+
+### Notation pitfall (recorded for the error log)
+
+`π` only elaborates to `Real.pi` under `open scoped Real`.  `Chapter20b` does not open that scope
+(its only occurrences of `π` were the new lines), which caused a type mismatch against
+`D11_phiHalf_approx`'s statement; writing `Real.pi` explicitly fixes it.  Also applied the user's
+instruction that theorem blocks may be moved earlier: the new block was placed after
+`kappaComplex_eq_kappa` rather than left with a forward reference.
+
+### Next bricks (r248): Step 4 — residue comparison for `V^{(1,1)}`
+
+1. residue contributions at `s = 2` and `s = 1` of `tildeD11·K`: `−K(2)/L = −Φ(2)/L` and
+   `c₃K(1) = c₃Φ(1)` (r243 kernel values), bounded by `residuePhi_two_norm_le` (`≪ N/P`) and
+   `residuePhi_tendsto_zero` (`o(1)`) — both `o(N/L)` after division;
+2. shifted-line bound `≪ P·L^{O(1)}(log T)^{O(1)} = o(N/L)`;
+3. difference term `D₁₁ − tildeD11` via the r237–r242 Mellin bounds (needs the dictionary to the
+   truncation error `ε_M` of the `k`-domain).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,645 lines.

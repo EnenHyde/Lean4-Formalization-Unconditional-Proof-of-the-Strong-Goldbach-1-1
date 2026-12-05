@@ -2,6 +2,7 @@ import Goldbach.Chapter20_FivePiece
 import Goldbach.Chapter13_CoefficientCancellation
 import Goldbach.Chapter21_Synthesis
 import Goldbach.Chapter19_ZeroResidual
+import Goldbach.Chapter18c_TypeIPerron
 
 /-!
 # Deferred targets (following the paper's logical chain) — Deferred targets
@@ -1140,6 +1141,87 @@ lemma kappaComplex_eq_kappa (N : ℕ) (k : ℤ) : kappaComplex N k = (kappa N k 
   apply Complex.ext
   · simpa using kappaComplex_re N k
   · simpa using kappaComplex_im_zero N k
+
+/-- **`V^{(1,1)}` as a `κ`-weighted sum of diagonal `D11` coefficients** (paper §15.3 Step 1):
+`V_𝔪^{(1,1)} = Σ_j κ(j)·c_{N+j}^{(1,1)}`, indexed by `j ∈ [2−N, N]`. -/
+theorem V11_eq_sum_D11Diag (N : ℕ) :
+    VminComp (majorArcs N) N 1 1
+      = ∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N j : ℂ) * D11Diag N (((N : ℤ) + j).toNat) := by
+  rw [V11_spectral_kappa]
+  simp only [kappaComplex_eq_kappa]
+  have hrange : (∑ k ∈ Finset.range (2 * N + 1),
+        rConvV11 N ((k : ℤ) - (N : ℤ)) * (kappa N ((k : ℤ) - (N : ℤ)) : ℂ))
+      = ∑ M ∈ Finset.Icc 2 (2 * N),
+          rConvV11 N ((M : ℤ) - (N : ℤ)) * (kappa N ((M : ℤ) - (N : ℤ)) : ℂ) := by
+    have hrange_eq : Finset.range (2 * N + 1) = Finset.Icc 0 (2 * N) := by
+      ext m
+      simp only [Finset.mem_range, Finset.mem_Icc]
+      omega
+    rw [hrange_eq]
+    refine (Finset.sum_subset ?_ ?_).symm
+    · intro M hM
+      rw [Finset.mem_Icc] at hM ⊢
+      omega
+    · intro M hM0 hM2
+      rw [Finset.mem_Icc] at hM0
+      have hMlt : M < 2 := by
+        by_contra hc
+        push Not at hc
+        exact hM2 (Finset.mem_Icc.mpr ⟨hc, hM0.2⟩)
+      have hzero : rConvV11 N ((M : ℤ) - (N : ℤ)) = 0 := by
+        rw [rConvV11_eq_D11Diag N M, D11Diag_eq_zero_of_lt_two N M hMlt]
+      rw [hzero, zero_mul]
+  rw [hrange]
+  have hconv : (∑ M ∈ Finset.Icc 2 (2 * N),
+        rConvV11 N ((M : ℤ) - (N : ℤ)) * (kappa N ((M : ℤ) - (N : ℤ)) : ℂ))
+      = ∑ M ∈ Finset.Icc 2 (2 * N),
+          (kappa N ((M : ℤ) - (N : ℤ)) : ℂ) * D11Diag N M := by
+    apply Finset.sum_congr rfl
+    intro M hM
+    rw [rConvV11_eq_D11Diag N M]
+    ring
+  rw [hconv]
+  refine (Finset.sum_bij (fun j _ => ((N : ℤ) + j).toNat) ?_ ?_ ?_ ?_).symm
+  · intro j hj
+    rw [Finset.mem_Icc] at hj ⊢
+    have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+    have hcast : ((((N : ℤ) + j).toNat : ℤ)) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+    omega
+  · intro j1 hj1 j2 hj2 h
+    rw [Finset.mem_Icc] at hj1 hj2
+    have h1 : (0 : ℤ) ≤ (N : ℤ) + j1 := by omega
+    have h2 : (0 : ℤ) ≤ (N : ℤ) + j2 := by omega
+    have c1 : ((((N : ℤ) + j1).toNat : ℤ)) = (N : ℤ) + j1 := Int.toNat_of_nonneg h1
+    have c2 : ((((N : ℤ) + j2).toNat : ℤ)) = (N : ℤ) + j2 := Int.toNat_of_nonneg h2
+    omega
+  · intro M hM
+    rw [Finset.mem_Icc] at hM
+    refine ⟨(M : ℤ) - (N : ℤ), ?_, ?_⟩
+    · rw [Finset.mem_Icc]; omega
+    · rw [show (N : ℤ) + ((M : ℤ) - (N : ℤ)) = (M : ℤ) by ring]
+      simp
+  · intro j hj
+    rw [Finset.mem_Icc] at hj
+    have hnonneg : (0 : ℤ) ≤ (N : ℤ) + j := by omega
+    have hcast : ((((N : ℤ) + j).toNat : ℤ)) = (N : ℤ) + j := Int.toNat_of_nonneg hnonneg
+    show (kappa N j : ℂ) * D11Diag N ((N : ℤ) + j).toNat
+        = (kappa N ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) : ℂ) * D11Diag N ((N : ℤ) + j).toNat
+    have hidx : ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) = j := by omega
+    rw [hidx]
+
+/-- **Unconditional truncated-Perron representation of `V^{(1,1)}`** (paper §15.3 Step 1, with
+explicit Perron truncation error): the contour integral of `D₁₁` against the half-integer kernel `K`
+differs from `2πi·V_𝔪^{(1,1)}` by the explicit `O(y^c/(T|log y|))` error. -/
+theorem V11_phiHalf_approx (N : ℕ) {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 < T) :
+    ‖I • (∫ t : ℝ in (-T)..T, D11 N (c + t * I) * phiHalfKernel N (c + t * I))
+      - (2 * (Real.pi : ℂ) * I) * VminComp (majorArcs N) N 1 1‖
+      ≤ ∑ p ∈ phiHalfIdx N, ∑ q ∈ D11Idx N,
+          ‖phiHalfWeight N p‖ * ‖D11Coeff N q‖ *
+            (2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+              |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T)) := by
+  rw [V11_eq_sum_D11Diag N]
+  exact D11_phiHalf_approx N hc hT
 
 /-- **Proposition 17.7 (complete counting identity)**, proved:
 `V_m = Σ_k κ(k)(R(k) − R(0)) + o(N/L)`.
