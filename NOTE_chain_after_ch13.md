@@ -4550,3 +4550,27 @@ Remaining for `L₁(t) = 1/t + o(1/t)`: the log-weighted error sum
 (r218) into `L1t_abel_identity` (r210) via `sum_range_abel_main` (r219).
 
 Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
+## 192. Round 222 (internal §15.3: real `L₁(t)`, Abel decomposition, log-weighted error sum)
+
+Added to `Goldbach/Chapter16c_TypeILaplace.lean` (862 → 1115 lines, 8 declarations):
+* `L1tR`: real-valued Laplace sum `F₁(t) = Σ_{1≤n≤N} Λ₁(n)e^{−nt}`, with
+  `L1t_eq_ofReal_L1tR : L1t N t = (L1tR N t : ℂ)` (so the complex Chapter-16 definition and the real
+  analysis agree);
+* `Lambda1Sum N u = Σ_{n≤u} Λ₁(n)` (the partial sums `A(u)`);
+* `laplace_abel_range_real`: Abel summation-by-parts identity over `ℝ` (real analogue of the r210
+  complex `laplace_abel_range`);
+* `L1tR_eq_sum_range`, **`L1tR_abel_identity`**: `L₁(t) = Σ_{n<N} A(n)(e^{−nt} − e^{−(n+1)t}) + A(N)e^{−Nt}`;
+* `exp_neg_sub_exp_neg_succ`: `e^{−nt} − e^{−(n+1)t} = (1 − e^{−t})e^{−nt}`;
+* `sum_range_abel_main_real`: `Σ_{n<N} n(f_n − f_{n+1}) + N f_N = Σ_{n<N} f_{n+1}` (real version of r219);
+* `sum_range_n_mul_exp_neg_le`: `Σ_{n<N} n e^{−nt} ≤ 4/t²` (`0 < t ≤ 1`);
+* **`sum_range_log_mul_exp_neg_le`**: `Σ_{n<N}(1 + log(n+2))e^{−nt} ≤ 12(1 + log(1/t))/t`
+  (from `log(n+2) ≤ log(1/t) + t(n+2) − 1`, `Real.log_le_sub_one_of_pos`);
+* `sum_range_mul_factor_exp_neg` + **`L1tR_abel_decomp`**:
+  `L₁(t) = Σ_{n<N} e^{−(n+1)t} + (1 − e^{−t})Σ_{n<N} E(n)e^{−nt} + E(N)e^{−Nt}`, `E(n) = A(n) − n`.
+
+This is exactly the shape needed to insert the quantitative mean of `Λ₁` (r218): the main term
+`Σ e^{−(n+1)t}` is `1/t + O(1 + e^{−Nt}/t)` by r221, while the error part splits into the uniform-mean
+region (`ε u + 12V(1+log(u+2))`) bounded with `Σ n e^{−nt} ≤ 4/t²` and `Σ(1+log(n+2))e^{−nt} ≤ 12(1+log(1/t))/t`,
+and the small-`u` region (bounded by `A(u) ≤ u·log²u`, negligible for `t ≥ 1/N`).
+
+Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).

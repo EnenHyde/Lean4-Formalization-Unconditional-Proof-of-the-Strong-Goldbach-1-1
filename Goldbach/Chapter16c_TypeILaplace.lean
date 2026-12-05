@@ -860,3 +860,256 @@ lemma sum_range_mul_exp_neg_geometric (N : ℕ) (t : ℝ) :
       rw [hstep]
       push_cast
       ring
+
+/-- Real-valued Type-I Laplace sum `F₁(t) = Σ_{1≤n≤N} Λ₁(n)e^{−nt}` (`L₁(t)` of Chapter 16, real part). -/
+noncomputable def L1tR (N : ℕ) (t : ℝ) : ℝ :=
+  ∑ n ∈ Finset.Icc 1 N, vaughanLambda1 N n * Real.exp (-((n : ℝ) * t))
+
+/-- Partial sums of `Λ₁`: `A(u) = Σ_{n≤u} Λ₁(n)`. -/
+noncomputable def Lambda1Sum (N u : ℕ) : ℝ :=
+  ∑ k ∈ Finset.range (u + 1), vaughanLambda1 N k
+
+/-- `L₁(t)` is the complexification of its real version. -/
+lemma L1t_eq_ofReal_L1tR (N : ℕ) (t : ℝ) : L1t N t = (L1tR N t : ℂ) := by
+  unfold L1t L1tR
+  rw [Complex.ofReal_sum]
+  apply Finset.sum_congr rfl
+  intro n _
+  rw [Complex.ofReal_mul, Complex.ofReal_exp]
+  push_cast
+  ring
+
+/-- Abel summation-by-parts identity over `ℝ` (real analogue of `laplace_abel_range`). -/
+lemma laplace_abel_range_real (a : ℕ → ℝ) (f : ℕ → ℝ) (N : ℕ) :
+    (∑ n ∈ Finset.range (N + 1), a n * f n)
+      = (∑ n ∈ Finset.range N, (∑ k ∈ Finset.range (n + 1), a k) * (f n - f (n + 1)))
+        + (∑ k ∈ Finset.range (N + 1), a k) * f N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+      have hL : (∑ n ∈ Finset.range (N + 2), a n * f n)
+          = (∑ n ∈ Finset.range (N + 1), a n * f n) + a (N + 1) * f (N + 1) := by
+        rw [Finset.sum_range_succ]
+      have hS : (∑ n ∈ Finset.range (N + 1),
+            (∑ k ∈ Finset.range (n + 1), a k) * (f n - f (n + 1)))
+          = (∑ n ∈ Finset.range N, (∑ k ∈ Finset.range (n + 1), a k) * (f n - f (n + 1)))
+            + (∑ k ∈ Finset.range (N + 1), a k) * (f N - f (N + 1)) := by
+        rw [Finset.sum_range_succ]
+      have hA : (∑ k ∈ Finset.range (N + 2), a k)
+          = (∑ k ∈ Finset.range (N + 1), a k) + a (N + 1) := by
+        rw [Finset.sum_range_succ]
+      rw [hL, hS, hA, ih]
+      ring
+
+/-- `L₁(t)` as a `range (N+1)` sum (real version). -/
+lemma L1tR_eq_sum_range (N : ℕ) (t : ℝ) :
+    L1tR N t = ∑ n ∈ Finset.range (N + 1), vaughanLambda1 N n * Real.exp (-((n : ℝ) * t)) := by
+  unfold L1tR
+  rw [show Finset.Icc 1 N = (Finset.range (N + 1)).filter (fun n : ℕ => 0 < n) from by
+    ext n
+    simp [Finset.mem_Icc, Finset.mem_range]
+    omega]
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro n hn
+  by_cases h0 : 0 < n
+  · rw [if_pos h0]
+  · rw [if_neg h0]
+    have hn0 : n = 0 := by omega
+    subst hn0
+    simp [vaughanLambda1]
+
+/-- Abel identity for `L₁(t)` (real version): sum-by-parts against `A(u) = Σ_{n≤u}Λ₁(n)`. -/
+lemma L1tR_abel_identity (N : ℕ) (t : ℝ) :
+    L1tR N t =
+      (∑ n ∈ Finset.range N, Lambda1Sum N n
+        * (Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t))))
+      + Lambda1Sum N N * Real.exp (-((N : ℝ) * t)) := by
+  have hgen := laplace_abel_range_real (fun k => vaughanLambda1 N k) (fun n => Real.exp (-((n : ℝ) * t))) N
+  rw [L1tR_eq_sum_range, hgen]
+  rfl
+
+/-- The geometric shift identity `e^{−nt} − e^{−(n+1)t} = (1 − e^{−t})e^{−nt}`. -/
+lemma exp_neg_sub_exp_neg_succ (n : ℕ) (t : ℝ) :
+    Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t))
+      = (1 - Real.exp (-t)) * Real.exp (-((n : ℝ) * t)) := by
+  have h : Real.exp (-(((n + 1 : ℕ) : ℝ) * t)) = Real.exp (-t) * Real.exp (-((n : ℝ) * t)) := by
+    rw [← Real.exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [h]
+  ring
+
+/-- Abel main-term identity (real version): `Σ_{n<N} n(f_n − f_{n+1}) + N f_N = Σ_{n<N} f_{n+1}`
+for `f_n = e^{−nt}`. -/
+lemma sum_range_abel_main_real (N : ℕ) (t : ℝ) :
+    (∑ n ∈ Finset.range N,
+        ((n : ℝ) * (Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))))
+      + (N : ℝ) * Real.exp (-((N : ℝ) * t))
+      = ∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)) := by
+  have hgeo := sum_range_mul_exp_neg_geometric N t
+  have hleft : (∑ n ∈ Finset.range N,
+        ((n : ℝ) * (Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))))
+      = (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t))) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro n _
+    rw [exp_neg_sub_exp_neg_succ n t]
+    ring
+  rw [hleft]
+  linarith [hgeo]
+
+/-- `Σ_{n<N} n e^{−nt} ≤ 4/t²` for `0 < t ≤ 1`. -/
+lemma sum_range_n_mul_exp_neg_le (N : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t))) ≤ 4 / t ^ 2 := by
+  have hgeo := sum_range_mul_exp_neg_geometric N t
+  have hS := sum_range_exp_neg_le_two_inv N t ht0 ht1
+  have hSle : (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+      ≤ ∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)) := by
+    apply Finset.sum_le_sum
+    intro n _
+    apply Real.exp_le_exp.mpr
+    have h1 : ((n : ℝ) * t) ≤ (((n + 1 : ℕ) : ℝ) * t) := by
+      push_cast
+      nlinarith [ht0]
+    linarith
+  have hNterm : (0:ℝ) ≤ (N : ℝ) * Real.exp (-((N : ℝ) * t)) := by positivity
+  have h1 : (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+      ≤ 2 / t := by
+    rw [hgeo]
+    linarith [hSle, hS, hNterm]
+  have h2 : t / 2 ≤ 1 - Real.exp (-t) := one_sub_exp_neg_ge_half t ht0 ht1
+  have hSnn : 0 ≤ ∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)) := by
+    apply Finset.sum_nonneg
+    intro n _
+    positivity
+  have h3 : t / 2 * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+      ≤ (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t))) :=
+    mul_le_mul_of_nonneg_right h2 hSnn
+  have h4 : t / 2 * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t))) ≤ 2 / t :=
+    le_trans h3 h1
+  have h5 : t * (t / 2 * (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t))))
+      ≤ t * (2 / t) := mul_le_mul_of_nonneg_left h4 ht0.le
+  have h6 : t * (2 / t) = 2 := by
+    field_simp
+  rw [le_div_iff₀ (by positivity : (0:ℝ) < t ^ 2)]
+  nlinarith [h5, h6]
+
+/-- Log-weighted error sum: `Σ_{n<N} (1 + log(n+2)) e^{−nt} ≤ 12(1 + log(1/t))/t` for `0 < t ≤ 1`. -/
+lemma sum_range_log_mul_exp_neg_le (N : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    (∑ n ∈ Finset.range N, (1 + Real.log ((n : ℝ) + 2)) * Real.exp (-((n : ℝ) * t)))
+      ≤ 12 * (1 + Real.log (1 / t)) / t := by
+  have hlog1 : (0:ℝ) ≤ Real.log (1 / t) := by
+    apply Real.log_nonneg
+    rw [le_div_iff₀ ht0]
+    linarith
+  have hterm : ∀ n : ℕ, (1 + Real.log ((n : ℝ) + 2)) * Real.exp (-((n : ℝ) * t))
+      ≤ (Real.log (1 / t) + t * ((n : ℝ) + 2)) * Real.exp (-((n : ℝ) * t)) := by
+    intro n
+    have hlog : Real.log ((n : ℝ) + 2) ≤ Real.log (1 / t) + t * ((n : ℝ) + 2) - 1 := by
+      have hposn : (0:ℝ) < (n : ℝ) + 2 := by positivity
+      have hpos1 : (0:ℝ) < 1 / t := by positivity
+      have hpos2 : (0:ℝ) < t * ((n : ℝ) + 2) := by positivity
+      have h1 : Real.log ((n : ℝ) + 2) = Real.log (1 / t) + Real.log (t * ((n : ℝ) + 2)) := by
+        rw [← Real.log_mul (ne_of_gt hpos1) (ne_of_gt hpos2)]
+        congr 1
+        field_simp
+      have h2 : Real.log (t * ((n : ℝ) + 2)) ≤ t * ((n : ℝ) + 2) - 1 :=
+        Real.log_le_sub_one_of_pos hpos2
+      linarith
+    have hexpnn : (0:ℝ) ≤ Real.exp (-((n : ℝ) * t)) := (Real.exp_pos _).le
+    nlinarith [hlog, hexpnn]
+  have hsum_le : (∑ n ∈ Finset.range N, (1 + Real.log ((n : ℝ) + 2)) * Real.exp (-((n : ℝ) * t)))
+      ≤ ∑ n ∈ Finset.range N, (Real.log (1 / t) + t * ((n : ℝ) + 2)) * Real.exp (-((n : ℝ) * t)) :=
+    Finset.sum_le_sum fun n _ => hterm n
+  have hsplit : (∑ n ∈ Finset.range N, (Real.log (1 / t) + t * ((n : ℝ) + 2)) * Real.exp (-((n : ℝ) * t)))
+      = Real.log (1 / t) * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)))
+        + t * (∑ n ∈ Finset.range N, ((n : ℝ) + 2) * Real.exp (-((n : ℝ) * t))) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  have hS := sum_range_exp_neg_le_two_inv N t ht0 ht1
+  have hSn := sum_range_n_mul_exp_neg_le N t ht0 ht1
+  have hS2 : (∑ n ∈ Finset.range N, ((n : ℝ) + 2) * Real.exp (-((n : ℝ) * t)))
+      = (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+        + 2 * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t))) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  rw [hsplit] at hsum_le
+  have h8 : t * (∑ n ∈ Finset.range N, ((n : ℝ) + 2) * Real.exp (-((n : ℝ) * t)))
+      ≤ t * (4 / t ^ 2 + 2 * (2 / t)) := by
+    rw [hS2]
+    have hb : (∑ n ∈ Finset.range N, (n : ℝ) * Real.exp (-((n : ℝ) * t)))
+        + 2 * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t))) ≤ 4 / t ^ 2 + 2 * (2 / t) := by
+      linarith
+    exact mul_le_mul_of_nonneg_left hb ht0.le
+  have h9 : t * (4 / t ^ 2 + 2 * (2 / t)) = 4 / t + 4 := by
+    field_simp
+    ring
+  have h10 : Real.log (1 / t) * (∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)))
+      ≤ Real.log (1 / t) * (2 / t) :=
+    mul_le_mul_of_nonneg_left hS hlog1
+  have h11 : Real.log (1 / t) * (2 / t) + (4 / t + 4) ≤ 12 * (1 + Real.log (1 / t)) / t := by
+    have hlog1' : (0:ℝ) ≤ Real.log (1 / t) := hlog1
+    have h4t : 4 / t + 4 ≤ (10 + 8 * Real.log (1 / t)) / t := by
+      rw [le_div_iff₀ ht0]
+      have hnorm : (4 / t + 4) * t = 4 + 4 * t := by
+        field_simp
+      rw [hnorm]
+      nlinarith [hlog1', ht1]
+    have h2t : Real.log (1 / t) * (2 / t) ≤ 4 * Real.log (1 / t) / t := by
+      rw [le_div_iff₀ ht0]
+      have hnorm : (Real.log (1 / t) * (2 / t)) * t = 2 * Real.log (1 / t) := by
+        field_simp
+      rw [hnorm]
+      linarith
+    have hstep : 4 * Real.log (1 / t) / t + (10 + 8 * Real.log (1 / t)) / t
+        = (10 + 12 * Real.log (1 / t)) / t := by
+      field_simp
+      ring
+    have hle : (10 + 12 * Real.log (1 / t)) / t ≤ 12 * (1 + Real.log (1 / t)) / t := by
+      apply div_le_div_of_nonneg_right _ ht0.le
+      nlinarith [hlog1']
+    linarith [h4t, h2t, hstep, hle]
+  linarith [hsum_le, h10, h8, h9, h11]
+
+/-- Pull a constant factor out of the `(1 − e^{−t})e^{−nt}` Abel weight. -/
+lemma sum_range_mul_factor_exp_neg (N : ℕ) (t : ℝ) (a : ℕ → ℝ) :
+    (∑ n ∈ Finset.range N, a n * ((1 - Real.exp (-t)) * Real.exp (-((n : ℝ) * t))))
+      = (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, a n * Real.exp (-((n : ℝ) * t))) := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro n _
+  ring
+
+/-- Abel decomposition of `L₁(t)`: main geometric sum + partial-sum error terms. -/
+lemma L1tR_abel_decomp (N : ℕ) (t : ℝ) :
+    L1tR N t
+      = (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+        + (1 - Real.exp (-t))
+          * (∑ n ∈ Finset.range N, (Lambda1Sum N n - (n : ℝ)) * Real.exp (-((n : ℝ) * t)))
+        + (Lambda1Sum N N - (N : ℝ)) * Real.exp (-((N : ℝ) * t)) := by
+  rw [L1tR_abel_identity N t]
+  have hsplit : (∑ n ∈ Finset.range N, Lambda1Sum N n
+        * (Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t))))
+      = (∑ n ∈ Finset.range N, (n : ℝ)
+          * (Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t))))
+        + (∑ n ∈ Finset.range N, (Lambda1Sum N n - (n : ℝ))
+          * (Real.exp (-((n : ℝ) * t)) - Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  rw [hsplit]
+  simp only [exp_neg_sub_exp_neg_succ]
+  rw [sum_range_mul_factor_exp_neg N t (fun n => (n : ℝ)),
+    sum_range_mul_factor_exp_neg N t (fun n => Lambda1Sum N n - (n : ℝ))]
+  have hgeo := sum_range_mul_exp_neg_geometric N t
+  rw [hgeo]
+  have hAN : Lambda1Sum N N = (N : ℝ) + (Lambda1Sum N N - (N : ℝ)) := by ring
+  rw [hAN]
+  ring
