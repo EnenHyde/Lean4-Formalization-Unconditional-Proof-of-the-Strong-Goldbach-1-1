@@ -4931,3 +4931,55 @@ These are the complex-analytic (Mellin side) inputs for the Step-4 contour compa
 its pole model `tildeD₁₁`.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,690 lines.
+
+## 212. Round 242 (Step-4 coefficient comparison + complex log-coefficient Mellin bound; closure ledger)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1738 → 1916 lines, 3 declarations):
+
+* **`L1tErrorCoeff_delta_le_simple`**: for `0 < δ ≤ 1/2`, the six `δ`-coefficients of
+  `L1tErrorEnv_mellin_integral_bound_delta` are dominated term-by-term by the compact form
+  `(2+4η)(N^δ/δ) + 576V(1+log N) + 2C_E n₀² + 4b + (1/J!+1)N^{J+2}`;
+* **`L1tErrorCoeff_simple_le_log`**: for `δ = 1/(2 log N)`, `N ≥ 3`, the compact form is further
+  dominated by the log-coefficient form `(8+16η)log N + 576V(1+log N) + 2C_E n₀² + 4b + (1/J!+1)N^{J+2}`
+  (`N^δ ≤ 2` from `Real.rpow_def_of_pos` + `Real.log_two_gt_d9`; `N^δ/δ ≤ 4 log N` from `δ⁻¹ = 2 log N`);
+* **`L1tE1t_mellin_error_integral_bound_log`**: complex Mellin Step-2 error bound on the critical line
+  `Re s = 2 − 1/(2 log N)`, `N ≥ 3`, with the explicit log-coefficient right-hand side
+  (chains `_delta` + the two coefficient lemmas by `linarith`).
+
+With this, the quantitative Step-2 → Step-4 pipeline of §15.3 is complete up to the model coefficients:
+pointwise `L₁E₁` error (r226) → real Mellin integral bound (r237) → `σ = 2−δ` form (r238) → compact form
+(r238) → `δ = 1/(2 log N)` log form (r239) → complex form (r241, r242).
+
+### Axiom-closure ledger (remaining bricks per internal axiom)
+
+Counted in Lean "bricks" (one declaration or a tightly coupled group, ≈ 1 round each at the current rate).
+
+| axiom | done | remaining |
+|---|---|---|
+| `Vmin_11_o_of_NL` (§15.3) | spectral rep `V11_spectral_kappa`; pole model `tildeD11` + residue coefficients; Step-2 pointwise envelope; Step-3 residue cancellation; Φ(1)/Φ(2) bounds; Step-2→Step-4 Mellin bounds (r237–r242) | **10–13** |
+| `Vmin_21_o_of_NL` (§15.4) | spectral rep `V21_spectral_kappa`; `E1t` | **20–28** |
+| `Vmin_31_perron_axiom` (§18–19) | `PerronContour` (general truncated Perron, 1178 lines); `D31` Perron bridges `D31_perron_truncation` / `D31_phi_perron_truncation`; residue pickups incl. double pole; `tildeD31`; Ch19b major/residue decomposition | **8–12** |
+| `Cmin_o_of_N` (§19.5) | `CminComp_11_decomp`; `C11_classical_count` (modulo `hMajor`); `C33`/`R2sum` interface | **20–30** |
+
+`Vmin_11_o_of_NL` remaining bricks, in dependency order:
+
+1. `D11_eq_dirichlet_sum`: `D11 N s = Σ_M c_M M^{-s}` (`Re s > 2`) from `D11_laplace_mellin` by expanding
+   `L₁·E₁` as the double exponential sum (c_M = Σ_{m+p=M} Λ₁(m)ρ_p);
+2. `D11_perron_truncation`: Dirichlet↔Perron bridge `D11 N s · M^s = Σ Λ₁(m)ρ_p (M/(m+p))^s`
+   (mirror of `PerronD31.D31` lines 39–92);
+3. `D11_phi_perron_truncation`: κ-weighted truncated Perron representation of the spectral sum
+   (mirror of `D31_phi_perron_truncation`; **riskiest brick** — the physical value `M = N+k` is an
+   endpoint `M/(m+p) = 1` of the Perron indicator, needs the half-residue/limit handling);
+4. rectangle residue theorem for `tildeD11·Φ` (poles `s = 2` residue `−(1/L)Φ(2)`, `s = 1` residue
+   `c₃Φ(1)`) using `rectBoundary_inv_sub_real_eq_two_pi_I` + `differentiable_residuePhi`;
+5. vertical-line bound `≪ 2^{−δ'''}PL^{O(1)}(log T)^{O(1)}` (|Φ| bound `residuePhi_norm_le_P`,
+   new dyadic `∫ dt/|σ−2+it| ≪ log T` brick, choice of `T`);
+6. difference term: turn the r240–r242 real/complex Mellin bounds into the `k`-domain bound
+   `|Σ_k κ(k)ε_k| = o(N/L)` via the weighted finite-truncation bounds
+   `|Σ_{|k|≤N} κ(k)(N+k)log^j(N+k)| ≪ (N/P)L^{O(1)}` (Lemma 18.7a weighted form; new bricks);
+7. final assembly with the Step-3 cancellations (`residue_cancellation_11_*`).
+
+Honest assessment: with 13 rounds left in the current goal budget (r243 → r256) the four internal axioms
+are **not** closable; the realistic target is bricks 1–2 of `Vmin_11_o_of_NL` (plus, at best, a start on 3).
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,868 lines.
