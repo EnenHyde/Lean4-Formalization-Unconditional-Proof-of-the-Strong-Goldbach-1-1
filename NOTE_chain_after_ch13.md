@@ -5153,3 +5153,32 @@ instruction that theorem blocks may be moved earlier: the new block was placed a
    truncation error `ε_M` of the `k`-domain).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,645 lines.
+
+## 218. Round 248 (entire regularization `K̃` of the half-integer kernel)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (685 → 767 lines, 7 declarations):
+
+* `differentiable_dslope_perronNum`: the difference quotient `s ↦ (y^s − 1)/s` is entire
+  (`Complex.differentiableOn_dslope` + `differentiableOn_univ`);
+* `phiHalfKernelE`: the **entire regularization** `K̃(s) = Σ_p w_p·dslope(y_p^·, 0, s)` of the
+  half-integer kernel;
+* `differentiable_phiHalfKernelE`: `K̃` is complex differentiable everywhere;
+* `phiHalfWeight_sum_zero`: `Σ_p w_p = Σ_k κ(k) − Σ_k κ(k) = 0` — exactly why the `1/s` poles cancel;
+* `phiHalfKernelE_eq_phiHalfKernel`: `K̃ = K` off `s = 0`;
+* `phiHalfKernelE_one` / `phiHalfKernelE_two`: `K̃(1) = Φ(1)`, `K̃(2) = Φ(2)` — the pole data for the
+  Step-4 residue comparison.
+
+### Design note
+
+`K(s) = Σ_p w_p y_p^s/s` has an apparent pole at `0`; since `Σ_p w_p = 0` the singularity is removable
+and `K̃` is the entire representative.  Every contour integral only sees `Re s = c > 0`, where
+`K = K̃`, so `K̃` can replace `K` in any rectangle/residue argument — in particular
+`rectBoundary_div_sub_eq_two_pi_I_mul` requires the numerator to be complex differentiable, which is
+now available.
+
+### Next bricks (r249): residue theorem for the shifted contour
+
+`rectBoundary (fun s => tildeD11 N s * phiHalfKernelE N s) a b T = 2πi·(−Φ(2)/L + c₃Φ(1))` for
+`a < 1 < 2 < b`, then the horizontal-vanishing and left-line bounds (the analytic Step-4 skeleton).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,718 lines.

@@ -691,4 +691,77 @@ lemma D11Diag_eq_zero_of_lt_two (N M : ℕ) (h : M < 2) : D11Diag N M = 0 := by
   have h2 := (Finset.mem_Icc.mp hp'.2).1
   have hne : p.1 + p.2 ≠ M := by omega
   simp [hne]
+
+
+/-- The difference quotient `s ↦ (y^s − 1)/s` is entire (removable singularity at `0`):
+`dslope (perronNum y) 0` is complex differentiable everywhere. -/
+lemma differentiable_dslope_perronNum (y : ℝ) :
+    Differentiable ℂ (dslope (perronNum y) 0) := by
+  have h := (Complex.differentiableOn_dslope (f := perronNum y) (s := Set.univ) (c := 0)
+    (by simp : (Set.univ : Set ℂ) ∈ 𝓝 (0 : ℂ))).mpr
+    (differentiable_perronNum y).differentiableOn
+  exact differentiableOn_univ.mp h
+
+/-- The **entire regularization** of the half-integer difference kernel:
+`K̃(s) = Σ_p w_p·(y_p^s − 1)/s`, where the `1/s` poles cancel because `Σ_p w_p = 0`. -/
+noncomputable def phiHalfKernelE (N : ℕ) (s : ℂ) : ℂ :=
+  ∑ p ∈ phiHalfIdx N, phiHalfWeight N p * dslope (perronNum (phiHalfBase N p)) 0 s
+
+/-- `K̃` is entire. -/
+lemma differentiable_phiHalfKernelE (N : ℕ) : Differentiable ℂ (phiHalfKernelE N) := by
+  unfold phiHalfKernelE
+  have hsum : Differentiable ℂ (∑ p ∈ phiHalfIdx N,
+      fun s => phiHalfWeight N p * dslope (perronNum (phiHalfBase N p)) 0 s) := by
+    exact Differentiable.sum (u := phiHalfIdx N)
+      (A := fun p s => phiHalfWeight N p * dslope (perronNum (phiHalfBase N p)) 0 s)
+      (fun p _ => (differentiable_dslope_perronNum (phiHalfBase N p)).const_mul (phiHalfWeight N p))
+  have hfun : (∑ p ∈ phiHalfIdx N,
+        fun s => phiHalfWeight N p * dslope (perronNum (phiHalfBase N p)) 0 s)
+      = fun s => ∑ p ∈ phiHalfIdx N, phiHalfWeight N p * dslope (perronNum (phiHalfBase N p)) 0 s := by
+    funext s
+    rw [Finset.sum_apply]
+  rw [← hfun]
+  exact hsum
+
+/-- The kernel weights sum to zero: `Σ_p w_p = Σ_k κ(k) − Σ_k κ(k) = 0`. -/
+lemma phiHalfWeight_sum_zero (N : ℕ) : ∑ p ∈ phiHalfIdx N, phiHalfWeight N p = 0 := by
+  rw [phiHalfIdx_sum_pair N (fun p => phiHalfWeight N p)]
+  have h1 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), phiHalfWeight N (k, true))
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) := by
+    apply Finset.sum_congr rfl
+    intro k _
+    simp [phiHalfWeight]
+  have h2 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), phiHalfWeight N (k, false))
+      = ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), -((kappa N k : ℂ)) := by
+    apply Finset.sum_congr rfl
+    intro k _
+    simp [phiHalfWeight]
+  rw [h1, h2, Finset.sum_neg_distrib]
+  ring
+
+/-- Away from the removable singularity, the regularized kernel agrees with `K(s) = Σ w y^s/s`. -/
+lemma phiHalfKernelE_eq_phiHalfKernel (N : ℕ) {s : ℂ} (hs : s ≠ 0) :
+    phiHalfKernelE N s = phiHalfKernel N s := by
+  unfold phiHalfKernelE phiHalfKernel
+  rw [Finset.sum_div]
+  rw [show (∑ p ∈ phiHalfIdx N, phiHalfWeight N p * perronNum (phiHalfBase N p) s / s)
+      = ∑ p ∈ phiHalfIdx N, (phiHalfWeight N p * dslope (perronNum (phiHalfBase N p)) 0 s
+          + phiHalfWeight N p * (1 / s)) from by
+    apply Finset.sum_congr rfl
+    intro p _
+    have h := perronKernel_eq_dslope_add_inv (phiHalfBase N p) hs
+    unfold perronKernel at h
+    rw [show phiHalfWeight N p * perronNum (phiHalfBase N p) s / s
+        = phiHalfWeight N p * (perronNum (phiHalfBase N p) s / s) by ring, h]
+    ring]
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, phiHalfWeight_sum_zero, zero_mul, add_zero]
+
+/-- **Kernel value at the pole `s = 1`**: `K̃(1) = Φ(1) = Σ_k κ(k)`. -/
+lemma phiHalfKernelE_one (N : ℕ) : phiHalfKernelE N 1 = residuePhi N 1 := by
+  rw [phiHalfKernelE_eq_phiHalfKernel N one_ne_zero, phiHalfKernel_one]
+
+/-- **Kernel value at the pole `s = 2`**: `K̃(2) = Φ(2) = Σ_k κ(k)(N+k)`. -/
+lemma phiHalfKernelE_two (N : ℕ) : phiHalfKernelE N 2 = residuePhi N 2 := by
+  rw [phiHalfKernelE_eq_phiHalfKernel N two_ne_zero, phiHalfKernel_two]
+
 end
