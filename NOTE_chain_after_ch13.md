@@ -6219,3 +6219,33 @@ This gives the condensed-series convergence needed for
 
 72 modules / 73 files / **95,872 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 248. Round 279 (`Σ e^{−c√log n}/n` SUMMABLE + partial sums bounded)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (458 → 550 lines):
+
+* `exp_neg_sqrt_log_div_nonneg`: nonnegativity of `f n = e^{−c√log n}/n`;
+* `eventually_antitone_exp_neg_sqrt_log_div`: eventual antitonicity of `f`
+  (`Real.log_le_log`, `Real.sqrt_le_sqrt`, `Real.exp_le_exp`, `inv_le_inv₀` and monotone products);
+* `summable_condensed_exp_neg_sqrt_log_div`:
+  the condensed series `2^k f(2^k) = e^{−(c√log2)√k}` is summable
+  (`Real.log_pow`, `Real.sqrt_mul`, `summable_exp_neg_sqrt` from §247);
+* **`summable_exp_neg_sqrt_log_div`**: `Summable (fun n => e^{−c√log n}/n)`
+  by Cauchy condensation (`summable_condensed_iff_of_eventually_nonneg`);
+* **`exists_partial_sum_bound_exp_neg_sqrt_log_div`**:
+  `∃ K > 0, ∀ D, Σ_{n≤D} e^{−c√log n}/n ≤ K`
+  (`Summable.sum_le_tsum`, positivity via the `n = 1` term).
+
+This closes the summability input needed for the bounded Möbius weights of Lemma 14.10.
+
+### Next (r280): bounded Möbius weight `C(U)`
+
+From `moebius_sum_abel` (Chapter 15) and the Mertens bound (§242):
+`C(U) = Σ_{d≤U}μ(d)log d/d = M(U)log U/U + Σ_{n<U}M(n)(log n/n − log(n+1)/(n+1))`,
+and `(log n/n − log(n+1)/(n+1)) ≤ (1+log n)/n²`; with `|M(n)| ≤ C n e^{−c√log n}` this reduces to
+`C·Σ e^{−c√log n}(1+log n)/n`, which is bounded by §248 after `(1+log n)e^{−(c/2)√log n} = O(1)`.
+
+### State
+
+72 modules / 73 files / **95,964 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

@@ -454,4 +454,96 @@ lemma summable_exp_neg_sqrt {c : ℝ} (hc : 0 < c) :
     nlinarith [hk1', hkpos]
   linarith
 
+/-- The summability weight `f n = e^{−c√log n}/n` is nonnegative. -/
+lemma exp_neg_sqrt_log_div_nonneg {c : ℝ} (n : ℕ) :
+    0 ≤ Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ) := by
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h; simp
+  · have hnpos : (0:ℝ) < (n : ℝ) := by exact_mod_cast h
+    positivity
+
+/-- The summability weight `f n = e^{−c√log n}/n` is eventually antitone. -/
+lemma eventually_antitone_exp_neg_sqrt_log_div {c : ℝ} (hc : 0 < c) :
+    ∀ᶠ k : ℕ in Filter.atTop,
+      Real.exp (-c * Real.sqrt (Real.log ((k + 1 : ℕ) : ℝ))) / ((k + 1 : ℕ) : ℝ)
+        ≤ Real.exp (-c * Real.sqrt (Real.log (k : ℝ))) / (k : ℝ) := by
+  filter_upwards [Filter.eventually_ge_atTop 1] with k hk
+  have hkpos : (0:ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+  have hk1pos : (0:ℝ) < ((k:ℝ) + 1) := by linarith
+  have hlogmono : Real.log (k : ℝ) ≤ Real.log ((k:ℝ) + 1) :=
+    Real.log_le_log hkpos (by linarith)
+  have hsqrt : Real.sqrt (Real.log (k : ℝ)) ≤ Real.sqrt (Real.log ((k:ℝ) + 1)) :=
+    Real.sqrt_le_sqrt hlogmono
+  have hexp : Real.exp (-c * Real.sqrt (Real.log ((k:ℝ) + 1)))
+      ≤ Real.exp (-c * Real.sqrt (Real.log (k : ℝ))) := by
+    rw [Real.exp_le_exp]
+    nlinarith [hsqrt, hc]
+  have hcast : ((k + 1 : ℕ) : ℝ) = (k:ℝ) + 1 := by push_cast; ring
+  rw [hcast, div_eq_mul_inv, div_eq_mul_inv]
+  have hexpnn : 0 ≤ Real.exp (-c * Real.sqrt (Real.log ((k:ℝ) + 1))) := (Real.exp_pos _).le
+  have hexpnn2 : 0 ≤ Real.exp (-c * Real.sqrt (Real.log (k : ℝ))) := (Real.exp_pos _).le
+  have hinv : ((k:ℝ) + 1)⁻¹ ≤ ((k:ℝ))⁻¹ := by
+    rw [inv_le_inv₀ hk1pos hkpos]
+    linarith
+  calc Real.exp (-c * Real.sqrt (Real.log ((k:ℝ) + 1))) * ((k:ℝ) + 1)⁻¹
+      ≤ Real.exp (-c * Real.sqrt (Real.log (k : ℝ))) * ((k:ℝ) + 1)⁻¹ := by
+        apply mul_le_mul_of_nonneg_right hexp (by positivity)
+    _ ≤ Real.exp (-c * Real.sqrt (Real.log (k : ℝ))) * ((k:ℝ))⁻¹ := by
+        exact mul_le_mul_of_nonneg_left hinv hexpnn2
+
+/-- The condensed series of `e^{−c√log n}/n` is summable:
+`2^k·f(2^k) = e^{−(c√log2)√k}`. -/
+lemma summable_condensed_exp_neg_sqrt_log_div {c : ℝ} (hc : 0 < c) :
+    Summable (fun k : ℕ =>
+      (2 : ℝ) ^ k * (Real.exp (-c * Real.sqrt (Real.log (((2 ^ k : ℕ) : ℝ))))
+        / (((2 ^ k : ℕ) : ℝ)))) := by
+  have hc' : 0 < c * Real.sqrt (Real.log 2) := by
+    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have hsqrt2 : 0 < Real.sqrt (Real.log 2) := Real.sqrt_pos.mpr hlog2
+    positivity
+  have hbase := summable_exp_neg_sqrt hc'
+  refine hbase.congr ?_
+  intro k
+  have hlog2 : 0 ≤ Real.log 2 := (Real.log_pos (by norm_num)).le
+  have h2pow_pos : (0:ℝ) < (2:ℝ) ^ k := by positivity
+  have hcast2 : (((2 ^ k : ℕ)) : ℝ) = (2:ℝ) ^ k := by push_cast; ring
+  have hlogpow : Real.log (((2 ^ k : ℕ) : ℝ)) = (k : ℝ) * Real.log 2 := by
+    rw [hcast2, Real.log_pow]
+  have hsqrt_mul : Real.sqrt ((k : ℝ) * Real.log 2)
+      = Real.sqrt (k : ℝ) * Real.sqrt (Real.log 2) :=
+    Real.sqrt_mul (by positivity : (0:ℝ) ≤ (k:ℝ)) (Real.log 2)
+  have harg : -c * Real.sqrt (Real.log (((2 ^ k : ℕ) : ℝ)))
+      = -(c * Real.sqrt (Real.log 2)) * Real.sqrt (k:ℝ) := by
+    rw [hlogpow, hsqrt_mul]
+    ring
+  rw [harg, hcast2]
+  field_simp
+
+/-- **Summability of `Σ e^{−c√log n}/n`** (Cauchy condensation). -/
+theorem summable_exp_neg_sqrt_log_div {c : ℝ} (hc : 0 < c) :
+    Summable (fun n : ℕ => Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) := by
+  refine (summable_condensed_iff_of_eventually_nonneg ?_ ?_).mp
+    (summable_condensed_exp_neg_sqrt_log_div hc)
+  · filter_upwards with n
+    exact exp_neg_sqrt_log_div_nonneg n
+  · exact eventually_antitone_exp_neg_sqrt_log_div hc
+
+/-- **Bounded partial sums**: `∃ K > 0, ∀ D, Σ_{n≤D} e^{−c√log n}/n ≤ K`. -/
+theorem exists_partial_sum_bound_exp_neg_sqrt_log_div {c : ℝ} (hc : 0 < c) :
+    ∃ K : ℝ, 0 < K ∧ ∀ D : ℕ,
+      (∑ n ∈ Finset.range (D + 1),
+        Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ)) ≤ K := by
+  have hsum := summable_exp_neg_sqrt_log_div hc
+  refine ⟨∑' n : ℕ, Real.exp (-c * Real.sqrt (Real.log (n : ℝ))) / (n : ℝ), ?_, ?_⟩
+  · have hle := hsum.sum_le_tsum ({1} : Finset ℕ)
+      (fun i _ => exp_neg_sqrt_log_div_nonneg i)
+    have h1 : (∑ i ∈ ({1} : Finset ℕ),
+        Real.exp (-c * Real.sqrt (Real.log (i : ℝ))) / (i : ℝ)) = 1 := by
+      simp
+    rw [h1] at hle
+    linarith
+  · intro D
+    exact hsum.sum_le_tsum (Finset.range (D + 1))
+      (fun i _ => exp_neg_sqrt_log_div_nonneg i)
+
 end Goldbach
