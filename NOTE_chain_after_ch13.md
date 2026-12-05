@@ -4461,3 +4461,23 @@ Together with r214's `tendsto_eta1_growth`, the remaining step of η₁ is the c
 Those are planned for r216 together with the squeeze and the uniform quantitative mean.
 
 State: 7 axioms (4 internal + 3 classical), 0 sorry, full build green.
+
+## 188. Round 216-217 (internal §15.3: η₁ COMPLETE + separate backup)
+
+**η₁ is now a theorem** in `Goldbach/Chapter16c_TypeILaplace.lean`:
+* `natSqrt_ge_half_sqrt`: `Nat.sqrt m ≥ √m/2` for `m ≥ 4` (from `Nat.lt_succ_sqrt` + `Real.sqrt_lt_sqrt` + `Real.sqrt_sq`);
+* `sqrt_quarter_div_eight`: `√(L^{1/4}/8) = L^{1/8}/(2√2)` (via `Real.sqrt_div`, `Real.sqrt_mul`, rpow multiplication);
+* **`log_mul_M1Nat_vaughanU_tendsto_zero`**: `log N · M1Nat ⌊vaughanU N⌋ → 0`.
+  Proof: `tendsto_zero_iff_abs_tendsto_zero` + `squeeze_zero'` against `tendsto_eta1_growth C c`; eventual facts
+  `⌊vaughanU N⌋ ≥ max D₀ 4`, `vaughanU N ≥ 2`, `16 log 2 ≤ (log N)^{1/4}`, `N ≥ 3`;
+  `M1Nat_abs_le_axer` bound; exponential conversion
+  `exp(-c√log(Nat.sqrt m)) ≤ exp(-(c/(2√2))L^{1/8})` via `log(Nat.sqrt m) ≥ L^{1/4}/8`
+  (from `log m ≥ log(vaughanU N/2) = L^{1/4}/2 − log2` and `Nat.sqrt m ≥ √m/2`);
+  three term bounds `L/m ≤ 2L e^{-L^{1/4}/2}`, `L/√m ≤ √2 L e^{-L^{1/4}/4}`,
+  `8(C+1)L e^{...}(1+log m) ≤ 16(C+1)L² e^{-(c/(2√2))L^{1/8}}` (using `1+log m ≤ 2L`).
+
+This completes the truncation-error input of the quantitative Lemma 15.7a. Next: assemble
+`Σ_{n≤u} Λ₁(n) = u + O(u·η + U log u)` uniformly for `u ∈ [⌈X₀·vaughanU N⌉, N]` from
+`sum_vaughanLambda1_partial_main_form` + `M1Nat→0`, `BNat→−1`, η₁; then `L₁(t) = 1/t + o(1/t)`.
+
+Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
