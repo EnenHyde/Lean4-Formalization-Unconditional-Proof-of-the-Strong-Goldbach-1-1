@@ -5760,3 +5760,32 @@ After `hpole`, the Type-II interface axiom is reduced *solely* to the smooth-lay
 (`hsmooth`, the strict-remainder dictionary).
 
 Full build green (8774 jobs), verify 90/90, 0 sorry, 7 axioms; 94,354 lines.
+
+## 234. Round 265 (asymptotic inputs for `hpole` — six auxiliary lemmas)
+
+New in `Goldbach/Chapter19c_V31Difference.lean` (238 → 357 lines, 6 declarations):
+
+* `tendsto_M1U_paramP : M1U(paramP N) → 0` (`M1U_tendsto_zero_real ∘ arcCutoff_tendsto_atTop`);
+* `eventually_abs_M1U_paramP_le_one`;
+* `tendsto_logN_atTop`;
+* **`tendsto_logN_div_paramP : logN/paramP → 0`** (from `logN²/paramP → 0` divided by
+  `logN → ∞`);
+* `eventually_log_two_mul_le : log(2N) ≤ 4·logN` (`N ≥ 3`);
+* **`eventually_residuePhiDeriv_one_norm_le : ‖Φ'(1)‖ ≤ 1000·P·L³`**
+  (`residuePhiDeriv_one_norm_le` + `sum_abs_kappa_Icc_le` + `(1+log(N+1))² ≤ 25L²`).
+
+These are exactly the "ratio-to-zero" inputs identified in §233's ledger.
+
+### Plan (r266): finish `hpole`
+
+1. `eventually_residuePhiDeriv_two_norm_le_ratio : ‖Φ'(2)‖ ≤ 10³·N·L²/P`
+   (from `residuePhiDeriv_two_norm_le`: `10NL/P ≤ NL²/P`, `(5/2)L·2Q(1+log) ≤ 25NL²/P`, `3/N ≤ 1`);
+2. `eventually_zeroPhi_sum_le : ‖Σ_ρ (m_ρ/(Lρ))Φ(ρ)‖ ≤ 10³·S·P·L²`, `S = Σ_ρ‖m_ρ‖`
+   (`residuePhi_norm_le_of_lt_one`: `‖Φ(ρ)‖ ≤ 2^{β−1}Σ|κ| ≤ PL²`, `β = Re ρ < 1`);
+3. assemble `hpole` by squeezing the six-term majorant
+   `9‖A‖L/P + 10³‖B‖L²/P + 10³‖C‖L⁴/N·(P?) + ‖g0‖‖Φ(1)‖L/N + ‖R1‖L/N + 10³‖c3‖S·PL³/N`
+   (each summand `→ 0` by the lemmas above plus `tendsto_paramP_log4_div_N`, `R1_target`,
+   `residuePhi_tendsto_zero`);
+4. combine with `Vmin_31_of_pole_and_smooth` ⇒ V31 axiom ⟺ `hsmooth`.
+
+Full build green (8774 jobs), verify 90/90, 0 sorry, 7 axioms; 94,472 lines.

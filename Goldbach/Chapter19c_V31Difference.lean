@@ -235,4 +235,122 @@ theorem sum_kappa_epsilonMPole_eq (N : ℕ) :
   simp only [A, B, C]
   ring
 
+/-- `M1U(paramP N) → 0`. -/
+lemma tendsto_M1U_paramP : Tendsto (fun N : ℕ => M1U (paramP N)) atTop (nhds 0) := by
+  have hP : Tendsto (fun N : ℕ => paramP N) atTop atTop := arcCutoff_tendsto_atTop
+  exact M1U_tendsto_zero_real.comp hP
+
+/-- Eventually `|M1U(paramP N)| ≤ 1`. -/
+lemma eventually_abs_M1U_paramP_le_one :
+    ∀ᶠ N : ℕ in atTop, |M1U (paramP N)| ≤ 1 := by
+  have h := (tendsto_M1U_paramP.norm).eventually
+    (eventually_le_nhds (by norm_num : ‖(0:ℝ)‖ < 1))
+  filter_upwards [h] with N hN
+  simpa [Real.norm_eq_abs] using hN
+
+/-- `log N → ∞`. -/
+lemma tendsto_logN_atTop : Tendsto (fun N : ℕ => logN N) atTop atTop := by
+  have h1 : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have h2 : Tendsto (fun x : ℝ => Real.log x) atTop atTop := Real.tendsto_log_atTop
+  have h3 : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop := h2.comp h1
+  simpa [logN] using h3
+
+/-- `log N / paramP N → 0`. -/
+lemma tendsto_logN_div_paramP : Tendsto (fun N : ℕ => logN N / paramP N) atTop (nhds 0) := by
+  have h2 : Tendsto (fun N : ℕ => (logN N) ^ 2 / paramP N) atTop (nhds 0) :=
+    tendsto_logN_sq_div_paramP_zero
+  have heq : ∀ᶠ N : ℕ in atTop, logN N / paramP N = ((logN N) ^ 2 / paramP N) / logN N := by
+    filter_upwards [Filter.eventually_gt_atTop 1] with N hN
+    have hLne : logN N ≠ 0 := by
+      have h : 0 < logN N := by
+        unfold logN
+        exact Real.log_pos (by exact_mod_cast hN)
+      exact ne_of_gt h
+    field_simp
+  have hdiv : Tendsto (fun N : ℕ => ((logN N) ^ 2 / paramP N) / logN N) atTop (nhds 0) := by
+    have := h2.div_atTop tendsto_logN_atTop
+    simpa using this
+  exact hdiv.congr' (heq.mono (fun N h => h.symm))
+
+/-- Eventually `log(2N) ≤ 4·log N`. -/
+lemma eventually_log_two_mul_le (N : ℕ) (hN : 3 ≤ N) :
+    Real.log (2 * (N:ℝ)) ≤ 4 * logN N := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1:ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 3 ≤ N)
+    have h := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hsplit : Real.log (2 * (N:ℝ)) = Real.log 2 + logN N := by
+    rw [Real.log_mul (by norm_num) (ne_of_gt hNpos)]
+    rfl
+  have h2 : Real.log 2 ≤ logN N := by
+    unfold logN
+    exact Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : 2 ≤ N))
+  linarith
+
+/-- Eventually `‖Φ'(1)‖ ≤ 1000·paramP·L³`. -/
+lemma eventually_residuePhiDeriv_one_norm_le :
+    ∀ᶠ N : ℕ in atTop, ‖residuePhiDeriv N 1‖ ≤ 1000 * paramP N * (logN N) ^ 3 := by
+  filter_upwards [Goldbach.EvenMoment.eventually_paramP_pow4_le', paramP_sq_le_eventually,
+    Filter.eventually_gt_atTop 4] with N hP4 hP2 hN4
+  have hN2 : 2 ≤ N := by omega
+  have hP1 : (1:ℝ) ≤ paramP N := paramP_ge_one N
+  have hPpos : (0:ℝ) < paramP N := paramP_pos N
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hL1 : (1:ℝ) ≤ logN N := by
+    unfold logN
+    have h3 : (3:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 3 ≤ N)
+    have h := Real.log_le_log (by norm_num : (0:ℝ) < 3) h3
+    linarith [Real.log_three_gt_d9]
+  have hlog2 := eventually_log_two_mul_le N (by omega)
+  have hlogN1 : Real.log ((N+1:ℕ):ℝ) ≤ 4 * logN N := by
+    have hle : Real.log ((N+1:ℕ):ℝ) ≤ Real.log (2 * (N:ℝ)) := by
+      apply Real.log_le_log (by positivity)
+      have : ((N+1:ℕ):ℝ) ≤ 2*(N:ℝ) := by exact_mod_cast (by omega : N+1 ≤ 2*N)
+      linarith
+    linarith
+  have hsum := sum_abs_kappa_Icc_le N hP2
+  have hsq : (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2 ≤ 25 * (logN N) ^ 2 := by
+    have hlogN1nn : (0:ℝ) ≤ Real.log ((N+1:ℕ):ℝ) :=
+      Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N+1))
+    have h1' : (1 + Real.log ((N+1:ℕ):ℝ)) ≤ 5 * logN N := by linarith
+    have h2' : (0:ℝ) ≤ 1 + Real.log ((N+1:ℕ):ℝ) := by linarith
+    nlinarith [h1', h2', hL1]
+  have h1 := residuePhiDeriv_one_norm_le N hN2
+  have hsum' : (∑ k ∈ Finset.Icc (2 - (N:ℤ)) (N:ℤ), |kappa N k|)
+      ≤ 100 * paramP N * (logN N) ^ 2 := by
+    set x : ℝ := paramP N * (2 / Real.pi) * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2 with hx
+    have hsum_le : (∑ k ∈ Finset.Icc (2 - (N:ℤ)) (N:ℤ), |kappa N k|) ≤ 1 + x := by
+      refine hsum.trans (le_of_eq ?_)
+      rw [hx]
+    have hx_le : x ≤ 25 * (paramP N * (logN N) ^ 2) := by
+      rw [hx]
+      have h2pi : (2 / Real.pi) ≤ 1 := by
+        rw [div_le_one (by positivity)]
+        linarith [Real.pi_gt_three]
+      have hP_coef : paramP N * (2 / Real.pi) ≤ paramP N :=
+        mul_le_of_le_one_right hPpos.le h2pi
+      have hstep : paramP N * (2 / Real.pi) * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2
+          ≤ paramP N * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2 :=
+        mul_le_mul_of_nonneg_right hP_coef (by positivity)
+      refine hstep.trans ?_
+      calc paramP N * (1 + Real.log ((N+1:ℕ):ℝ)) ^ 2
+          ≤ paramP N * (25 * (logN N) ^ 2) :=
+            mul_le_mul_of_nonneg_left hsq hPpos.le
+        _ = 25 * (paramP N * (logN N) ^ 2) := by ring
+    have hone : (1:ℝ) ≤ paramP N * (logN N) ^ 2 := by
+      have hsq1 : (1:ℝ) ≤ (logN N) ^ 2 := by nlinarith [hL1]
+      nlinarith [hP1, hsq1, hPpos]
+    have hq0 : (0:ℝ) ≤ paramP N * (logN N) ^ 2 := by positivity
+    linarith [hsum_le, hx_le, hone, hq0]
+  calc ‖residuePhiDeriv N 1‖
+      ≤ Real.log (2 * (N:ℝ)) * ∑ k ∈ Finset.Icc (2 - (N:ℤ)) (N:ℤ), |kappa N k| := h1
+    _ ≤ (4 * logN N) * (100 * paramP N * (logN N) ^ 2) := by
+        apply mul_le_mul hlog2 hsum' (by positivity) (by positivity)
+    _ = 400 * paramP N * (logN N) ^ 3 := by ring
+    _ ≤ 1000 * paramP N * (logN N) ^ 3 := by
+        have h2 : (0:ℝ) ≤ paramP N * (logN N) ^ 3 := by positivity
+        nlinarith
+
 end Goldbach
