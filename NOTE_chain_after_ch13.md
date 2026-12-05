@@ -4746,3 +4746,22 @@ Step-4 difference-term estimate**; each of the six monomials has an integral bou
 Also re-pushed the pending r230 commit (network recovered: `1125d6d..dd7b5a6`).
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 90,771 lines.
+## 202. Round 232 (continuity/integrability of the Type-I Mellin majorant)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (819 → 931 lines, plus `open MeasureTheory`):
+
+* `continuousOn_pos_of_mem_uIcc` and the three continuity helpers on `Icc a 1` (`0 < a ≤ 1`):
+  `continuousOn_const_mul_rpow`, `continuousOn_const_mul_exp_mul_rpow`,
+  `continuousOn_const_mul_log_mul_rpow` (the last one handles `1 + log(1/t)` via `ContinuousOn.log`);
+* **`L1tErrorMellinMajorant`**: the six-term monomial majorant of the r231 pointwise estimate as a
+  named definition;
+* `L1tErrorEnv_mellin_pointwise_majorant'`: the r231 estimate restated in terms of that definition;
+* **`L1tErrorMellinMajorant_continuousOn`**: continuous on `Icc (1/N) 1`
+  (dispatch over the six pieces with `fin`-free explicit `ContinuousOn.add` chain and `congr`).
+
+This supplies the `ContinuousOn`/`IntervalIntegrable` side conditions needed by
+`intervalIntegral.integral_mono_on` in the Step-4 assembly. (`ContinuousOn.intervalIntegrable` itself is
+used directly at the assembly site; a standalone integrability lemma was dropped because of a
+`IsLocallyFiniteMeasure volume` instance-resolution issue in the module context.)
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 90,883 lines.

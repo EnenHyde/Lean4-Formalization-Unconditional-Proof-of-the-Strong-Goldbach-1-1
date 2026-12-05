@@ -20,6 +20,8 @@ open scoped BigOperators
 open Filter
 
 noncomputable section
+open MeasureTheory
+
 
 /-! ## The `D̃_{1,1}` mean-pole model of `§15.3` -/
 
@@ -817,3 +819,113 @@ lemma L1tErrorEnv_mellin_pointwise_majorant (X₁ : ℝ) (N J : ℕ) (σ t : ℝ
         + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1)) := by
         rw [hη, hV, hCE, hh, hb, hc]
         ring
+
+/-! ## Continuity helpers on `Icc a 1` (`0 < a ≤ 1`) -/
+
+lemma continuousOn_pos_of_mem_uIcc {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
+    ∀ x ∈ Set.uIcc a 1, (0:ℝ) < x := by
+  intro x hx
+  rw [Set.uIcc_of_le ha1, Set.mem_Icc] at hx
+  exact lt_of_lt_of_le ha hx.1
+
+lemma continuousOn_const_mul_rpow (c r a : ℝ) (ha : 0 < a) (ha1 : a ≤ 1) :
+    ContinuousOn (fun t : ℝ => c * t ^ r) (Set.uIcc a 1) := by
+  apply ContinuousOn.mul continuousOn_const
+  exact ContinuousOn.rpow_const (by fun_prop)
+    (fun x hx => Or.inl (ne_of_gt (continuousOn_pos_of_mem_uIcc ha ha1 x hx)))
+
+lemma continuousOn_const_mul_exp_mul_rpow (c r a : ℝ) (N : ℕ)
+    (ha : 0 < a) (ha1 : a ≤ 1) :
+    ContinuousOn (fun t : ℝ => c * (Real.exp (-((N:ℝ) * t)) * t ^ r)) (Set.uIcc a 1) := by
+  apply ContinuousOn.mul continuousOn_const
+  apply ContinuousOn.mul (by fun_prop)
+  exact ContinuousOn.rpow_const (by fun_prop)
+    (fun x hx => Or.inl (ne_of_gt (continuousOn_pos_of_mem_uIcc ha ha1 x hx)))
+
+lemma continuousOn_const_mul_log_mul_rpow (c r a : ℝ) (ha : 0 < a) (ha1 : a ≤ 1) :
+    ContinuousOn (fun t : ℝ => c * ((1 + Real.log (1 / t)) * t ^ r)) (Set.uIcc a 1) := by
+  apply ContinuousOn.mul continuousOn_const
+  apply ContinuousOn.mul ?_ ?_
+  · apply ContinuousOn.add continuousOn_const
+    apply ContinuousOn.log
+    · apply ContinuousOn.div continuousOn_const (by fun_prop)
+      intro x hx
+      exact ne_of_gt (continuousOn_pos_of_mem_uIcc ha ha1 x hx)
+    · intro x hx
+      exact div_ne_zero one_ne_zero (ne_of_gt (continuousOn_pos_of_mem_uIcc ha ha1 x hx))
+  · exact ContinuousOn.rpow_const (by fun_prop)
+      (fun x hx => Or.inl (ne_of_gt (continuousOn_pos_of_mem_uIcc ha ha1 x hx)))
+
+/-- The six-term monomial majorant of the Type-I Mellin error (right-hand side of r231). -/
+noncomputable def L1tErrorMellinMajorant (X₁ : ℝ) (N J : ℕ) (σ t : ℝ) : ℝ :=
+  2 * (Real.exp (-((N:ℝ) * t)) * t ^ (σ - 3))
+    + 4 * eta1Quant N * t ^ (σ - 3)
+    + 288 * (vaughanU N * (1 + Real.log (1 / t)) * t ^ (σ - 2))
+    + 2 * ((((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+          * ((((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2)) * t ^ (σ - 1))
+    + 2 * ((eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+          * Real.exp (-((N:ℝ) * t)) * t ^ (σ - 2))
+    + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1))
+
+/-- Restatement of the r231 pointwise majorant in terms of `L1tErrorMellinMajorant`. -/
+lemma L1tErrorEnv_mellin_pointwise_majorant' (X₁ : ℝ) (N J : ℕ) (σ t : ℝ) (ht0 : 0 < t) :
+    t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ L1tErrorMellinMajorant X₁ N J σ t := by
+  unfold L1tErrorMellinMajorant
+  exact L1tErrorEnv_mellin_pointwise_majorant X₁ N J σ t ht0
+
+/-- `L1tErrorMellinMajorant` is continuous on `Icc (1/N) 1`. -/
+lemma L1tErrorMellinMajorant_continuousOn (X₁ : ℝ) (N J : ℕ) (σ : ℝ)
+    (hN : 1 ≤ N) : ContinuousOn (fun t : ℝ => L1tErrorMellinMajorant X₁ N J σ t)
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast hN
+  set η := eta1Quant N with hη
+  set V := vaughanU N with hV
+  set CE : ℝ := (Real.log (N:ℝ) + 1) * (1 + Real.log V) + 1 with hCE
+  set hnn : ℝ := ((((⌈X₁ * V⌉₊ : ℕ) : ℝ))) ^ 2 with hh
+  set b : ℝ := η * (N:ℝ) + 12 * V * (1 + Real.log ((N:ℝ) + 2)) with hb
+  set c : ℝ := 1 / (Nat.factorial J : ℝ) + 1 with hc
+  have hfun : (fun t : ℝ => L1tErrorMellinMajorant X₁ N J σ t)
+      = fun t : ℝ => 2 * (Real.exp (-((N:ℝ) * t)) * t ^ (σ - 3))
+          + 4 * η * t ^ (σ - 3)
+          + 288 * (V * (1 + Real.log (1 / t)) * t ^ (σ - 2))
+          + 2 * (CE * hnn) * t ^ (σ - 1)
+          + 2 * (b * Real.exp (-((N:ℝ) * t))) * t ^ (σ - 2)
+          + c * (N:ℝ) ^ (J + 2) * t ^ (σ + J - 1) := by
+    funext t
+    unfold L1tErrorMellinMajorant
+    rw [hη, hV, hCE, hh, hb, hc]
+    ring
+  rw [hfun]
+  have h1 : ContinuousOn (fun t : ℝ => 2 * (Real.exp (-((N:ℝ) * t)) * t ^ (σ - 3)))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    continuousOn_const_mul_exp_mul_rpow 2 (σ - 3) (1/(N:ℝ)) N ha ha1
+  have h2 : ContinuousOn (fun t : ℝ => 4 * η * t ^ (σ - 3))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    continuousOn_const_mul_rpow (4 * η) (σ - 3) (1/(N:ℝ)) ha ha1
+  have h3 : ContinuousOn (fun t : ℝ => 288 * (V * (1 + Real.log (1 / t)) * t ^ (σ - 2)))
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+    have h := continuousOn_const_mul_log_mul_rpow (288 * V) (σ - 2) (1/(N:ℝ)) ha ha1
+    refine h.congr ?_
+    intro t _
+    ring
+  have h4 : ContinuousOn (fun t : ℝ => 2 * (CE * hnn) * t ^ (σ - 1))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    continuousOn_const_mul_rpow (2 * (CE * hnn)) (σ - 1) (1/(N:ℝ)) ha ha1
+  have h5 : ContinuousOn (fun t : ℝ => 2 * (b * Real.exp (-((N:ℝ) * t))) * t ^ (σ - 2))
+      (Set.uIcc (1/(N:ℝ)) 1) := by
+    have h := continuousOn_const_mul_exp_mul_rpow (2 * b) (σ - 2) (1/(N:ℝ)) N ha ha1
+    refine h.congr ?_
+    intro t _
+    ring
+  have h6 : ContinuousOn (fun t : ℝ => c * (N:ℝ) ^ (J + 2) * t ^ (σ + J - 1))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    continuousOn_const_mul_rpow (c * ((N:ℝ) ^ (J + 2))) (σ + J - 1) (1/(N:ℝ)) ha ha1
+  have hsum := ((((h1.add h2).add h3).add h4).add h5).add h6
+  exact hsum.congr (fun t _ => by simp only [Pi.add_apply])
+
