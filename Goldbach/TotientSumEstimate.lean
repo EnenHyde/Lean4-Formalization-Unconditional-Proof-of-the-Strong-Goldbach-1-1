@@ -393,3 +393,290 @@ lemma sum_muSq_range_close (N : ℕ) (hN : 1 ≤ N) :
     linarith
   rw [hEq, abs_neg]
   exact htail
+
+/-- Floor-difference bound: `|⌊M/d⌋ − M/d| < 1`. -/
+lemma abs_cast_div_sub_div_lt_one (M : ℕ) (d : ℕ) (hd : 0 < d) :
+    |((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)| < 1 := by
+  have hdR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
+  have hfloor_le : ((M / d : ℕ) : ℝ) ≤ (M : ℝ) / (d : ℝ) := Nat.cast_div_le
+  have hlt : (M : ℝ) < (d : ℝ) * (((M / d : ℕ) : ℝ) + 1) := by
+    have h := Nat.lt_mul_div_succ M hd
+    have hcast : ((d * (M / d + 1) : ℕ) : ℝ) = (d : ℝ) * (((M / d : ℕ) : ℝ) + 1) := by
+      push_cast
+      ring
+    rw [← hcast]
+    exact_mod_cast h
+  have hdiff_lt : (M : ℝ) / (d : ℝ) < ((M / d : ℕ) : ℝ) + 1 := by
+    rw [div_lt_iff₀ hdR]
+    linarith
+  rw [abs_of_nonpos (sub_nonpos.mpr hfloor_le)]
+  linarith
+
+/-- `Σ_{n<N} φ(n)/n = (6/π²)N + O(log N)` (Nat version, explicit bound). -/
+lemma sum_totient_div_sub_main_bound (N : ℕ) (hN : 1 ≤ N) :
+    |(∑ n ∈ Finset.range N, (Nat.totient n : ℝ) / (n : ℝ)) - 6 / Real.pi ^ 2 * (N : ℝ)|
+      ≤ Real.log (N : ℝ) + 6 := by
+  rcases Nat.lt_or_ge N 2 with hN1 | hN2
+  · -- N = 1
+    have hN1' : N = 1 := by omega
+    subst hN1'
+    have hsum0 : (∑ n ∈ Finset.range 1, (Nat.totient n : ℝ) / (n : ℝ)) = 0 := by
+      rw [Finset.sum_range_one]
+      simp
+    rw [hsum0]
+    have hpi_sq : (0 : ℝ) < Real.pi ^ 2 := by positivity
+    have h6 : 6 / Real.pi ^ 2 ≤ 6 := by
+      rw [div_le_iff₀ hpi_sq]
+      nlinarith [Real.pi_gt_three]
+    have habs : |(0 : ℝ) - 6 / Real.pi ^ 2 * ((1 : ℕ) : ℝ)| = 6 / Real.pi ^ 2 := by
+      rw [Nat.cast_one, mul_one, zero_sub, abs_neg,
+        abs_of_pos (by positivity : (0:ℝ) < 6 / Real.pi ^ 2)]
+    rw [habs]
+    have hlog1 : Real.log ((1 : ℕ) : ℝ) = 0 := by simp
+    rw [hlog1]
+    linarith
+  · have hN2' : 2 ≤ N := hN2
+    set M : ℕ := N - 1 with hMdef
+    have hM1 : 1 ≤ M := by omega
+    -- range N = {0} ∪ Icc 1 M
+    have hrange : Finset.range N = insert 0 (Finset.Icc 1 M) := by
+      ext k
+      simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+      constructor
+      · intro hk
+        by_cases h0 : k = 0
+        · left; exact h0
+        · right; omega
+      · intro hk
+        rcases hk with rfl | ⟨h1, h2⟩ <;> omega
+    have h0not : (0 : ℕ) ∉ Finset.Icc 1 M := by simp
+    have hsumrange : (∑ n ∈ Finset.range N, (Nat.totient n : ℝ) / (n : ℝ))
+        = ∑ n ∈ Finset.Icc 1 M, (Nat.totient n : ℝ) / (n : ℝ) := by
+      rw [hrange, Finset.sum_insert h0not]
+      simp
+    -- totient identity and divisor-sum swap
+    have hstep1 : (∑ n ∈ Finset.Icc 1 M, (Nat.totient n : ℝ) / (n : ℝ))
+        = ∑ n ∈ Finset.Icc 1 M, ∑ d ∈ n.divisors,
+            ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro n hn
+      rw [Finset.mem_Icc] at hn
+      exact totient_div_eq_sum_moebius n (by omega)
+    have hswap := sum_Icc_divisors_swap M (fun d => ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ))
+    -- split each term: f(d)·(M/d) = M·muSqFun d + f(d)·((M/d) − M/d)
+    have hsplit_sum : (∑ d ∈ Finset.Icc 1 M,
+          ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) * ((M / d : ℕ) : ℝ))
+        = M * (∑ d ∈ Finset.Icc 1 M, muSqFun d)
+          + ∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)) := by
+      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro d hd
+      rw [Finset.mem_Icc] at hd
+      have hd0 : d ≠ 0 := by omega
+      have hdR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
+      rw [muSqFun, if_neg hd0]
+      field_simp
+      ring
+    -- Icc 1 M sum of muSqFun = range (M+1) sum
+    have hIcc_eq : (∑ d ∈ Finset.Icc 1 M, muSqFun d)
+        = ∑ d ∈ Finset.range (M + 1), muSqFun d := by
+      have hr : Finset.range (M + 1) = insert 0 (Finset.Icc 1 M) := by
+        ext k
+        simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+        constructor
+        · intro hk
+          by_cases h0 : k = 0
+          · left; exact h0
+          · right; omega
+        · intro hk
+          rcases hk with rfl | ⟨h1, h2⟩ <;> omega
+      rw [hr, Finset.sum_insert h0not]
+      simp [muSqFun]
+    -- error estimate
+    have hterm_bound : ∀ d ∈ Finset.Icc 1 M,
+        |((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+            * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ))| ≤ 1 / (d : ℝ) := by
+      intro d hd
+      rw [Finset.mem_Icc] at hd
+      have hdpos : 0 < d := hd.1
+      have hdR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hdpos
+      have habs_mu : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ 1 := by
+        have h := ArithmeticFunction.abs_moebius_le_one (n := d)
+        have h1 : ((|ArithmeticFunction.moebius d| : ℤ) : ℝ) ≤ ((1 : ℤ) : ℝ) := by exact_mod_cast h
+        simpa using h1
+      have hdiff := abs_cast_div_sub_div_lt_one M d hdpos
+      rw [abs_mul, abs_div, abs_of_pos hdR]
+      have h1 : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| / (d : ℝ) ≤ 1 / (d : ℝ) :=
+        div_le_div_of_nonneg_right habs_mu hdR.le
+      have h2 : |((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)| ≤ 1 := le_of_lt hdiff
+      calc |((ArithmeticFunction.moebius d : ℤ) : ℝ)| / (d : ℝ)
+            * |((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)|
+          ≤ (1 / (d : ℝ)) * 1 := by
+            apply mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
+        _ = 1 / (d : ℝ) := by ring
+    have herr : |(∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+          * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)))|
+        ≤ 1 + Real.log (M : ℝ) := by
+      calc _ ≤ ∑ d ∈ Finset.Icc 1 M, |((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+            * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ))| := Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ d ∈ Finset.Icc 1 M, 1 / (d : ℝ) := Finset.sum_le_sum hterm_bound
+        _ ≤ 1 + Real.log (M : ℝ) := harmonic_Icc_le_log M
+    -- main mu-square sum closeness
+    have hclose := sum_muSq_range_close (M + 1) (by omega)
+    have hMu : |M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ)| ≤ 2 := by
+      rw [hIcc_eq]
+      have hMnn : (0 : ℝ) ≤ (M : ℝ) := by positivity
+      have hdiff : |(∑ d ∈ Finset.range (M + 1), muSqFun d) - 6 / Real.pi ^ 2| ≤ 2 / ((M : ℝ) + 1) := by
+        calc _ ≤ 2 / (((M + 1 : ℕ)) : ℝ) := hclose
+          _ = 2 / ((M : ℝ) + 1) := by rw [Nat.cast_add, Nat.cast_one]
+      have heq : M * (∑ d ∈ Finset.range (M + 1), muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ)
+          = (M : ℝ) * ((∑ d ∈ Finset.range (M + 1), muSqFun d) - 6 / Real.pi ^ 2) := by ring
+      rw [heq, abs_mul, abs_of_nonneg hMnn]
+      have h1 : (M : ℝ) * |(∑ d ∈ Finset.range (M + 1), muSqFun d) - 6 / Real.pi ^ 2|
+          ≤ (M : ℝ) * (2 / ((M : ℝ) + 1)) :=
+        mul_le_mul_of_nonneg_left hdiff hMnn
+      have h2 : (M : ℝ) * (2 / ((M : ℝ) + 1)) ≤ 2 := by
+        have hpos : (0 : ℝ) < (M : ℝ) + 1 := by positivity
+        rw [mul_div_assoc', div_le_iff₀ hpos]
+        nlinarith
+      linarith
+    -- assemble
+    have hdecomp : (∑ n ∈ Finset.range N, (Nat.totient n : ℝ) / (n : ℝ)) - 6 / Real.pi ^ 2 * (N : ℝ)
+        = (M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ))
+          + (∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)))
+          + 6 / Real.pi ^ 2 * ((M : ℝ) - (N : ℝ)) := by
+      rw [hsumrange, hstep1, hswap, hsplit_sum]
+      have hMN : (M : ℝ) = (N : ℝ) - 1 := by
+        rw [hMdef]; push_cast [Nat.cast_sub (by omega : 1 ≤ N)]; ring
+      rw [hMN]; ring
+    rw [hdecomp]
+    have hN_diff : |6 / Real.pi ^ 2 * ((M : ℝ) - (N : ℝ))| ≤ 2 := by
+      have hMN : (M : ℝ) - (N : ℝ) = -1 := by rw [hMdef]; push_cast [Nat.cast_sub (by omega : 1 ≤ N)]; ring
+      rw [hMN]
+      have hpi_sq : (0 : ℝ) < Real.pi ^ 2 := by positivity
+      have h6 : 6 / Real.pi ^ 2 ≤ 2 := by
+        rw [div_le_iff₀ hpi_sq]
+        nlinarith [Real.pi_gt_three]
+      rw [mul_neg, mul_one, abs_neg, abs_of_pos (by positivity : (0:ℝ) < 6 / Real.pi ^ 2)]
+      linarith
+    have htri : |(M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ))
+          + (∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)))
+          + 6 / Real.pi ^ 2 * ((M : ℝ) - (N : ℝ))|
+        ≤ |(M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ))|
+          + |(∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)))|
+          + |6 / Real.pi ^ 2 * ((M : ℝ) - (N : ℝ))| := by
+      have h1 := abs_add_le ((M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ))
+          + (∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ))))
+        (6 / Real.pi ^ 2 * ((M : ℝ) - (N : ℝ)))
+      have h2 := abs_add_le ((M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ)))
+        (∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)))
+      linarith
+    have hMleN : Real.log (M : ℝ) ≤ Real.log (N : ℝ) := by
+      apply Real.log_le_log (by positivity)
+      have : M ≤ N := by omega
+      exact_mod_cast this
+    have hfinal : |(M * (∑ d ∈ Finset.Icc 1 M, muSqFun d) - 6 / Real.pi ^ 2 * (M : ℝ))|
+          + |(∑ d ∈ Finset.Icc 1 M, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)
+              * (((M / d : ℕ) : ℝ) - (M : ℝ) / (d : ℝ)))|
+          + |6 / Real.pi ^ 2 * ((M : ℝ) - (N : ℝ))|
+        ≤ Real.log (N : ℝ) + 6 := by
+      linarith [hMu, herr, hN_diff, hMleN]
+    linarith [htri, hfinal]
+/-- The former axiom `totient_sum_estimate`: `Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)`. -/
+theorem totient_sum_estimate :
+    BigO (fun X : ℝ =>
+        (∑ q ∈ (Finset.range (⌈X⌉₊ + 1)).filter (fun q => 0 < q),
+          (Nat.totient q : ℝ) / (q : ℝ)) - 6 / Real.pi ^ 2 * X)
+      (fun X : ℝ => (Real.log X) ^ 2) := by
+  refine ⟨12, 3, by norm_num, ?_⟩
+  intro X hX
+  have hX3 : 3 ≤ X := hX
+  have hXpos : (0 : ℝ) < X := by linarith
+  have hlogX1 : 1 ≤ Real.log X := by
+    have hexp : Real.exp 1 ≤ (3 : ℝ) := by linarith [Real.exp_one_lt_three]
+    have hle : Real.log (Real.exp 1) ≤ Real.log X := Real.log_le_log (Real.exp_pos 1) (le_trans hexp hX3)
+    simpa [Real.log_exp] using hle
+  set N : ℕ := ⌈X⌉₊ with hNdef
+  have hXle : X ≤ (N : ℝ) := Nat.le_ceil X
+  have hN3 : 3 ≤ N := by
+    have : (3 : ℝ) ≤ (N : ℝ) := le_trans hX3 hXle
+    exact_mod_cast this
+  have hNlt : (N : ℝ) < X + 1 := Nat.ceil_lt_add_one hXpos.le
+  -- rewrite the filtered sum with N
+  have hsum_filter : (∑ q ∈ (Finset.range (⌈X⌉₊ + 1)).filter (fun q => 0 < q),
+        (Nat.totient q : ℝ) / (q : ℝ))
+      = ∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ) := by
+    rw [hNdef]
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro q hq
+    by_cases h0 : 0 < q
+    · rw [if_pos h0]
+    · rw [if_neg h0]
+      have hq0 : q = 0 := by omega
+      subst hq0
+      simp
+  change |(∑ q ∈ (Finset.range (⌈X⌉₊ + 1)).filter (fun q => 0 < q),
+      (Nat.totient q : ℝ) / (q : ℝ)) - 6 / Real.pi ^ 2 * X|
+    ≤ 12 * |(Real.log X) ^ 2|
+  rw [hsum_filter]
+  -- main Nat estimate for N+1
+  have hA : |(∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ))
+        - 6 / Real.pi ^ 2 * ((N : ℝ) + 1)| ≤ Real.log ((N : ℝ) + 1) + 6 := by
+    have h := sum_totient_div_sub_main_bound (N + 1) (by omega)
+    have hcast : ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 := by push_cast; ring
+    rwa [hcast] at h
+  -- difference of main terms
+  have hB : |6 / Real.pi ^ 2 * ((N : ℝ) + 1) - 6 / Real.pi ^ 2 * X| ≤ 2 := by
+    have hpi_sq : (0 : ℝ) < Real.pi ^ 2 := by positivity
+    have h6pos : (0 : ℝ) < 6 / Real.pi ^ 2 := by positivity
+    have hN1X : |((N : ℝ) + 1) - X| ≤ 2 := by
+      rw [abs_le]
+      constructor <;> linarith
+    calc |6 / Real.pi ^ 2 * ((N : ℝ) + 1) - 6 / Real.pi ^ 2 * X|
+        = 6 / Real.pi ^ 2 * |((N : ℝ) + 1) - X| := by
+          rw [← mul_sub, abs_mul, abs_of_pos h6pos]
+      _ ≤ 6 / Real.pi ^ 2 * 2 := by
+          apply mul_le_mul_of_nonneg_left hN1X h6pos.le
+      _ ≤ 2 := by
+          have hle : 6 / Real.pi ^ 2 ≤ 1 := by
+            rw [div_le_iff₀ hpi_sq]
+            nlinarith [Real.pi_gt_three]
+          linarith
+  -- triangle assembly
+  have hmain : |(∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ))
+        - 6 / Real.pi ^ 2 * X|
+      ≤ |(∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ))
+            - 6 / Real.pi ^ 2 * ((N : ℝ) + 1)|
+          + |6 / Real.pi ^ 2 * ((N : ℝ) + 1) - 6 / Real.pi ^ 2 * X| := by
+    have hsplit : (∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ))
+          - 6 / Real.pi ^ 2 * X
+        = ((∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ))
+            - 6 / Real.pi ^ 2 * ((N : ℝ) + 1))
+          + (6 / Real.pi ^ 2 * ((N : ℝ) + 1) - 6 / Real.pi ^ 2 * X) := by ring
+    rw [hsplit]
+    exact abs_add_le _ _
+  -- logarithmic comparison
+  have hlogN : Real.log ((N : ℝ) + 1) ≤ 2 * Real.log X := by
+    have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+    have h1 : (N : ℝ) + 1 ≤ 2 * X := by linarith
+    have h2 := Real.log_le_log hpos h1
+    have h3 : Real.log (2 * X) = Real.log 2 + Real.log X :=
+      Real.log_mul (by norm_num) hXpos.ne'
+    have hlog2 : Real.log 2 ≤ Real.log X :=
+      Real.log_le_log (by norm_num) (by linarith : (2 : ℝ) ≤ X)
+    linarith
+  have hlogX2 : Real.log X ≤ (Real.log X) ^ 2 := by nlinarith [hlogX1]
+  have htarget : |(Real.log X) ^ 2| = (Real.log X) ^ 2 := abs_of_nonneg (sq_nonneg _)
+  rw [htarget]
+  calc |(∑ q ∈ Finset.range (N + 1), (Nat.totient q : ℝ) / (q : ℝ))
+        - 6 / Real.pi ^ 2 * X|
+      ≤ (Real.log ((N : ℝ) + 1) + 6) + 2 := by linarith [hmain, hA, hB]
+    _ ≤ (2 * Real.log X + 6) + 2 := by linarith [hlogN]
+    _ ≤ 12 * (Real.log X) ^ 2 := by nlinarith [hlogX1, hlogX2]

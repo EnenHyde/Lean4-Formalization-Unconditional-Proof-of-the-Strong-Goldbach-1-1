@@ -222,12 +222,6 @@ axiom pnt_third_order :
 def chebyshevPsiAP (x : ℝ) (q a : ℕ) : ℝ :=
   ∑ n ∈ (Finset.range (⌊x⌋₊ + 1)).filter (fun n => n % q = a % q), vonMangoldt n
 
-/-- Standard totient sum estimate: Σ_{q≤X} φ(q)/q = (6/π²)X + O(log² X). External
-    (used for the major-arc measure Lemma 6.5). -/
-axiom totient_sum_estimate :
-    BigO (fun X : ℝ => (∑ q ∈ (Finset.range (⌈X⌉₊ + 1)).filter (fun q => 0 < q),
-      (Nat.totient q : ℝ) / (q : ℝ)) - 6 / Real.pi ^ 2 * X)
-      (fun X : ℝ => (Real.log X) ^ 2)
 
 /-- Theorem 3.6 (Siegel–Walfisz; original L47795): for any `A > 0`, `q ≤ (log N)^{2A}`, `(a,q)=1`,
 `ψ(N;q,a) = N/φ(q) + O_A(N exp(−c_A√log N))`, where `c_A > 0` depends on `A` and is **ineffective**.

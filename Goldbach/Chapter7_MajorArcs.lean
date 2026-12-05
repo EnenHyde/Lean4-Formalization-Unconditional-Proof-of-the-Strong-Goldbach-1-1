@@ -1,4 +1,5 @@
 import Goldbach.Literature
+import Goldbach.TotientSumEstimate
 
 /-!
 # Chapter 7: Construction of the Major Arcs

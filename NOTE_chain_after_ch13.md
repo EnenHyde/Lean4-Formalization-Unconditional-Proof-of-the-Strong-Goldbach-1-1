@@ -4285,3 +4285,18 @@ Two more pieces of `totient_sum_estimate` landed in `Goldbach/TotientSumEstimate
 * `sum_muSq_range_close (N) (1 ≤ N)`: `|Σ_{d<N} μ(d)/d² − 6/π²| ≤ 2/N` — combine `hasSum_mu_div_sq` with `Summable.sum_add_tsum_nat_add N` and the r198 tail bound `muSqFun_tail_le`.
 
 Current state: 9 axioms (4 interface + 5 classical), 0 sorry, full build green, verify 85/85, 65 modules / 66 files / 86,906 lines. Remaining for the axiom replacement: assemble `|Σ_{n<N} φ(n)/n − 6N/π²| ≤ log N + 6` from `totient_div_eq_sum_moebius` + `sum_Icc_divisors_swap` + `sum_muSq_range_close` + `harmonic_Icc_le_log`, then the real-X (ceil) version, then delete the axiom from `Literature.lean` and import the module in Chapters 7 and 21.
+
+## 175. Round 200-201 (AXIOM DELETED: totient_sum_estimate, 9 -> 8)
+
+The former classical axiom `totient_sum_estimate` (`Σ_{q≤X} φ(q)/q = (6/π²)X + O((log X)²)`, `Literature.lean`) is now **proved as a theorem** in `Goldbach/TotientSumEstimate.lean` (early module: imports only `Goldbach.Literature` + mathlib), and the axiom is deleted from `Literature.lean`. Chapters 7 and 21 import the new module (same theorem name, so use sites unchanged).
+
+Proof chain (all in `TotientSumEstimate.lean`):
+* `hasSum_mu_div_sq`: `Σ_n μ(n)/n² = 6/π²` (Euler products, r193);
+* `totient_div_eq_sum_moebius` (`φ(n)/n = Σ_{d|n} μ(d)/d`, Möbius inversion) + `sum_Icc_divisors_swap` (r194–195);
+* `muSqFun_tail_le` (`|Σ_k μ(N+k)/(N+k)²| ≤ 2/N`), `sum_muSq_range_close` (`|Σ_{d<N} μ/d² − 6/π²| ≤ 2/N`);
+* `harmonic_Icc_le_log` (`Σ_{d≤M} 1/d ≤ 1 + log M`);
+* `abs_cast_div_sub_div_lt_one` (`|⌊M/d⌋ − M/d| < 1`);
+* `sum_totient_div_sub_main_bound`: `|Σ_{n<N} φ(n)/n − (6/π²)N| ≤ log N + 6`;
+* `totient_sum_estimate` (real X, `⌈X⌉₊`): the axiom's exact `BigO` statement, with explicit `C = 12`.
+
+Axiom count **9 -> 8** = 4 interface (`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) + 4 classical (`vinogradov_korobov_L_bound`, `pnt_effective`, `pnt_third_order`, `siegel_walfisz`). Full build green (retry loop needed), 0 sorry, `#print axioms strong_goldbach_conjecture` unchanged (totient was not on the main chain). Docs updated (README/AUDIT/REPRODUCE: 8 axioms).

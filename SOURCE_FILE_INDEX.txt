@@ -44,7 +44,7 @@ Source file index - English edition, Chapters 1-22
     216  Goldbach/Chapter22_FinalAssembly.lean
    1192  Goldbach/Chapter5_WeightedSubstitution.lean
     425  Goldbach/Chapter6_MainTermIdentity.lean
-    935  Goldbach/Chapter7_MajorArcs.lean
+    936  Goldbach/Chapter7_MajorArcs.lean
    2445  Goldbach/Chapter8_CharacterDecomposition.lean
     137  Goldbach/Chapter8b_GaussConj.lean
    5023  Goldbach/Chapter9_PNTSmoothApproximation.lean
@@ -58,16 +58,16 @@ Source file index - English edition, Chapters 1-22
     157  Goldbach/Chapter9h_TchiClean.lean
    1090  Goldbach/Chapter9i_Exceptional.lean
     504  Goldbach/Definitions.lean
-    551  Goldbach/Literature.lean
+    545  Goldbach/Literature.lean
      43  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
    1178  Goldbach/PerronContour.lean
    3142  Goldbach/PerronD31.lean
    1221  Goldbach/SumLogSqPrimes.lean
   15122  Goldbach/SwWeighted.lean
-    395  Goldbach/TotientSumEstimate.lean
+    682  Goldbach/TotientSumEstimate.lean
     295  Goldbach/ZetaZeros.lean
      61  Goldbach.lean
   -------  ----
-  86906  total (66 Lean files)
+  87188  total (66 Lean files)
 
