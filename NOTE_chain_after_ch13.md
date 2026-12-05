@@ -5065,3 +5065,31 @@ Perron truncation error remains to be quantified (next brick).
    `rConvV11`, plus `V11_spectral_kappa`).
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,277 lines.
+
+## 215. Round 245 (quantitative Step-1 bound for `V^{(1,1)}` — §15.3 Step 1 complete)
+
+Added to `Goldbach/Chapter18c_TypeIPerron.lean` (408 → 557 lines, 4 declarations):
+
+* `phiHalfBase_not_int`: `N+k ± 1/2` is never an integer (parity argument in `ℤ`);
+* `phiHalfBase_div_ne_one`: the Perron argument `x/(m+n)` is never `1` — the half-integer kernel avoids
+  the `y = 1` endpoint (this is what makes the truncated Perron error uniform);
+* `phiHalfBase_div_pos`: positivity of the Perron argument;
+* **`D11_phiHalf_approx`**: for `c > 0`, `T > 0`,
+  ```
+  ‖ I•∫_{-T}^{T} D₁₁(c+it)·K(c+it) dt − 2πi·Σ_k κ(k)c_{N+k} ‖
+    ≤ Σ_{p∈phiHalfIdx} Σ_{q∈D11Idx} ‖w_p‖·‖c_q‖·2·y_{pq}^c/(|log y_{pq}|·T)
+  ```
+  proven by applying `perronVert_truncation_unified` pair by pair and the r244 indicator identity.
+
+This **completes paper §15.3 Step 1** in truncated-Perron form: the spectral sum `V^{(1,1)}` equals a
+contour integral of `D₁₁` against the entire half-integer kernel `K`, with an explicit truncation error.
+
+### Next bricks (r246)
+
+1. identify `Σ_k κ(k)c_{N+k} = VminComp (majorArcs N) N 1 1` in `Chapter20b_TypeITargets.lean`
+   (mirror of `rConv_eq_convDiag` for `rConvV11` + `kappaComplex_eq_kappa` + `V11_spectral_kappa`);
+2. Step 4: residue comparison of `D₁₁` against `tildeD11` (poles `s=2: −K(2)/L = −Φ(2)/L`,
+   `s=1: c₃K(1) = c₃Φ(1)`), the shifted-line bound and the `D₁₁ − tildeD11` difference estimate
+   (the r240–r242 Mellin bounds feed the difference term).
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,426 lines.

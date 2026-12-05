@@ -405,4 +405,153 @@ theorem D11_phiHalf_indicator_eq (N : ℕ) :
   rw [hw, hw', neg_mul]
   simpa [sub_eq_add_neg] using hpair
 
+
+/-- The half-integer kernel base is never an integer: `N+k ± 1/2` is a half-integer. -/
+lemma phiHalfBase_not_int (N : ℕ) (p : ℤ × Bool) (S : ℕ) :
+    phiHalfBase N p ≠ (S : ℝ) := by
+  rcases p with ⟨k, b⟩
+  intro h
+  cases b
+  · rw [phiHalfBase_false] at h
+    have h2 : (2 : ℝ) * (S : ℝ) = 2 * ((N : ℝ) + (k : ℝ)) - 1 := by
+      linarith [h]
+    have h2i : (2 : ℤ) * (S : ℤ) = 2 * ((N : ℤ) + k) - 1 := by exact_mod_cast h2
+    omega
+  · rw [phiHalfBase_true] at h
+    have h2 : (2 : ℝ) * (S : ℝ) = 2 * ((N : ℝ) + (k : ℝ)) + 1 := by
+      linarith [h]
+    have h2i : (2 : ℤ) * (S : ℤ) = 2 * ((N : ℤ) + k) + 1 := by exact_mod_cast h2
+    omega
+
+/-- The Perron argument `x/(m+n)` of the half-integer kernel is never `1`. -/
+lemma phiHalfBase_div_ne_one (N : ℕ) (p : ℤ × Bool) (q : ℕ × ℕ) (hq : q ∈ D11Idx N) :
+    phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) ≠ 1 := by
+  intro h
+  have hpos : (0 : ℝ) < ((q.1 + q.2 : ℕ) : ℝ) := D11_index_pos N q hq
+  have hx : phiHalfBase N p = ((q.1 + q.2 : ℕ) : ℝ) := by
+    rw [div_eq_one_iff_eq hpos.ne'] at h
+    linarith [h]
+  exact phiHalfBase_not_int N p (q.1 + q.2) hx
+
+/-- The Perron argument `x/(m+n)` of the half-integer kernel is positive. -/
+lemma phiHalfBase_div_pos (N : ℕ) (p : ℤ × Bool) (q : ℕ × ℕ) (hp : p ∈ phiHalfIdx N)
+    (hq : q ∈ D11Idx N) : 0 < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) :=
+  div_pos (phiHalfBase_pos N p hp) (D11_index_pos N q hq)
+
+/-- **Quantitative Step-1 bound for `V^{(1,1)}`** (paper §15.3 Step 1, truncated Perron form):
+the half-integer-kernel contour integral of `D₁₁` differs from the `κ`-weighted diagonal coefficient
+sum `Σ_k κ(k)c_{N+k}` by at most the explicit `O(y^c/(T|log y|))` Perron truncation error. -/
+theorem D11_phiHalf_approx (N : ℕ) {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 < T) :
+    ‖I • (∫ t : ℝ in (-T)..T, D11 N (c + t * I) * phiHalfKernel N (c + t * I))
+      - (2 * π * I : ℂ) * ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N k : ℂ) * D11Diag N (((N : ℤ) + k).toNat)‖
+      ≤ ∑ p ∈ phiHalfIdx N, ∑ q ∈ D11Idx N,
+          ‖phiHalfWeight N p‖ * ‖D11Coeff N q‖ *
+            (2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+              |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T)) := by
+  have hq0 : ∀ p ∈ phiHalfIdx N, ∀ q ∈ D11Idx N,
+      phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) ≠ 1 :=
+    fun p _ q hq => phiHalfBase_div_ne_one N p q hq
+  have hqpos : ∀ p ∈ phiHalfIdx N, ∀ q ∈ D11Idx N,
+      0 < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) :=
+    fun p hp q hq => phiHalfBase_div_pos N p q hp hq
+  have hpoint : ∀ p ∈ phiHalfIdx N, ∀ q ∈ D11Idx N,
+      ‖perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T
+        - (2 * π * I : ℂ) *
+          (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0)‖
+        ≤ 2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+            |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T) :=
+    fun p hp q hq =>
+      perronVert_truncation_unified _ (hqpos p hp q hq) (hq0 p hp q hq) hc hT
+  rw [D11_phiHalfKernel_perronVert_sum N (ne_of_gt hc) T, ← D11_phiHalf_indicator_eq N]
+  have hsplit : (∑ p ∈ phiHalfIdx N, phiHalfWeight N p *
+        ∑ q ∈ D11Idx N, D11Coeff N q *
+          perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T)
+      - (2 * π * I : ℂ) * (∑ p ∈ phiHalfIdx N, phiHalfWeight N p *
+        ∑ q ∈ D11Idx N, D11Coeff N q *
+          (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))
+      = ∑ p ∈ phiHalfIdx N, phiHalfWeight N p *
+          ((∑ q ∈ D11Idx N, D11Coeff N q *
+              perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T)
+            - (2 * π * I : ℂ) * (∑ q ∈ D11Idx N, D11Coeff N q *
+              (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))) := by
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro p hp
+    ring
+  rw [hsplit]
+  have hpair : ∀ p ∈ phiHalfIdx N,
+      ‖(∑ q ∈ D11Idx N, D11Coeff N q *
+          perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T)
+        - (2 * π * I : ℂ) * (∑ q ∈ D11Idx N, D11Coeff N q *
+          (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))‖
+      ≤ ∑ q ∈ D11Idx N, ‖D11Coeff N q‖ *
+          (2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+            |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T)) := by
+    intro p hp
+    have hEq : (∑ q ∈ D11Idx N, D11Coeff N q *
+          perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T)
+        - (2 * π * I : ℂ) * (∑ q ∈ D11Idx N, D11Coeff N q *
+          (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))
+        = ∑ q ∈ D11Idx N, D11Coeff N q *
+          (perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T
+            - (2 * π * I : ℂ) *
+              (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0)) := by
+      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro q hq
+      ring
+    rw [hEq]
+    calc ‖∑ q ∈ D11Idx N, D11Coeff N q *
+          (perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T
+            - (2 * π * I : ℂ) *
+              (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))‖
+        ≤ ∑ q ∈ D11Idx N, ‖D11Coeff N q *
+            (perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T
+              - (2 * π * I : ℂ) *
+                (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0))‖ :=
+          norm_sum_le _ _
+      _ = ∑ q ∈ D11Idx N, ‖D11Coeff N q‖ *
+            ‖perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T
+              - (2 * π * I : ℂ) *
+                (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0)‖ := by
+          apply Finset.sum_congr rfl
+          intro q hq
+          rw [norm_mul]
+      _ ≤ ∑ q ∈ D11Idx N, ‖D11Coeff N q‖ *
+            (2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+              |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T)) := by
+          apply Finset.sum_le_sum
+          intro q hq
+          exact mul_le_mul_of_nonneg_left (hpoint p hp q hq) (norm_nonneg _)
+  calc ‖∑ p ∈ phiHalfIdx N, phiHalfWeight N p *
+        ((∑ q ∈ D11Idx N, D11Coeff N q *
+            perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T)
+          - (2 * π * I : ℂ) * (∑ q ∈ D11Idx N, D11Coeff N q *
+            (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0)))‖
+      ≤ ∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p *
+          ((∑ q ∈ D11Idx N, D11Coeff N q *
+              perronVert (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ)) c T)
+            - (2 * π * I : ℂ) * (∑ q ∈ D11Idx N, D11Coeff N q *
+              (if (1 : ℝ) < phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ) then (1 : ℂ) else 0)))‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ *
+          ∑ q ∈ D11Idx N, ‖D11Coeff N q‖ *
+            (2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+              |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T)) := by
+        apply Finset.sum_le_sum
+        intro p hp
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left (hpair p hp) (norm_nonneg _)
+    _ = ∑ p ∈ phiHalfIdx N, ∑ q ∈ D11Idx N,
+          ‖phiHalfWeight N p‖ * ‖D11Coeff N q‖ *
+            (2 * (Real.exp (c * Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))) /
+              |Real.log (phiHalfBase N p / ((q.1 + q.2 : ℕ) : ℝ))| / T)) := by
+        apply Finset.sum_congr rfl
+        intro p hp
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro q hq
+        ring
+
 end
