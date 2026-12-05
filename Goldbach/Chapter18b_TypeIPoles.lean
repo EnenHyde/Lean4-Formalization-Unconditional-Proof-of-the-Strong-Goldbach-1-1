@@ -1209,3 +1209,144 @@ lemma integral_majorant_piece6_le (J N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 0
     ring
   rw [hform]
   simpa [mul_assoc] using h
+
+/-- **`§15.3` Step-4 difference-term Mellin bound**: the Mellin integral (weight `t^{σ−1}`) of the
+explicit Type-I error over `t ∈ [1/N, 1]` is bounded by the six monomial classes of r228–r229/r233. -/
+theorem L1tErrorEnv_mellin_integral_bound (X₁ : ℝ) (J N : ℕ) (σ : ℝ)
+    (hN : 1 ≤ N) (hσ1 : 1 < σ) (hσ2 : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ 2 * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 4 * eta1Quant N * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / σ)
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (σ - 1))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast hN
+  let F1 : ℝ → ℝ := fun t => 2 * (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 3))
+  let F2 : ℝ → ℝ := fun t => 4 * eta1Quant N * t ^ (σ - 3)
+  let F3 : ℝ → ℝ := fun t => 288 * (vaughanU N * (1 + Real.log (1/t)) * t ^ (σ - 2))
+  let F4 : ℝ → ℝ := fun t =>
+    2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+      * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * t ^ (σ - 1)
+  let F5 : ℝ → ℝ := fun t =>
+    2 * ((eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+      * Real.exp (-((N:ℝ)*t)) * t ^ (σ - 2))
+  let F6 : ℝ → ℝ := fun t =>
+    (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1))
+  -- pointwise majorization and monotonicity of the interval integral
+  have hpt : ∀ t ∈ Set.Icc (1/(N:ℝ)) 1,
+      t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ L1tErrorMellinMajorant X₁ N J σ t := by
+    intro t ht
+    exact L1tErrorEnv_mellin_pointwise_majorant' X₁ N J σ t (lt_of_lt_of_le ha ht.1)
+  have hcontOrig : ContinuousOn (fun t : ℝ => t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t)))
+      (Set.uIcc (1/(N:ℝ)) 1) :=
+    L1tErrorEnv_integrand_continuousOn X₁ J N σ (1/(N:ℝ)) ha ha1
+  have hmono : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ ∫ t in (1/(N:ℝ))..1, L1tErrorMellinMajorant X₁ N J σ t :=
+    intervalIntegral.integral_mono_on ha1 hcontOrig.intervalIntegrable
+      ((L1tErrorMellinMajorant_continuousOn X₁ N J σ hN).intervalIntegrable) hpt
+  -- explicitness of the majorant as the right-associated sum of the six pieces
+  have hform : (fun t : ℝ => L1tErrorMellinMajorant X₁ N J σ t)
+      = (fun t : ℝ => F1 t + (F2 t + (F3 t + (F4 t + (F5 t + F6 t))))) := by
+    funext t
+    unfold L1tErrorMellinMajorant
+    simp only [F1, F2, F3, F4, F5, F6]
+    ring
+  -- integrability of the six pieces
+  have i1 : IntervalIntegrable F1 volume (1/(N:ℝ)) 1 :=
+    (continuousOn_const_mul_exp_mul_rpow 2 (σ - 3) (1/(N:ℝ)) N ha ha1).intervalIntegrable
+  have i2 : IntervalIntegrable F2 volume (1/(N:ℝ)) 1 :=
+    (continuousOn_const_mul_rpow (4 * eta1Quant N) (σ - 3) (1/(N:ℝ)) ha ha1).intervalIntegrable
+  have i3 : IntervalIntegrable F3 volume (1/(N:ℝ)) 1 := by
+    have h := continuousOn_const_mul_log_mul_rpow (288 * vaughanU N) (σ - 2) (1/(N:ℝ)) ha ha1
+    exact (h.congr (by intro t _; simp only [F3]; ring)).intervalIntegrable
+  have i4 : IntervalIntegrable F4 volume (1/(N:ℝ)) 1 :=
+    (continuousOn_const_mul_rpow
+      (2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+        * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2))) (σ - 1) (1/(N:ℝ)) ha ha1).intervalIntegrable
+  have i5 : IntervalIntegrable F5 volume (1/(N:ℝ)) 1 := by
+    have h := continuousOn_const_mul_exp_mul_rpow
+      (2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2))))
+      (σ - 2) (1/(N:ℝ)) N ha ha1
+    exact (h.congr (by intro t _; simp only [F5]; ring)).intervalIntegrable
+  have i6 : IntervalIntegrable F6 volume (1/(N:ℝ)) 1 := by
+    have h := continuousOn_const_mul_rpow
+      ((1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2))) (σ + J - 1) (1/(N:ℝ)) ha ha1
+    exact (h.congr (by intro t _; simp only [F6]; ring)).intervalIntegrable
+  have i56 : IntervalIntegrable (fun t : ℝ => F5 t + F6 t) volume (1/(N:ℝ)) 1 := i5.add i6
+  have i456 : IntervalIntegrable (fun t : ℝ => F4 t + (F5 t + F6 t)) volume (1/(N:ℝ)) 1 :=
+    i4.add i56
+  have i3456 : IntervalIntegrable (fun t : ℝ => F3 t + (F4 t + (F5 t + F6 t))) volume
+      (1/(N:ℝ)) 1 := i3.add i456
+  have i23456 : IntervalIntegrable (fun t : ℝ => F2 t + (F3 t + (F4 t + (F5 t + F6 t))))
+      volume (1/(N:ℝ)) 1 := i2.add i3456
+  -- bounds for the six pieces (r236)
+  have b1 : ∫ t in (1/(N:ℝ))..1, F1 t
+      ≤ 2 * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ)) :=
+    integral_majorant_piece1_le N σ hN hσ2
+  have b2 : ∫ t in (1/(N:ℝ))..1, F2 t
+      ≤ 4 * eta1Quant N * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ)) :=
+    integral_majorant_piece2_le N σ hN hσ2
+  have b3 : ∫ t in (1/(N:ℝ))..1, F3 t
+      ≤ 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1))) :=
+    integral_majorant_piece3_le N σ hN hσ1
+  have b4 : ∫ t in (1/(N:ℝ))..1, F4 t
+      ≤ 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / σ) :=
+    integral_majorant_piece4_le X₁ N σ hN hσ1
+  have b5 : ∫ t in (1/(N:ℝ))..1, F5 t
+      ≤ 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (σ - 1)) :=
+    integral_majorant_piece5_le N σ hN hσ1
+  have b6 : ∫ t in (1/(N:ℝ))..1, F6 t
+      ≤ (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) :=
+    integral_majorant_piece6_le J N σ hN (by linarith)
+  -- split the integral of the majorant into the six pieces
+  have hsplit : ∫ t in (1/(N:ℝ))..1, L1tErrorMellinMajorant X₁ N J σ t
+      = (∫ t in (1/(N:ℝ))..1, F1 t) + ((∫ t in (1/(N:ℝ))..1, F2 t)
+        + ((∫ t in (1/(N:ℝ))..1, F3 t) + ((∫ t in (1/(N:ℝ))..1, F4 t)
+          + ((∫ t in (1/(N:ℝ))..1, F5 t) + (∫ t in (1/(N:ℝ))..1, F6 t))))) := by
+    rw [hform]
+    rw [intervalIntegral.integral_add i1 i23456]
+    rw [intervalIntegral.integral_add i2 i3456]
+    rw [intervalIntegral.integral_add i3 i456]
+    rw [intervalIntegral.integral_add i4 i56]
+    rw [intervalIntegral.integral_add i5 i6]
+  -- combine
+  have hcomb : (∫ t in (1/(N:ℝ))..1, F1 t) + ((∫ t in (1/(N:ℝ))..1, F2 t)
+        + ((∫ t in (1/(N:ℝ))..1, F3 t) + ((∫ t in (1/(N:ℝ))..1, F4 t)
+          + ((∫ t in (1/(N:ℝ))..1, F5 t) + (∫ t in (1/(N:ℝ))..1, F6 t)))))
+      ≤ 2 * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 4 * eta1Quant N * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / σ)
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (σ - 1))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) := by
+    nlinarith [b1, b2, b3, b4, b5, b6]
+  calc ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * (2 * (L1tErrorEnv X₁ N t / t)
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (J + 1) / t))
+      ≤ ∫ t in (1/(N:ℝ))..1, L1tErrorMellinMajorant X₁ N J σ t := hmono
+    _ = (∫ t in (1/(N:ℝ))..1, F1 t) + ((∫ t in (1/(N:ℝ))..1, F2 t)
+        + ((∫ t in (1/(N:ℝ))..1, F3 t) + ((∫ t in (1/(N:ℝ))..1, F4 t)
+          + ((∫ t in (1/(N:ℝ))..1, F5 t) + (∫ t in (1/(N:ℝ))..1, F6 t))))) := hsplit
+    _ ≤ 2 * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 4 * eta1Quant N * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ))
+        + 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1)))
+        + 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / σ)
+        + 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * (1 / (σ - 1))
+        + (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) := hcomb

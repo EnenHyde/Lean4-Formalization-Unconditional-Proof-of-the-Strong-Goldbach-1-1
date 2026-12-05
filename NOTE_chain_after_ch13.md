@@ -4829,3 +4829,28 @@ errors in the `Fin 6` vector / `simpa` shape reconciliation; it is deferred (rep
 committing the six verified lemmas).
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,163 lines.
+## 207. Round 237 (Step-4 difference-term Mellin bound — assembly complete)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1211 → 1352 lines) the central computation of §15.3 Step 4:
+
+**`L1tErrorEnv_mellin_integral_bound`**: for `1 < σ < 2`,
+```
+∫_{1/N}^1 t^{σ−1}(2·L1tErrorEnv/t + (1/J!+1)N^{J+2}t^{J+1}/t) dt
+  ≤ 2(1/N)^{σ−2}/(2−σ) + 4η(1/N)^{σ−2}/(2−σ) + 288V(1+log N)/(σ−1)
+    + 2C_E n₀²/σ + 2b/(σ−1) + (1/J!+1)N^{J+2}/(σ+J)
+```
+with `η = eta1Quant N`, `V = vaughanU N`, `C_E = (log N+1)(1+log V)+1`, `n₀² = ⌈X₁V⌉²`, `b = ηN+12V(1+log(N+2))`.
+
+Assembly route (third and successful attempt):
+1. `intervalIntegral.integral_mono_on` (r234 integrand continuity + r231/r232 pointwise majorant);
+2. the majorant is written **inside the proof** as the right-associated sum of six explicit functions
+   `F1,…,F6` via `hform : (fun t => majorant t) = fun t => F1 t + (F2 t + (…))` (`funext; ring`);
+3. `intervalIntegral.integral_add` applied five times (integrability of each `F_i` from the r232
+   continuity helpers, nested sums via `IntervalIntegrable.add`);
+4. each `∫F_i`, bounds are exactly the r236 instantiated lemmas (definitional match);
+5. `nlinarith` combines the six bounds.
+
+This closes the explicit-`ε_M` Mellin integral estimate: it is the quantitative input for the
+difference term `D₁₁ − D̃₁₁` at `σ = 2 − δ` in the Step-4/Step-5 chain.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,304 lines.
