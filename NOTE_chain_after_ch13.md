@@ -4697,3 +4697,20 @@ These are exactly the comparison/integration steps that convert the explicit env
 `N^{J+2}/(σ+J)` classes when integrated against `t^{σ−1}` over `t ∈ [1/N, 1]`.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 90,499 lines.
+## 199. Round 229 (envelope integrals for the Type-I difference term)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (547 → 669 lines, 6 lemmas):
+* `L1tErrorEnv_le_majorant`: pointwise majorant of the r224 envelope (replace
+  `min(C_E t n₀², C_E 4/t)` by its left branch);
+* `integral_exp_env_le`: `∫_{1/N}^1 t^{σ−3}e^{−Nt} ≤ (1/N)^{σ−2}/(2−σ)`;
+* `integral_exp_env_sub_two_le`: `∫_{1/N}^1 t^{σ−2}e^{−Nt} ≤ 1/(σ−1)`;
+* `integral_rpow_sigma_le`: `∫_{1/N}^1 t^σ ≤ 1/(σ+1)`;
+* `integral_min_env_le`: `∫_{1/N}^1 t^{σ−1}·min(C_E t n₀², C_E 4/t²) ≤ C_E n₀²/(σ+1)`
+  (uses `min ≤ left branch`, `x^{σ−1}x = x^σ` via `Real.rpow_add_one`, and `ContinuousOn.inf`).
+
+Together with r228 these bound every term of the Step-4 Mellin integral of the explicit error:
+`e^{−Nt}/t² ↦ N^{2−σ}/(2−σ)`, `η/t² ↦ N^{2−σ}/(2−σ)`, `V(1+log(1/t))/t ↦ V(1+log N)/(σ−1)`,
+`min(...)/t ↦ C_E n₀²/(σ+1)`, boundary `(ηN+12V(1+log(N+2)))e^{−Nt}/t ↦ 1/(σ−1)`,
+`N^{J+2}t^J ↦ N^{J+2}/(σ+J)`.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 90,621 lines.

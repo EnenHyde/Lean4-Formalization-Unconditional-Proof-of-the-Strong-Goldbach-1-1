@@ -545,3 +545,125 @@ lemma integral_rpow_sigma_sub_three_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ 
   have hd : -(σ - 2) = 2 - σ := by ring
   rw [hd] at this
   exact this
+
+/-- Pointwise majorant of `L1tErrorEnv`: replacing `min(C_E t n₀², C_E 4/t)` by its left branch. -/
+lemma L1tErrorEnv_le_majorant (X₁ : ℝ) (N : ℕ) (t : ℝ) :
+    L1tErrorEnv X₁ N t
+      ≤ Real.exp (-((N:ℝ) * t)) / t
+        + (2 * eta1Quant N / t + 144 * vaughanU N * (1 + Real.log (1 / t)))
+        + (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+            * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2))
+        + (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+            * Real.exp (-((N:ℝ) * t)) := by
+  unfold L1tErrorEnv
+  have hmin : min (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+        * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2))
+      (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1) * (4 / t))
+      ≤ ((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+          * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2) := min_le_left _ _
+  linarith [hmin]
+
+/-- `∫_{1/N}^1 t^{σ−3} e^{−Nt} dt ≤ (1/N)^{σ−2}/(2−σ)` for `N ≥ 1` and `σ < 2`. -/
+lemma integral_exp_env_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 3) * Real.exp (-((N:ℝ) * t))
+      ≤ (1/(N:ℝ)) ^ (σ - 2) / (2 - σ) := by
+  have hmul := integral_rpow_mul_exp_neg_le N (σ - 3) hN
+  have hr := integral_rpow_sigma_sub_three_le N σ hN hσ
+  have hmono : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 3) * Real.exp (-((N:ℝ) * t))
+      ≤ ∫ t in (1/(N:ℝ))..1, t ^ (σ - 3) := hmul
+  linarith [hmono, hr]
+
+/-- `∫_{1/N}^1 t^{σ−2} e^{−Nt} dt ≤ 1/(σ−1)` for `N ≥ 1` and `1 < σ`. -/
+lemma integral_exp_env_sub_two_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) :
+    ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) * Real.exp (-((N:ℝ) * t))
+      ≤ 1 / (σ - 1) := by
+  have hmul := integral_rpow_mul_exp_neg_le N (σ - 2) hN
+  have ha : (0:ℝ) < 1/(N:ℝ) := by
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    positivity
+  have hr : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 2) ≤ 1 / (σ - 1) := by
+    have h := integral_rpow_le_one_div (1/(N:ℝ)) (σ - 2) ha (by linarith)
+    simpa [show σ - 2 + 1 = σ - 1 by ring] using h
+  linarith [hmul, hr]
+
+/-- `∫_{1/N}^1 t^σ dt ≤ 1/(σ+1)` for `N ≥ 1` and `σ > −1`. -/
+lemma integral_rpow_sigma_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : -1 < σ) :
+    ∫ t in (1/(N:ℝ))..1, t ^ σ ≤ 1 / (σ + 1) := by
+  have ha : (0:ℝ) < 1/(N:ℝ) := by
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    positivity
+  exact integral_rpow_le_one_div _ _ ha hσ
+
+/-- `∫_{1/N}^1 t^{σ−1} · min(C_E t n₀², C_E 4/t²) dt ≤ C_E n₀²/(σ+1)`. -/
+lemma integral_min_env_le (X₁ : ℝ) (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : -1 < σ) :
+    ∫ t in (1/(N:ℝ))..1,
+        t ^ (σ - 1) * min (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+            * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2))
+          (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1) * (4 / t))
+      ≤ (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+            * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2) * (1 / (σ + 1)) := by
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ha : (0:ℝ) < 1/(N:ℝ) := by positivity
+  have ha1 : (1/(N:ℝ)) ≤ 1 := by
+    rw [div_le_one hNpos]
+    exact_mod_cast hN
+  have hmem : ∀ x ∈ Set.uIcc (1/(N:ℝ)) 1, (0:ℝ) < x := by
+    intro x hx
+    rw [Set.uIcc_of_le ha1, Set.mem_Icc] at hx
+    exact lt_of_lt_of_le ha hx.1
+  set CE : ℝ := (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1 with hCE
+  set n₀ : ℝ := (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2 with hn₀
+  have hcont1 : ContinuousOn (fun t : ℝ =>
+      t ^ (σ - 1) * min (CE * (t * n₀)) (CE * (4 / t))) (Set.uIcc (1/(N:ℝ)) 1) := by
+    apply ContinuousOn.mul
+    · exact ContinuousOn.rpow_const (by fun_prop) (fun x hx => Or.inl (ne_of_gt (hmem x hx)))
+    · apply ContinuousOn.inf
+      · apply ContinuousOn.mul continuousOn_const
+        apply ContinuousOn.mul (by fun_prop)
+        exact continuousOn_const
+      · apply ContinuousOn.mul continuousOn_const
+        apply ContinuousOn.div continuousOn_const (by fun_prop)
+        intro x hx
+        exact ne_of_gt (hmem x hx)
+  have hcont2 : ContinuousOn (fun t : ℝ => t ^ σ * (CE * n₀)) (Set.uIcc (1/(N:ℝ)) 1) := by
+    apply ContinuousOn.mul
+    · exact ContinuousOn.rpow_const (by fun_prop) (fun x hx => Or.inl (ne_of_gt (hmem x hx)))
+    · fun_prop
+  have hmono : ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * min (CE * (t * n₀)) (CE * (4 / t))
+      ≤ ∫ t in (1/(N:ℝ))..1, t ^ σ * (CE * n₀) := by
+    refine intervalIntegral.integral_mono_on ha1 (hcont1.intervalIntegrable)
+      (hcont2.intervalIntegrable) ?_
+    intro x hx
+    have hx0 : (0:ℝ) < x := lt_of_lt_of_le ha hx.1
+    have hmin : min (CE * (x * n₀)) (CE * (4 / x)) ≤ CE * (x * n₀) := min_le_left _ _
+    have hxp : (0:ℝ) ≤ x ^ (σ - 1) := Real.rpow_nonneg hx0.le _
+    have hxσ : x ^ σ = x ^ (σ - 1) * x := by
+      rw [show σ = (σ - 1) + 1 by ring, Real.rpow_add_one hx0.ne']
+      ring
+    rw [hxσ]
+    nlinarith [hmin, hxp, hx0]
+  have hval : ∫ t in (1/(N:ℝ))..1, t ^ σ * (CE * n₀)
+      = (CE * n₀) * ∫ t in (1/(N:ℝ))..1, t ^ σ := by
+    rw [show (fun t : ℝ => t ^ σ * (CE * n₀)) = (fun t : ℝ => (CE * n₀) * t ^ σ) from by
+      funext t; ring]
+    rw [intervalIntegral.integral_const_mul]
+  rw [hval] at hmono
+  have hCE_nn : (0:ℝ) ≤ CE := by
+    rw [hCE]
+    have h1 : (0:ℝ) ≤ Real.log (N:ℝ) + 1 := by
+      have h : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+      linarith
+    have hV1 : (1:ℝ) ≤ vaughanU N := by
+      unfold vaughanU
+      exact Real.one_le_sqrt.mpr (by simpa [paramP] using paramP_ge_one N)
+    have h2 : (0:ℝ) ≤ 1 + Real.log (vaughanU N) := by
+      have h : (0:ℝ) ≤ Real.log (vaughanU N) := Real.log_nonneg hV1
+      linarith
+    nlinarith [mul_nonneg h1 h2]
+  have hn₀_nn : (0:ℝ) ≤ n₀ := by
+    rw [hn₀]; positivity
+  have hfac_nn : (0:ℝ) ≤ CE * n₀ := mul_nonneg hCE_nn hn₀_nn
+  have hmain := integral_rpow_sigma_le N σ hN hσ
+  calc ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * min (CE * (t * n₀)) (CE * (4 / t))
+      ≤ (CE * n₀) * ∫ t in (1/(N:ℝ))..1, t ^ σ := hmono
+    _ ≤ (CE * n₀) * (1 / (σ + 1)) := mul_le_mul_of_nonneg_left hmain hfac_nn
