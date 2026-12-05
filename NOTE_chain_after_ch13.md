@@ -6137,3 +6137,30 @@ with the remaining `d ≤ U` sum to be estimated by Stirling expansion
 
 72 modules / 73 files / **95,629 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92; push synchronised.
+
+## 245. Round 276 (Stirling bound `|log(n!) − (n log n − n)| ≤ C(1+log n)` PROVED)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (214 → 315 lines):
+
+* **`exists_log_factorial_stirling_bound`**: `∃ C > 0, ∀ n ≥ 1,
+  |log(n!) − (n log n − n)| ≤ C·(1 + log n)`, derived from mathlib's Stirling sequence:
+  * `log_stirlingSeq_formula`: `log(stirlingSeq n) = log n! − ½log(2n) − n log(n/e)`;
+  * the two-sided bound `√π ≤ stirlingSeq n ≤ stirlingSeq 1`
+    (`sqrt_pi_le_stirlingSeq`, `stirlingSeq'_antitone`);
+  * hence `|log n! − (n log n − n)| ≤ |log(stirlingSeq n)| + ½|log(2n)| ≤ C(1+log n)`.
+
+This is the Stirling input for the Lemma 14.10 evaluation (`log((N/d)!)` for `d ≤ U`).
+
+### Remaining pieces of Lemma 14.10 (r277)
+
+1. decomposition: `F(N) = ψ(N) − ψ(V) − Σ_{d≤U}μ(d)[log((N/d)!) − S_V(⌊N/d⌋)]`;
+2. bounded Möbius weights via `moebius_sum_abel` + Mertens:
+   `Σ_{d≤U}μ(d)/d`, `Σ_{d≤U}μ(d)log d/d = O(1)` (needs summability of `e^{−c√log n}/n`;
+   integral test / blocking);
+3. `Σ_{d>U}μ(d)⌊N/d⌋ = o(N)` (Abel + Mertens);
+4. combining with the Stirling bound ⇒ `F(N) = −M₁(U)·N log N + O(N)`.
+
+### State
+
+72 modules / 73 files / **95,729 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92; push synchronised.

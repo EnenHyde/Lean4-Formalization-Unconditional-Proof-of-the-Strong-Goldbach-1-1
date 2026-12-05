@@ -211,4 +211,104 @@ theorem chebyshevPsi_eq_sum_mu_log_factorial (X : ℕ) :
       rw [if_neg h, moebius_zero, zero_mul]
   exact hR.symm
 
+/-- **Stirling bound with `O(log n)` error** (needed for the Lemma 14.10 Stirling step):
+there is `C > 0` with
+`|log(n!) − (n log n − n)| ≤ C·(1 + log n)` for every `n ≥ 1`.
+Derived from mathlib's Stirling sequence bounds (`√π ≤ stirlingSeq n ≤ stirlingSeq 1`). -/
+theorem exists_log_factorial_stirling_bound :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 1 ≤ n →
+      |Real.log ((n.factorial : ℕ) : ℝ) - ((n : ℝ) * Real.log (n : ℝ) - (n : ℝ))|
+        ≤ C * (1 + Real.log (n : ℝ)) := by
+  -- constants from the two-sided bound on `log (stirlingSeq n)`
+  have hlow : Real.sqrt Real.pi ≤ Stirling.stirlingSeq 1 := by
+    simpa using Stirling.sqrt_pi_le_stirlingSeq (n := 1) (by norm_num)
+  have hanti : Antitone (fun n : ℕ => Stirling.stirlingSeq (n + 1)) := Stirling.stirlingSeq'_antitone
+  have hhi : ∀ n : ℕ, Stirling.stirlingSeq (n + 1) ≤ Stirling.stirlingSeq 1 := by
+    intro n
+    simpa using hanti (Nat.zero_le n)
+  -- `log n! = log (stirlingSeq n) + (1/2) log (2n) + n log (n/e)`, and `n log (n/e) = n log n - n`
+  have hformula : ∀ n : ℕ, 1 ≤ n →
+      Real.log ((n.factorial : ℕ) : ℝ)
+        = Real.log (Stirling.stirlingSeq n) + (1 / 2) * Real.log (2 * (n : ℝ))
+          + ((n : ℝ) * Real.log (n : ℝ) - (n : ℝ)) := by
+    intro n hn
+    have hn' : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+    have h := Stirling.log_stirlingSeq_formula n
+    have hexp : Real.log ((n : ℝ) / Real.exp 1) = Real.log (n : ℝ) - 1 := by
+      rw [Real.log_div (ne_of_gt hn') (Real.exp_ne_zero 1), Real.log_exp]
+    rw [hexp] at h
+    rw [h]
+    ring
+  -- two-sided bounds on `log (stirlingSeq n)`
+  have hlog_low : ∀ n : ℕ, 1 ≤ n → Real.log (Real.sqrt Real.pi) ≤ Real.log (Stirling.stirlingSeq n) := by
+    intro n hn
+    have hn0 : (0 : ℝ) < Stirling.stirlingSeq n := by
+      have : 0 < n := hn
+      unfold Stirling.stirlingSeq
+      have hfac : (0:ℝ) < (n.factorial : ℝ) := by
+        exact_mod_cast Nat.factorial_pos n
+      have hsqrt : (0:ℝ) < Real.sqrt (2 * (n : ℝ)) := by
+        have : (0:ℝ) < (n:ℝ) := by exact_mod_cast hn
+        positivity
+      positivity
+    exact Real.log_le_log (by positivity) (Stirling.sqrt_pi_le_stirlingSeq (by omega))
+  have hlog_hi : ∀ n : ℕ, 1 ≤ n → Real.log (Stirling.stirlingSeq n) ≤ Real.log (Stirling.stirlingSeq 1) := by
+    intro n hn
+    have hn0 : (0 : ℝ) < Stirling.stirlingSeq n := by
+      unfold Stirling.stirlingSeq
+      have hfac : (0:ℝ) < (n.factorial : ℝ) := by
+        exact_mod_cast Nat.factorial_pos n
+      have hsqrt : (0:ℝ) < Real.sqrt (2 * (n : ℝ)) := by
+        have : (0:ℝ) < (n:ℝ) := by exact_mod_cast hn
+        positivity
+      positivity
+    have hpos1 : (0 : ℝ) < Stirling.stirlingSeq 1 := by
+      rw [Stirling.stirlingSeq_one]
+      positivity
+    refine Real.log_le_log hn0 ?_
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    exact hhi m
+  refine ⟨|Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)|
+    + (1 / 2) * |Real.log 2| + 1, by positivity, fun n hn => ?_⟩
+  set C : ℝ := |Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)|
+    + (1 / 2) * |Real.log 2| + 1 with hCdef
+  have hCpos : (0:ℝ) < C := by rw [hCdef]; positivity
+  have hn1 : (1:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
+  have hlogpos : (0:ℝ) ≤ Real.log (n : ℝ) := Real.log_nonneg hn1
+  have hlogabs : |Real.log (n : ℝ)| = Real.log (n : ℝ) := abs_of_nonneg hlogpos
+  have hlog2n : Real.log (2 * (n : ℝ)) = Real.log 2 + Real.log (n : ℝ) :=
+    Real.log_mul (by norm_num) (ne_of_gt hn0)
+  have hb_low := hlog_low n hn
+  have hb_hi := hlog_hi n hn
+  have h1 : |(1 / 2 : ℝ) * Real.log (2 * (n : ℝ))|
+      ≤ (1 / 2) * (|Real.log 2| + Real.log (n : ℝ)) := by
+    rw [hlog2n, abs_mul, show |(1 / 2 : ℝ)| = 1 / 2 by norm_num]
+    have habs : |Real.log 2 + Real.log (n : ℝ)| ≤ |Real.log 2| + Real.log (n : ℝ) := by
+      simpa [hlogabs] using abs_add_le (Real.log 2) (Real.log (n : ℝ))
+    nlinarith [habs]
+  have h2 : |Real.log (Stirling.stirlingSeq n)|
+      ≤ |Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)| := by
+    rw [abs_le]
+    constructor
+    · have h := neg_abs_le (Real.log (Real.sqrt Real.pi))
+      linarith [hb_low, h, abs_nonneg (Real.log (Stirling.stirlingSeq 1))]
+    · have h := le_abs_self (Real.log (Stirling.stirlingSeq 1))
+      linarith [hb_hi, h, abs_nonneg (Real.log (Real.sqrt Real.pi))]
+  have hmain := hformula n hn
+  rw [hmain]
+  have htri : |Real.log (Stirling.stirlingSeq n) + (1 / 2) * Real.log (2 * (n : ℝ))
+        + ((n : ℝ) * Real.log (n : ℝ) - (n : ℝ))
+        - ((n : ℝ) * Real.log (n : ℝ) - (n : ℝ))|
+      = |Real.log (Stirling.stirlingSeq n) + (1 / 2) * Real.log (2 * (n : ℝ))| := by ring_nf
+  rw [htri]
+  calc |Real.log (Stirling.stirlingSeq n) + (1 / 2) * Real.log (2 * (n : ℝ))|
+      ≤ |Real.log (Stirling.stirlingSeq n)| + |(1 / 2) * Real.log (2 * (n : ℝ))| := abs_add_le _ _
+    _ ≤ (|Real.log (Stirling.stirlingSeq 1)| + |Real.log (Real.sqrt Real.pi)|)
+          + (1 / 2) * (|Real.log 2| + Real.log (n : ℝ)) := by linarith
+    _ ≤ C * (1 + Real.log (n : ℝ)) := by
+        rw [hCdef]
+        nlinarith [hlogpos, abs_nonneg (Real.log (Stirling.stirlingSeq 1)),
+          abs_nonneg (Real.log (Real.sqrt Real.pi)), abs_nonneg (Real.log 2)]
+
 end Goldbach
