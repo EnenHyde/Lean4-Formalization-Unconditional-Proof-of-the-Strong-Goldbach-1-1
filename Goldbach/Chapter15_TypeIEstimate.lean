@@ -1127,4 +1127,59 @@ lemma L2normSq_E1_le_N_div_L (N : ℕ) (hN : 1 < N) : L2normSq (E1 N) ≤ (N : �
         Finset.sum_le_sum hpoint
     _ ≤ (N : ℝ) / logN N := sum_weight_prime_le N hN
 
+
+/-- **Sharp second moment of the `ρ`-weights** (Theorem 5.7 core): for large `N`,
+`Σ_p ρ_p² = ‖E1‖₂² ≤ 3·N/L³`.  Extracted from `E1_norm_expansion_BigO`
+(`Σ_pρ_p² = 2N/L³ + O(N/L⁴)`). -/
+lemma eventually_L2normSq_E1_le_three_div_L3 :
+    ∀ᶠ N : ℕ in Filter.atTop, L2normSq (E1 N) ≤ 3 * (N : ℝ) / (logN N) ^ 3 := by
+  rcases E1_norm_expansion_BigO with ⟨C, x₀, hC, hmain⟩
+  have hlog_tendsto : Filter.Tendsto (fun N : ℕ => logN N) Filter.atTop Filter.atTop := by
+    have h1 : Filter.Tendsto (fun N : ℕ => (N : ℝ)) Filter.atTop Filter.atTop :=
+      tendsto_natCast_atTop_atTop
+    have h2 : Filter.Tendsto (fun x : ℝ => Real.log x) Filter.atTop Filter.atTop := Real.tendsto_log_atTop
+    have h3 : Filter.Tendsto (fun N : ℕ => Real.log (N : ℝ)) Filter.atTop Filter.atTop := h2.comp h1
+    simpa [logN] using h3
+  filter_upwards [Filter.eventually_ge_atTop (max (Nat.ceil x₀) 3),
+    Filter.eventually_gt_atTop 1,
+    (hlog_tendsto.eventually (Filter.eventually_ge_atTop (max C 2)))] with N hNx hN1 hlog
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hLpos : 0 < logN N := Real.log_pos (by exact_mod_cast hN1)
+  have hxN : x₀ ≤ (N : ℝ) := by
+    have hc : ((Nat.ceil x₀ : ℕ) : ℝ) ≤ (N : ℝ) := by
+      exact_mod_cast (le_trans (le_max_left _ _) hNx)
+    exact le_trans (Nat.le_ceil x₀) hc
+  -- rewrite the BigO expression as `L2normSq (E1 N) - 2N/L³`
+  have hE1id : L2normSq (E1 N) - 2 * (N : ℝ) / (logN N) ^ 3
+      = (primeCount (N : ℝ) - 2 * chebyshevTheta (N : ℝ) / Real.log (N : ℝ)
+          + (∑ p ∈ (Finset.range (⌈(N : ℝ)⌉₊ + 1)).filter (fun p => p.Prime),
+              (Real.log (p : ℝ)) ^ 2) / (Real.log (N : ℝ)) ^ 2)
+        - 2 * (N : ℝ) / (Real.log (N : ℝ)) ^ 3 := by
+    rw [L2normSq_E1 N, sum_weight_sq_expansion N hN1]
+    simp [logN, Nat.ceil_natCast]
+  have h := hmain (N : ℝ) hxN
+  beta_reduce at h
+  rw [← hE1id] at h
+  have hNR : (0 : ℝ) ≤ (N : ℝ) / (logN N) ^ 4 := by positivity
+  have hNR' : |(N : ℝ) / Real.log (N : ℝ) ^ 4| = (N : ℝ) / Real.log (N : ℝ) ^ 4 := by
+    unfold logN at hNR
+    exact abs_of_nonneg hNR
+  rw [hNR'] at h
+  -- `L2 ≤ 2N/L³ + C·N/L⁴ ≤ 3N/L³` since `C ≤ L`
+  have h1 : L2normSq (E1 N) - 2 * (N : ℝ) / (logN N) ^ 3
+      ≤ C * ((N : ℝ) / (logN N) ^ 4) := (abs_le.mp h).2
+  have h2 : C * ((N : ℝ) / (logN N) ^ 4) ≤ (N : ℝ) / (logN N) ^ 3 := by
+    rw [show C * ((N : ℝ) / (logN N) ^ 4) = (C / logN N) * ((N : ℝ) / (logN N) ^ 3) from by
+      field_simp]
+    apply mul_le_of_le_one_left (by positivity)
+    exact (div_le_one hLpos).mpr (le_trans (le_max_left C 2) hlog)
+  have h1' : L2normSq (E1 N) - 2 * (N : ℝ) / (logN N) ^ 3
+      ≤ C * ((N : ℝ) / (logN N) ^ 4) := by
+    simpa [logN] using h1
+  have hkey : L2normSq (E1 N) - 2 * (N : ℝ) / (logN N) ^ 3 ≤ (N : ℝ) / (logN N) ^ 3 :=
+    le_trans h1' h2
+  have hsub : L2normSq (E1 N) - 3 * (N : ℝ) / (logN N) ^ 3
+      = (L2normSq (E1 N) - 2 * (N : ℝ) / (logN N) ^ 3) - (N : ℝ) / (logN N) ^ 3 := by ring
+  linarith [hkey, hsub]
+
 end

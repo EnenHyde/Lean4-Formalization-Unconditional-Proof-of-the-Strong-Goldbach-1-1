@@ -5637,3 +5637,57 @@ Fallback if Phase B stalls: the paper's residue route (§15.3 Steps 2–4), whic
 model (`NOTE §226`) and remains high-risk.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,060 lines.
+
+## 231. Round 262 (sharp `E1` moment as standalone bound; audit of the paper's fine estimates; diagnosis of the closure gap)
+
+### New Lean material (`Chapter15_TypeIEstimate.lean`, 1130 → 1185 lines)
+
+* **`eventually_L2normSq_E1_le_three_div_L3`**: `∀ᶠ N, L2normSq (E1 N) ≤ 3·N/L³`, extracted from
+  `E1_norm_expansion_BigO` (the r260 cruder `N/L` bound is superseded).  This is Theorem 5.7's
+  sharp second-order cancellation in directly usable form.
+
+### Audit: why the paper needs fine estimates, and where they are used
+
+| paper estimate | content | why it must be *fine* | manuscript uses | Lean status |
+|---|---|---|---|---|
+| Thm 5.7 / Lemma 15.1 | `‖E1‖₂²=2N/L³+O(N/L⁴)`, `‖E2‖₂²=√N/(2L)` | §6 uses `|E₂| ≤ ‖E_S‖₂²`; the crude `‖E_S‖₂² ≤ N` loses `L³` and destroys the Type-I estimate | §5.4/§6 (L886–996), §15.3 (L1923–1955), §17/21 (L2864,2995,3306) | ✓ (`E1_norm_expansion_BigO` + new r262 bound) |
+| Lemma 18.7a | `|Φ(1)|≪1/P`, `|Φ(2)|≪N/P`, `Σ|κ|≪PL²` | residues are only `o(N/L)` when the κ-mass comes with the `1/P` saving; `|Φ(1)|≤1` gives only `O(1)` | §15.3 Step 3 (L1945), §17.4 (L2181,2211,2284,2390), §18.4b (L2446,2459–2461), §19 (L2581–2604), §21.5 | ✓ mostly (`dirichlet_kernel_truncation_sharp`, `sum_abs_symPartialSum_kappa_le`, `residuePhi_norm_le`) |
+| Thm 17.3 | regularized zero moments of κ vanish | lets one subtract the affine/constant parts (`R(k)−R(0)`) so the survivors are small | §15.3 (via 18.7a), §17.4 (L2117–2153,2363), §21.5 (L2569–2583,2656) | partial (`kappa_zero_moment_regularized` j=0; general j missing) |
+| strict-remainder dictionary / `δ(T)` | coefficient saving `M^{1−δ}`; Prop 18.4b `ε_M` bound | only an **N-power** saving beats `P=e^{L^{1/4}}`; no `L`-power does | §17.4 (17.13a, L2292–2378), §18.4b (L2446–2470), §19.2, §21.5 (L2380–2396) | ✗ **absent — the main gap** |
+| effective Mertens (Thm 3.18) | `M₁(U)≪e^{−c√log U}` | Step-4 difference coefficient carries `|M₁(U)|`, which must be tiny | §15.3 Step 4 (L1951), §17.4, §18.4b | partial (`pnt_effective` gives `mertensM`) |
+| VK vs Siegel–Walfisz (Thm 3.6/3.7, Rmk 3.7a/3.8) | pointwise-in-`q` saving `exp(−cL^{1/3}(logL)^{−1/3})` | zero-sum truncation needs uniformity in `q ≤ P` with a saving beyond any `L`-power | §9, §17.4, §19, §21.5 | axioms (`vinogradov_korobov_L_bound`, `siegel_walfisz`) |
+| `Cmin_o` relaxation (L834) | target relaxed from `o(N/L²)` to `o(N/L)` | explains why `o(N/L)` is the correct target (weakest that still closes the final assembly) | §7/§15.5, final assembly | axiom |
+
+**Why fine estimates are needed:** the κ-mass is `≈ P·L²` with `P = e^{L^{1/4}}`, while the target
+`o(N/L)` is only one `L` below the trivial main scale `N/L`; every generic loss of an `L`- or
+`P`-power destroys the estimate.  The fine estimates are exactly the bookkeeping that keeps the
+`P` / `Q = N/P` powers balanced (manuscript L2181 discusses this explicitly).
+
+### Why no internal axiom is closed yet — five causes
+
+1. **Intrinsic difficulty**: the remaining axioms are the circle-method core.  Numerical calibration
+   (`NOTE §229/§230`) shows `V11 = Θ(N/L²·polylog)` against a trivial scale `N/L`; every "cheap" bound
+   (absolute values, `ℓ¹`/`ℓ²`/Cauchy–Schwarz, triangle inequality on residues) is off by `P/L` or more
+   (r258–r261 analyses).
+2. **The fine-estimate chain is only half formalized**: the decisive strict-remainder dictionary
+   (`Prop 18.4b` / `17.13a` / `17.14`, coefficient `N^{1−δ}` saving) has **no** Lean counterpart; it is
+   shared by V11, V21, V31 and Cmin, so all four "difference term" estimates are blocked on it.
+3. **Two wrong routes consumed many rounds**: (a) r226–r242 Taylor-moment Mellin model — fatal
+   `+(1/J!+1)N^{J+2}` error at `t≈1/N`; (b) r259 `hconv/hmajor` split — numerically false (both
+   pieces are `N/L`-scale).  Root cause: choosing a route before (i) auditing existing assets and
+   (ii) doing a magnitude check.
+4. **Incomplete asset inventory**: `E1_norm_expansion_BigO` (Thm 5.7), `SumLogSqPrimes`,
+   `kappa_pointwise_bound`, `abel_sum_range`, `sum_kappa_Icc_le_P` were repeatedly rediscovered.
+5. **Tool-chain friction**: CRLF/encoding/line-offset/PowerShell escaping caused three rework loops
+   (one 1000-line diff noise, one truncated insertion).
+
+### Next (r263)
+
+* Highest single investment: the **strict-remainder dictionary** (`t^{−1+δ}` explicit-formula error →
+  coefficient `M^{1−δ}`), estimated 10–20 bricks, unblocking all four axioms;
+* in parallel, package the available sharp bounds (18.7a family, 17.3 at `j=0`, Thm 5.7) into a
+  uniform interface for V31's pole-layer signed sums — by "existing reduction + existing sharp
+  bounds" coverage, **V31 is now the closest to closure** (its reduction
+  `Vmin_31_of_conv_and_major` and the major-arc decomposition already exist); r263 starts the V31 pilot.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 94,115 lines.
