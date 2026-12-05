@@ -1136,4 +1136,212 @@ theorem exists_bound_moebius_log_div :
           + (N₀:ℝ)*(2*((N₀:ℝ)+1)*(1+Real.log ((N₀:ℝ)+1))) + 2*C*K₂*K₃ + 1 := by
           linarith
 
+/-- **Bounded Möbius harmonic weight `M₁(U) = Σ_{d≤U} μ(d)/d = O(1)`** (the discrete Abel sum
+`Σ_{n≤U} μ(n)/n` is uniformly bounded). -/
+theorem exists_bound_moebius_inv_div :
+    ∃ K : ℝ, 0 < K ∧ ∀ U : ℕ,
+      |∑ n ∈ Finset.range (U + 1), moebius n * abelInvWeight n| ≤ K := by
+  obtain ⟨c, C, x₀, hc, hC, hM⟩ := eventually_mertensM_abs_le
+  have hc2 : (0:ℝ) < c / 2 := by positivity
+  obtain ⟨K₃, hK₃pos, hK₃⟩ := exists_partial_sum_bound_exp_neg_sqrt_log_div hc2
+  set M₀ : ℝ := max x₀ 1 with hM₀def
+  set N₀ : ℕ := Nat.ceil M₀ + 1 with hN₀def
+  have hN₀1 : 1 ≤ N₀ := by omega
+  have hM₀_le_N₀ : M₀ ≤ (N₀:ℝ) := by
+    have h1 : M₀ ≤ (Nat.ceil M₀ : ℝ) := Nat.le_ceil M₀
+    have h2 : ((Nat.ceil M₀ : ℕ) : ℝ) ≤ (N₀ : ℝ) := by
+      have hle : Nat.ceil M₀ ≤ N₀ := by omega
+      exact_mod_cast hle
+    linarith
+  have hthresh : ∀ n : ℕ, N₀ ≤ n → x₀ ≤ (n:ℝ) := by
+    intro n hn
+    have hx₀ : x₀ ≤ M₀ := le_max_left _ _
+    have hcast : (N₀:ℝ) ≤ (n:ℝ) := by exact_mod_cast hn
+    linarith
+  refine ⟨C + 2 * ((N₀:ℝ) + 1) + 2 * N₀ + C * K₃ + 1, ?_, fun U => ?_⟩
+  · have h1 : (0:ℝ) ≤ 2 * ((N₀:ℝ) + 1) := by positivity
+    have h2 : (0:ℝ) ≤ 2 * N₀ := by positivity
+    have h3 : (0:ℝ) ≤ C * K₃ := by positivity
+    linarith
+  rw [moebius_sum_abel U abelInvWeight]
+  refine (abs_add_le _ _).trans ?_
+  -- first term `|M(U)/U|`
+  have hfirst : |mertensM (U:ℝ) * abelInvWeight U| ≤ C + ((N₀:ℝ) + 1) := by
+    rcases Nat.eq_zero_or_pos U with h0 | h0
+    · subst h0
+      rw [abelInvWeight_zero, mul_zero, abs_zero]
+      have : (0:ℝ) ≤ C + ((N₀:ℝ) + 1) := by positivity
+      exact this
+    · have hUp : (0:ℝ) < (U:ℝ) := by exact_mod_cast h0
+      rw [abelInvWeight_of_pos h0]
+      rcases Nat.lt_or_ge U N₀ with hlt | hge
+      · -- finite crude bound
+        have hMn : |mertensM (U:ℝ)| ≤ (U:ℝ) + 1 := abs_mertensM_le_succ U
+        have hinv : (0:ℝ) < 1 / (U:ℝ) := by positivity
+        rw [abs_mul, abs_of_pos hinv]
+        have hUle : (U:ℝ) + 1 ≤ (N₀:ℝ) + 1 := by
+          have : (U:ℝ) ≤ (N₀:ℝ) := by exact_mod_cast (by omega : U ≤ N₀)
+          linarith
+        have hinv1 : 1 / (U:ℝ) ≤ 1 := by
+          rw [div_le_one hUp]
+          exact_mod_cast h0
+        have hle : ((U:ℝ) + 1) * (1 / (U:ℝ)) ≤ ((N₀:ℝ) + 1) := by
+          have hmul := mul_le_mul hUle hinv1 (by positivity) (by positivity)
+          rwa [mul_one] at hmul
+        calc |mertensM (U:ℝ)| * (1 / (U:ℝ))
+            ≤ ((U:ℝ) + 1) * (1 / (U:ℝ)) := by
+              apply mul_le_mul_of_nonneg_right hMn hinv.le
+          _ ≤ ((N₀:ℝ) + 1) := hle
+          _ ≤ C + ((N₀:ℝ) + 1) := by linarith [hC.le]
+      · -- threshold: `|M(U)|/U ≤ C`
+        have hMn := hM U (hthresh U hge)
+        have hinv : (0:ℝ) < 1 / (U:ℝ) := by positivity
+        rw [abs_mul, abs_of_pos hinv]
+        calc |mertensM (U:ℝ)| * (1 / (U:ℝ))
+            ≤ C * ((U:ℝ) * Real.exp (-c * Real.sqrt (Real.log (U:ℝ)))) * (1 / (U:ℝ)) := by
+              apply mul_le_mul_of_nonneg_right hMn hinv.le
+          _ = C * Real.exp (-c * Real.sqrt (Real.log (U:ℝ))) := by
+              field_simp
+          _ ≤ C * 1 := by
+              apply mul_le_mul_of_nonneg_left _ hC.le
+              have hexp : Real.exp (-c * Real.sqrt (Real.log (U:ℝ))) ≤ 1 := by
+                rw [Real.exp_le_one_iff]
+                have hs : 0 ≤ Real.sqrt (Real.log (U:ℝ)) := Real.sqrt_nonneg _
+                nlinarith [hc]
+              exact hexp
+          _ = C := by ring
+          _ ≤ C + ((N₀:ℝ) + 1) := by
+              have : (0:ℝ) ≤ (N₀:ℝ) + 1 := by positivity
+              linarith
+  -- second term: the difference sum
+  have hsecond : |∑ n ∈ Finset.range U,
+        mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|
+      ≤ ((N₀:ℝ) + 1) + 2 * N₀ + C * K₃ := by
+    refine (Finset.abs_sum_le_sum_abs
+      (fun n : ℕ => mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1)))
+      (Finset.range U)).trans ?_
+    have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range U)
+      (fun n : ℕ => n < N₀)
+      (fun n : ℕ => |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|)
+    rw [← hsplit]
+    have hfin : (∑ n ∈ (Finset.range U).filter (fun n : ℕ => n < N₀),
+          |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|)
+        ≤ ((N₀:ℝ) + 1) + 2 * N₀ := by
+      -- crude bound: each term `≤ 2`, and the `n = 0` term vanishes
+      have hle : (∑ n ∈ (Finset.range U).filter (fun n : ℕ => n < N₀),
+            |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|)
+          ≤ ∑ n ∈ Finset.range N₀, |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))| := by
+        refine Finset.sum_le_sum_of_subset_of_nonneg
+          (s := (Finset.range U).filter (fun n : ℕ => n < N₀))
+          (t := Finset.range N₀)
+          (f := fun n : ℕ => |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|) ?_ ?_
+        · intro n hn
+          rw [Finset.mem_filter, Finset.mem_range] at hn
+          exact Finset.mem_range.mpr (by omega)
+        · intro n hn1 hn2
+          exact abs_nonneg _
+      refine hle.trans ?_
+      have hterm : ∀ n ∈ Finset.range N₀,
+          |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))| ≤ 2 := by
+        intro n hn
+        rw [Finset.mem_range] at hn
+        rcases Nat.eq_zero_or_pos n with h0 | h0
+        · -- `n = 0`: `M(0) = 0`, so the term vanishes
+          subst h0
+          have hM0 : mertensM (0:ℝ) = 0 := by
+            have := mertensM_natCast 0
+            simpa [moebius] using this
+          rw [Nat.cast_zero, hM0, zero_mul, abs_zero]
+          norm_num
+        · have hnp : (0:ℝ) < (n:ℝ) := by exact_mod_cast h0
+          have hMn : |mertensM (n:ℝ)| ≤ (n:ℝ) + 1 := abs_mertensM_le_succ n
+          have hΔ : |abelInvWeight n - abelInvWeight (n + 1)| ≤ 1 / (n:ℝ)^2 :=
+            abs_abelInvWeight_diff_le (by omega : 1 ≤ n)
+          have hinv : (0:ℝ) < 1 / (n:ℝ)^2 := by positivity
+          rw [abs_mul]
+          have h1 : |mertensM (n:ℝ)| * |abelInvWeight n - abelInvWeight (n + 1)|
+              ≤ ((n:ℝ) + 1) * (1 / (n:ℝ)^2) := by
+            apply mul_le_mul hMn hΔ (abs_nonneg _) (by positivity)
+          refine h1.trans ?_
+          -- `(n+1)/n² ≤ 2`
+          rw [show ((n:ℝ) + 1) * (1 / (n:ℝ) ^ 2) = ((n:ℝ) + 1) / (n:ℝ)^2 by ring]
+          rw [div_le_iff₀ (by positivity : (0:ℝ) < (n:ℝ)^2)]
+          have hn1 : (1:ℝ) ≤ (n:ℝ) := by exact_mod_cast h0
+          nlinarith [hn1, hnp, sq_nonneg ((n:ℝ) - 1)]
+      calc (∑ n ∈ Finset.range N₀,
+            |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|)
+          ≤ ∑ n ∈ Finset.range N₀, (2:ℝ) := Finset.sum_le_sum hterm
+        _ = 2 * N₀ := by
+            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+            ring
+        _ ≤ ((N₀:ℝ) + 1) + 2 * N₀ := by
+            have : (0:ℝ) ≤ (N₀:ℝ) + 1 := by positivity
+            linarith
+    have htail : (∑ n ∈ (Finset.range U).filter (fun n : ℕ => ¬ n < N₀),
+          |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|)
+        ≤ C * K₃ := by
+      have hfilter : (Finset.range U).filter (fun n : ℕ => ¬ n < N₀)
+          = (Finset.range U).filter (fun n : ℕ => N₀ ≤ n) := by
+        apply Finset.filter_congr
+        intro n hn
+        omega
+      rw [hfilter]
+      have hterm_t : ∀ n ∈ (Finset.range U).filter (fun n : ℕ => N₀ ≤ n),
+          |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|
+            ≤ C * (Real.exp (-(c/2) * Real.sqrt (Real.log (n:ℝ))) / (n:ℝ)) := by
+        intro n hn
+        rw [Finset.mem_filter, Finset.mem_range] at hn
+        obtain ⟨hnU, hnN⟩ := hn
+        have hnp : (0:ℝ) < (n:ℝ) := by
+          have : 0 < n := by omega
+          exact_mod_cast this
+        have hMn := hM n (hthresh n hnN)
+        have hΔ : |abelInvWeight n - abelInvWeight (n + 1)| ≤ 1 / (n:ℝ)^2 :=
+          abs_abelInvWeight_diff_le (by omega : 1 ≤ n)
+        rw [abs_mul]
+        have h1 : |mertensM (n:ℝ)| * |abelInvWeight n - abelInvWeight (n + 1)|
+            ≤ C * ((n:ℝ) * Real.exp (-c * Real.sqrt (Real.log (n:ℝ)))) * (1 / (n:ℝ)^2) :=
+          mul_le_mul hMn hΔ (abs_nonneg _) (by positivity)
+        refine h1.trans ?_
+        rw [show C * ((n:ℝ) * Real.exp (-c * Real.sqrt (Real.log (n:ℝ)))) * (1 / (n:ℝ)^2)
+            = C * (Real.exp (-c * Real.sqrt (Real.log (n:ℝ))) / (n:ℝ)) by
+          field_simp]
+        apply mul_le_mul_of_nonneg_left _ hC.le
+        rw [div_le_div_iff₀ hnp hnp]
+        apply mul_le_mul_of_nonneg_right _ hnp.le
+        rw [Real.exp_le_exp]
+        nlinarith [Real.sqrt_nonneg (Real.log (n:ℝ)), hc]
+      have hle : (∑ n ∈ (Finset.range U).filter (fun n : ℕ => N₀ ≤ n),
+            |mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|)
+          ≤ ∑ n ∈ Finset.range (U + 1),
+            C * (Real.exp (-(c/2) * Real.sqrt (Real.log (n:ℝ))) / (n:ℝ)) := by
+        refine (Finset.sum_le_sum hterm_t).trans ?_
+        refine Finset.sum_le_sum_of_subset_of_nonneg
+          (s := (Finset.range U).filter (fun n : ℕ => N₀ ≤ n)) (t := Finset.range (U + 1))
+          (f := fun n : ℕ => C * (Real.exp (-(c/2) * Real.sqrt (Real.log (n:ℝ))) / (n:ℝ))) ?_ ?_
+        · intro n hn
+          rw [Finset.mem_filter, Finset.mem_range] at hn
+          exact Finset.mem_range.mpr (by omega)
+        · intro n hn1 hn2
+          positivity
+      refine hle.trans ?_
+      have hcomm : (∑ n ∈ Finset.range (U + 1),
+          C * (Real.exp (-(c/2) * Real.sqrt (Real.log (n:ℝ))) / (n:ℝ)))
+          = C * (∑ n ∈ Finset.range (U + 1),
+            Real.exp (-(c/2) * Real.sqrt (Real.log (n:ℝ))) / (n:ℝ)) := by
+        rw [Finset.mul_sum]
+      rw [hcomm]
+      exact mul_le_mul_of_nonneg_left (hK₃ U) hC.le
+    exact add_le_add hfin htail
+  have htri : |mertensM (U:ℝ) * abelInvWeight U
+        + ∑ n ∈ Finset.range U, mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|
+      ≤ |mertensM (U:ℝ) * abelInvWeight U|
+        + |∑ n ∈ Finset.range U, mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))| :=
+    abs_add_le _ _
+  have hstep : |mertensM (U:ℝ) * abelInvWeight U|
+        + |∑ n ∈ Finset.range U, mertensM (n : ℝ) * (abelInvWeight n - abelInvWeight (n + 1))|
+      ≤ (C + ((N₀:ℝ) + 1)) + (((N₀:ℝ) + 1) + 2 * N₀ + C * K₃) :=
+    add_le_add hfirst hsecond
+  linarith
+
 end Goldbach

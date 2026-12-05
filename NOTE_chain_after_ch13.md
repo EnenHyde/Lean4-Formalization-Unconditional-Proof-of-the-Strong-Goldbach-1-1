@@ -6447,3 +6447,28 @@ in `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20
 
 72 modules / 73 files / **96,554 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 256. Round 287 (`M₁(U) = Σ_{d≤U} μ(d)/d = O(1)` PROVED; round-40 full check green)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1140 → 1348 lines):
+
+* **`exists_bound_moebius_inv_div`**: `∃ K > 0, ∀ U, |Σ_{n≤U} μ(n)/n| ≤ K`.
+  Discrete Abel formula `moebius_sum_abel U abelInvWeight`:
+  * first term `|M(U)/U| ≤ C` beyond the Mertens threshold (finite range crudely `≤ N₀+1`);
+  * difference sum: `|g_inv(n)−g_inv(n+1)| ≤ 1/n²` (§251) for `n ≥ 1`;
+    `n = 0` term vanishes since `M(0) = 0`;
+  * tail `≤ C·K₃` via `e^{−c√log n} ≤ e^{−(c/2)√log n}`; finite prefix `≤ 2N₀`;
+  * constant `K = C + 2(N₀+1) + 2N₀ + C·K₃ + 1`.
+
+### Round-40 full compile check
+Full build green `8776 jobs`, 0 sorry, 7 axioms, 72 modules/73 files/**96,762 lines**,
+local + mirror verify 92/92.
+
+### Next (r288): Lemma 14.10 evaluation
+
+With `M₁(U)=O(1)` and `C(U)=O(1)` now available:
+1. decomposition `F(N) = ψ(N) − ψ(V) − Σ_{d≤U} μ(d)[log((N/d)!) − S_V(⌊N/d⌋)]`
+   (§241 + §244);
+2. Stirling (§245) and the Abel sums evaluated with `M₁(U)`, `C(U)` (§255, §256);
+3. `Σ_{d>U} μ(d)⌊N/d⌋ = o(N)` (Abel + Mertens) and `ψ(V)=O(V)`;
+4. conclude `F(N) = −M₁(U)·N log N + O(N)` (Lemma 14.10 / (14.12)).
