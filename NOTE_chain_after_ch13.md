@@ -4714,3 +4714,18 @@ Together with r228 these bound every term of the Step-4 Mellin integral of the e
 `N^{J+2}t^J ↦ N^{J+2}/(σ+J)`.
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 90,621 lines.
+## 200. Round 230 (real-power identities for the Type-I Mellin majorant)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (669 → 730 lines, 5 lemmas):
+* `rpow_mul_div_sq`: `t^(σ−1)·(X/t²) = X·t^(σ−3)` (`t > 0`);
+* `rpow_mul_div`: `t^(σ−1)·(X/t) = X·t^(σ−2)`;
+* `rpow_mul_self`: `t^(σ−2)·t = t^(σ−1)`;
+* `rpow_mul_rpow`: `t^a·t^b = t^(a+b)` (mathlib `Real.rpow_add`);
+* `rpow_mul_taylor`: `t^(σ−1)·(X·t^(J+1)/t) = X·t^(σ+J−1)`.
+
+These are the exponent bookkeeping identities needed to rewrite the Step-4 pointwise Mellin majorant
+`t^{σ−1}·(2·L1tErrorEnv/t + (1/J!+1)N^{J+2}t^J)` into the monomials
+`e^{−Nt}t^{σ−3}`, `ηt^{σ−3}`, `V(1+log(1/t))t^{σ−2}`, `C_E n₀²t^{σ−1}`, `boundary·e^{−Nt}t^{σ−2}`,
+`N^{J+2}t^{σ+J−1}` whose integrals were bounded in r228–r229.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 90,682 lines.

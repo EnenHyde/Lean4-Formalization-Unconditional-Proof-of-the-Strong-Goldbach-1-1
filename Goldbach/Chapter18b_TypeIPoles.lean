@@ -667,3 +667,64 @@ lemma integral_min_env_le (X₁ : ℝ) (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ 
   calc ∫ t in (1/(N:ℝ))..1, t ^ (σ - 1) * min (CE * (t * n₀)) (CE * (4 / t))
       ≤ (CE * n₀) * ∫ t in (1/(N:ℝ))..1, t ^ σ := hmono
     _ ≤ (CE * n₀) * (1 / (σ + 1)) := mul_le_mul_of_nonneg_left hmain hfac_nn
+
+/-! ## Real-power identities and the pointwise Mellin majorant of `L1tErrorEnv` -/
+
+/-- `t^(σ−1) * (X / t^2) = X * t^(σ−3)` for `t > 0`. -/
+lemma rpow_mul_div_sq (σ t X : ℝ) (ht : 0 < t) :
+    t ^ (σ - 1) * (X / t ^ 2) = X * t ^ (σ - 3) := by
+  have h2 : (t:ℝ) ^ (2:ℕ) = t ^ (2:ℝ) := (Real.rpow_natCast t 2).symm
+  have hdiv : t ^ (σ - 1) / t ^ 2 = t ^ (σ - 3) := by
+    rw [h2, ← Real.rpow_sub ht (σ - 1) 2]
+    congr 1
+    ring
+  have hstep : t ^ (σ - 1) * (X / t ^ 2) = X * (t ^ (σ - 1) / t ^ 2) := by
+    field_simp
+  rw [hstep, hdiv]
+
+/-- `t^(σ−1) * (X / t) = X * t^(σ−2)` for `t > 0`. -/
+lemma rpow_mul_div (σ t X : ℝ) (ht : 0 < t) :
+    t ^ (σ - 1) * (X / t) = X * t ^ (σ - 2) := by
+  have hdiv : t ^ (σ - 1) / t = t ^ (σ - 2) := by
+    have h := Real.rpow_sub ht (σ - 1) 1
+    rw [Real.rpow_one] at h
+    rw [← h]
+    congr 1
+    ring
+  have hstep : t ^ (σ - 1) * (X / t) = X * (t ^ (σ - 1) / t) := by
+    field_simp
+  rw [hstep, hdiv]
+
+/-- `t^(σ−2) * t = t^(σ−1)` for `t > 0`. -/
+lemma rpow_mul_self (σ t : ℝ) (ht : 0 < t) :
+    t ^ (σ - 2) * t = t ^ (σ - 1) := by
+  rw [show σ - 1 = (σ - 2) + 1 by ring, Real.rpow_add_one ht.ne']
+
+/-- `t^a * t^b = t^(a+b)` for `t > 0`. -/
+lemma rpow_mul_rpow (a b t : ℝ) (ht : 0 < t) :
+    t ^ a * t ^ b = t ^ (a + b) := (Real.rpow_add ht a b).symm
+
+/-- `t^(σ−1) * (X * t^(J+1) / t) = X * t^(σ+J−1)` for `t > 0`. -/
+lemma rpow_mul_taylor (σ t X : ℝ) (J : ℕ) (ht : 0 < t) :
+    t ^ (σ - 1) * (X * t ^ (J + 1) / t) = X * t ^ (σ + J - 1) := by
+  have hJ : (t:ℝ) ^ (J + 1 : ℕ) = t ^ ((J:ℝ) + 1) := by
+    rw [← Real.rpow_natCast t (J + 1)]
+    congr 1
+    push_cast
+    ring
+  have hdiv : t ^ (σ - 1) / t = t ^ (σ - 2) := by
+    have h := Real.rpow_sub ht (σ - 1) 1
+    rw [Real.rpow_one] at h
+    rw [← h]
+    congr 1
+    ring
+  have hcomm : t ^ (σ - 1) * (X * t ^ (J + 1) / t)
+      = X * (t ^ (J + 1) * (t ^ (σ - 1) / t)) := by
+    field_simp
+  rw [hcomm, hdiv]
+  have hsum : t ^ (J + 1) * t ^ (σ - 2) = t ^ ((J:ℝ) + 1 + (σ - 2)) := by
+    rw [hJ, ← Real.rpow_add ht]
+  rw [hsum]
+  congr 1
+  ring
+
