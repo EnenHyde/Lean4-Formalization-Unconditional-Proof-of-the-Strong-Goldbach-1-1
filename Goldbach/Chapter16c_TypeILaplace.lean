@@ -1254,18 +1254,6 @@ lemma exists_sum_vaughanLambda1_mean_uniform_quant :
             ≤ (u:ℝ) * eta1Quant N := mul_le_mul_of_nonneg_left hcomb hu_nonneg
         linarith [h1, hE]
 
-/-- Harmonic reciprocal bound (local copy; Chapter 18 is downstream of this file). -/
-lemma sum_Icc_inv_le_log_c16 (n : ℕ) :
-    (∑ d ∈ Finset.Icc 1 n, (1:ℝ)/(d:ℝ)) ≤ 1 + Real.log (n:ℝ) := by
-  have h1 : (∑ d ∈ Finset.Icc 1 n, (1:ℝ)/(d:ℝ)) = (harmonic n : ℝ) := by
-    rw [harmonic_eq_sum_Icc]
-    simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-    apply Finset.sum_congr rfl
-    intro i hi
-    rw [one_div]
-  rw [h1]
-  exact harmonic_le_one_add_log n
-
 /-- Crude bound on the partial sums of `Λ₁`: `|A(u)| ≤ u·log u·(1 + log U)` (`u ≤ N`). -/
 lemma Lambda1Sum_abs_le (N u : ℕ) (hu : 1 ≤ u) (huN : u ≤ N) (hV : 1 ≤ vaughanU N) :
     |Lambda1Sum N u| ≤ (u : ℝ) * (Real.log (N : ℝ) + 1) * (1 + Real.log (vaughanU N)) := by
@@ -1335,7 +1323,7 @@ lemma Lambda1Sum_abs_le (N u : ℕ) (hu : 1 ≤ u) (huN : u ≤ N) (hV : 1 ≤ v
       exact Finset.mem_Icc.mpr ⟨hd0, Nat.le_floor hdU⟩
     calc (∑ d ∈ S, (1:ℝ)/(d:ℝ)) ≤ ∑ d ∈ Finset.Icc 1 ⌊vaughanU N⌋₊, (1:ℝ)/(d:ℝ) :=
           Finset.sum_le_sum_of_subset_of_nonneg hSsub (fun _ _ _ => by positivity)
-      _ ≤ 1 + Real.log ((⌊vaughanU N⌋₊ : ℕ) : ℝ) := sum_Icc_inv_le_log_c16 _
+      _ ≤ 1 + Real.log ((⌊vaughanU N⌋₊ : ℕ) : ℝ) := sum_Icc_inv_le_log _
       _ ≤ 1 + Real.log (vaughanU N) := by
           have hfl : ((⌊vaughanU N⌋₊ : ℕ) : ℝ) ≤ vaughanU N := Nat.floor_le (le_of_lt hVpos)
           have hfpos : (0:ℝ) < ((⌊vaughanU N⌋₊ : ℕ)) := by exact_mod_cast (Nat.floor_pos.mpr hV)
@@ -1382,3 +1370,509 @@ lemma Lambda1Sum_abs_le (N u : ℕ) (hu : 1 ≤ u) (huN : u ≤ N) (hV : 1 ≤ v
           positivity
         have hmul := mul_le_mul_of_nonneg_right h1 hfac_nn
         nlinarith [hmul]
+
+/-- Error envelope for the quantitative Step-2 asymptotics of `L₁(t)` (§15.3). -/
+noncomputable def L1tErrorEnv (X₁ : ℝ) (N : ℕ) (t : ℝ) : ℝ :=
+  Real.exp (-((N : ℝ) * t)) / t
+    + (2 * eta1Quant N / t + 144 * vaughanU N * (1 + Real.log (1 / t)))
+    + (min (((Real.log (N : ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2))
+           (((Real.log (N : ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1) * (4 / t)))
+    + ((eta1Quant N * (N : ℝ) + 12 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)))
+        * Real.exp (-((N : ℝ) * t)))
+
+/-- Geometric main part: `Σ_{n<N} e^{−(n+1)t}` differs from `1/(e^t − 1)` by `≤ e^{−Nt}/t`. -/
+lemma L1tR_geom_main_bound (N : ℕ) (t : ℝ) (ht0 : 0 < t) :
+    |(∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t))) - 1 / (Real.exp t - 1)|
+      ≤ Real.exp (-((N : ℝ) * t)) / t := by
+  have hden : 0 < Real.exp t - 1 := by
+    have h := Real.add_one_le_exp t
+    linarith
+  have hS := sum_range_exp_neg_one_eq_div N t ht0
+  have hsub : (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+        - 1 / (Real.exp t - 1)
+      = -(Real.exp (-((N : ℝ) * t)) / (Real.exp t - 1)) := by
+    rw [hS]
+    field_simp
+    ring
+  rw [hsub, abs_neg, abs_of_nonneg (by positivity)]
+  have hexpge : t ≤ Real.exp t - 1 := by
+    have h := Real.add_one_le_exp t
+    linarith
+  exact div_le_div_of_nonneg_left (by positivity) ht0 hexpge
+
+/-- Boundary term: the `E(N)e^{−Nt}` term is controlled by the quantitative mean at `u = N`. -/
+lemma L1tR_boundary_bound (X₁ : ℝ) (N : ℕ) (t : ℝ)
+    (hquant : ∀ u : ℕ, ⌈X₁ * vaughanU N⌉₊ ≤ u → u ≤ N →
+      |Lambda1Sum N u - (u:ℝ)| ≤ eta1Quant N * (u:ℝ) + 12 * vaughanU N * (1 + Real.log ((u:ℝ)+2)))
+    (hn₀N : ⌈X₁ * vaughanU N⌉₊ ≤ N) :
+    |Lambda1Sum N N - (N:ℝ)| * Real.exp (-((N:ℝ)*t))
+      ≤ (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ)+2)))
+        * Real.exp (-((N:ℝ)*t)) := by
+  have h := hquant N hn₀N (le_refl N)
+  exact mul_le_mul_of_nonneg_right h (Real.exp_pos _).le
+
+/-- Small-`u` region (`u < ⌈X₁U⌉`): the crude bound `|A(u)| ≤ u·C_E` gives an `O(1)` contribution. -/
+lemma L1tR_small_region_bound (X₁ : ℝ) (N : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hV1 : 1 ≤ vaughanU N) (hN1 : 1 ≤ N) :
+    (1 - Real.exp (-t)) *
+        |∑ n ∈ (Finset.range N).filter (fun n => n < ⌈X₁ * vaughanU N⌉₊),
+          (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ min (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+              * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2))
+           (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1) * (4 / t)) := by
+  set n₀ : ℕ := ⌈X₁ * vaughanU N⌉₊ with hn₀def
+  set CE : ℝ := (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1 with hCEdef
+  have hlogN_nonneg : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN1)
+  have hlogV_nonneg : (0:ℝ) ≤ Real.log (vaughanU N) := Real.log_nonneg hV1
+  have hCE_nonneg : 0 ≤ CE := by
+    have h3 : (0:ℝ) ≤ (Real.log (N:ℝ)+1) * (1 + Real.log (vaughanU N)) := by positivity
+    rw [hCEdef]
+    linarith
+  have hterm : ∀ n ∈ (Finset.range N).filter (fun n => n < n₀),
+      |(Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))| ≤ (n:ℝ) * CE * Real.exp (-((n:ℝ)*t)) := by
+    intro n hn
+    obtain ⟨hnN, hnn₀⟩ := Finset.mem_filter.mp hn
+    rw [Finset.mem_range] at hnN
+    have hEn : |Lambda1Sum N n - (n:ℝ)| ≤ (n:ℝ) * CE := by
+      rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+      · subst hn0
+        have hzero : Lambda1Sum N 0 = 0 := by
+          unfold Lambda1Sum
+          simp [vaughanLambda1]
+        rw [hzero]
+        simp
+      · have hnN' : n ≤ N := le_of_lt hnN
+        have hA := Lambda1Sum_abs_le N n (by omega) hnN' hV1
+        have habs : |Lambda1Sum N n - (n:ℝ)| ≤ |Lambda1Sum N n| + (n:ℝ) := by
+          have he : Lambda1Sum N n - (n:ℝ) = Lambda1Sum N n + (-(n:ℝ)) := by ring
+          rw [he]
+          have h := abs_add_le (Lambda1Sum N n) (-(n:ℝ))
+          rw [abs_neg, abs_of_nonneg (by positivity : (0:ℝ) ≤ (n:ℝ))] at h
+          linarith
+        have hn0 : (0:ℝ) ≤ (n:ℝ) := by positivity
+        calc |Lambda1Sum N n - (n:ℝ)| ≤ |Lambda1Sum N n| + (n:ℝ) := habs
+          _ ≤ (n:ℝ) * (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + (n:ℝ) := by linarith
+          _ ≤ (n:ℝ) * CE := by
+              rw [hCEdef]
+              nlinarith [hn0]
+    calc |(Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+        = |Lambda1Sum N n - (n:ℝ)| * Real.exp (-((n:ℝ)*t)) := by
+          rw [abs_mul, abs_of_nonneg (Real.exp_pos _).le]
+      _ ≤ ((n:ℝ) * CE) * Real.exp (-((n:ℝ)*t)) :=
+          mul_le_mul_of_nonneg_right hEn (Real.exp_pos _).le
+      _ = (n:ℝ) * CE * Real.exp (-((n:ℝ)*t)) := by ring
+  have hS_abs : |∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+        (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ ∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * CE * Real.exp (-((n:ℝ)*t)) :=
+    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum hterm)
+  have hS_simpl : (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+        (n:ℝ) * CE * Real.exp (-((n:ℝ)*t)))
+      = CE * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t))) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro n _
+    ring
+  have hfilter_sub : (Finset.range N).filter (fun n => n < n₀) ⊆ Finset.range n₀ := by
+    intro n hn
+    obtain ⟨_, hlt⟩ := Finset.mem_filter.mp hn
+    rw [Finset.mem_range]
+    exact hlt
+  have hsum_le_range : (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+        (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+      ≤ ∑ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t)) :=
+    Finset.sum_le_sum_of_subset_of_nonneg hfilter_sub (fun n _ _ => by positivity)
+  have hsum_quad : (∑ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t))) ≤ ((n₀:ℝ)) ^ 2 := by
+    have h1 : ∀ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t)) ≤ (n:ℝ) := by
+      intro n _
+      have hn0 : (0:ℝ) ≤ (n:ℝ) := by positivity
+      have hexp : Real.exp (-((n:ℝ)*t)) ≤ 1 := by
+        rw [Real.exp_le_one_iff]
+        have hn0' : (0:ℝ) ≤ (n:ℝ) := by positivity
+        nlinarith [ht0]
+      calc (n:ℝ) * Real.exp (-((n:ℝ)*t)) ≤ (n:ℝ) * 1 :=
+            mul_le_mul_of_nonneg_left hexp hn0
+        _ = (n:ℝ) := by ring
+    have h2 : (∑ n ∈ Finset.range n₀, (n:ℝ)) ≤ ((n₀:ℝ)) ^ 2 := by
+      calc (∑ n ∈ Finset.range n₀, (n:ℝ)) ≤ ∑ n ∈ Finset.range n₀, ((n₀:ℝ)) := by
+            apply Finset.sum_le_sum
+            intro n hn
+            rw [Finset.mem_range] at hn
+            exact_mod_cast le_of_lt hn
+        _ = (n₀:ℝ) * (n₀:ℝ) := by
+            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+        _ = ((n₀:ℝ)) ^ 2 := by ring
+    calc (∑ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+        ≤ ∑ n ∈ Finset.range n₀, (n:ℝ) := Finset.sum_le_sum h1
+      _ ≤ ((n₀:ℝ)) ^ 2 := h2
+  have hSle_CE : |∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+        (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ CE * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t))) :=
+    hS_abs.trans (le_of_eq hS_simpl)
+  have hr_le_t : (1 - Real.exp (-t)) ≤ t := by
+    have h := Real.add_one_le_exp (-t)
+    linarith
+  have hr_nonneg : (0:ℝ) ≤ 1 - Real.exp (-t) := by
+    have h : Real.exp (-t) ≤ 1 := by
+      rw [Real.exp_le_one_iff]
+      linarith
+    linarith
+  have hsum_nn : (0:ℝ) ≤ ∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+      (n:ℝ) * Real.exp (-((n:ℝ)*t)) := by positivity
+  have hquad : (1 - Real.exp (-t)) *
+        (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t))) ≤ t * ((n₀:ℝ)) ^ 2 := by
+    have h1 : (1 - Real.exp (-t)) * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+        ≤ t * (∑ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t))) :=
+      mul_le_mul hr_le_t hsum_le_range hsum_nn ht0.le
+    have h2 : t * (∑ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t))) ≤ t * ((n₀:ℝ)) ^ 2 :=
+      mul_le_mul_of_nonneg_left hsum_quad ht0.le
+    linarith [h1, h2]
+  have hinv : (1 - Real.exp (-t)) *
+        (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t))) ≤ 4 / t := by
+    have h1 : (1 - Real.exp (-t)) * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+        ≤ t * (4 / t ^ 2) := by
+      apply mul_le_mul hr_le_t
+      · calc (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+              (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+            ≤ ∑ n ∈ Finset.range n₀, (n:ℝ) * Real.exp (-((n:ℝ)*t)) := hsum_le_range
+          _ ≤ 4 / t ^ 2 := sum_range_n_mul_exp_neg_le n₀ t ht0 ht1
+      · exact hsum_nn
+      · exact ht0.le
+    have h2 : t * (4 / t ^ 2) = 4 / t := by field_simp
+    linarith [h1, h2]
+  have hA : (1 - Real.exp (-t)) *
+        |∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ CE * (t * ((n₀:ℝ)) ^ 2) := by
+    have h1 : (1 - Real.exp (-t)) *
+          |∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+            (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+        ≤ (1 - Real.exp (-t)) * (CE * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+            (n:ℝ) * Real.exp (-((n:ℝ)*t)))) :=
+      mul_le_mul_of_nonneg_left hSle_CE hr_nonneg
+    have h2 : (1 - Real.exp (-t)) * (CE * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t))))
+        = CE * ((1 - Real.exp (-t)) * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+            (n:ℝ) * Real.exp (-((n:ℝ)*t)))) := by ring
+    have h3 : CE * ((1 - Real.exp (-t)) * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t)))) ≤ CE * (t * ((n₀:ℝ)) ^ 2) :=
+      mul_le_mul_of_nonneg_left hquad hCE_nonneg
+    linarith [h1, h2, h3]
+  have hB : (1 - Real.exp (-t)) *
+        |∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ CE * (4 / t) := by
+    have h1 : (1 - Real.exp (-t)) *
+          |∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+            (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+        ≤ (1 - Real.exp (-t)) * (CE * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+            (n:ℝ) * Real.exp (-((n:ℝ)*t)))) :=
+      mul_le_mul_of_nonneg_left hSle_CE hr_nonneg
+    have h2 : (1 - Real.exp (-t)) * (CE * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t))))
+        = CE * ((1 - Real.exp (-t)) * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+            (n:ℝ) * Real.exp (-((n:ℝ)*t)))) := by ring
+    have h3 : CE * ((1 - Real.exp (-t)) * (∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t)))) ≤ CE * (4 / t) :=
+      mul_le_mul_of_nonneg_left hinv hCE_nonneg
+    linarith [h1, h2, h3]
+  rw [hn₀def, hCEdef] at hA hB ⊢
+  exact le_min hA hB
+
+/-- Mean region (`n ≥ ⌈X₁U⌉`): inserting the quantitative uniform mean of `Λ₁`. -/
+lemma L1tR_mean_region_bound (X₁ : ℝ) (N : ℕ) (t : ℝ) (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hV1 : 1 ≤ vaughanU N) (hN3 : 3 ≤ N)
+    (hquant : ∀ u : ℕ, ⌈X₁ * vaughanU N⌉₊ ≤ u → u ≤ N →
+      |Lambda1Sum N u - (u:ℝ)| ≤ eta1Quant N * (u:ℝ) + 12 * vaughanU N * (1 + Real.log ((u:ℝ)+2))) :
+    (1 - Real.exp (-t)) *
+        |∑ n ∈ (Finset.range N).filter (fun n => ¬ n < ⌈X₁ * vaughanU N⌉₊),
+          (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ 2 * eta1Quant N / t + 144 * vaughanU N * (1 + Real.log (1 / t)) := by
+  set n₀ : ℕ := ⌈X₁ * vaughanU N⌉₊ with hn₀def
+  have heta_nonneg : 0 ≤ eta1Quant N := by
+    unfold eta1Quant
+    positivity
+  have hV_nonneg : (0:ℝ) ≤ vaughanU N := by
+    have := vaughanU_pos N
+    linarith
+  have hlog1_nonneg : (0:ℝ) ≤ Real.log (1 / t) := by
+    apply Real.log_nonneg
+    rw [le_div_iff₀ ht0]
+    linarith
+  have hterm : ∀ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+      |(Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+        ≤ eta1Quant N * (n:ℝ) * Real.exp (-((n:ℝ)*t))
+          + 12 * vaughanU N * (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)) := by
+    intro n hn
+    obtain ⟨hnN, hnn₀⟩ := Finset.mem_filter.mp hn
+    rw [Finset.mem_range] at hnN
+    have hge : n₀ ≤ n := by omega
+    have hnN' : n ≤ N := le_of_lt hnN
+    have h := hquant n hge hnN'
+    rw [abs_mul, abs_of_nonneg (Real.exp_pos _).le]
+    calc |Lambda1Sum N n - (n:ℝ)| * Real.exp (-((n:ℝ)*t))
+        ≤ (eta1Quant N * (n:ℝ) + 12 * vaughanU N * (1 + Real.log ((n:ℝ)+2)))
+            * Real.exp (-((n:ℝ)*t)) := mul_le_mul_of_nonneg_right h (Real.exp_pos _).le
+      _ = eta1Quant N * (n:ℝ) * Real.exp (-((n:ℝ)*t))
+            + 12 * vaughanU N * (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)) := by ring
+  have hS_abs : |∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+        (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+          (eta1Quant N * (n:ℝ) * Real.exp (-((n:ℝ)*t))
+            + 12 * vaughanU N * (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))) :=
+    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum hterm)
+  have hsplit : (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+        (eta1Quant N * (n:ℝ) * Real.exp (-((n:ℝ)*t))
+          + 12 * vaughanU N * (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))))
+      = eta1Quant N * (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+          (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+        + 12 * vaughanU N * (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+          (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))) := by
+    rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
+    congr 1
+    · apply Finset.sum_congr rfl
+      intro n _
+      ring
+    · apply Finset.sum_congr rfl
+      intro n _
+      ring
+  have hsub1 : (Finset.range N).filter (fun n => ¬ n < n₀) ⊆ Finset.range N :=
+    Finset.filter_subset _ _
+  have hsum_n_le : (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+        (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+      ≤ ∑ n ∈ Finset.range N, (n:ℝ) * Real.exp (-((n:ℝ)*t)) :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub1 (fun n _ _ => by positivity)
+  have hsum_log_le : (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+        (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)))
+      ≤ ∑ n ∈ Finset.range N, (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)) := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg hsub1
+    intro n _ _
+    have h1 : (0:ℝ) ≤ 1 + Real.log ((n:ℝ)+2) := by
+      have h2 : (0:ℝ) ≤ Real.log ((n:ℝ)+2) := Real.log_nonneg (by
+        have hn : (0:ℝ) ≤ (n:ℝ) := by positivity
+        linarith)
+      linarith
+    exact mul_nonneg h1 (Real.exp_pos _).le
+  -- the two key sums over the full range
+  have hgeo := sum_range_mul_exp_neg_geometric N t
+  have hSle : (∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)))
+      ≤ ∑ n ∈ Finset.range N, Real.exp (-((n : ℝ) * t)) := by
+    apply Finset.sum_le_sum
+    intro n _
+    apply Real.exp_le_exp.mpr
+    have h1 : ((n : ℝ) * t) ≤ (((n + 1 : ℕ) : ℝ) * t) := by
+      push_cast
+      nlinarith [ht0]
+    linarith
+  have hSinv := sum_range_exp_neg_le_two_inv N t ht0 ht1
+  have hlogsum := sum_range_log_mul_exp_neg_le N t ht0 ht1
+  have hfull1 : (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N, (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+      ≤ 2 / t := by
+    rw [hgeo]
+    have hNterm : (0:ℝ) ≤ (N:ℝ) * Real.exp (-((N:ℝ)*t)) := by positivity
+    linarith
+  have hfull2 : (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N,
+        (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)))
+      ≤ 12 * (1 + Real.log (1 / t)) := by
+    have hr_le_t : (1 - Real.exp (-t)) ≤ t := by
+      have h := Real.add_one_le_exp (-t)
+      linarith
+    have hsum_nn : (0:ℝ) ≤ ∑ n ∈ Finset.range N,
+        (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)) := by
+      apply Finset.sum_nonneg
+      intro n _
+      have h1 : (0:ℝ) ≤ 1 + Real.log ((n:ℝ)+2) := by
+        have h2 : (0:ℝ) ≤ Real.log ((n:ℝ)+2) := Real.log_nonneg (by
+        have hn : (0:ℝ) ≤ (n:ℝ) := by positivity
+        linarith)
+        linarith
+      exact mul_nonneg h1 (Real.exp_pos _).le
+    have h1 : (1 - Real.exp (-t)) * (∑ n ∈ Finset.range N,
+          (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)))
+        ≤ t * (12 * (1 + Real.log (1 / t)) / t) := by
+      apply mul_le_mul hr_le_t hlogsum hsum_nn ht0.le
+    have h2 : t * (12 * (1 + Real.log (1 / t)) / t) = 12 * (1 + Real.log (1 / t)) := by
+      field_simp
+    linarith [h1, h2]
+  have hr_nonneg : (0:ℝ) ≤ 1 - Real.exp (-t) := by
+    have h : Real.exp (-t) ≤ 1 := by
+      rw [Real.exp_le_one_iff]
+      linarith
+    linarith
+  -- assemble
+  calc (1 - Real.exp (-t)) *
+        |∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+          (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t))|
+      ≤ (1 - Real.exp (-t)) *
+          ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+            (eta1Quant N * (n:ℝ) * Real.exp (-((n:ℝ)*t))
+              + 12 * vaughanU N * (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))) :=
+        mul_le_mul_of_nonneg_left hS_abs hr_nonneg
+    _ = (1 - Real.exp (-t)) *
+          (eta1Quant N * (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+              (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+            + 12 * vaughanU N * (∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+              (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)))) := by rw [hsplit]
+    _ = eta1Quant N * ((1 - Real.exp (-t)) *
+          ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀), (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+          + 12 * vaughanU N * ((1 - Real.exp (-t)) *
+          ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+            (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))) := by ring
+    _ ≤ eta1Quant N * (2 / t) + 12 * vaughanU N * (12 * (1 + Real.log (1 / t))) := by
+        have hA : (1 - Real.exp (-t)) *
+              ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                (n:ℝ) * Real.exp (-((n:ℝ)*t)) ≤ 2 / t := by
+          have h1 : (1 - Real.exp (-t)) *
+                ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                  (n:ℝ) * Real.exp (-((n:ℝ)*t))
+              ≤ (1 - Real.exp (-t)) * ∑ n ∈ Finset.range N, (n:ℝ) * Real.exp (-((n:ℝ)*t)) :=
+            mul_le_mul_of_nonneg_left hsum_n_le hr_nonneg
+          linarith [h1, hfull1]
+        have hB : (1 - Real.exp (-t)) *
+              ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))
+              ≤ 12 * (1 + Real.log (1 / t)) := by
+          have h1 : (1 - Real.exp (-t)) *
+                ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                  (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t))
+              ≤ (1 - Real.exp (-t)) * ∑ n ∈ Finset.range N,
+                  (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)) :=
+            mul_le_mul_of_nonneg_left hsum_log_le hr_nonneg
+          linarith [h1, hfull2]
+        have hAB : eta1Quant N * ((1 - Real.exp (-t)) *
+              ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                (n:ℝ) * Real.exp (-((n:ℝ)*t)))
+            + 12 * vaughanU N * ((1 - Real.exp (-t)) *
+              ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)))
+            ≤ eta1Quant N * (2 / t) + 12 * vaughanU N * (12 * (1 + Real.log (1 / t))) := by
+          have h1 : eta1Quant N * ((1 - Real.exp (-t)) *
+                ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                  (n:ℝ) * Real.exp (-((n:ℝ)*t))) ≤ eta1Quant N * (2 / t) :=
+            mul_le_mul_of_nonneg_left hA heta_nonneg
+          have h2 : 12 * vaughanU N * ((1 - Real.exp (-t)) *
+                ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+                  (1 + Real.log ((n:ℝ)+2)) * Real.exp (-((n:ℝ)*t)))
+              ≤ 12 * vaughanU N * (12 * (1 + Real.log (1 / t))) := by
+            apply mul_le_mul_of_nonneg_left hB
+            positivity
+          linarith
+        exact hAB
+    _ = 2 * eta1Quant N / t + 144 * vaughanU N * (1 + Real.log (1 / t)) := by ring
+
+/-- Quantitative Step-2 asymptotics of `L₁(t)` (§15.3): main term `1/(e^t − 1)` (mean pole at `s = 2`)
+plus a fully explicit error envelope `L1tErrorEnv`. -/
+theorem exists_L1tR_abel_asymptotic :
+    ∃ X₁ : ℝ, 1 ≤ X₁ ∧ ∀ᶠ N : ℕ in Filter.atTop, ∀ t : ℝ,
+      1 / (N : ℝ) ≤ t → t ≤ 1 →
+      |L1tR N t - 1 / (Real.exp t - 1)| ≤ L1tErrorEnv X₁ N t := by
+  rcases exists_sum_vaughanLambda1_mean_uniform_quant with ⟨X₁, hX₁1, hquant⟩
+  refine ⟨X₁, hX₁1, ?_⟩
+  have hceilN : ∀ᶠ N : ℕ in Filter.atTop, ⌈X₁ * vaughanU N⌉₊ ≤ N := by
+    have hXpos : (0:ℝ) < X₁ := by linarith
+    have hpos : (0:ℝ) < 1 / X₁ := by positivity
+    have h1 : ∀ᶠ N : ℕ in Filter.atTop, vaughanU N / (N:ℝ) < 1 / X₁ :=
+      (tendsto_order.1 vaughanU_div_N_tendsto_zero).2 (1 / X₁) hpos
+    filter_upwards [h1, eventually_ge_atTop 1] with N hN hN1
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+    rw [Nat.ceil_le]
+    rw [div_lt_iff₀ hNpos] at hN
+    have hXpos0 : (0:ℝ) < X₁ := by linarith
+    have hmul : X₁ * vaughanU N < X₁ * (1 / X₁ * (N:ℝ)) := mul_lt_mul_of_pos_left hN hXpos0
+    have hsimp : X₁ * (1 / X₁ * (N:ℝ)) = (N:ℝ) := by
+      field_simp
+    linarith
+  filter_upwards [hquant, hceilN, vaughanU_tendsto.eventually (eventually_ge_atTop 1),
+    eventually_ge_atTop 3] with N hquantN hceil hV1 hN3
+  intro t htge htle
+  have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have ht0 : 0 < t := lt_of_lt_of_le (by positivity : (0:ℝ) < 1/(N:ℝ)) htge
+  have hN1 : 1 ≤ N := by omega
+  set n₀ : ℕ := ⌈X₁ * vaughanU N⌉₊ with hn₀def
+  set CE : ℝ := (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1 with hCEdef
+  have hr_nonneg : (0:ℝ) ≤ 1 - Real.exp (-t) := by
+    have h : Real.exp (-t) ≤ 1 := by
+      rw [Real.exp_le_one_iff]
+      linarith
+    linarith
+  have hmain := L1tR_geom_main_bound N t ht0
+  have hsmall := L1tR_small_region_bound X₁ N t ht0 htle hV1 hN1
+  have hmean := L1tR_mean_region_bound X₁ N t ht0 htle hV1 hN3 hquantN
+  have hbound := L1tR_boundary_bound X₁ N t hquantN hceil
+  rw [← hn₀def] at hsmall hmean
+  have hdecomp := L1tR_abel_decomp N t
+  set Ssmall : ℝ := ∑ n ∈ (Finset.range N).filter (fun n => n < n₀),
+      (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t)) with hSsmalldef
+  set Smean : ℝ := ∑ n ∈ (Finset.range N).filter (fun n => ¬ n < n₀),
+      (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t)) with hSmeandef
+  have hsplit : (∑ n ∈ Finset.range N, (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t)))
+      = Ssmall + Smean := by
+    have h := Finset.sum_filter_add_sum_filter_not (Finset.range N) (fun n => n < n₀)
+      (fun n => (Lambda1Sum N n - (n:ℝ)) * Real.exp (-((n:ℝ)*t)))
+    rw [hSsmalldef, hSmeandef]
+    exact h.symm
+  set SN : ℝ := ∑ n ∈ Finset.range N, Real.exp (-(((n + 1 : ℕ) : ℝ) * t)) with hSNdef
+  set EN : ℝ := (Lambda1Sum N N - (N:ℝ)) * Real.exp (-((N:ℝ)*t)) with hENdef
+  have hAB : |Lambda1Sum N N - (N:ℝ)| * Real.exp (-((N:ℝ)*t))
+      ≤ (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ)+2)))
+        * Real.exp (-((N:ℝ)*t)) := hbound
+  have htri : |SN + (1 - Real.exp (-t)) * (Ssmall + Smean) + EN - 1 / (Real.exp t - 1)|
+      ≤ |SN - 1 / (Real.exp t - 1)| + (1 - Real.exp (-t)) * |Ssmall|
+        + (1 - Real.exp (-t)) * |Smean| + |Lambda1Sum N N - (N:ℝ)| * Real.exp (-((N:ℝ)*t)) := by
+    have h1 : SN + (1 - Real.exp (-t)) * (Ssmall + Smean) + EN - 1 / (Real.exp t - 1)
+        = (SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall
+          + (1 - Real.exp (-t)) * Smean + EN := by ring
+    rw [h1]
+    have e2 : |(1 - Real.exp (-t)) * Ssmall| = (1 - Real.exp (-t)) * |Ssmall| := by
+      rw [abs_mul, abs_of_nonneg hr_nonneg]
+    have e3 : |(1 - Real.exp (-t)) * Smean| = (1 - Real.exp (-t)) * |Smean| := by
+      rw [abs_mul, abs_of_nonneg hr_nonneg]
+    have eEN : |EN| = |Lambda1Sum N N - (N:ℝ)| * Real.exp (-((N:ℝ)*t)) := by
+      rw [hENdef, abs_mul, abs_of_nonneg (Real.exp_pos _).le]
+    have h2 : |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall
+          + (1 - Real.exp (-t)) * Smean + EN|
+        ≤ |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall
+            + (1 - Real.exp (-t)) * Smean| + |EN| := abs_add_le _ _
+    have h3 : |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall
+            + (1 - Real.exp (-t)) * Smean|
+        ≤ |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall|
+            + |(1 - Real.exp (-t)) * Smean| := abs_add_le _ _
+    have h4 : |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall|
+        ≤ |SN - 1 / (Real.exp t - 1)| + |(1 - Real.exp (-t)) * Ssmall| := abs_add_le _ _
+    calc |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall
+          + (1 - Real.exp (-t)) * Smean + EN|
+        ≤ |(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall
+            + (1 - Real.exp (-t)) * Smean| + |EN| := h2
+      _ ≤ (|(SN - 1 / (Real.exp t - 1)) + (1 - Real.exp (-t)) * Ssmall|
+            + |(1 - Real.exp (-t)) * Smean|) + |EN| := by linarith [h3]
+      _ ≤ ((|SN - 1 / (Real.exp t - 1)| + |(1 - Real.exp (-t)) * Ssmall|)
+            + |(1 - Real.exp (-t)) * Smean|) + |EN| := by linarith [h4]
+      _ = |SN - 1 / (Real.exp t - 1)| + (1 - Real.exp (-t)) * |Ssmall|
+            + (1 - Real.exp (-t)) * |Smean|
+            + |Lambda1Sum N N - (N:ℝ)| * Real.exp (-((N:ℝ)*t)) := by
+          rw [e2, e3, eEN]
+  rw [hdecomp, hsplit]
+  have hmain' : |SN - 1 / (Real.exp t - 1)| ≤ Real.exp (-((N:ℝ)*t)) / t := hmain
+  calc |SN + (1 - Real.exp (-t)) * (Ssmall + Smean) + EN - 1 / (Real.exp t - 1)|
+      ≤ |SN - 1 / (Real.exp t - 1)| + (1 - Real.exp (-t)) * |Ssmall|
+        + (1 - Real.exp (-t)) * |Smean| + |Lambda1Sum N N - (N:ℝ)| * Real.exp (-((N:ℝ)*t)) := htri
+    _ ≤ Real.exp (-((N:ℝ)*t)) / t
+          + min (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+                  * (t * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ)) ^ 2))
+               (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1) * (4 / t))
+          + (2 * eta1Quant N / t + 144 * vaughanU N * (1 + Real.log (1 / t)))
+          + (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ)+2)))
+              * Real.exp (-((N:ℝ)*t)) := by
+        have hs := hsmall
+        have hm := hmean
+        linarith [hmain', hs, hm, hAB]
+    _ = L1tErrorEnv X₁ N t := by
+        unfold L1tErrorEnv
+        ring

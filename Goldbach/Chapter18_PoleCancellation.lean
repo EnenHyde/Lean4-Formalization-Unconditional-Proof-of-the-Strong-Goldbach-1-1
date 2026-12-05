@@ -1886,18 +1886,6 @@ lemma abs_rhoWeight_le_one (N n : ℕ) (hn1 : 1 ≤ n) (hnN : n ≤ N) (hN : 1 <
 
 /-! ## Harmonic / reciprocal-square bounds (Theorem 18.7 input) -/
 
-lemma sum_Icc_inv_eq_harmonic (N : ℕ) :
-    (∑ n ∈ Finset.Icc 1 N, (1:ℝ)/(n:ℝ)) = (harmonic N : ℝ) := by
-  rw [harmonic_eq_sum_Icc]
-  simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, Rat.cast_one]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [one_div]
-
-lemma sum_Icc_inv_le_log (N : ℕ) :
-    (∑ n ∈ Finset.Icc 1 N, (1:ℝ)/(n:ℝ)) ≤ 1 + Real.log (N:ℝ) := by
-  rw [sum_Icc_inv_eq_harmonic]
-  exact harmonic_le_one_add_log N
 
 lemma sum_Icc_inv_sq_le_log (N : ℕ) :
     (∑ m ∈ Finset.Icc 1 N, (1:ℝ)/((m:ℝ))^2) ≤ 1 + Real.log (N:ℝ) := by

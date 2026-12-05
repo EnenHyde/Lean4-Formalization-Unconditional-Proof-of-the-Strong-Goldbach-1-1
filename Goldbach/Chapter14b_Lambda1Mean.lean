@@ -1,5 +1,6 @@
 import Goldbach.AxerM1U
 import Mathlib.Analysis.SpecialFunctions.Stirling
+import Mathlib.NumberTheory.Harmonic.Bounds
 
 set_option maxHeartbeats 10000000
 
@@ -1869,3 +1870,20 @@ lemma sum_vaughanLambda1_eq :
     filter_upwards with N
     ring
   exact hfinal
+/-! ## Harmonic / reciprocal bounds (`Σ_{d≤n} 1/d ≤ 1 + log n`)
+
+These are used both by the Type-I Laplace machinery (`Chapter16c`) and by the pole-cancellation
+estimates of Chapter 18, so they live here, upstream of both. -/
+
+lemma sum_Icc_inv_eq_harmonic (N : ℕ) :
+    (∑ n ∈ Finset.Icc 1 N, (1:ℝ)/(n:ℝ)) = (harmonic N : ℝ) := by
+  rw [harmonic_eq_sum_Icc]
+  simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [one_div]
+
+lemma sum_Icc_inv_le_log (N : ℕ) :
+    (∑ n ∈ Finset.Icc 1 N, (1:ℝ)/(n:ℝ)) ≤ 1 + Real.log (N:ℝ) := by
+  rw [sum_Icc_inv_eq_harmonic]
+  exact harmonic_le_one_add_log N

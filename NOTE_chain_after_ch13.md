@@ -4597,3 +4597,31 @@ Together with r222's `L1tR_abel_decomp` this gives all three inputs of the quant
 which is the next assembly step.
 
 Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
+## 194. Round 224 (harmonic bounds moved upstream + quantitative Step-2 asymptotics of `L₁(t)`)
+
+**Refactor (user-requested).** `sum_Icc_inv_eq_harmonic` / `sum_Icc_inv_le_log` (`Σ_{d≤n} 1/d ≤ 1 + log n`)
+were moved out of `Chapter18_PoleCancellation.lean` into `Chapter14b_Lambda1Mean.lean` (upstream of both
+Chapter 16c and Chapter 18; needs `Mathlib.NumberTheory.Harmonic.Bounds` there). The later files now
+reference the earlier declaration: Chapter 18 and `SwWeighted` keep using `sum_Icc_inv_le_log`, and
+Chapter 16c no longer carries a local copy `sum_Icc_inv_le_log_c16`.
+
+**New content in `Goldbach/Chapter16c_TypeILaplace.lean` (1384 → 1878 lines, 6 declarations):**
+* `L1tErrorEnv X₁ N t` — the explicit error envelope of the Step-2 asymptotics:
+  `e^{−Nt}/t + (2·eta1Quant/t + 144U(1+log(1/t))) + min(C_E·t·⌈X₁U⌉², C_E·4/t) + (eta1Quant·N + 12U(1+log(N+2)))e^{−Nt}`,
+  with `C_E = (log N + 1)(1 + log U) + 1`;
+* `L1tR_geom_main_bound`: `|Σ_{n<N} e^{−(n+1)t} − 1/(e^t − 1)| ≤ e^{−Nt}/t`;
+* `L1tR_boundary_bound`: the boundary term `E(N)e^{−Nt}` via the quantitative mean at `u = N`;
+* `L1tR_small_region_bound`: for `u < ⌈X₁U⌉`, `(1 − e^{−t})|Σ_{u<n₀} E(u)e^{−ut}| ≤ min(C_E t n₀², C_E·4/t)`
+  (uses `Lambda1Sum_abs_le` + `Σ n e^{−nt} ≤ 4/t²`);
+* `L1tR_mean_region_bound`: for `u ≥ ⌈X₁U⌉`,
+  `(1 − e^{−t})|Σ_{n₀≤u<N} E(u)e^{−ut}| ≤ 2·eta1Quant N/t + 144U(1+log(1/t))`
+  (inserts r223's `exists_sum_vaughanLambda1_mean_uniform_quant` together with
+  `(1 − e^{−t})Σ_{n<N} n e^{−nt} ≤ 2/t` and `Σ(1+log(n+2))e^{−nt} ≤ 12(1+log(1/t))/t`);
+* **`exists_L1tR_abel_asymptotic`**: `∃ X₁ ≥ 1, ∀ᶠ N, ∀ t ∈ [1/N, 1]`,
+  `|L₁(t) − 1/(e^t − 1)| ≤ L1tErrorEnv X₁ N t` — the quantitative **mean pole at `s = 2`** of §15.3 Step 2.
+
+Next: the `E₁` moment expansion (`E1_t_asymptotics`, already available) is combined with this to get the
+`F₁(t)E₁(t)` asymptotics of §15.3, then the `D_{1,1}` pole data (s=2 residue −1/L, log singularity, s=1)
+and the Lemma-18.7a-style residue cancellation.
+
+Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
