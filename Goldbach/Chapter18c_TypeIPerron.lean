@@ -1037,4 +1037,205 @@ lemma norm_phiHalfKernelE_le (N : ℕ) {s : ℂ} (hs : s ≠ 0) :
         rw [perronNum_eq_cpow (phiHalfBase N p) (phiHalfBase_pos N p hp) s,
           Complex.norm_cpow_eq_rpow_re_of_pos (phiHalfBase_pos N p hp)]
 
+
+/-- Pointwise bound for the mean-pole model off its two poles. -/
+lemma norm_tildeD11_le (N : ℕ) (hN : 1 < N) (s : ℂ) :
+    ‖tildeD11 N s‖ ≤ (1 / logN N) / ‖s - 2‖ + |constC3| / ‖s - 1‖ := by
+  have h1 : ‖-((1 : ℂ) / (logN N : ℂ)) / (s - 2)‖ = (1 / logN N) / ‖s - 2‖ := by
+    rw [norm_div, norm_neg, norm_div, norm_one, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (logN_pos N hN)]
+  have h2 : ‖(constC3 : ℂ) / (s - 1)‖ = |constC3| / ‖s - 1‖ := by
+    rw [norm_div, Complex.norm_real, Real.norm_eq_abs]
+  calc ‖tildeD11 N s‖
+      = ‖-((1 : ℂ) / (logN N : ℂ)) / (s - 2) + (constC3 : ℂ) / (s - 1)‖ := by
+        unfold tildeD11
+        rw [show -((1 : ℂ) / (logN N : ℂ)) / (s - 2) = -((1 : ℂ) / (logN N : ℂ) / (s - 2)) by ring]
+    _ ≤ ‖-((1 : ℂ) / (logN N : ℂ)) / (s - 2)‖ + ‖(constC3 : ℂ) / (s - 1)‖ := norm_add_le _ _
+    _ = (1 / logN N) / ‖s - 2‖ + |constC3| / ‖s - 1‖ := by rw [h1, h2]
+
+/-- On a horizontal line `Im s = T` (`T > 0`) the mean-pole model is `O(1/T)`. -/
+lemma norm_tildeD11_horizontal_le (N : ℕ) (x : ℝ) {T : ℝ} (hT : 0 < T) (hN : 2 ≤ N) (hL1 : 1 ≤ logN N) :
+    ‖tildeD11 N (x + T * I)‖ ≤ (1 + |constC3|) / T := by
+  have h2 : T ≤ ‖(x : ℂ) + T * I - 2‖ := by
+    have h := Complex.abs_im_le_norm ((x : ℂ) + T * I - 2)
+    rw [show ((x : ℂ) + T * I - 2).im = T by simp] at h
+    rwa [abs_of_pos hT] at h
+  have h1 : T ≤ ‖(x : ℂ) + T * I - 1‖ := by
+    have h := Complex.abs_im_le_norm ((x : ℂ) + T * I - 1)
+    rw [show ((x : ℂ) + T * I - 1).im = T by simp] at h
+    rwa [abs_of_pos hT] at h
+  have hLpos : 0 < logN N := by linarith
+  have h := norm_tildeD11_le N (by omega) (x + T * I)
+  have h1' : (1 / logN N) / ‖(x : ℂ) + T * I - 2‖ ≤ 1 / T := by
+    rw [div_div]
+    have hnorm : (0 : ℝ) ≤ ‖(x : ℂ) + T * I - 2‖ := norm_nonneg _
+    have hprod : T ≤ logN N * ‖(x : ℂ) + T * I - 2‖ := by nlinarith
+    exact div_le_div_of_nonneg_left (by norm_num) hT hprod
+  have h2' : |constC3| / ‖(x : ℂ) + T * I - 1‖ ≤ |constC3| / T := by
+    exact div_le_div_of_nonneg_left (abs_nonneg _) hT h1
+  calc ‖tildeD11 N (x + T * I)‖
+      ≤ (1 / logN N) / ‖(x : ℂ) + T * I - 2‖ + |constC3| / ‖(x : ℂ) + T * I - 1‖ := h
+    _ ≤ 1 / T + |constC3| / T := by linarith
+    _ = (1 + |constC3|) / T := by ring
+
+/-- On a horizontal line `Im s = T` (`T > 0`, `x ≤ 3`) the entire half-integer kernel is `O(1/T)`. -/
+lemma norm_phiHalfKernelE_horizontal_le (N : ℕ) (x : ℝ) {T : ℝ} (hT : 0 < T) (hN : 1 ≤ N)
+    (hx3 : x ≤ 3) :
+    ‖phiHalfKernelE N (x + T * I)‖ ≤
+      (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (3 * (N : ℝ)) ^ (3 : ℝ)) / T := by
+  have hs0 : ((x : ℂ) + T * I) ≠ 0 := by
+    intro h
+    have := congrArg Complex.im h
+    simp at this
+    linarith
+  have hle := norm_phiHalfKernelE_le N hs0
+  have hsum_le : (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (phiHalfBase N p) ^ ((x + T * I).re))
+      ≤ ∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (3 * (N : ℝ)) ^ (3 : ℝ) := by
+    apply Finset.sum_le_sum
+    intro p hp
+    apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+    have hbase : phiHalfBase N p ≤ 3 * (N : ℝ) := phiHalfBase_le_three_mul N p hp hN
+    have hbase1 : (1 : ℝ) ≤ phiHalfBase N p := one_le_phiHalfBase N p hp
+    have h3N : (1 : ℝ) ≤ 3 * (N : ℝ) := by
+      have hN' : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+      linarith
+    have hxre : ((x : ℂ) + T * I).re = x := by simp
+    rw [hxre]
+    have h33 : (3 * (N : ℝ)) ^ (3 : ℝ) = 27 * (N : ℝ) ^ 3 := by
+      rw [Real.mul_rpow (by norm_num) (by positivity)]
+      norm_num
+    rw [h33]
+    have hbig : (1 : ℝ) ≤ 27 * (N : ℝ) ^ 3 := by
+      have hN' : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+      have hcube : (1 : ℝ) ^ 3 ≤ (N : ℝ) ^ 3 := pow_le_pow_left₀ (by norm_num) hN' 3
+      nlinarith
+    by_cases hx0 : x ≤ 0
+    · calc (phiHalfBase N p) ^ x ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hbase1 hx0
+        _ ≤ 27 * (N : ℝ) ^ 3 := hbig
+    · push Not at hx0
+      calc (phiHalfBase N p) ^ x ≤ (3 * (N : ℝ)) ^ x :=
+            Real.rpow_le_rpow (by linarith) hbase hx0.le
+        _ ≤ (3 * (N : ℝ)) ^ (3 : ℝ) := Real.rpow_le_rpow_of_exponent_le h3N hx3
+        _ = 27 * (N : ℝ) ^ 3 := h33
+  have hnorm : ‖(x : ℂ) + T * I‖ = Real.sqrt (x ^ 2 + T ^ 2) := by
+    simpa using Complex.norm_add_mul_I x T
+  have hTle : T ≤ ‖(x : ℂ) + T * I‖ := by
+    rw [hnorm]
+    exact Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg x])
+  refine hle.trans ?_
+  calc (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (phiHalfBase N p) ^ ((x + T * I).re))
+        / ‖(x : ℂ) + T * I‖
+      ≤ (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (3 * (N : ℝ)) ^ (3 : ℝ)) / ‖(x : ℂ) + T * I‖ :=
+        div_le_div_of_nonneg_right hsum_le (norm_nonneg _)
+    _ ≤ (∑ p ∈ phiHalfIdx N, ‖phiHalfWeight N p‖ * (3 * (N : ℝ)) ^ (3 : ℝ)) / T :=
+        div_le_div_of_nonneg_left
+          (Finset.sum_nonneg (fun p _ => mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (by positivity) _)))
+          hT hTle
+
+
+/-- The real `ρ`-sequence: `ρ_n = weight N n` on primes and `= 0` elsewhere. -/
+noncomputable def rhoSeq (N n : ℕ) : ℝ := if n.Prime then weight N n else 0
+
+/-- `rhoWeight` is the complexification of `rhoSeq`. -/
+lemma rhoWeight_eq_ofReal_rhoSeq (N n : ℕ) : rhoWeight N n = ((rhoSeq N n : ℝ) : ℂ) := by
+  unfold rhoSeq rhoWeight
+  split_ifs <;> simp
+
+/-- `ρ_1 = 0` (`1` is not prime). -/
+lemma rhoSeq_one (N : ℕ) : rhoSeq N 1 = 0 := by
+  unfold rhoSeq
+  rw [if_neg Nat.not_prime_one]
+
+/-- `ρ_N = 0` (the weight vanishes at `N`). -/
+lemma rhoSeq_self (N : ℕ) (hN : 1 < N) : rhoSeq N N = 0 := by
+  unfold rhoSeq
+  split_ifs with hp
+  · exact weight_self N hN
+  · rfl
+
+/-- The partial sums of `Λ₁` telescope: `A(u) − A(u−1) = Λ₁(u)`. -/
+lemma Lambda1Sum_sub (N u : ℕ) :
+    Lambda1Sum N u - Lambda1Sum N (u - 1) = vaughanLambda1 N u := by
+  rcases Nat.eq_zero_or_pos u with hu | hu
+  · subst hu
+    simp [Lambda1Sum, vaughanLambda1_zero]
+  · have hu1 : u - 1 + 1 = u := Nat.succ_pred_eq_of_pos hu
+    unfold Lambda1Sum
+    rw [show u + 1 = (u - 1 + 1) + 1 by omega, Finset.sum_range_succ, hu1]
+    ring
+
+/-- Real version of the inner-sum collapse. -/
+lemma D11_inner_sum_ite_real (N M m : ℕ) (f : ℕ → ℝ) :
+    (∑ n ∈ Finset.Icc 1 N, (if m + n = M then f n else (0 : ℝ)))
+      = if 1 ≤ M - m ∧ M - m ≤ N then f (M - m) else 0 := by
+  have hterm : ∀ n : ℕ, 1 ≤ n →
+      (if m + n = M then f n else (0 : ℝ)) = (if n = M - m then f n else 0) := by
+    intro n hn1
+    by_cases hn : m + n = M
+    · have hmle : m ≤ M := by
+        rw [← hn]; exact Nat.le_add_right m n
+      have hsum : m + (M - m) = M := Nat.add_sub_of_le hmle
+      have hnm : n = M - m := by
+        have h' : n + m = M := by rw [Nat.add_comm]; exact hn
+        exact Nat.eq_sub_of_add_eq h'
+      rw [if_pos hn, if_pos hnm]
+    · have hnm : n ≠ M - m := by
+        intro he
+        have hmle : m ≤ M := by omega
+        have hsum : m + (M - m) = M := Nat.add_sub_of_le hmle
+        apply hn
+        rw [he, hsum]
+      rw [if_neg hn, if_neg hnm]
+  have hsum_eq : ∀ n ∈ Finset.Icc 1 N,
+      (if m + n = M then f n else (0 : ℝ)) = (if n = M - m then f n else 0) := by
+    intro n hn
+    rw [Finset.mem_Icc] at hn
+    exact hterm n hn.1
+  rw [Finset.sum_congr rfl hsum_eq, Finset.sum_ite_eq']
+  by_cases h : M - m ∈ Finset.Icc 1 N
+  · rw [if_pos h, if_pos (Finset.mem_Icc.mp h)]
+  · rw [if_neg h]
+    have hc : ¬ (1 ≤ M - m ∧ M - m ≤ N) := fun hc => h (Finset.mem_Icc.mpr hc)
+    rw [if_neg hc]
+
+/-- The diagonal `D11` coefficient as a single real sum over `ρ`, in the orientation where the
+`Λ₁` argument varies as `M − n` (the orientation used by the Abel/mean-form decomposition). -/
+lemma D11Diag_eq_sum_rhoSeq (N M : ℕ) :
+    D11Diag N M
+      = ((∑ n ∈ Finset.Icc 1 N,
+          (if 1 ≤ M - n ∧ M - n ≤ N then vaughanLambda1 N (M - n) * rhoSeq N n else 0) : ℝ) : ℂ) := by
+  rw [D11Diag_eq_nested_sum]
+  have hcomplex : (∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
+        (if m + n = M then D11Coeff N (m, n) else 0))
+      = ((∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
+          (if m + n = M then vaughanLambda1 N m * rhoSeq N n else 0)) : ℝ) := by
+    rw [Complex.ofReal_sum]
+    apply Finset.sum_congr rfl
+    intro m hm
+    rw [Complex.ofReal_sum]
+    apply Finset.sum_congr rfl
+    intro n hn
+    by_cases h : m + n = M
+    · rw [if_pos h, if_pos h, D11Coeff, rhoWeight_eq_ofReal_rhoSeq, Complex.ofReal_mul]
+    · rw [if_neg h, if_neg h]
+      simp
+  rw [hcomplex]
+  congr 1
+  have hswap : (∑ m ∈ Finset.Icc 1 N, ∑ n ∈ Finset.Icc 1 N,
+        (if m + n = M then vaughanLambda1 N m * rhoSeq N n else 0))
+      = ∑ n ∈ Finset.Icc 1 N, ∑ m ∈ Finset.Icc 1 N,
+          (if m + n = M then vaughanLambda1 N m * rhoSeq N n else 0) := Finset.sum_comm
+  rw [hswap]
+  apply Finset.sum_congr rfl
+  intro n hn
+  have hcomm : (∑ m ∈ Finset.Icc 1 N,
+        (if m + n = M then vaughanLambda1 N m * rhoSeq N n else 0))
+      = ∑ m ∈ Finset.Icc 1 N,
+          (if n + m = M then (fun m => vaughanLambda1 N m * rhoSeq N n) m else 0) := by
+    apply Finset.sum_congr rfl
+    intro m _
+    rw [Nat.add_comm]
+  rw [hcomm]
+  exact D11_inner_sum_ite_real N M n (fun m => vaughanLambda1 N m * rhoSeq N n)
+
 end

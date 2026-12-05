@@ -1210,6 +1210,45 @@ theorem V11_eq_sum_D11Diag (N : ℕ) :
     have hidx : ((((N : ℤ) + j).toNat : ℤ) - (N : ℤ)) = j := by omega
     rw [hidx]
 
+
+
+/-- **§15.3 Step 4, coefficient identity** (first brick of the difference route):
+`V^{(1,1)} = Σ_k κ(k)·ε_{N+k} − Φ(2)/L + c₃·Φ(1)`, where the coefficient difference is
+`ε_M = c_M + M/L − c₃` with `c_M` the diagonal coefficient `D11Diag N M`.  Equivalently, this says that
+the model coefficients of `tildeD11` are `−M/L + c₃`; the two "large" pieces of `ε` are exactly the
+signed `Φ(1)`/`Φ(2)` sums, which Lemma 18.7a bounds by `o(N/L)`. -/
+theorem V11_eq_kappa_eps_sub_Phi (N : ℕ) :
+    VminComp (majorArcs N) N 1 1
+      = (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N k : ℂ) *
+            (D11Diag N (((N : ℤ) + k).toNat) + (((N : ℝ) + (k : ℝ) : ℝ) : ℂ) / (logN N : ℂ)
+              - (constC3 : ℂ)))
+        - residuePhi N 2 / (logN N : ℂ) + (constC3 : ℂ) * residuePhi N 1 := by
+  rw [V11_eq_sum_D11Diag N]
+  have h2 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+        (kappa N k : ℂ) * ((((N : ℝ) + (k : ℝ) : ℝ) : ℂ) / (logN N : ℂ)))
+      = residuePhi N 2 / (logN N : ℂ) := by
+    rw [residuePhi_two_eq_kappa_sum, Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro k hk
+    have hcast : (((N : ℝ) + (k : ℝ) : ℝ) : ℂ) = (N : ℂ) + (k : ℂ) := by push_cast; ring
+    rw [hcast]
+    ring
+  have h1 : (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), (kappa N k : ℂ) * (constC3 : ℂ))
+      = (constC3 : ℂ) * residuePhi N 1 := by
+    rw [residuePhi_one_eq_kappa_sum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k hk
+    ring
+  have hpt : ∀ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+      (kappa N k : ℂ) *
+        (D11Diag N (((N : ℤ) + k).toNat) + (((N : ℝ) + (k : ℝ) : ℝ) : ℂ) / (logN N : ℂ)
+          - (constC3 : ℂ))
+      = (kappa N k : ℂ) * D11Diag N (((N : ℤ) + k).toNat)
+        + (kappa N k : ℂ) * ((((N : ℝ) + (k : ℝ) : ℝ) : ℂ) / (logN N : ℂ))
+        - (kappa N k : ℂ) * (constC3 : ℂ) := fun k _ => by ring
+  rw [Finset.sum_congr rfl hpt, Finset.sum_sub_distrib, Finset.sum_add_distrib, h2, h1]
+  ring
 /-- **Unconditional truncated-Perron representation of `V^{(1,1)}`** (paper §15.3 Step 1, with
 explicit Perron truncation error): the contour integral of `D₁₁` against the half-integer kernel `K`
 differs from `2πi·V_𝔪^{(1,1)}` by the explicit `O(y^c/(T|log y|))` error. -/

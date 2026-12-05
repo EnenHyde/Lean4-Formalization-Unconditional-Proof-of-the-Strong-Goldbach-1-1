@@ -5238,3 +5238,68 @@ Also prepared (moved to `D:\_work\scratch251b.lean` for the next round): the poi
 `‖tildeD11(x+iT)‖ ≤ (1+|c₃|)/T`, `‖K̃(x+iT)‖ ≤ (Σ‖w‖(3N)³)/T`.
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 92,991 lines.
+
+## 221. Round 252 (`V11 = Σκ·ε − Φ(2)/L + c₃Φ(1)`; revised Type-I route and asset inventory)
+
+This round first **inventoried the existing library** (the omission that caused the earlier
+3×-inflated step estimate), then added the decisive algebraic brick.
+
+### Existing assets now confirmed (previously under-weighted)
+
+* `E1_t_asymptotics` (`Chapter18_PoleCancellation.lean:2719`) / `L3_t_asymptotics` (`:2588`): the
+  **corrected** (18.1)/(18.2) for the *truncated* sums — moments `+ O(t^{J+1})`.  The file documents
+  that the paper's cut term `1/(t log(1/t))` belongs to the *global* Dirichlet series and is absent
+  for finite sums ("object mismatch"), so no re-derivation of Prop 18.2 is needed;
+* `mellin_E1t` (`:3016`), `mellin_L3t` (`:3100`), `mellin_dictionary_power` (`:2940`);
+* `difference_term_coefficient_bound` (`:2792`): Prop 18.4b corrected, log layer kept;
+* `sum_vaughanLambda1_partial_main_form` (`Chapter14b_Lambda1Mean.lean:1126`): explicit Λ₁ mean main
+  form with error `≤ 12U(1+log(u+2))`; `sum_vaughanLambda1_partial_stirling` (`:1010`);
+  quantitative Lemma 15.7a (`Chapter16c_TypeILaplace.lean:494`); Lemma 15.7a itself (`Ch14b:1253`);
+* `residuePhi_norm_le` / `_P` (Lemma 19.1, `Chapter19_ZeroResidual.lean:32/:63`);
+  `residue_cancellation_11_at_two/_at_one` (`Chapter18b:111/:358`); `residuePhiDeriv` (`Ch18:33`) and
+  the Φ/Φ′ residue formulas / weighted κ-sums in `PerronD31` (`:283,:310,:332,:343,:1016,:1469,:1965,:2251`);
+  weighted κ-moment bound `Chapter17_Ramanujan.lean:3120`.
+
+### New material (this round)
+
+* `Goldbach/Chapter18c_TypeIPerron.lean` (1135 → 1241 lines, 7 declarations): the real `ρ`-sequence
+  `rhoSeq`, `rhoWeight_eq_ofReal_rhoSeq`, `rhoSeq_one`, `rhoSeq_self`, the telescoping
+  `Lambda1Sum_sub` (`A(u) − A(u−1) = Λ₁(u)`), the real inner-sum collapse `D11_inner_sum_ite_real`,
+  and the single-sum representation `D11Diag_eq_sum_rhoSeq` in the orientation where the `Λ₁`
+  argument is `M − n` (the orientation consumed by the Abel/mean-form replacement);
+* `Chapter20b_TypeITargets.lean` (2533 → 2572 lines, 1 theorem):
+  **`V11_eq_kappa_eps_sub_Phi`**:
+  ```
+  V^(1,1) = Σ_k κ(k)·ε_{N+k} − Φ(2)/L + c₃·Φ(1),   ε_M = c_M + M/L − c₃,  c_M = D11Diag N M.
+  ```
+  Pure algebra from `V11_eq_sum_D11Diag` + `residuePhi_two_eq_kappa_sum` +
+  `residuePhi_one_eq_kappa_sum`.  **Consequence:** the two Φ-terms are already `o(N/L)` by the
+  residue-cancellation lemmas, so closing `Vmin_11_o_of_NL` is *reduced to*
+  `|Σ_k κ(k) ε_{N+k}| = o(N/L)` — no new complex analysis is needed on the critical path.
+
+### Why the earlier rounds stalled (recorded for future rounds)
+
+1. The formalized Step-2 product model keeps only the Taylor (moment) part of `E₁`; the singular main
+   terms of the printed (18.2) cannot occur for the truncated sum.  Hence the "error envelope" of
+   `L1t_mul_E1t_error_bound` carries `O(1/t²)`-sized content on `t ∈ [1/N,1]`, and every Mellin bound
+   of r237–r242 contains a term `+(1/J!+1)N^{J+2} ≥ N²`, far above the target `N/L`: that chain can
+   never be assembled, regardless of how many further bricks are added.
+2. The paper's Step 4 performs two independent jobs: (i) contour/residue evaluation with the
+   *analytic* model; (ii) coefficient-level difference via the Λ₁ mean.  The formalization pursued (i)
+   first, whose premise (the accurate analytic model) does not hold in the truncated setting; while
+   (ii) together with the already-proved Step-3 residue bounds suffices.
+3. Absolute-value "dictionaries" of the paper cannot be transcribed literally: the pole/log layers
+   must be handled through *signed* κ-sums (documented at `Chapter18:2792`); the printed (18.2) is
+   internally inconsistent for truncated sums (documented at `Chapter18:2713`).
+
+### Revised remaining bricks for `Vmin_11_o_of_NL` (8–14 total)
+
+1. ✅ `V11_eq_kappa_eps_sub_Phi` (this round);
+2. Abel form of `c_M` with the interval indicator `max 1 (M−N) ≤ n ≤ min N (M−1)` and its boundary
+   terms (partially: `rhoSeq` + single-sum representation done this round);
+3. substitute the Λ₁ mean main form (`Ch14b:1126`) + small-`u` regime;
+4. signed κ-weighted sums of the main structure → Φ(1), Φ(2), Φ′(2) types (existing bounds);
+5. absolute bound of the remainder + subexponential-vs-`N` comparison;
+6. Tendsto assembly.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,231 lines.
