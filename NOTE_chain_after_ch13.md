@@ -4300,3 +4300,18 @@ Proof chain (all in `TotientSumEstimate.lean`):
 * `totient_sum_estimate` (real X, `⌈X⌉₊`): the axiom's exact `BigO` statement, with explicit `C = 12`.
 
 Axiom count **9 -> 8** = 4 interface (`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) + 4 classical (`vinogradov_korobov_L_bound`, `pnt_effective`, `pnt_third_order`, `siegel_walfisz`). Full build green (retry loop needed), 0 sorry, `#print axioms strong_goldbach_conjecture` unchanged (totient was not on the main chain). Docs updated (README/AUDIT/REPRODUCE: 8 axioms).
+
+## 176. Round 202 (internal-axiom analysis; new module for pnt_third_order)
+
+Internal axioms (4 remaining) re-examined in detail; none is within reach by reusing existing package estimates:
+* `Vmin_31_perron_axiom`: has a clean two-part reduction `PerronD31.Vmin_31_of_conv_and_major` -> (hconv) `D31Conv − R1 = o(N/L)` and (hmajor) major-arc integral `o(N/L)`. PR#17 machinery supplies the residue/contour identities and the Perron truncation bounds (`D31_phi_perron_truncation`), but the retained core (truncation-error limit for `D31·Φ/s`, plus the paper Lemma 17.10a decomposition) is still missing; hmajor has no F3/E1 major-arc estimate in the package (only the arc decomposition `major_arc_integral_f31_eq_intervals`).
+* `Vmin_11_o_of_NL` / `Vmin_21_o_of_NL`: only spectral forms; Cauchy-Schwarz with available L^2 bounds is far too lossy; paper §15.3/§15.4 cancellation needed.
+* `Cmin_o_of_N`: no component bounds; paper §19.5 nine-component analysis needed.
+
+Started the next classical target instead (feasible): new module `Goldbach/PNTThirdOrder.lean` (imports `Goldbach.SumLogSqPrimes` + mathlib `Chebyshev`):
+* `chebyshevTheta_eq_theta`: package θ = mathlib θ;
+* `primeCount_eq_primeCounting_floor`: package primeCount x = mathlib π ⌊x⌋ (x ≥ 0);
+* `primeCount_eq_theta_div_add_integral`: mathlib's Abel-summation identity in package notation, `π(x) = θ(x)/log x + ∫_2^x θ(t)/(t log²t) dt`.
+Remaining for `pnt_third_order`: integral asymptotics `∫_2^x dt/log^k t` (integration by parts to get `x/L² + 2x/L³ + O(x/L⁴)`), the `E`-part estimates using `sumlog_theta_error_bound` + `exp_neg_c_sqrt_log_isBigO_pow`, then the `BigO` statement and axiom deletion (8 -> 7).
+
+State: 8 axioms (4 interface + 4 classical), 0 sorry, full build green, 65+ modules / 87k lines.

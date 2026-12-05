@@ -61,13 +61,14 @@ Source file index - English edition, Chapters 1-22
     545  Goldbach/Literature.lean
      43  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
+     44  Goldbach/PNTThirdOrder.lean
    1178  Goldbach/PerronContour.lean
    3142  Goldbach/PerronD31.lean
    1221  Goldbach/SumLogSqPrimes.lean
   15122  Goldbach/SwWeighted.lean
     682  Goldbach/TotientSumEstimate.lean
     295  Goldbach/ZetaZeros.lean
-     61  Goldbach.lean
+     62  Goldbach.lean
   -------  ----
-  87188  total (66 Lean files)
+  87233  total (67 Lean files)
 

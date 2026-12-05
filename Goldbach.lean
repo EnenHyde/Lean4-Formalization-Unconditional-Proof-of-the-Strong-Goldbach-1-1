@@ -53,6 +53,7 @@ import Goldbach.Definitions
 import Goldbach.Literature
 import Goldbach.SumLogSqPrimes
 import Goldbach.TotientSumEstimate
+import Goldbach.PNTThirdOrder
 import Goldbach.Main
 import Goldbach.Mertens
 import Goldbach.PerronContour
