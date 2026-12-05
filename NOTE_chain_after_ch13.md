@@ -6084,3 +6084,28 @@ Detailed bookkeeping of the `ψ(V)` term is the next brick (r274): prove
 
 72 modules / 73 files / **95,478 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92; GitHub push synchronised (network recovered).
+
+## 243. Round 274 (`ψ(V)` bookkeeping identity: `Σ_d μ(d)S_V(⌊X/d⌋) = ψ(V)` PROVED)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (107 → 151 lines; import of `AxerM1U` added):
+
+* **`sum_moebius_mul_div_eq_one`**: full-range floor identity `Σ_{n≤D} μ(n)⌊D/n⌋ = 1` (`D ≥ 1`),
+  from `axer_sum_moebius_floor_eq_one` (the `n=0` term vanishes, `μ(0)=0`);
+* **`sum_moebius_mul_div_div_eq_one`**: `Σ_{d≤X} μ(d)⌊⌊X/d⌋/e⌋ = 1` for `1 ≤ e ≤ X`
+  (`Nat.div_div_eq_div_mul` to `⌊⌊X/e⌋/d⌋`, then the floor identity; range-extension zero terms);
+* **`sum_moebius_mul_SV_eq`**:
+  ```
+  Σ_{d} μ(d)·( Σ_{e≤V} Λ(e)⌊⌊X/d⌋/e⌋ ) = Σ_{e≤V} Λ(e) = ψ(V)
+  ```
+  by swapping the two sums (`simp_rw [Finset.mul_sum]` then `Finset.sum_comm`) and the count above;
+  the `e = 0` term is handled by `μ(0) = Λ(0) = 0`.
+
+Together with §241 this gives the exact decomposition of the `Λ₃` prefix sum:
+`F(X) = −Σ_{d≤U} μ(d)[log((X/d)!) − S_V(⌊X/d⌋)] − ψ(V)`, i.e. everything outside the small
+`d ≤ U` range has been evaluated exactly; the remaining task for Lemma 14.10 is the Stirling
+expansion of the `d ≤ U` part (bounded Möbius weights via Abel/Mertens, §242).
+
+### State
+
+72 modules / 73 files / **95,565 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92; push synchronised.

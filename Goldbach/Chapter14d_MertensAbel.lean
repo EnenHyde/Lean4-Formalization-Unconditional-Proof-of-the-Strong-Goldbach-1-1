@@ -5,6 +5,7 @@ Lemma 14.10 (`Σ_{n≤X} Λ₃(n) = −M₁(U)X log X + O(X)`) is evaluated thro
 Möbius weights (`moebius_sum_abel` in Chapter 15).  This file extracts from `pnt_effective` the
 Mertens bound in the ℕ-indexed shape needed there.
 -/
+import Goldbach.AxerM1U
 import Goldbach.Chapter15_TypeIEstimate
 
 open Finset
@@ -59,5 +60,91 @@ theorem eventually_mertensM_div_abs_le :
   rw [div_le_iff₀ hnpos]
   calc |mertensM (n : ℝ)| ≤ C * ((n : ℝ) * Real.exp (-c * Real.sqrt (Real.log (n : ℝ)))) := h
     _ = (C * Real.exp (-c * Real.sqrt (Real.log (n : ℝ)))) * (n : ℝ) := by ring
+
+/-- Full-range Möbius floor identity: `Σ_{n≤D} μ(n)⌊D/n⌋ = 1` for `D ≥ 1`
+(the `n = 0` term vanishes since `μ(0) = 0`). -/
+lemma sum_moebius_mul_div_eq_one (D : ℕ) (hD : 1 ≤ D) :
+    (∑ n ∈ Finset.range (D + 1), moebius n * ((D / n : ℕ) : ℝ)) = 1 := by
+  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range (D + 1))
+    (fun n : ℕ => 0 < n) (fun n => moebius n * ((D / n : ℕ) : ℝ))
+  have hzero : (∑ n ∈ (Finset.range (D + 1)).filter (fun n : ℕ => ¬ 0 < n),
+      moebius n * ((D / n : ℕ) : ℝ)) = 0 := by
+    apply Finset.sum_eq_zero
+    intro n hn
+    rw [Finset.mem_filter, Finset.mem_range] at hn
+    have hn0 : n = 0 := by omega
+    subst hn0
+    simp [moebius_zero]
+  have hconv : (∑ n ∈ (Finset.range (D + 1)).filter (fun n : ℕ => 0 < n),
+      moebius n * ((D / n : ℕ) : ℝ))
+      = (∑ n ∈ (Finset.range (D + 1)).filter (fun n : ℕ => 0 < n),
+          moebius n * ((Nat.floor ((D : ℝ) / (n : ℝ)) : ℕ) : ℝ)) := by
+    apply Finset.sum_congr rfl
+    intro n hn
+    rw [Nat.floor_div_eq_div]
+  rw [← hsplit, hzero, add_zero, hconv]
+  exact axer_sum_moebius_floor_eq_one D hD
+
+/-- A single Möbius-weighted count: `Σ_{d≤X} μ(d)⌊⌊X/d⌋/e⌋ = 1` for `1 ≤ e ≤ X`. -/
+lemma sum_moebius_mul_div_div_eq_one (X e : ℕ) (he : 1 ≤ e) (heX : e ≤ X) :
+    (∑ d ∈ Finset.range (X + 1), moebius d * (((X / d) / e : ℕ) : ℝ)) = 1 := by
+  have hY : 1 ≤ X / e := Nat.div_pos heX he
+  have hterm : ∀ d : ℕ, ((X / d) / e : ℕ) = ((X / e) / d : ℕ) := by
+    intro d
+    rw [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul]
+    congr 1
+    ring
+  simp_rw [hterm]
+  have hsubset : (∑ d ∈ Finset.range ((X / e) + 1), moebius d * (((X / e) / d : ℕ) : ℝ))
+      = ∑ d ∈ Finset.range (X + 1), moebius d * (((X / e) / d : ℕ) : ℝ) := by
+    apply Finset.sum_subset
+    · intro d hd
+      rw [Finset.mem_range] at hd ⊢
+      have := Nat.div_le_self X e
+      omega
+    · intro d hd hnot
+      rw [Finset.mem_range] at hd
+      have hlt : X / e < d := by
+        by_contra h
+        exact hnot (Finset.mem_range.mpr (by omega))
+      rw [show ((X / e) / d : ℕ) = 0 by exact Nat.div_eq_of_lt hlt]
+      simp
+  rw [← hsubset]
+  exact sum_moebius_mul_div_eq_one (X / e) hY
+
+/-- **The `ψ(V)` bookkeeping identity**: swapping the Möbius sum with the `V`-truncation sum
+`S_V(m) = Σ_{e≤V} Λ(e)⌊m/e⌋` gives the plain von-Mangoldt prefix sum
+`Σ_d μ(d)·S_V(⌊X/d⌋) = Σ_{e≤V} Λ(e)`. -/
+theorem sum_moebius_mul_SV_eq (N X : ℕ) :
+    (∑ d ∈ Finset.range (X + 1), moebius d *
+        (∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+            vonMangoldt e * (((X / d) / e : ℕ) : ℝ)))
+      = ∑ e ∈ (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N),
+          vonMangoldt e := by
+  classical
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm (s := Finset.range (X + 1))
+    (t := (Finset.range (X + 1)).filter (fun e : ℕ => (e : ℝ) ≤ vaughanV N))]
+  apply Finset.sum_congr rfl
+  intro e he
+  rw [Finset.mem_filter] at he
+  obtain ⟨hemem, heV⟩ := he
+  by_cases he0 : e = 0
+  · subst he0
+    simp [moebius_zero, vonMangoldt_zero]
+  · have he1 : 1 ≤ e := Nat.pos_of_ne_zero he0
+    have heX : e ≤ X := by
+      have := Finset.mem_range.mp hemem
+      omega
+    have hinner : (∑ d ∈ Finset.range (X + 1),
+        moebius d * (vonMangoldt e * (((X / d) / e : ℕ) : ℝ)))
+        = vonMangoldt e * (∑ d ∈ Finset.range (X + 1),
+            moebius d * (((X / d) / e : ℕ) : ℝ)) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro d hd
+      ring
+    rw [hinner, sum_moebius_mul_div_div_eq_one X e he1 heX]
+    ring
 
 end Goldbach
