@@ -143,7 +143,7 @@ proved), exactly as in the paper.
 
 **Issue-1 fix (`Goldbach_issue_1.patch`, verified and applied).** The custom axiom
 `dirichlet_convergence` was **false as stated** (interval integral without periodicity: `g(x)=x`,
-`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11 → 10); the only
+`g(0)=0` gives limit `1/2` instead of `g(0)`). It has been **removed** (axioms 14 → 13 → 11 → 10 → 9); the only
 place that used it (Theorem 17.3(i)) is now proved from the **Riemann–Lebesgue lemma**. See
 `NOTE_issue1_fix.md`.
 
@@ -456,16 +456,27 @@ and `#print sorries` lists any remaining placeholders.
 
 ## Authoritative axiom status (round 110+, supersedes older counts above)
 
-The package declares exactly **10 axioms**:
+The package declares exactly **9 axioms** (round 197):
 
-  `Cmin_o_of_N` (Ch19), `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b),
-  `Sw_weighted_kappa_sum_axiom` (Ch20b), `C13_o_of_N` (Ch21);
-* 5 classical external axioms: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective` (Lit.),
-  `pnt_third_order` (Lit.), `totient_sum_estimate` (Lit.),
-  `siegel_walfisz` (Lit.).
+* **4 interface axioms** (paper-internal results, not classical external theorems):
+  `Vmin_31_perron_axiom` (Ch19), `Cmin_o_of_N` (Ch19),
+  `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b);
+* **5 classical external axioms**: `vinogradov_korobov_L_bound` (Ch9a),
+  `pnt_effective` (Lit.), `pnt_third_order` (Lit.),
+  `totient_sum_estimate` (Lit.), `siegel_walfisz` (Lit.).
 
-History: the package had 14 declared axioms up to round 109 (5 interface + 7 classical, including
-`perron_representation_axiom` in Ch18). PR #17 added **no** axiom. In round 110 the unused
-`perron_representation_axiom` (no proof consumers; only docstring mentions) was deleted, giving
-**14 -> 13**. Any older text in this file mentioning 15/16/17 axiom counts is historical book-keeping
-from earlier rounds and is superseded by this section.
+`#print axioms strong_goldbach_conjecture` = 8 named axioms
+(`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`,
+`vinogradov_korobov_L_bound`, `pnt_effective`, `pnt_third_order`, `siegel_walfisz`)
+plus `propext` / `Classical.choice` / `Quot.sound`.
+
+History (every reduction is by *proving* or by *deleting an unused* axiom, never by weakening):
+14 (up to r109, incl. `perron_representation_axiom`) → r110 delete unused `perron_representation_axiom` (13)
+→ r115 delete unused `C33_o_of_N`, `Sw_weighted_kappa_sum_axiom` (11)
+→ r186–187 **prove** `sum_log_sq_primes` (10)
+→ r197 delete unused `C13_o_of_N` + `C13_bound` (9).
+Earlier: `mertens_third_theorem` proved in `Goldbach/Mertens.lean`; the false Dirichlet–Dini axiom
+replaced by the Riemann–Lebesgue proof; `twin_prime_constant_pos`, `Vmin_major_arc`,
+`zeta_zeros_critical_strip` proved/replaced; `perron_representation_axiom` superseded by the fully
+proved truncated-Perron machinery in `Goldbach/PerronContour.lean` (0 axioms, 0 sorry).
+Any older text in this file mentioning 11/13/15/16/17 axiom counts is historical and superseded here.

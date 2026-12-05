@@ -4521,16 +4521,6 @@ theorem moment_zero_crossing_bound (N : ℕ) :
   rw [hleft, abs_of_nonneg hgnonneg]
   exact hbounded
 
-/-- Paper Proposition 21.6: `C_𝔪^(1,3) = o(N)` — documented interface axiom. -/
-axiom C13_o_of_N :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0)
-
-/-- Proposition 21.6: `C^{(1,3)} = o(N)`.
-(From the documented interface axiom `C13_o_of_N`.) -/
-theorem C13_bound :
-    Filter.Tendsto (fun N : ℕ => ‖CminComp (majorArcs N) N 1 3‖ / (N : ℝ)) Filter.atTop (nhds 0) :=
-  C13_o_of_N
-
 end
 
 

@@ -48,6 +48,19 @@ theorem strong_goldbach_of_finite_check (M : ℕ)
 which makes the missing finite verification an explicit input.  **The classical all-even-`N` form is
 not claimed.**
 
+## CURRENT STATUS (round 197): 9 axioms — read this first
+
+The authoritative current inventory is **9 axioms = 4 interface + 5 classical**:
+
+* interface: `Vmin_31_perron_axiom` (Ch19), `Cmin_o_of_N` (Ch19),
+  `Vmin_11_o_of_NL` (Ch20b), `Vmin_21_o_of_NL` (Ch20b);
+* classical: `vinogradov_korobov_L_bound` (Ch9a), `pnt_effective`, `pnt_third_order`,
+  `totient_sum_estimate`, `siegel_walfisz` (Lit.).
+
+Since round 110 the following were removed: `perron_representation_axiom` (unused; r110),
+`C33_o_of_N`/`C33_bound` and `Sw_weighted_kappa_sum_axiom`/`Sw_weighted_kappa_sum` (unused; r115),
+`sum_log_sq_primes` (**proved**; r186–187), `C13_o_of_N`/`C13_bound` (unused; r197).
+Sections 2a/2c below are a **historical snapshot** (they still mention deleted axioms and old counts).
 ## 2. Custom axioms (13) and whether they are provable
 
 ### 2a. Classical inputs (6)

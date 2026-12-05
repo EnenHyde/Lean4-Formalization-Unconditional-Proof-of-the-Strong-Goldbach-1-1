@@ -156,8 +156,8 @@ Generated from the sources; statuses are derived from the actual Lean declaratio
 | Lemma 21.2b | `sum_kappa_pos_eq_sawtooth` | `Goldbach/Chapter21_Synthesis.lean:177` | proved |
 | Lemma 21.2b | `kappa_total_sum_bound` | `Goldbach/Chapter21_Synthesis.lean:4270` | proved |
 | Proposition 21.5a | `rpow_fourth_eleven` | `Goldbach/Chapter21_Synthesis.lean:4399` | proved |
-| Proposition 21.6 | `C13_o_of_N` | `Goldbach/Chapter21_Synthesis.lean:4525` | proved |
-| Proposition 21.6 | `C13_bound` | `Goldbach/Chapter21_Synthesis.lean:4530` | proved from the interface axiom `C13_o_of_N` |
+| Proposition 21.6 | ~~`C13_o_of_N`~~ | — | **DELETED (r197): unused interface axiom (zero proof consumers)** |
+| Proposition 21.6 | ~~`C13_bound`~~ | — | **DELETED (r197) together with its axiom** |
 | Lemma 5.4 | `logN_mul_weight_real` | `Goldbach/Chapter5_WeightedSubstitution.lean:29` | proved |
 | Lemma 5.4 | `weight_decomposition_identity` | `Goldbach/Chapter5_WeightedSubstitution.lean:268` | proved |
 | Theorem 5.7 | `sum_weight_sq_expansion` | `Goldbach/Chapter5_WeightedSubstitution.lean:357` | proved |
@@ -214,7 +214,7 @@ documented interface axioms (see `NOTE_zero_sorry_interface.md` for justificatio
 | `Vmin_11_o_of_NL` | Theorem 15.7, `V_𝔪^(1,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
 | `Vmin_21_o_of_NL` | Theorem 15.9, `V_𝔪^(2,1) = o(N/L)` | `Goldbach/Chapter20b_TypeITargets.lean` |
 | `Sw_weighted_kappa_sum_axiom` | Proposition 17.9 | `Goldbach/Chapter20b_TypeITargets.lean` |
-| `C13_o_of_N` | Proposition 21.6, `C_𝔪^(1,3) = o(N)` | `Goldbach/Chapter21_Synthesis.lean` |
+| ~~`C13_o_of_N`~~ | Proposition 21.6, `C_𝔪^(1,3) = o(N)` | **DELETED (r197, unused)** |
 
 `Vmin_target` (Theorem 21.1) is **proved** from `Vmin_o_bound_proof` by supplying these axioms;
 `#print axioms strong_goldbach_conjecture` lists the exact dependence.  The previous honest-gap

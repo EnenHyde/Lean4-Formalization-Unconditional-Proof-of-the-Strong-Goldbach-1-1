@@ -4253,3 +4253,12 @@ MILESTONE BACKUP r195 created separately (per user request) after full compile p
 ## 171. MILESTONE BACKUP r195 (separate target-version backup)
 
 `goldbach-ch122-Ch1-22-WIP-Prop17.9-r195-20261205.zip` — 231.0 MB zip, staging 18,236 files / 1,041.4 MB, sha256 5D45925EE60B41F859AA38FD028FA41061802736488BDB61AD15E7FD36966D45. Snapshot: 65 modules / 66 Lean files / 86,770 lines, 10 axioms, 0 sorry, full build green, verify 85/85, HEAD d974817. Created AFTER the full compile passed (user request).
+
+## 172. Round 197 (10 -> 9: unused internal axiom C13_o_of_N deleted; Perron analysis)
+
+* Deleted `axiom C13_o_of_N` and its wrapper `theorem C13_bound` from `Chapter21_Synthesis.lean` (paper Prop 21.6). Verified zero proof consumers (`git grep`-style search: only the declaration, the wrapper, and one doc-comment mention in Chapter16). Exactly like the earlier C33 / Sw_weighted deletions: an interface axiom not on the main-theorem dependency chain.
+* Package now declares **9 axioms = 4 interface (`Vmin_31_perron_axiom`, `Cmin_o_of_N`, `Vmin_11_o_of_NL`, `Vmin_21_o_of_NL`) + 5 classical**. `#print axioms strong_goldbach_conjecture` still lists the same 8 named axioms (C13 was never a dependency).
+* Full `lake build` green; 0 sorry; `verify.ps1` 85/85; 65 modules / 66 files / 86,760 lines.
+* Docs made consistent with the source: README authoritative axiom section rewritten (9 axioms, correct dependency list, full reduction history), AUDIT given a CURRENT STATUS block (old tables marked historical), REPRODUCE counts 11 -> 9, FIDELITY C13 rows marked DELETED.
+
+Perron / residue-theorem question (user): NOT needed as axioms — `Goldbach/PerronContour.lean` (1,115 lines, **0 axioms, 0 sorry**) already proves the truncated Perron formula (`perronVert_truncation_unified`, `perronVert_sum_truncation`, ...) and the rectangle-contour residue identities (`rectBoundary_div_sub_eq_two_pi_I_mul`, `rectBoundary_div_sub_sq_eq_two_pi_I_mul_deriv`, ...). Axiomatising them would add axioms for content already proved, and would still not discharge the 4 remaining interface axioms: `Vmin_31_perron_axiom` needs paper Lemma 17.10a (R(k) decomposition) + Prop 17.10 estimates on top of the Perron/R1 part; `Vmin_11/21` need the §15.3/§15.4 residue-cancellation + Type-I estimates; `Cmin_o_of_N` needs the §19.5 nine-component major/minor-arc analysis. Historical evidence: a weak `perron_representation_axiom` existed and was deleted (r110) as unusable/unused precisely because raw Perron with a weak error cannot give the sharp targets.
