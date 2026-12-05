@@ -4625,3 +4625,24 @@ Next: the `E₁` moment expansion (`E1_t_asymptotics`, already available) is com
 and the Lemma-18.7a-style residue cancellation.
 
 Full build green, 0 sorry, 7 axioms (4 internal + 3 classical).
+## 195. Round 225 (new module `Chapter18b_TypeIPoles`: Type-I mean-pole data, residue cancellation, Step-2 product form)
+
+New module `Goldbach/Chapter18b_TypeIPoles.lean` (353 lines), downstream of both `Chapter16c` and
+`Chapter18`, registered in `Goldbach.lean` (package now 68 modules / 69 files):
+
+* `tildeD11Log s = log((s−2)⁻¹)` — the log layer of `D̃_{1,1}` (Mellin image of `1/(t²log(1/t))`);
+* **`tildeD11 N s = −(1/L)/(s−2) + c₃/(s−1)`** — the Type-I mean-pole model of §15.3
+  (simple pole at `s = 2` with residue `−1/L`, simple pole at `s = 1`);
+* `tildeD11_meromorphic`, `tildeD11_pole_data` (meromorphic at `s = 2` and `s = 1`);
+* `tildeD11_residue_at_two`: `(s−2)·D̃_{1,1}(s) → −1/L` as `s → 2` (within `{2}ᶜ`);
+* `tildeD11_residue_at_one`: `(s−1)·D̃_{1,1}(s) → c₃`;
+* **`residue_cancellation_11_at_two`**: `‖(−1/L)·Φ(2)‖ / (N/L) → 0`
+  (since `‖Φ(2)‖ ≤ 9N/P`, the ratio is `≤ 9/P`): the Type-I analogue of Chapter 18's
+  `residue_cancellation_at_two` — the mean pole at `s = 2` contributes `o(N/L)`;
+* `E1t_remainder_bound`: explicit `E₁` Taylor remainder `≤ (1/J! + 1)·N^{J+2}·t^{J+1}`
+  (replacing the `∃C`-per-`N` form of `E1_t_asymptotics` by a uniform-in-`N` constant);
+* **`exists_L1t_mul_E1t_asymptotic`**: for every `J`,
+  `‖L₁(t)E₁(t) − (1/(e^t−1))·Σ_{j≤J}(−t)^j/j!·E₁(−j)‖ ≤ C·(env/t + N^{J+2}t^{J+1}/t)`
+  — the product form of §15.3 Step 2, combining r224's `L₁` asymptotics with the `E₁` moment expansion.
+
+Full build green (8772 jobs), 0 sorry, 7 axioms (4 internal + 3 classical).

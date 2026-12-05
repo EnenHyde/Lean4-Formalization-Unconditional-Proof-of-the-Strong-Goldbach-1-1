@@ -61,3 +61,4 @@ import Goldbach.PerronContour
 import Goldbach.PerronD31
 import Goldbach.ZetaZeros
 import Goldbach.Chapter19b_V31Major
+import Goldbach.Chapter18b_TypeIPoles
