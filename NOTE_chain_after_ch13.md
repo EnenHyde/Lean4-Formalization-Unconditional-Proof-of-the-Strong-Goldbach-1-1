@@ -5899,3 +5899,62 @@ the smooth layer (`hsmooth`), i.e. the same strict-remainder dictionary shared w
    the `t^{−1+δ}` explicit-formula error, PRT moment inputs) and build the missing bricks;
 4. then delete the axiom by replacing its use in `Vmin_31_target_unconditional` with
    `Vmin_31_of_smooth` + the proved dictionary.
+
+## 238. Round 269 (analytic-core audit for the smooth layer; new module `Chapter14c`)
+
+### Faithfulness / dependency audit of the remaining gap (`hsmooth`, Prop 18.4b)
+
+The manuscript's own derivation (read again this round, L2400–L2516) is:
+
+* (18.1) `L₃(t) = Σ_j (−t)^j/j! L₃(−j) − M₁ log(1/t)/t + c₀/t + Σ_ρ ω_ρ t^{−ρ} + O(t^{−1+δ}(log)^{O(1)})`
+  — proved in the paper by Mellin inversion `L₃(t) = (1/2πi)∫_{(2)}Γ(w)L₃(w)t^{−w}dw` and shifting the
+  contour to `Re w = 1−δ`, crossing the double pole `w=1`, the zeros `w=ρ`, and the Γ-poles
+  `w=0,−1,…` (moment terms);
+* (18.2) `E₁(t) = Σ_j (−t)^j/j! E₁(−j) + 1/(t log(1/t)) − 1/(Lt) + c₃ + O(t^{−1+δ}L^{O(1)})`
+  — from `R(s) = Σ_p p^{−s} − (1/L)Σ_p log p·p^{−s} = log 1/(s−1) − 1/(L(s−1)) + c₃ + O(|s−1|)`
+  and term-by-term inversion;
+* Prop 18.4b: five classes of the product error `E^{prod} = E₁L₃ − Ẽ₁L̃₃`, inverted via the dictionary
+  `∫_{1/N}^1 t^{s−1}t^{−a}dt = (1−N^{a−s})/(s−a)`, `1/(s−a) ↔ M^{a−1}`.
+
+The repo currently has: `D31_laplace_mellin` (Mellin–Laplace duality, `= (1/Γ)·Mellin(E₁L₃)`),
+moment functionals `L₃(−j)`, `E₁(−j)`, the **corrected** forms of (18.1)(18.2) (moment parts only),
+the PNT-effective and VK classical axioms, the Perron/rectangle residue machinery, and all pole-layer
+bounds.  What is missing is exactly the **strict remainder** `O(t^{−1+δ}log^{O(1)})` of (18.1)(18.2)
+(the repo documents that the printed forms have an object mismatch for truncated sums), together with
+the inverse dictionary.
+
+Consequence: closing `hsmooth` (and hence the V31 axiom) requires restoring the strict-remainder
+explicit formula as its own analytic core.  Plan (phases, many rounds):
+
+* **A. Λ₃ prefix sums** (Lemma 14.10): `Σ_{n≤X}Λ₃(n) = −M₁(U)X log X + O(X)`; backbone identity
+  `Σ_{n≤X}Λ₃(n) = Σ_{d>U}Σ_{e>V}μ(d)Λ(e)⌊X/(de)⌋` (added this round, see below); needs the Axer/Mertens
+  estimates already in the repo;
+* **B. `L₃(w)` meromorphic continuation at `w=1`** (double pole, residue data `M₁(U)`, `c₀`) and
+  `R(s)` expansion at `s=1` (log singularity, `c₃`), with explicit error in the critical strip;
+* **C. contour shift + horizontal/vertical segments** (Perron machinery largely present) ⇒ (18.1)(18.2)
+  with strict remainder;
+* **D. five-class inverse dictionary** ⇒ Prop 18.4b ⇒ `hsmooth` ⇒ V31 axiom deleted.
+
+### New module this round
+
+`Goldbach/Chapter14c_Lambda3Prefix.lean` (new, registered in `Goldbach.lean`): the elementary counting
+lemmas needed for phase A:
+
+* `card_filter_dvd_range_succ` / `sum_ite_dvd_range_succ_cast`:
+  `Σ_{m=0}^{Y}[e∣m]c = (⌊Y/e⌋+1)c`;
+* `sum_ite_dvd_range_one_cast`: `Σ_{m=1}^{Y}[e∣m]c = ⌊Y/e⌋c`;
+* `sum_ite_dvd_range_div_cast`: `Σ_{m=1}^{⌊Y/d⌋}[e∣m]c = ⌊Y/(de)⌋c`
+  (the exact multiplicity count in the Λ₃ prefix-sum identity).
+
+### State
+
+71 modules / 72 files / **95,067 lines**; full build green (8775 jobs); 0 sorry, 7 axioms;
+local + mirror verify 91/91.
+
+### Next (r270)
+
+1. finish the backbone identity `sum_Lambda3_eq` (the double sum `Σ_{d>U}Σ_{e>V}μ(d)Λ(e)⌊X/(de)⌋`) using
+   the counts above;
+2. start phase A asymptotics: separate the `d`-sum using the Mertens/Axer estimates
+   (`M₁(U) → 0`, `Σ_{d≤y}μ(d)/d`-type bounds) and PNT-effective for the `Λ` sum;
+3. keep phase B's prerequisites (`L₃(w)` continuation) as the next analytic brick.

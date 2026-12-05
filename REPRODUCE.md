@@ -16,8 +16,8 @@ powershell -ExecutionPolicy Bypass -File verify.ps1   # expected: OK: 89/89 file
 ## Expected state (this snapshot)
 | item | expected |
 |---|---|
-| Lean files | 70 modules in `Goldbach/` + `Goldbach.lean` (71 files) |
-| total lines | 95,007 |
+| Lean files | 71 modules in `Goldbach/` + `Goldbach.lean` (72 files) |
+| total lines | 95,067 |
 | `sorry` | 0 (`Select-String -Path Goldbach\*.lean -Pattern '\bsorry\b'` returns nothing) |
 | axiom declarations | 7 (3 classical external + 4 interface: vinogradov_korobov_L_bound, pnt_effective, siegel_walfisz; Vmin_31_perron_axiom, Cmin_o_of_N, Vmin_11_o_of_NL, Vmin_21_o_of_NL) |
 | main theorem | `Goldbach.Main.strong_goldbach_conjecture` (type-checks; proof depends on the listed axioms) |
