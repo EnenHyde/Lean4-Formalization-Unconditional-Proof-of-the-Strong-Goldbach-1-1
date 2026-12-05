@@ -626,4 +626,69 @@ lemma abs_log_div_sub_log_succ_div_le {n : ℕ} (hn : 1 ≤ n) :
   rw [div_le_div_iff₀ (by positivity : (0:ℝ) < (n:ℝ)^2) (by positivity : (0:ℝ) < (n:ℝ)^2)]
   nlinarith [hlog_succ, hlogn, hnpos]
 
+/-- Real-variable bound: `(1+u^2)·e^{−cu} ≤ 2 + 6/c³` for `u ≥ 0`, `c > 0`. -/
+lemma one_add_sq_mul_exp_neg_le {c : ℝ} (hc : 0 < c) {u : ℝ} (hu : 0 ≤ u) :
+    (1 + u ^ 2) * Real.exp (-(c * u)) ≤ 2 + 6 / c ^ 3 := by
+  by_cases hu1 : 1 ≤ u
+  · have hcp : 0 < c := hc
+    have hc3 : (0:ℝ) < c ^ 3 := by positivity
+    have hkey := pow_three_mul_exp_neg_le hc hu
+    have hsq_le : u ^ 2 * Real.exp (-(c * u)) ≤ 6 / c ^ 3 := by
+      have hupos : 0 < u := by linarith
+      have heq : u ^ 2 * Real.exp (-(c * u)) = (u ^ 3 * Real.exp (-(c * u))) / u := by
+        field_simp
+      rw [heq]
+      calc (u ^ 3 * Real.exp (-(c * u))) / u ≤ (6 / c ^ 3) / u := by
+            apply div_le_div_of_nonneg_right hkey hupos.le
+        _ ≤ 6 / c ^ 3 := by
+            rw [div_le_iff₀ hupos]
+            calc 6 / c ^ 3 = (6 / c ^ 3) * 1 := by ring
+              _ ≤ (6 / c ^ 3) * u := by
+                  apply mul_le_mul_of_nonneg_left hu1 (by positivity : (0:ℝ) ≤ 6 / c ^ 3)
+    have hexp_le : Real.exp (-(c * u)) ≤ 1 := by
+      have h := Real.exp_le_exp.mpr (show -(c * u) ≤ 0 by nlinarith)
+      simpa using h
+    have hexpnn : 0 ≤ Real.exp (-(c * u)) := (Real.exp_pos _).le
+    -- `(1+u^2)e^{-cu} = e^{-cu} + u^2 e^{-cu} ≤ 1 + 6/c³`
+    calc (1 + u ^ 2) * Real.exp (-(c * u))
+        = Real.exp (-(c * u)) + u ^ 2 * Real.exp (-(c * u)) := by ring
+      _ ≤ 1 + 6 / c ^ 3 := by linarith
+      _ ≤ 2 + 6 / c ^ 3 := by linarith
+  · have hu1' : u < 1 := lt_of_not_ge hu1
+    have hexp_le : Real.exp (-(c * u)) ≤ 1 := by
+      have h : -(c * u) ≤ 0 := by nlinarith
+      have := Real.exp_le_exp.mpr h
+      simpa using this
+    have hexpnn : 0 ≤ Real.exp (-(c * u)) := (Real.exp_pos _).le
+    have hsq_le : u ^ 2 ≤ 1 := by nlinarith
+    calc (1 + u ^ 2) * Real.exp (-(c * u))
+        ≤ (1 + 1) * 1 := by
+          apply mul_le_mul (by linarith) hexp_le hexpnn (by norm_num)
+      _ = 2 := by ring
+      _ ≤ 2 + 6 / c ^ 3 := by
+          have : (0:ℝ) ≤ 6 / c ^ 3 := by positivity
+          linarith
+
+/-- Pointwise boundedness of the log-weight: `(1+log n)·e^{−(c/2)√log n} ≤ K`. -/
+lemma exists_one_add_log_mul_exp_neg_half_sqrt_log_le {c : ℝ} (hc : 0 < c) :
+    ∃ K : ℝ, 0 < K ∧ ∀ n : ℕ,
+      (1 + Real.log (n : ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (n : ℝ))) ≤ K := by
+  have hc2 : 0 < c / 2 := by positivity
+  refine ⟨2 + 6 / (c / 2) ^ 3, by positivity, fun n => ?_⟩
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h
+    simp only [Nat.cast_zero, Real.log_zero, Real.sqrt_zero, mul_zero, neg_zero, Real.exp_zero]
+    have h0 : (0:ℝ) ≤ 6 / (c/2)^3 := by positivity
+    linarith
+  · have hnpos : (0:ℝ) < (n : ℝ) := by exact_mod_cast h
+    have hlogn : (0:ℝ) ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast h)
+    -- substitute `u = √log n` BEFORE rewriting `log n`
+    set u : ℝ := Real.sqrt (Real.log (n : ℝ)) with hu
+    have hlogn_eq : Real.log (n : ℝ) = u ^ 2 := by
+      rw [hu]
+      exact (Real.sq_sqrt hlogn).symm
+    have hunonneg : 0 ≤ u := by rw [hu]; exact Real.sqrt_nonneg _
+    rw [hlogn_eq]
+    simpa [mul_assoc, neg_mul] using one_add_sq_mul_exp_neg_le hc2 hunonneg
+
 end Goldbach

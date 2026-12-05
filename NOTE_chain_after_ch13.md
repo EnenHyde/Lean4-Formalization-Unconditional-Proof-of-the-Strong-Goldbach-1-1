@@ -6277,3 +6277,32 @@ This is the difference bound for the discrete Abel identity
 
 72 modules / 73 files / **96,044 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 250. Round 281 (log-weight pointwise boundedness)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (630 → 695 lines):
+
+* **`one_add_sq_mul_exp_neg_le`**: `(1+u²)·e^{−cu} ≤ 2 + 6/c³` for `u ≥ 0`, `c > 0`
+  (split `u ≥ 1` / `u < 1`; for `u ≥ 1` use `u²e^{−cu} = (u³e^{−cu})/u ≤ 6/c³`);
+* **`exists_one_add_log_mul_exp_neg_half_sqrt_log_le**:
+  `∃ K > 0, ∀ n, (1+log n)·e^{−(c/2)√log n} ≤ K`, obtained by substituting
+  `u = √log n` **before** rewriting `log n = u²` (avoids rewriting `log n` inside the square root).
+
+This completes the pointwise input for the bounded Möbius weight
+`C(U) = Σ_{d≤U}μ(d)log d/d = O(1)`.
+
+### Next (r282): `C(U) = O(1)` assembly
+
+From `moebius_sum_abel` (Chapter 15):
+`C(U) = M(U)logU/U + Σ_{n<U}M(n)(log n/n − log(n+1)/(n+1))`; then
+* `|M(U)logU/U| ≤ C logU e^{−c√logU} = O(1)` (`u²e^{−cu}` bound, §247);
+* difference term `≤ 2(1+log n)/n²` (§249) times `|M(n)| ≤ C n e^{−c√log n}` (§242)
+  gives `2C·e^{−c√log n}(1+log n)/n ≤ 2CK·e^{−(c/2)√log n}/n` (§250), whose partial sums are bounded
+  by §248;
+* finite prefix `n < x₀` bounded crudely.
+Then `M₁(U) = Σ_{d≤U}μ(d)/d = O(1)` by the same Abel argument with `g n = 1/n`.
+
+### State
+
+72 modules / 73 files / **96,109 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.
