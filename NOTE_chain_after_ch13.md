@@ -6635,3 +6635,23 @@ This is the **main sum** of the Lemma 14.10 evaluation: in the Stirling step the
 
 72 modules / 73 files / **97,245 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 262. Round 293 (`C1U` log-weight sum defined and uniformly bounded)
+
+`Goldbach/Chapter14d_MertensAbel.lean` (1759 → 1795 lines):
+
+* new definition `C1U U = Σ_{d≤⌈U⌉, d>0} μ(d)·log d/d` (the `⌈U⌉`-cut analogue of `M1U`);
+* `C1U_eq_abelLogWeight_sum`: `C1U U = Σ_{d≤⌈U⌉} μ(d)·abelLogWeight d` (the `d=0` term vanishes);
+* **`C1U_bounded`**: `∃ K > 0, ∀ U, |C1U U| ≤ K` — from §255 (`exists_bound_moebius_log_div`).
+
+### Next (r294)
+
+1. `⌊U⌋`-cut versus `C1U`: differs by at most one term
+   (`|μ(⌈U⌉)log⌈U⌉/⌈U⌉| ≤ 1`, using the §290 `S1 \ S0 ⊆ {⌈U⌉}` pattern);
+2. weighted floor sum: `Σ_{d≤U} μ(d)⌊X/d⌋ log d = X·C(U) + O(U log U)` (floor error `≤ Σ log d ≤ U log U`);
+3. assemble Lemma 14.10 with §261–§258–§257.
+
+### State
+
+72 modules / 73 files / **97,281 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
+local + mirror verify 92/92.

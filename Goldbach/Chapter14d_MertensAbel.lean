@@ -1755,4 +1755,40 @@ theorem abs_sum_moebius_mul_floor_sub_mul_M1U_le (N X : ℕ) (hU1 : 1 ≤ vaugha
     abs_sum_moebius_floor_sub_div_le N X
   linarith
 
+/-- The uniformly bounded Möbius log-weight sum `C(U) = Σ_{d≤⌈U⌉, d>0} μ(d)·log d / d`
+(the `⌈U⌉`-cut version, analogous to `M1U`). -/
+noncomputable def C1U (U : ℝ) : ℝ :=
+  ∑ d ∈ (Finset.range (⌈U⌉₊ + 1)).filter (fun d : ℕ => 0 < d),
+    moebius d * Real.log (d : ℝ) / (d : ℝ)
+
+/-- `C1U` equals the `abelLogWeight` Möbius sum (the `d = 0` term vanishes). -/
+lemma C1U_eq_abelLogWeight_sum (U : ℝ) :
+    C1U U = ∑ d ∈ Finset.range (⌈U⌉₊ + 1), moebius d * abelLogWeight d := by
+  unfold C1U
+  have hsub : (Finset.range (⌈U⌉₊ + 1)).filter (fun d : ℕ => 0 < d)
+      ⊆ Finset.range (⌈U⌉₊ + 1) := Finset.filter_subset _ _
+  have hzero : ∀ d ∈ Finset.range (⌈U⌉₊ + 1),
+      d ∉ (Finset.range (⌈U⌉₊ + 1)).filter (fun d : ℕ => 0 < d)
+      → moebius d * abelLogWeight d = 0 := by
+    intro d hd hnot
+    have hd0 : d = 0 := by
+      by_contra h
+      exact hnot (Finset.mem_filter.mpr ⟨hd, Nat.pos_of_ne_zero h⟩)
+    subst hd0
+    simp [abelLogWeight, moebius_zero]
+  rw [← Finset.sum_subset hsub hzero]
+  apply Finset.sum_congr rfl
+  intro d hd
+  rw [Finset.mem_filter] at hd
+  obtain ⟨-, hdpos⟩ := hd
+  rw [abelLogWeight_of_pos hdpos]
+  ring
+
+/-- **Uniform boundedness of `C1U`** (from §255). -/
+lemma C1U_bounded : ∃ K : ℝ, 0 < K ∧ ∀ U : ℝ, |C1U U| ≤ K := by
+  obtain ⟨K, hKpos, hK⟩ := exists_bound_moebius_log_div
+  refine ⟨K, hKpos, fun U => ?_⟩
+  rw [C1U_eq_abelLogWeight_sum U]
+  exact hK ⌈U⌉₊
+
 end Goldbach
