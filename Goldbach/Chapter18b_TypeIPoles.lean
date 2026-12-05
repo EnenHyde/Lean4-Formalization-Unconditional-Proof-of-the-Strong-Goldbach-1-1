@@ -1072,3 +1072,140 @@ lemma L1tErrorEnv_integrand_continuousOn (X₁ : ℝ) (J N : ℕ) (σ : ℝ) (a 
       · exact (by fun_prop : ContinuousOn (fun t : ℝ => t) (Set.uIcc a 1))
       · intro x hx
         exact ne_of_gt (hpos x hx)
+
+/-- Piece 1: `∫_{1/N}^1 2·e^{−Nt}t^{σ−3} ≤ 2(1/N)^{σ−2}/(2−σ)`. -/
+lemma integral_majorant_piece1_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, 2 * (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 3))
+      ≤ 2 * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ)) := by
+  have h := integral_piece_exp3_le N σ hN hσ
+  have hconst : ∫ t in (1/(N:ℝ))..1, 2 * (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 3))
+      = 2 * ∫ t in (1/(N:ℝ))..1, (Real.exp (-((N:ℝ)*t)) * t ^ (σ - 3)) :=
+    intervalIntegral.integral_const_mul 2 _
+  rw [hconst]
+  exact mul_le_mul_of_nonneg_left h (by norm_num)
+
+/-- Piece 2: `∫_{1/N}^1 4ηt^{σ−3} ≤ 4η(1/N)^{σ−2}/(2−σ)`. -/
+lemma integral_majorant_piece2_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : σ < 2) :
+    ∫ t in (1/(N:ℝ))..1, 4 * eta1Quant N * t ^ (σ - 3)
+      ≤ 4 * eta1Quant N * ((1/(N:ℝ)) ^ (σ - 2) / (2 - σ)) := by
+  have h := integral_piece_rpow3_le N σ hN hσ
+  have hη : (0:ℝ) ≤ 4 * eta1Quant N := by
+    have h1 : (0:ℝ) ≤ eta1Quant N := by unfold eta1Quant; positivity
+    linarith
+  have hconst : ∫ t in (1/(N:ℝ))..1, 4 * eta1Quant N * t ^ (σ - 3)
+      = 4 * eta1Quant N * ∫ t in (1/(N:ℝ))..1, t ^ (σ - 3) :=
+    intervalIntegral.integral_const_mul (4 * eta1Quant N) _
+  rw [hconst]
+  exact mul_le_mul_of_nonneg_left h hη
+
+/-- Piece 3: `∫_{1/N}^1 288V(1+log(1/t))t^{σ−2} ≤ 288V(1+log N)/(σ−1)`. -/
+lemma integral_majorant_piece3_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) :
+    ∫ t in (1/(N:ℝ))..1, 288 * (vaughanU N * (1 + Real.log (1/t)) * t ^ (σ - 2))
+      ≤ 288 * (vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1))) := by
+  have hV : (0:ℝ) ≤ vaughanU N := le_of_lt (vaughanU_pos N)
+  have h := integral_rpow_mul_log_le N σ hN hσ
+  have hform : (fun t : ℝ => 288 * (vaughanU N * (1 + Real.log (1/t)) * t ^ (σ - 2)))
+      = (fun t : ℝ => 288 * (vaughanU N * (t ^ (σ - 2) * (1 + Real.log (1/t))))) := by
+    funext t
+    ring
+  rw [hform, intervalIntegral.integral_const_mul]
+  rw [show (fun t : ℝ => vaughanU N * (t ^ (σ - 2) * (1 + Real.log (1/t))))
+      = (fun t : ℝ => vaughanU N * (t ^ (σ - 2) * (1 + Real.log (1/t)))) from rfl]
+  have hstep : ∫ t in (1/(N:ℝ))..1, vaughanU N * (t ^ (σ - 2) * (1 + Real.log (1/t)))
+      = vaughanU N * ∫ t in (1/(N:ℝ))..1, (t ^ (σ - 2) * (1 + Real.log (1/t))) :=
+    intervalIntegral.integral_const_mul (vaughanU N) _
+  rw [hstep]
+  have hinner : vaughanU N * ∫ t in (1/(N:ℝ))..1, (t ^ (σ - 2) * (1 + Real.log (1/t)))
+      ≤ vaughanU N * ((1 + Real.log (N:ℝ)) / (σ - 1)) :=
+    mul_le_mul_of_nonneg_left h hV
+  nlinarith [hinner, hV]
+
+/-- Piece 4: `∫_{1/N}^1 2C_E n₀²t^{σ−1} ≤ 2C_E n₀²/σ`. -/
+lemma integral_majorant_piece4_le (X₁ : ℝ) (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) :
+    ∫ t in (1/(N:ℝ))..1,
+        2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+          * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * t ^ (σ - 1)
+      ≤ 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+          * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * (1 / σ) := by
+  have hCE : (0:ℝ) ≤ (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1 := by
+    have h1 : (0:ℝ) ≤ Real.log (N:ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+    have hV1 : (1:ℝ) ≤ vaughanU N := by
+      unfold vaughanU
+      exact Real.one_le_sqrt.mpr (by simpa [paramP] using paramP_ge_one N)
+    have h2 : (0:ℝ) ≤ 1 + Real.log (vaughanU N) := by
+      have h3 : (0:ℝ) ≤ Real.log (vaughanU N) := Real.log_nonneg hV1
+      linarith
+    have h4 : (0:ℝ) ≤ (Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) :=
+      mul_nonneg (by linarith) h2
+    linarith
+  have hnn : (0:ℝ) ≤ (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2) := by positivity
+  have h1 : (0:ℝ) ≤ ((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+      * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2) := mul_nonneg hCE hnn
+  have hC : (0:ℝ) ≤ 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+      * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) :=
+    mul_nonneg (by norm_num) h1
+  have h := integral_piece_rpow1_le
+    (2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+      * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2))) N σ hN hσ hC
+  have hform : (fun t : ℝ => 2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+          * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2)) * t ^ (σ - 1))
+      = (fun t : ℝ => (2 * (((Real.log (N:ℝ) + 1) * (1 + Real.log (vaughanU N)) + 1)
+          * (((⌈X₁ * vaughanU N⌉₊ : ℕ) : ℝ) ^ 2))) * t ^ (σ - 1)) := by
+    funext t
+    ring
+  rw [hform]
+  simpa [mul_assoc] using h
+
+/-- Piece 5: `∫_{1/N}^1 2b·e^{−Nt}t^{σ−2} ≤ 2b/(σ−1)`. -/
+lemma integral_majorant_piece5_le (N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 1 < σ) :
+    ∫ t in (1/(N:ℝ))..1,
+        2 * ((eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+          * Real.exp (-((N:ℝ) * t)) * t ^ (σ - 2))
+      ≤ 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+          * (1 / (σ - 1)) := by
+  have hb : (0:ℝ) ≤ eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)) := by
+    have h1 : (0:ℝ) ≤ eta1Quant N := by unfold eta1Quant; positivity
+    have hV : (0:ℝ) ≤ vaughanU N := le_of_lt (vaughanU_pos N)
+    have h2 : (0:ℝ) ≤ 1 + Real.log ((N:ℝ) + 2) := by
+      have hN1 : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN
+      have h3 : (0:ℝ) ≤ Real.log ((N:ℝ) + 2) := Real.log_nonneg (by linarith)
+      linarith
+    have hNn : (0:ℝ) ≤ (N:ℝ) := by positivity
+    have h4 : (0:ℝ) ≤ eta1Quant N * (N:ℝ) := mul_nonneg h1 hNn
+    have h5 : (0:ℝ) ≤ 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)) := by positivity
+    nlinarith [h4, h5]
+  have hC : (0:ℝ) ≤ 2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2))) := by
+    linarith
+  have h := integral_piece_exp2_le
+    (2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2))))
+    N σ hN hσ hC
+  have hform : (fun t : ℝ =>
+        2 * ((eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2)))
+          * Real.exp (-((N:ℝ) * t)) * t ^ (σ - 2)))
+      = (fun t : ℝ =>
+        (2 * (eta1Quant N * (N:ℝ) + 12 * vaughanU N * (1 + Real.log ((N:ℝ) + 2))))
+          * (Real.exp (-((N:ℝ) * t)) * t ^ (σ - 2))) := by
+    funext t
+    ring
+  rw [hform]
+  simpa [mul_assoc] using h
+
+/-- Piece 6: `∫_{1/N}^1 c·N^{J+2}·t^{σ+J−1} ≤ c·N^{J+2}/(σ+J)`. -/
+lemma integral_majorant_piece6_le (J N : ℕ) (σ : ℝ) (hN : 1 ≤ N) (hσ : 0 < σ) :
+    ∫ t in (1/(N:ℝ))..1,
+        (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1))
+      ≤ (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * (1 / (σ + J))) := by
+  have hC : (0:ℝ) ≤ (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2)) := by
+    have h1 : (0:ℝ) ≤ 1 / (Nat.factorial J : ℝ) := by positivity
+    have h2 : (0:ℝ) ≤ (N:ℝ) ^ (J + 2) := by positivity
+    nlinarith [h1, h2]
+  have h := integral_piece_taylor_le
+    ((1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2))) J N σ hN hσ hC
+  have hform : (fun t : ℝ =>
+        (1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2) * t ^ (σ + J - 1)))
+      = (fun t : ℝ =>
+        ((1 / (Nat.factorial J : ℝ) + 1) * ((N:ℝ) ^ (J + 2))) * t ^ (σ + (J:ℝ) - 1)) := by
+    funext t
+    ring
+  rw [hform]
+  simpa [mul_assoc] using h

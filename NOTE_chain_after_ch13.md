@@ -4809,3 +4809,23 @@ backup was created with `D:\_work\backup_r235.ps1` (same clean layout as r226):
 
 State at backup time: 69 Lean files in the package, 91,026 lines, 0 sorry, 7 axioms
 (4 internal + 3 classical), mirror HEAD `6e6cfe8`.
+## 206. Round 236 (instantiated integral bounds for the six majorant pieces)
+
+Added to `Goldbach/Chapter18b_TypeIPoles.lean` (1074 → 1211 lines, 6 lemmas):
+* `integral_majorant_piece1_le`: `∫ 2e^{−Nt}t^{σ−3} ≤ 2(1/N)^{σ−2}/(2−σ)`;
+* `integral_majorant_piece2_le`: `∫ 4ηt^{σ−3} ≤ 4η(1/N)^{σ−2}/(2−σ)`;
+* `integral_majorant_piece3_le`: `∫ 288V(1+log(1/t))t^{σ−2} ≤ 288V(1+log N)/(σ−1)`;
+* `integral_majorant_piece4_le`: `∫ 2C_E n₀²t^{σ−1} ≤ 2C_E n₀²/σ`;
+* `integral_majorant_piece5_le`: `∫ 2b·e^{−Nt}t^{σ−2} ≤ 2b/(σ−1)`;
+* `integral_majorant_piece6_le`: `∫ cN^{J+2}t^{σ+J−1} ≤ cN^{J+2}/(σ+J)`.
+
+Each is obtained from the r233 generic-`C` lemmas by an explicit `funext/ring` integrand-shape
+normalization (written as a function equality `hform` then `rw [hform]`) plus `simpa [mul_assoc]`.
+The RHS constants are written in the **exact association** of the final Step-4 statement to make the
+subsequent assembly a pure `linarith`.
+
+The assembly theorem `L1tErrorEnv_mellin_integral_bound` was attempted again this round but hit 12
+errors in the `Fin 6` vector / `simpa` shape reconciliation; it is deferred (repo kept green by
+committing the six verified lemmas).
+
+Full build green (8772 jobs), 0 sorry, 7 axioms; 91,163 lines.
