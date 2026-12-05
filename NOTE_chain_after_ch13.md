@@ -4796,3 +4796,16 @@ integral splitting) is the remaining r236 step. (This round's first assembly att
 the six-piece splitting; rather than leave a broken state, the assembly was deferred.)
 
 Full build green (8772 jobs), 0 sorry, 7 axioms; 91,026 lines.
+## 205. Round 235 (backup #5: r235 archive)
+
+Full build confirmed green (`Build completed successfully (8772 jobs)`), then the scheduled 9-round
+backup was created with `D:\_work\backup_r235.ps1` (same clean layout as r226):
+
+* staging: `D:\_backup_staging_r235` — 18,131 files / 1,028.2 MB;
+* archive: `goldbach-ch122-Ch1-22-WIP-Prop17.9-r235-20261211.zip` — 225.8 MB;
+* SHA256: `71E63DEDCE202179D9551696E2AEA9E91CE223A0BCD79AA8391B901AD28DE170` (sidecar `.sha256` written);
+* unpacked reference copy refreshed; its `verify.ps1` reports `OK: 88/88`, 68 modules,
+  `REPRODUCE.md` = 8772 jobs / 88 files / 69 Lean files / 91,026 lines.
+
+State at backup time: 69 Lean files in the package, 91,026 lines, 0 sorry, 7 axioms
+(4 internal + 3 classical), mirror HEAD `6e6cfe8`.
