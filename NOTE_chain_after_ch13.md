@@ -5429,3 +5429,46 @@ c_M = Σ_large Λ₁^main(M−n)·ρ_n + (误差 ≤ 24U log(N+2)·Σρ) + (误�
 **备份提醒**：上次归档 r235，按每 9 轮约定应已到 r244/r253；r257 优先补做一次归档（`goldbach-ch122-Ch1-22-WIP-Prop17.9-r256-*.zip`）。
 
 Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,708 lines.
+
+## 226. Round 257 (archive r256; main-term rewrite of the coefficient split)
+
+### Archive (r256, overdue by the 9-round convention)
+
+Created `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-WIP-Prop17.9-Buildable-Backup-20261203\goldbach-ch122-Ch1-22-WIP-Prop17.9-r256-20261212.zip`:
+staged **18,144 files / 1,040.4 MB**, zip **228.0 MB**, sha256
+`D384C115747D2E050E83F990C7334249DD931E6D7FF0264DC0A8CB414C9A3FAC`, `.sha256` sidecar written,
+unpacked copy refreshed (package without mathlib `.lake`, repo without `.git`, manuscript, `_work`, `toolchain`).
+Script `D:\_work\backup_r256.ps1`.
+
+### New Lean material (`Chapter18c`, 1718 → 1759 lines, 4 declarations)
+
+* `lam1MainCore u = log u + (u−1)·log(u/(u−1))` — the core of the mean main term;
+* `lam1_main_eq_core`: `Λ₁^main(u) = M₁(U)·lam1MainCore(u) − (B(U)+M₁(U))` for `u ≥ 2`;
+* `lam1MainCore_bounds`: `log u + 1 − 1/u ≤ lam1MainCore u ≤ log u + 1` (from `alpha_bounds`);
+* **`D11DiagR_main_rewrite`**: the `Λ₁^main` sum factors as
+  ```
+  Σ lam1_main(M−n)·ρ_n = M₁(U)·Σ lam1MainCore(M−n)·ρ_n − (B(U)+M₁(U))·Σ ρ_n
+  ```
+  on the large-`u` filter.
+
+### Obstruction identified (important for the next rounds)
+
+The remaining κ-weighted estimates **cannot be done by absolute values**: the κ-mass is
+`Σ_k |κ(k)| ≈ P·log²N` with `P = e^{L^{1/4}}`, and all coefficient-level errors live at the scale
+`≈ N/L²` (since `Σ_n ρ_n ≈ N/L²`); multiplying gives `P·N log²N/L²`, whose ratio to the target `N/L`
+is `P/L → ∞`.  Even the paper's own `ε_M ≪ M e^{−cL^{1/8}}L^{O(1)}` is **not** small enough for an
+absolute-value κ-sum (`e^{−cL^{1/8}} ≫ e^{−L^{1/4}} = 1/P`).  Hence every layer of Step 4 (including
+the `E`-remainder) has to be estimated through **signed κ-sums**, i.e. Abel summation against the
+partial κ-sums of Lemma 18.7a (`|Σ_{|k|≤J}κ(k)| ≤ 2Q/(2J+1) + 2P²/Q`, `Q = N/P`), exactly as the
+repo's own Prop 18.4b docstring states ("the pole layer … only through signed κ-sums").
+
+### Plan (r258): build the shared signed-κ Abel tool
+
+1. generic discrete Abel: `Σ_{k∈Icc a b} κ(k)·f(k) = Σ_J S(J)(f(J)−f(J+1)) + boundary`, with
+   `S(J) = Σ_{k∈Icc a J} κ(k)` and one-sided bounds from `kappa_even` + sharp symmetric sums;
+2. weighted bounds `|Σκ(k)(N+k)|` (done, `residuePhi_two_norm_le`), `|Σκ(k)(N+k)log(N+k)| ≪ (N/P)L^{O(1)}`,
+   `|Σκ(k)M^ρ|` — the weighted finite-truncation forms of Lemma 18.7a;
+3. apply to the three layers of `D11DiagR_split` (main / difference / small-`u`) and to the
+   `V11 = Σκε − Φ(2)/L + c₃Φ(1)` identity.
+
+Full build green (8773 jobs), verify 89/89, 0 sorry, 7 axioms; 93,749 lines.

@@ -1715,4 +1715,45 @@ lemma D11DiagR_small_bound (N M T : ℕ) (hT : 1 ≤ T) (hN : 1 < N) :
     _ ≤ 2 * (T : ℝ) * Real.log (T : ℝ) * R :=
         mul_le_mul_of_nonneg_left hsum_le hTlog
 
+
+/-- The core of the mean main term: `log u + (u−1)·log(u/(u−1))`. -/
+noncomputable def lam1MainCore (u : ℕ) : ℝ :=
+  Real.log (u : ℝ) + ((u : ℝ) - 1) * Real.log ((u : ℝ) / ((u : ℝ) - 1))
+
+/-- `Λ₁^main(u) = M₁(U)·lam1MainCore(u) − (B(U)+M₁(U))` for `u ≥ 2`. -/
+lemma lam1_main_eq_core (N u : ℕ) (hu : 2 ≤ u) :
+    lam1_main N u
+      = M1Nat ⌊vaughanU N⌋₊ * lam1MainCore u
+        - (BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊) := by
+  rw [lam1_main_eq N u hu]
+  unfold lam1MainCore
+  ring
+
+/-- Two-sided bounds for the main-term core: `log u + 1 − 1/u ≤ core(u) ≤ log u + 1` (`u ≥ 2`). -/
+lemma lam1MainCore_bounds (u : ℕ) (hu : 2 ≤ u) :
+    Real.log (u : ℝ) + 1 - 1 / (u : ℝ) ≤ lam1MainCore u
+      ∧ lam1MainCore u ≤ Real.log (u : ℝ) + 1 := by
+  obtain ⟨hlo, hhi⟩ := alpha_bounds u hu
+  unfold lam1MainCore
+  constructor <;> linarith
+
+/-- **Main-term rewrite of the coefficient split**: the `Λ₁^main` sum factors through `M₁(U)` and
+`B(U)+M₁(U)`. -/
+lemma D11DiagR_main_rewrite (N M T : ℕ) (hT : 1 ≤ T) :
+    (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+          (fun n => T + 1 ≤ M - n), lam1_main N (M - n) * rhoSeq N n)
+      = M1Nat ⌊vaughanU N⌋₊ *
+          (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+              (fun n => T + 1 ≤ M - n), lam1MainCore (M - n) * rhoSeq N n)
+        - (BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊) *
+          (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+              (fun n => T + 1 ≤ M - n), rhoSeq N n) := by
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro n hn
+  have hu : T + 1 ≤ M - n := (Finset.mem_filter.mp hn).2
+  have hu2 : 2 ≤ M - n := by omega
+  rw [lam1_main_eq_core N (M - n) hu2]
+  ring
+
 end
