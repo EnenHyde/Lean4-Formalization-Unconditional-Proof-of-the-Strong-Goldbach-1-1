@@ -5872,3 +5872,30 @@ short route (as opposed to the discarded generic-majorant engineering).
    `tendsto_logN_div_N`, `R1_target`);
 2. assemble `hpole` (squeeze with `poleMajorant`);
 3. combine with `Vmin_31_of_pole_and_smooth` ⇒ V31 axiom ⟺ smooth layer only.
+
+## 237. Round 268 (`hpole` PROVED; V31 axiom reduced to the smooth layer only)
+
+`Chapter19c_V31Difference.lean` (739 → 892 lines):
+
+* six limit lemmas `tendsto_poleE1 … tendsto_poleE6`:
+  `E1`: `|M1|L/P + |c0|/P → 0`; `E2`: `|M1|L²/P → 0`; `E3`: `|c3||M1|PL⁴/N → 0`;
+  `E4`: `‖Φ(1)‖L/N → 0` (`residuePhi_tendsto_zero · logN/N`); `E5`: `R1_target`;
+  `E6`: `PL³/N ≤ PL⁴/N → 0` (squeeze from `tendsto_paramP_log4_div_N`);
+* **`hpole`**: `Tendsto (fun N => ‖Σ_j κ(j)ε^{pole}_{N+j}‖/(N/L)) atTop (nhds 0)`
+  — via `poleLayerSum_eq_six` + triangle inequality + the six row ratio lemmas + `poleMajorant` squeeze;
+* **`Vmin_31_of_smooth`**: given the smooth-layer vanishing `hsmooth` (the strict-remainder
+  dictionary), the Type-II interface conclusion `‖V31 − R1‖/(N/L) → 0` follows.
+
+**The pole layer of V31 is now closed unconditionally.** The V31 axiom's remaining content is exactly
+the smooth layer (`hsmooth`), i.e. the same strict-remainder dictionary shared with V11/V21/Cmin.
+
+### Next (r269)
+
+1. backup (overdue: last r256, every 9 rounds) with a new file name;
+2. formulate `hsmooth` precisely from Prop 18.4b (paper L2470–L2516): the smooth-layer coefficient
+   satisfies `‖ε^{smooth}_M‖ ≪ L^{O(1)}(M^{1−δ} + |M₁(U)|L log(1+N/M)/log²M)`
+   (`δ = c(log M)^{−2/3}(log log M)^{−1/3}`), whence `Σ_k |κ(k)||ε^{smooth}| = o(N/L)`;
+3. audit which ingredients of the five-class dictionary already exist in the repo (strict remainder,
+   the `t^{−1+δ}` explicit-formula error, PRT moment inputs) and build the missing bricks;
+4. then delete the axiom by replacing its use in `Vmin_31_target_unconditional` with
+   `Vmin_31_of_smooth` + the proved dictionary.

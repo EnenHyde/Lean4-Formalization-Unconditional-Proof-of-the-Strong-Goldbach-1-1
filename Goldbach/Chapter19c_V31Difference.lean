@@ -735,4 +735,157 @@ lemma poleRatio_le_six :
           * ((N : ℝ) / logN N) := by
         field_simp
 
+lemma tendsto_poleE1 : Tendsto poleE1 atTop (nhds 0) := by
+  unfold poleE1
+  have h1 : Tendsto (fun N : ℕ => |M1U (paramP N)| * (logN N / paramP N)) atTop (nhds 0) := by
+    simpa using (tendsto_M1U_paramP.abs.mul tendsto_logN_div_paramP)
+  have h2 : Tendsto (fun N : ℕ => (|constC0| / logN N) * (logN N / paramP N)) atTop (nhds 0) := by
+    have heq : ∀ᶠ N : ℕ in atTop,
+        (|constC0| / logN N) * (logN N / paramP N) = |constC0| / paramP N := by
+      filter_upwards [eventually_Lpos] with N hL
+      field_simp
+    have hc : Tendsto (fun N : ℕ => |constC0| / paramP N) atTop (nhds 0) := by
+      simpa [div_eq_mul_inv] using tendsto_one_div_paramP_zero.const_mul |constC0|
+    exact hc.congr' (heq.mono (fun N h => h.symm))
+  have hsum : Tendsto (fun N : ℕ =>
+      |M1U (paramP N)| * (logN N / paramP N)
+        + (|constC0| / logN N) * (logN N / paramP N)) atTop (nhds 0) := by
+    simpa using h1.add h2
+  have hm : Tendsto (fun N : ℕ => 9 * (|M1U (paramP N)| * (logN N / paramP N)
+        + (|constC0| / logN N) * (logN N / paramP N))) atTop (nhds 0) := by
+    simpa using hsum.const_mul 9
+  refine hm.congr' ?_
+  filter_upwards with N
+  ring
+
+lemma tendsto_poleE2 : Tendsto poleE2 atTop (nhds 0) := by
+  unfold poleE2
+  have h : Tendsto (fun N : ℕ => |M1U (paramP N)| * ((logN N) ^ 2 / paramP N))
+      atTop (nhds 0) := by
+    simpa using (tendsto_M1U_paramP.abs.mul tendsto_logN_sq_div_paramP_zero)
+  have hm : Tendsto (fun N : ℕ => 1000 * (|M1U (paramP N)| * ((logN N) ^ 2 / paramP N)))
+      atTop (nhds 0) := by
+    simpa using h.const_mul 1000
+  refine hm.congr' ?_
+  filter_upwards with N
+  ring
+
+lemma tendsto_poleE3 : Tendsto poleE3 atTop (nhds 0) := by
+  unfold poleE3
+  have h1 : Tendsto (fun N : ℕ => paramP N * (logN N) ^ 4 / (N : ℝ)) atTop (nhds 0) := by
+    simpa [logN] using tendsto_paramP_log4_div_N
+  have h : Tendsto (fun N : ℕ => (paramP N * (logN N) ^ 4 / (N : ℝ)) * |M1U (paramP N)|)
+      atTop (nhds 0) := by
+    simpa using h1.mul tendsto_M1U_paramP.abs
+  have hm : Tendsto (fun N : ℕ => (1000 * |constC3|)
+      * ((paramP N * (logN N) ^ 4 / (N : ℝ)) * |M1U (paramP N)|)) atTop (nhds 0) := by
+    simpa using h.const_mul (1000 * |constC3|)
+  refine hm.congr' ?_
+  filter_upwards with N
+  ring
+
+lemma tendsto_poleE4 : Tendsto poleE4 atTop (nhds 0) := by
+  unfold poleE4
+  have h1 : Tendsto (fun N : ℕ => ‖residuePhi N 1‖ * (logN N / (N : ℝ))) atTop (nhds 0) := by
+    simpa using (residuePhi_tendsto_zero.norm).mul tendsto_logN_div_N
+  have hm : Tendsto (fun N : ℕ => |g0| * (‖residuePhi N 1‖ * (logN N / (N : ℝ))))
+      atTop (nhds 0) := by
+    simpa using h1.const_mul |g0|
+  refine hm.congr' ?_
+  filter_upwards with N
+  ring
+
+lemma tendsto_poleE5 : Tendsto poleE5 atTop (nhds 0) := by
+  unfold poleE5
+  exact R1_target zeta_zeros_critical_strip
+
+lemma tendsto_poleE6 : Tendsto poleE6 atTop (nhds 0) := by
+  unfold poleE6
+  have hg : Tendsto (fun N : ℕ => 100 * |constC3| * zeroCoeffMass1
+      * (paramP N * (logN N) ^ 4 / (N : ℝ))) atTop (nhds 0) := by
+    have h1 : Tendsto (fun N : ℕ => paramP N * (logN N) ^ 4 / (N : ℝ)) atTop (nhds 0) := by
+      simpa [logN] using tendsto_paramP_log4_div_N
+    have hm : Tendsto (fun N : ℕ => (100 * |constC3| * zeroCoeffMass1)
+        * (paramP N * (logN N) ^ 4 / (N : ℝ))) atTop (nhds 0) := by
+      simpa using h1.const_mul (100 * |constC3| * zeroCoeffMass1)
+    refine hm.congr' ?_
+    filter_upwards with N
+    ring
+  refine squeeze_zero' ?_ ?_ hg
+  · filter_upwards [Filter.eventually_gt_atTop 0, eventually_Lpos] with N hN hLpos
+    have hNpos : (0:ℝ) < (N:ℝ) := by exact_mod_cast hN
+    have hS : (0:ℝ) ≤ zeroCoeffMass1 := zeroCoeffMass1_nonneg
+    have hP : (0:ℝ) ≤ paramP N := (paramP_pos N).le
+    have hL3 : (0:ℝ) ≤ (logN N) ^ 3 := by positivity
+    positivity
+  · filter_upwards [Filter.eventually_ge_atTop 1, Filter.eventually_gt_atTop 0,
+      (tendsto_logN_atTop.eventually (eventually_ge_atTop (1:ℝ)))] with N hN1 hNpos' hL1
+    have hL4 : (logN N) ^ 3 ≤ (logN N) ^ 4 := by
+      have : (logN N) ^ 3 * 1 ≤ (logN N) ^ 3 * logN N := by
+        apply mul_le_mul_of_nonneg_left hL1 (by positivity)
+      simpa [pow_succ] using this
+    have hS : (0:ℝ) ≤ zeroCoeffMass1 := zeroCoeffMass1_nonneg
+    have hP : (0:ℝ) ≤ paramP N := (paramP_pos N).le
+    have hcoef : (0:ℝ) ≤ 100 * |constC3| * zeroCoeffMass1 * paramP N := by positivity
+    calc 100 * |constC3| * zeroCoeffMass1 * (paramP N * (logN N) ^ 3 / (N : ℝ))
+        = (100 * |constC3| * zeroCoeffMass1 * paramP N) * ((logN N) ^ 3 / (N : ℝ)) := by ring
+      _ ≤ (100 * |constC3| * zeroCoeffMass1 * paramP N) * ((logN N) ^ 4 / (N : ℝ)) := by
+          apply mul_le_mul_of_nonneg_left _ hcoef
+          apply div_le_div_of_nonneg_right hL4 (by exact_mod_cast (by omega : 0 ≤ N))
+      _ = 100 * |constC3| * zeroCoeffMass1 * (paramP N * (logN N) ^ 4 / (N : ℝ)) := by ring
+
+/-- **The pole layer is `o(N/L)`** (`hpole`): the κ-weighted sum of the pole-layer coefficients is
+`o(N/L)`, by the paper's L2452–L2468 table. -/
+theorem hpole :
+    Tendsto (fun N : ℕ => ‖poleLayerSum N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have hE : Tendsto poleMajorant atTop (nhds 0) := by
+    have hsum : Tendsto (fun N : ℕ => poleE1 N + poleE2 N + poleE3 N + poleE4 N
+        + poleE5 N + poleE6 N) atTop (nhds 0) := by
+      have h := ((((tendsto_poleE1.add tendsto_poleE2).add tendsto_poleE3).add
+        tendsto_poleE4).add tendsto_poleE5).add tendsto_poleE6
+      simpa using h
+    exact hsum
+  refine squeeze_zero' ?_ ?_ hE
+  · filter_upwards [eventually_denpos] with N hden
+    positivity
+  · filter_upwards [poleRatio_le_one, poleRatio_le_two, poleRatio_le_three,
+      poleRatio_eq_four.mono (fun N h => le_of_eq h),
+      poleRatio_eq_five.mono (fun N h => le_of_eq h),
+      poleRatio_le_six, eventually_denpos] with N h1 h2 h3 h4 h5 h6 hden
+    have hsplit : ‖poleLayerSum N‖
+        ≤ ‖poleT1 N‖ + ‖poleT2 N‖ + ‖poleT3 N‖ + ‖poleT4 N‖ + ‖poleT5 N‖ + ‖poleT6 N‖ := by
+      rw [poleLayerSum_eq_six]
+      have ha := norm_add_le (poleT1 N) (poleT2 N)
+      have hb := norm_add_le (poleT1 N + poleT2 N) (poleT3 N)
+      have hc := norm_add_le (poleT1 N + poleT2 N + poleT3 N) (poleT4 N)
+      have hd := norm_add_le (poleT1 N + poleT2 N + poleT3 N + poleT4 N) (poleT5 N)
+      have he := norm_add_le (poleT1 N + poleT2 N + poleT3 N + poleT4 N + poleT5 N) (poleT6 N)
+      linarith
+    have hstep : ‖poleLayerSum N‖ / ((N : ℝ) / logN N)
+        ≤ (‖poleT1 N‖ + ‖poleT2 N‖ + ‖poleT3 N‖ + ‖poleT4 N‖ + ‖poleT5 N‖ + ‖poleT6 N‖)
+          / ((N : ℝ) / logN N) :=
+      div_le_div_of_nonneg_right hsplit hden.le
+    have hdiv : (‖poleT1 N‖ + ‖poleT2 N‖ + ‖poleT3 N‖ + ‖poleT4 N‖ + ‖poleT5 N‖ + ‖poleT6 N‖)
+          / ((N : ℝ) / logN N)
+        = ‖poleT1 N‖ / ((N : ℝ) / logN N) + ‖poleT2 N‖ / ((N : ℝ) / logN N)
+          + ‖poleT3 N‖ / ((N : ℝ) / logN N) + ‖poleT4 N‖ / ((N : ℝ) / logN N)
+          + ‖poleT5 N‖ / ((N : ℝ) / logN N) + ‖poleT6 N‖ / ((N : ℝ) / logN N) := by
+      simp only [add_div]
+    rw [hdiv] at hstep
+    unfold poleMajorant
+    linarith
+
+/-- **V31 axiom reduced to the smooth layer**: given the smooth-layer vanishing
+(`hsmooth`, the strict-remainder dictionary), the Type-II interface axiom `Vmin_31_perron_axiom`
+holds.  The pole layer is discharged unconditionally by `hpole`. -/
+theorem Vmin_31_of_smooth
+    (hsmooth : Tendsto (fun N : ℕ =>
+        ‖∑ j ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          (kappa N j : ℂ) * smoothDiffCoeff N (((N : ℤ) + j).toNat)‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖V31 N - R1 N‖ / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  refine Vmin_31_of_pole_and_smooth ?_ hsmooth
+  simpa [poleLayerSum] using hpole
+
+
 end Goldbach
