@@ -9241,3 +9241,60 @@ V11 的对应对象里，**"极点层"已经证完**，而且"平滑层"是**显
 
 ### 状态
 - 0 sorry / 7 公理；95 模块 / 96 文件；本轮纯侦察（无代码改动）。
+
+## 326. Round 359（**第三轮遗漏排查**：`PerronProduct*` 与 `PerronLogMellin*` —— §268 的"缺件"其实都已建）
+
+又找到两组决定性成果，均属 §268 列为"缺失"的部件。
+
+### 一、`PerronProductDecomposition.lean`（199 行）+ `PerronProductSecondClass.lean`（1076 行）
+### = 原文 (18.1)(18.2) 的**主项 + 三类严格余项分解**
+
+| 公式 | 行 | 内容 |
+|---|---|---|
+| `E1mean` | 15 | `E1t` 的主项：`1/(t·log(1/t)) − 1/(L·t) + c₃`（**`c₃` 显式出现在这里**） |
+| `L3mean` | 19 | `L3t` 的主项：`−M₁(U)·log(1/t) + c₀/t` |
+| `mellinWeight` / `segmentMellin` | 8,10 | `t^{s−1}` 权重与分段 Mellin |
+| `EprodFirstClass/SecondClass/ThirdClass` | 42,45,48 | 三类误差 |
+| **`product_error_three_classes`** | **51** | 乘积误差的三类分解 |
+| **`Eprod_eq_mean_add_three_classes`** | **61** | `E1t·L3t = E1mean·L3mean + 一类 + 二类 + 三类` |
+| `Eprod_eq_main_add_first` / `EprodSecondClass_eq_cross` / `EprodThirdClass_eq` | 73,79,86 | 各项显式化 |
+| `segmentMellin_Eprod_sub_mean` / `_sub_main` | 131,174 | 差项的分段 Mellin |
+
+**这正是 §268 中"砖 A：截断 Laplace 和的严格渐近展开 (18.1)(18.2)"**，当时记为"只有修正版、严格余项缺失"——**现已建成**。
+且 `E1mean` 里 `c₃`、`L3mean` 里 `c₀` 都是显式出现，即 §268 砖 ③"opaque 常数显式化"的结构性版本。
+
+### 二、`PerronLogMellin*` 五个文件（约 2060 行）= **逆 Mellin 字典（对数层）**
+### 即 §268 的砖 ② "逆 Mellin 字典（含 c3 的显式定义）"
+
+| 文件 | 行数 | 关键声明 |
+|---|---|---|
+| `PerronLogMellinDictionary.lean` | 639 | `logMellinF`、`logMellinDerivative`、`hasDerivAt_logMellinF`、`logMellinDerivative_eq_div`、`logMellinDerivative_eq_dslope`、`logMellinDerivative_self`、`norm_logMellinF_two_le`、`norm_logMellinDerivative_le_two_div` |
+| `PerronLogMellinCoefficient.lean` | 256 | `perronVertAt`、`logMellinDerivativePerronVert`、`tendsto_logMellinDerivativePerronVert(_div)`、`perronEndpointWeight_sub_eq` |
+| `PerronLogMellinRegularized.lean` | 289 | `regLogNum`/`regLogDen`/**`regularizedLogKernel`**、`regExpNum`/`regLogExpKernel`、`continuousAt_regularizedLogKernel` |
+| `PerronLogMellinRealCoefficient.lean` | 348 | `logMellinDerivativeReal`、`logMellinDerivativePerronVertReal`、`logMellinParameterTruncatedVert`、`tendsto_logMellinParameterTruncatedVert_div` |
+| `PerronLogMellinLeftBound.lean` | 527 | `norm_logMellinF_le_general`、`norm_logMellinF_le_of_re_ge_neg_one`、一整套 `intervalIntegrable_*` 与 `norm_one_sub_exp_div_le_*` |
+
+其中 `regularizedLogKernel`（正则化对数核，用 `dslope` 去掉 `t=1` 奇点）**正是砖 B `log_layer_contribution_o` 所需的核**；
+`tendsto_logMellinDerivativePerronVertReal_div` / `tendsto_logMellinParameterTruncatedVert_div` 已经是**归一化趋于 0** 的结论形式。
+`norm_logMellinF_le_of_re_ge_neg_one` 给出对数层在 `Re s ≥ −1` 的**一致界**，正是砖 B、砖 C 的衰减估计。
+
+### 三、其余补充
+
+- `PerronRepresentation.lean`（57）：`eventually_V31_norm_le`、`eventually_perron_error_norm_le`、**`perron_representation (N)`**；
+- `PerronCentered*`（约 7500 行）：`centeredResiduePhi`（半整数核的整函数正则化）、`centeredR1_eq_residue_sum`、`centeredTildeD31_phi_contour_sub_R1_o_of_NL`；
+- `PerronContour.lean`（1685）、`PerronD31.lean`（8032）。
+
+### 四、剩余步数（第三次修订，不换路线）
+
+| 砖 | 此前 | 现有输入 | 修订 |
+|---|---|---|---|
+| 砖 A | 2–3 轮 | `product_error_three_classes` + `Eprod_eq_mean_add_three_classes` + `E1mean`/`L3mean` + `L1tE1t_mellin_error_integral_bound_log` + `integral_log_ratio_main` | **1–2 轮** |
+| 砖 B | 1 轮 | `regularizedLogKernel` + `norm_logMellinF_le_of_re_ge_neg_one` + `tendsto_logMellinDerivativePerronVertReal_div` | **1 轮** |
+| 砖 C | 1–2 轮 | `Adir_le`/`Bdir_le` + `vert_eq_rectBoundary` + `rectBoundary_tildeD11_kernelE` + `norm_*_horizontal_le` | **1 轮** |
+| 组装 | 1 轮 | `residue_cancellation_11_positive_poles` | **1 轮** |
+
+**剩余合计：4–5 轮。**
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；本轮纯侦察。
+- 教训（第三次同类）：**"缺 X"之前必须把全部 95 个模块的声明清单过一遍**，不能只查自己熟悉的 Ch18/Ch20b。
