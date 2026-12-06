@@ -4624,4 +4624,192 @@ lemma one_le_x_mul_exp_mul_logN (c : ℝ) (hc : 0 < c) (N x : ℕ) (hN : 1 < N) 
     exact (Real.le_log_iff_exp_le (show (0 : ℝ) < (N : ℝ) by linarith)).mpr hexp
   nlinarith [hge, hL1]
 
+/-! ## V11 Step-4: high-block discrete sum bound (r346) -/
+
+/-- **High-block sum bound**: `Σ_{⌈√x⌉₊ ≤ j < x} e^{−c√log j} ≤ x·e^{−c√(log x/2)}`. -/
+lemma sum_exp_neg_sqrt_log_high_le (c : ℝ) (hc : 0 < c) (x : ℕ) (hx : 4 ≤ x) :
+    (∑ j ∈ Finset.range x \ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊,
+        Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+      ≤ (x : ℝ) * Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2)) := by
+  have hx4R : (4 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  have hx1 : (1 : ℝ) ≤ (x : ℝ) := by linarith
+  set s : ℕ := ⌈Real.sqrt (x : ℝ)⌉₊ with hs
+  have hsR : Real.sqrt (x : ℝ) ≤ (s : ℝ) := Nat.le_ceil _
+  have hs2 : (2 : ℝ) ≤ (s : ℝ) := by
+    have h : (2 : ℝ) ≤ Real.sqrt (x : ℝ) := by
+      nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg (x : ℝ), hx4R]
+    linarith
+  have hterm : ∀ j ∈ Finset.range x \ Finset.range s,
+      Real.exp (-c * Real.sqrt (Real.log (j : ℝ)))
+        ≤ Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2)) := by
+    intro j hj
+    rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range] at hj
+    obtain ⟨hjx, hjs⟩ := hj
+    have hsj : s ≤ j := by omega
+    have hj2 : (2 : ℝ) ≤ (j : ℝ) := by
+      have h1 : (2 : ℝ) ≤ (s : ℝ) := hs2
+      have h2 : (s : ℝ) ≤ (j : ℝ) := by exact_mod_cast hsj
+      linarith
+    have hlogj : Real.log (Real.sqrt (x : ℝ)) ≤ Real.log (j : ℝ) := by
+      apply Real.log_le_log (Real.sqrt_pos.mpr hxpos)
+      exact le_trans hsR (by exact_mod_cast hsj)
+    rw [Real.log_sqrt hxpos.le] at hlogj
+    have hsq : Real.sqrt (Real.log (x : ℝ) / 2) ≤ Real.sqrt (Real.log (j : ℝ)) :=
+      Real.sqrt_le_sqrt hlogj
+    have hm : c * Real.sqrt (Real.log (x : ℝ) / 2) ≤ c * Real.sqrt (Real.log (j : ℝ)) :=
+      mul_le_mul_of_nonneg_left hsq hc.le
+    have hn : -(c * Real.sqrt (Real.log (j : ℝ)))
+        ≤ -(c * Real.sqrt (Real.log (x : ℝ) / 2)) := neg_le_neg hm
+    apply Real.exp_le_exp.mpr
+    calc -c * Real.sqrt (Real.log (j : ℝ)) = -(c * Real.sqrt (Real.log (j : ℝ))) := by ring
+      _ ≤ -(c * Real.sqrt (Real.log (x : ℝ) / 2)) := hn
+      _ = -c * Real.sqrt (Real.log (x : ℝ) / 2) := by ring
+  calc (∑ j ∈ Finset.range x \ Finset.range s, Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+      ≤ ∑ _j ∈ Finset.range x \ Finset.range s,
+          Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2)) := Finset.sum_le_sum hterm
+    _ = ((Finset.range x \ Finset.range s).card : ℝ)
+          * Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (x : ℝ) * Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2)) := by
+        apply mul_le_mul_of_nonneg_right _ (Real.exp_pos _).le
+        have hc' : (Finset.range x \ Finset.range s).card ≤ x := by
+          have h := Finset.card_le_card (Finset.sdiff_subset (s := Finset.range x) (t := Finset.range s))
+          simpa using h
+        exact_mod_cast hc'
+
+/-! ## V11 Step-4: low-block and full discrete sum bound (r347) -/
+
+lemma sum_exp_neg_sqrt_log_low_le (c : ℝ) (hc : 0 < c) (x : ℕ) (hx : 4 ≤ x) :
+    (∑ j ∈ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊, Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+       ≤ 2 * Real.sqrt (x : ℝ) := by
+  have hx4R : (4 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  have hs2 : (2 : ℝ) ≤ Real.sqrt (x : ℝ) := by
+    nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg (x : ℝ)]
+  have hterm : ∀ j ∈ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊,
+      Real.exp (-c * Real.sqrt (Real.log (j : ℝ))) ≤ 1 := by
+    intro j hj
+    rw [Finset.mem_range] at hj
+    apply Real.exp_le_one_iff.mpr
+    have hlog : 0 ≤ Real.log (j : ℝ) := by
+      rcases Nat.eq_zero_or_pos j with h0 | hj0
+      · subst h0
+        norm_num
+      · exact Real.log_nonneg (by exact_mod_cast hj0)
+    have : 0 ≤ Real.sqrt (Real.log (j : ℝ)) := Real.sqrt_nonneg _
+    nlinarith
+  have hceil : (⌈Real.sqrt (x : ℝ)⌉₊ : ℝ) ≤ Real.sqrt (x : ℝ) + 1 := by
+    have h := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ Real.sqrt (x : ℝ) from Real.sqrt_nonneg _)
+    linarith
+  calc (∑ j ∈ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊, Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+       ≤ ∑ j ∈ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊, (1 : ℝ) := Finset.sum_le_sum hterm
+    _ = (⌈Real.sqrt (x : ℝ)⌉₊ : ℝ) := by simp
+    _ ≤ 2 * Real.sqrt (x : ℝ) := by linarith
+
+lemma one_le_sqrt_mul_exp (c : ℝ) (hc : 0 < c) (x : ℝ) (hx4 : 4 ≤ x)
+    (hxexp : Real.exp (c ^ 2) ≤ x) :
+    1 ≤ Real.sqrt x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by
+  have hxpos : (0 : ℝ) < x := by linarith
+  have hlogx : c ^ 2 ≤ Real.log x := by
+    have h := Real.log_le_log (Real.exp_pos (c ^ 2)) hxexp
+    rwa [Real.log_exp] at h
+  have hlogpos : 0 < Real.log x := by nlinarith [sq_pos_of_pos hc]
+  have hc_le : c ≤ Real.sqrt (Real.log x) := by
+    rw [show c = Real.sqrt (c ^ 2) from (Real.sqrt_sq hc.le).symm]
+    exact Real.sqrt_le_sqrt hlogx
+  have hexp_half : Real.exp (Real.log x / 2) = Real.sqrt x := by
+    have hp1 : 0 ≤ Real.exp (Real.log x / 2) := (Real.exp_pos _).le
+    have hp2 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
+    have hsq : (Real.exp (Real.log x / 2)) ^ 2 = (Real.sqrt x) ^ 2 := by
+      rw [sq, sq, ← Real.exp_add,
+        show Real.log x / 2 + Real.log x / 2 = Real.log x from by ring, Real.exp_log hxpos]
+      exact (Real.mul_self_sqrt hxpos.le).symm
+    nlinarith [hsq, hp1, hp2]
+  have hexp_ub : Real.exp ((c / 2) * Real.sqrt (Real.log x)) ≤ Real.sqrt x := by
+    have h1 : Real.exp ((c / 2) * Real.sqrt (Real.log x)) ≤ Real.exp (Real.log x / 2) := by
+      apply Real.exp_le_exp.mpr
+      nlinarith [hc_le, Real.sq_sqrt hlogpos.le, Real.sqrt_nonneg (Real.log x), hc]
+    rwa [hexp_half] at h1
+  have hstep : Real.sqrt x * Real.exp (-(c / 2) * Real.sqrt (Real.log x))
+      = Real.sqrt x / Real.exp ((c / 2) * Real.sqrt (Real.log x)) := by
+    have harg : -(c / 2) * Real.sqrt (Real.log x) = -((c / 2) * Real.sqrt (Real.log x)) := by ring
+    rw [harg, Real.exp_neg, div_eq_mul_inv]
+    rw [div_eq_mul_inv]
+  rw [hstep]
+  rw [le_div_iff₀ (Real.exp_pos _), one_mul]
+  exact hexp_ub
+
+lemma sum_exp_neg_sqrt_log_le_main (c : ℝ) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∃ X : ℝ, ∀ x : ℕ, X ≤ x →
+      (∑ j ∈ Finset.range x, Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+        ≤ C * x * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+  refine ⟨4, by norm_num, max 4 (Real.exp (c ^ 2)), ?_⟩
+  intro x hx
+  have hx4 : 4 ≤ x := by
+    have h1 : (4 : ℝ) ≤ max 4 (Real.exp (c ^ 2)) := le_max_left _ _
+    have h2 := le_trans h1 hx
+    exact_mod_cast h2
+  have hxexp : Real.exp (c ^ 2) ≤ (x : ℝ) := by
+    have h1 : Real.exp (c ^ 2) ≤ max 4 (Real.exp (c ^ 2)) := le_max_right _ _
+    exact le_trans h1 hx
+  have hx4R : (4 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx4
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  have hsx : ⌈Real.sqrt (x : ℝ)⌉₊ ≤ x := by
+    have h1 : Real.sqrt (x : ℝ) ≤ (x : ℝ) := by
+      nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg (x : ℝ)]
+    have h2 : ⌈Real.sqrt (x : ℝ)⌉₊ ≤ ⌈(x : ℝ)⌉₊ := Nat.ceil_mono h1
+    rw [Nat.ceil_natCast] at h2
+    exact h2
+  have hsub : Finset.range ⌈Real.sqrt (x : ℝ)⌉₊ ⊆ Finset.range x := Finset.range_mono hsx
+  have hhigh := sum_exp_neg_sqrt_log_high_le c hc x hx4
+  have hlow := sum_exp_neg_sqrt_log_low_le c hc x hx4
+  have hone := one_le_sqrt_mul_exp c hc (x : ℝ) hx4R hxexp
+  have hxE : 0 ≤ (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by positivity
+  have h2sqrt : 2 * Real.sqrt (x : ℝ)
+      ≤ 2 * ((x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by
+    have h1 : 2 * Real.sqrt (x : ℝ)
+        ≤ 2 * Real.sqrt (x : ℝ)
+          * (Real.sqrt (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by
+      nlinarith [hone, Real.sqrt_nonneg (x : ℝ)]
+    have hq : Real.sqrt (x : ℝ) * Real.sqrt (x : ℝ) = (x : ℝ) := Real.mul_self_sqrt hxpos.le
+    nlinarith [h1, hq]
+  have hsplit : (∑ j ∈ Finset.range x, Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+      = (∑ j ∈ Finset.range x \ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊,
+          Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+        + (∑ j ∈ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊,
+          Real.exp (-c * Real.sqrt (Real.log (j : ℝ)))) := by
+    exact (Finset.sum_sdiff hsub).symm
+  have hmain : (x : ℝ) * Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2))
+      ≤ (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+    apply mul_le_mul_of_nonneg_left _ hxpos.le
+    apply Real.exp_le_exp.mpr
+    have hlogpos : 0 < Real.log (x : ℝ) := by
+      have h2 : c ^ 2 ≤ Real.log (x : ℝ) := by
+        have h := Real.log_le_log (Real.exp_pos (c ^ 2)) hxexp
+        rwa [Real.log_exp] at h
+      nlinarith [sq_pos_of_pos hc]
+    have hhalf : Real.sqrt (Real.log (x : ℝ) / 4) = Real.sqrt (Real.log (x : ℝ)) / 2 := by
+      rw [show Real.log (x : ℝ) / 4 = (Real.sqrt (Real.log (x : ℝ)) / 2) ^ 2 from by
+        rw [div_pow, Real.sq_sqrt hlogpos.le]
+        ring]
+      exact Real.sqrt_sq (by positivity)
+    have hle : Real.sqrt (Real.log (x : ℝ) / 4) ≤ Real.sqrt (Real.log (x : ℝ) / 2) := by
+      apply Real.sqrt_le_sqrt
+      linarith
+    nlinarith [hle, hhalf, Real.sqrt_nonneg (Real.log (x : ℝ) / 2), hc]
+  rw [hsplit]
+  calc (∑ j ∈ Finset.range x \ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊,
+          Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+        + (∑ j ∈ Finset.range ⌈Real.sqrt (x : ℝ)⌉₊,
+          Real.exp (-c * Real.sqrt (Real.log (j : ℝ))))
+      ≤ (x : ℝ) * Real.exp (-c * Real.sqrt (Real.log (x : ℝ) / 2)) + 2 * Real.sqrt (x : ℝ) := by
+        linarith
+    _ ≤ (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+          + 2 * ((x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by
+        linarith
+    _ = 3 * ((x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by ring
+    _ ≤ 4 * (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+        nlinarith [hxE]
+
 end

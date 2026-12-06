@@ -8623,3 +8623,62 @@ s := ⌈√x⌉₊,  range s ⊆ range x   (s ≤ x 由 Nat.ceil_le.mpr (√x �
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）；脚手架已清理。
 - 本轮无新增引理（但离散拆分主体已完成，仅剩 2 处重写方向问题）。
+
+## 314. Round 346 (`sum_exp_neg_sqrt_log_high_le`，高段离散和估计)
+
+### 本轮进展
+
+离散误差路线的"高段"（最后一块拼图之一）已闭合：
+
+```
+s := ⌈√x⌉₊,   Σ_{j ∈ range x \ range s} e^{−c√(log j)} ≤ x·e^{−c√(log x / 2)}   (c>0, x≥4)
+```
+
+- `Finset.sum_sdiff` 把 `Σ_{j<x}` 拆成 `Σ_{range x \ range s} + Σ_{range s}`（`range s ⊆ range x`）；
+- 高段逐项：`s ≤ j` 且 `√x ≤ s`（`Nat.le_ceil`）⇒ `log(√x) ≤ log j` ⇒ `logx/2 ≤ log j`
+  （`Real.log_sqrt`）⇒ `√(logx/2) ≤ √log j`；再用
+  `rw [show -c*√u = -(c*√u) from by ring]` + `exact neg_le_neg hm` 把 `e` 的指数比较规范化；
+- 项数：`(range x \ range s).card ≤ x`（`Finset.card_le_card` + `Finset.sdiff_subset`），
+  常数项用 `Finset.sum_const, nsmul_eq_mul` 转为 `↑card * e`，再 `exact_mod_cast`。
+
+状态：Ch20b 单独编译通过（8766 jobs），随后全量编译 `Build completed successfully (8800 jobs)`，exit=0。
+
+## 315. Round 347（低段 + 完整离散和估计 `sum_exp_neg_sqrt_log_le_main`）
+
+### 本轮进展（新增 3 个引理，全部编译通过）
+
+1. `sum_exp_neg_sqrt_log_low_le`：
+   `Σ_{j < ⌈√x⌉₊} e^{−c√log j} ≤ 2√x`（x≥4）。逐项 `≤ 1`（`Real.exp_le_one_iff` + `Real.log_nonneg`，
+   j=0 用 `Real.log 0 = 0`），项数 `s ≤ √x + 1 ≤ 2√x`（`Nat.ceil_lt_add_one`）。
+2. `one_le_sqrt_mul_exp`：`x ≥ e^{c²}` 时 `1 ≤ √x·e^{−(c/2)√log x}`
+   （`exp((c/2)√logx) ≤ exp(logx/2) = √x`；`√x·e^{−u} = √x/e^u`）。
+3. **`sum_exp_neg_sqrt_log_le_main`（主定理，量化形式）**：
+   ```
+   ∃ C > 0, ∃ X, ∀ x ≥ X :  Σ_{j<x} e^{−c√(log j)} ≤ C·x·e^{−(c/2)√(log x)}   (C = 4)
+   ```
+   拆分后：高段 `≤ x·E`（r346）+ 低段 `≤ 2√x ≤ 2x·E`（由 `1 ≤ √x·E`）⇒ 合计 `≤ 3xE ≤ 4xE`；
+   另需 `e^{−c√(logx/2)} ≤ e^{−(c/2)√logx}`（`√(logx/4) = √(logx)/2`，`Real.sqrt_sq`）。
+
+这正是 r344 定下的离散误差路线所需的唯一求和输入：`E_d` 的第二个加项
+`Σ_{j<x}(π(j)−li(j))·log((j+1)/j)` 用 `j·log(1+1/j) ≤ 1` 化归到 `Σ_{j<x} e^{−c√log j}`。
+
+### 本轮错误（5 处，均为工具/语法层，无数学错误）
+
+1. **BOM 事故第 3 次**：用 `Set-Content -Encoding UTF8`（PS 5.1）写 Lean 源 ⇒ 文件头 `U+FEFF`
+   ⇒ `error: expected token`、`unknown namespace BigOperators`。**规则：Lean 文件一律用
+   `write` 工具或 Python（`encoding='utf-8', newline=''`）写，绝不用 `Set-Content`。**
+2. `rw [Real.mul_self_sqrt hxpos.le]` 失败：目标里 `√x*√x` 并不作为子项出现（实际是 `2*√x*(√x*E)`）。
+   解法：`have hq : √x*√x = x := Real.mul_self_sqrt hxpos.le`，再 `nlinarith [h1, hq]`（nlinarith 能处理积形式）。
+3. `rwa [Real.log_exp] at h` 报 `Tactic assumption failed`：因为 `have : c^2 < log x` 是 `<`，
+   而 `Real.log_le_log` 只给 `≤`。**规则：`rwa [...] at h` 要求重写后的 `h` 与主目标**完全同型**；
+   只需 `≤` 时先 `have : c^2 ≤ log x` 再 `nlinarith [sq_pos_of_pos hc]`。**
+4. `rw [Finset.sum_sdiff hsub]` 之后 `ring` 报 `No goals to be solved`：`sum_sdiff` 的等式是
+   `Σ_{t\s} + Σ_s = Σ_t`，`rw` 直接把目标 `Σ_t = A+B` 重写成 `Σ_t = Σ_t` 而闭合。
+   **规则：需要反向时写 `exact (Finset.sum_sdiff hsub).symm`，不要跟 `ring`。**
+5. `Nat.ceil_mono` / `Nat.ceil_natCast` 组合：`⌈√x⌉₊ ≤ ⌈x⌉₊` 之后需 `rw [Nat.ceil_natCast]` 才得到 `≤ x`。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块 / 96 文件；`Chapter20b_TypeITargets` 单独编译 8766 jobs，exit=0；
+  r346 全量编译通过（8800 jobs）。
+- 未完：`abs_E_discrete_le`（`E_d` 两项分别估计）⇒ `Remark 18.2a` 量化形式 ⇒ κ-和装配 ⇒ 删除 `Vmin_11_o_of_NL`。
