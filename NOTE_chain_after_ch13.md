@@ -8863,3 +8863,49 @@ r346/r347 的离散和估计只是"若用离散和近似"时的辅助，不构�
 - 下一轮：κ-和装配 `Σ_k κ(k)·E_total(N+k)`：
   `|Σ| ≤ max|E_total|·Σ|κ| ≤ C'(1+L)N e^{−(c/2)√L}·32 P L²`，需证 `(1+L)·P·L²·e^{−(c/2)√L} → 0`
   （`P = paramP N = e^{L^{1/4}}`，而 `L^{1/4} ≪ √L`），并把 `k ↦ N+k` 的 `Int.toNat` 索引对齐。
+
+## 320. Round 352（`E_total` 侧的消失因子 + 关键库发现）
+
+### 本轮进展（新增 1 个引理，Ch20b 8766 jobs，exit=0）
+
+`tendsto_EdTotal_factor (c) (hc : 0 < c)`：
+```
+Tendsto (fun N => (1 + log N)·paramP N·(log N)²·e^{−(c/2)√(log N)}) atTop (nhds 0)
+```
+证明：`squeeze_zero'`，用 **已有** `Goldbach.CrossTerm.tendsto_P_pow_mul_poly_exp_neg_sqrt`
+（`Chapter12i_CrossTerm.lean:1378`，`(P)^k·(log N)^A·e^{−δ√log N} → 0`）取 `k=1, A=3, δ=c/2`，
+再用 `(1+L)L² ≤ 2L³`（`L ≥ 1`）把被夹项归到 `2·P·L³·e^{−δ√L}`。
+
+### 关键库发现（下一轮直接用，避免重造）
+
+1. **`Goldbach.CrossTerm.tendsto_P_pow_mul_poly_exp_neg_sqrt`**（Ch12i:1378）：
+   `∀ k A δ, 0 < δ → 0 ≤ k → 0 ≤ A → Tendsto (fun N => (paramP N)^k · (log N)^A · e^{−δ√log N}) atTop (nhds 0)`。
+   **注意**：它在 `namespace Goldbach.CrossTerm` 里，必须 `open Goldbach.CrossTerm` 或用全限定名；
+   `Chapter20b_TypeITargets` 通过 `Chapter19_ZeroResidual` 已传递导入 `Chapter12i_CrossTerm`，无需新增 import。
+2. **`Goldbach.CrossTerm.eventually_two_paramP_sq_le_N`**（Ch12i:1706）：
+   `∀ᶠ N, 2·paramP N·paramP N ≤ (N:ℝ)` —— 正是 `kappa_Icc_sum_le_two_P_log_sq`
+   （PerronD31:4406，`Σ_{k∈Icc(2−N,N)}|κ(N,k)| ≤ 32·P·L²`）所需的 `hP` 假设。
+
+### 本轮错误（4 处）
+
+1. **`tendsto_P_pow_mul_poly_exp_neg_sqrt` 报 unknown identifier**：原因是它在 `namespace Goldbach.CrossTerm`。
+   教训：**找不到已证引理时，先查它所在文件的 `namespace`（`Select-String -Pattern "^namespace"`）**，
+   不要急着重新证明。
+2. **`Set-Content -Encoding UTF8` 的 BOM 事故第 4 次**：用它写探针文件 ⇒ `expected token`，导致整次探针无效。
+   再次确认：**所有 Lean 文件只能用 `write` 工具或 Python（`utf-8`, `newline=''`）写**。
+3. `rw [Real.rpow_natCast]` 报 `Did not find an occurrence of the pattern ?x ^ ↑?n`
+   —— 在 `(Real.log ↑N)^(3:ℝ) = (Real.log ↑N)^3` 上无法用 `rw` ⇒ 直接 `exact Real.rpow_natCast _ 3`。
+4. `logN N` 与 `Real.log (N:ℝ)` 定义上相等，但 `linarith`/`positivity` 会把它们当成**不同原子**
+   （`rw`/`rfl` 才能互换）⇒ **新引理的陈述一律写成 `Real.log (N:ℝ)` 形式**，避免 defeq 陷阱。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 约 5390 行，8766 jobs，exit=0。
+- 备份：r351（第 107 轮）已建立。
+- 下一轮：定义 `noncomputable def EdTotal (N x : ℕ) : ℝ`，然后做 κ-和装配
+  ```
+  |Σ_{k∈Icc (2−N) N} κ(N,k)·EdTotal(N, ((N:ℤ)+k).toNat)|
+    ≤ C'·(1+L)·N·e^{−(c/2)√L}·Σ|κ| ≤ 32C'·N·[(1+L)·P·L²·e^{−(c/2)√L}]
+  ```
+  其中逐项用 r351 `abs_EdTotal_le`（对 `x ∈ [2,2N]` 一致），求和用 `kappa_Icc_sum_le_two_P_log_sq`
+  + `eventually_two_paramP_sq_le_N`，最后用 r352 `tendsto_EdTotal_factor` 得 `o(N)`。
+  需处理 `k ↦ ((N:ℤ)+k).toNat` 的 `Int.toNat_of_nonneg` 与 `Nat.cast` 对齐。

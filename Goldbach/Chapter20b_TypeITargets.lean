@@ -5455,4 +5455,56 @@ lemma abs_EdTotal_le (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x₀ : ℝ)
             _ = max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
                   * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring
 
+
+/-! ## V11 Step-4: vanishing of the E_total-side factor (r352) -/
+
+/-- The `E_total`-side factor `(1+L)·P·L²·e^{−(c/2)√L}` tends to `0`. -/
+lemma tendsto_EdTotal_factor (c : ℝ) (hc : 0 < c) :
+    Tendsto (fun N : ℕ => (1 + Real.log (N : ℝ)) * paramP N * (Real.log (N : ℝ)) ^ 2
+        * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) atTop (nhds 0) := by
+  have hbase := Goldbach.CrossTerm.tendsto_P_pow_mul_poly_exp_neg_sqrt (1 : ℝ) (3 : ℝ) (c / 2)
+    (by positivity) (by norm_num) (by norm_num)
+  have h2 : Tendsto (fun N : ℕ => 2 * ((paramP N) ^ (1 : ℝ) * (Real.log (N : ℝ)) ^ (3 : ℝ)
+      * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))))) atTop (nhds 0) := by
+    simpa using hbase.const_mul 2
+  refine squeeze_zero' ?_ ?_ h2
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hPnn : (0 : ℝ) ≤ paramP N := by
+      unfold paramP arcCutoff
+      positivity
+    have hLnn : (0 : ℝ) ≤ Real.log (N : ℝ) := by
+      apply Real.log_nonneg
+      exact_mod_cast (by omega : 1 ≤ N)
+    have h1 : (0 : ℝ) ≤ (Real.log (N : ℝ)) ^ ((3 : ℝ)) := Real.rpow_nonneg hLnn 3
+    have h3 : 0 < Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := Real.exp_pos _
+    have h1' : (0 : ℝ) ≤ paramP N ^ (1 : ℝ) := Real.rpow_nonneg hPnn 1
+    positivity
+  · filter_upwards [eventually_gt_atTop 3] with N hN
+    have hL1 : (1 : ℝ) ≤ Real.log (N : ℝ) := by
+      have h3 : (1 : ℝ) < Real.log 3 := by
+        simpa [Real.log_exp] using (Real.log_lt_log (Real.exp_pos 1) Real.exp_one_lt_three)
+      have h4 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 3 ≤ N)
+      have h5 : Real.log 3 ≤ Real.log (N : ℝ) := Real.log_le_log (by norm_num) h4
+      linarith
+    have hPnn : (0 : ℝ) ≤ paramP N := by
+      unfold paramP arcCutoff
+      positivity
+    have hrpow1 : (paramP N) ^ (1 : ℝ) = paramP N := Real.rpow_one _
+    have hrpow3 : (Real.log (N : ℝ)) ^ (3 : ℝ) = (Real.log (N : ℝ)) ^ 3 :=
+      Real.rpow_natCast _ 3
+    rw [hrpow1, hrpow3]
+    have h1 : (1 + Real.log (N : ℝ)) * (Real.log (N : ℝ)) ^ 2
+        ≤ 2 * (Real.log (N : ℝ)) ^ 3 := by nlinarith
+    have hE : (0 : ℝ) ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) :=
+      (Real.exp_pos _).le
+    calc (1 + Real.log (N : ℝ)) * paramP N * (Real.log (N : ℝ)) ^ 2
+          * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))
+        = (paramP N * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))))
+            * ((1 + Real.log (N : ℝ)) * (Real.log (N : ℝ)) ^ 2) := by ring
+      _ ≤ (paramP N * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))))
+            * (2 * (Real.log (N : ℝ)) ^ 3) := by
+          apply mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = 2 * (paramP N * (Real.log (N : ℝ)) ^ 3
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by ring
+
 end
