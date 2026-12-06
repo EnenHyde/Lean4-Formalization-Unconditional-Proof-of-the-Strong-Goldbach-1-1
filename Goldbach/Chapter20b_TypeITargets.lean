@@ -4440,4 +4440,51 @@ lemma integral_exp_neg_sqrt_log_high_block (c : ℝ) (hc : 0 < c) (x : ℝ) (hx 
     _ = (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
         rw [intervalIntegral.integral_const, smul_eq_mul]
 
+/-! ## V11 Step-4: combined integral bound for exp(-c sqrt log) (r337) -/
+
+/-- **`∫_2^x exp(−c√log t) ≤ (√x−2) + (x−√x)·exp(−c√(log x/2))`** (for `x ≥ 4`). -/
+lemma integral_exp_neg_sqrt_log_le (c : ℝ) (hc : 0 < c) (x : ℝ) (hx : 4 ≤ x) :
+    ∫ t in (2 : ℝ)..x, Real.exp (-c * Real.sqrt (Real.log t))
+      ≤ (Real.sqrt x - 2) + (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
+  have hxpos : (0 : ℝ) < x := by linarith
+  have hspos : (2 : ℝ) ≤ Real.sqrt x := by
+    nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg x]
+  have hsqrt_le : Real.sqrt x ≤ x := by
+    nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg x, hx]
+  have hcontIcc : ∀ a b : ℝ, 2 ≤ a →
+      ContinuousOn (fun t : ℝ => Real.exp (-c * Real.sqrt (Real.log t))) (Set.Icc a b) := by
+    intro a b ha
+    apply Real.continuous_exp.comp_continuousOn
+    apply continuousOn_const.mul
+    apply Real.continuous_sqrt.comp_continuousOn
+    apply Real.continuousOn_log.mono
+    intro t ht
+    simp only [Set.mem_Icc] at ht
+    exact Set.mem_compl_singleton_iff.mpr (ne_of_gt (by linarith [ht.1, ha]))
+  have hint1 : IntervalIntegrable (fun t : ℝ => Real.exp (-c * Real.sqrt (Real.log t)))
+      volume 2 (Real.sqrt x) := by
+    apply ContinuousOn.intervalIntegrable
+    rw [Set.uIcc_of_le hspos]
+    exact hcontIcc 2 (Real.sqrt x) le_rfl
+  have hint2 : IntervalIntegrable (fun t : ℝ => Real.exp (-c * Real.sqrt (Real.log t)))
+      volume (Real.sqrt x) x := by
+    apply ContinuousOn.intervalIntegrable
+    rw [Set.uIcc_of_le hsqrt_le]
+    exact hcontIcc (Real.sqrt x) x hspos
+  rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2]
+  apply add_le_add
+  · calc ∫ t in (2 : ℝ)..(Real.sqrt x), Real.exp (-c * Real.sqrt (Real.log t))
+        ≤ ∫ _t in (2 : ℝ)..(Real.sqrt x), (1 : ℝ) := by
+          apply intervalIntegral.integral_mono_on hspos hint1 intervalIntegrable_const
+          intro t ht
+          simp only [Set.mem_Icc] at ht
+          have ht1 : (1 : ℝ) ≤ t := by linarith [ht.1]
+          have hlog : 0 ≤ Real.log t := Real.log_nonneg ht1
+          have harg : -c * Real.sqrt (Real.log t) ≤ 0 := by
+            have : 0 ≤ Real.sqrt (Real.log t) := Real.sqrt_nonneg _
+            nlinarith
+          simpa using Real.exp_le_exp.mpr harg
+      _ = Real.sqrt x - 2 := by rw [intervalIntegral.integral_const, smul_eq_mul, mul_one]
+  · exact integral_exp_neg_sqrt_log_high_block c hc x hx
+
 end

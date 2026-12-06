@@ -8317,3 +8317,30 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 305. Round 337 (`∫_2^x e^{−c√log t} ≤ (√x−2) + (x−√x)e^{−c√(logx/2)}` 入包)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 引理 | 内容 |
+|---|---|
+| **`integral_exp_neg_sqrt_log_le`** | **`∫_2^x e^{−c√log t} dt ≤ (√x−2) + (x−√x)·e^{−c√(log x/2)}`**（`c>0`, `x≥4`） |
+
+证明：`∫_2^x = ∫_2^{√x} + ∫_{√x}^x`
+（`integral_add_adjacent_intervals`，两块的可积性分别用
+`ContinuousOn.intervalIntegrable` + `Set.uIcc_of_le`，**按上轮教训对 `uIcc 2 (√x)`、`uIcc (√x) x` 分别处理**）；
+- 低段：被积函数 `≤ 1`（`−c√log t ≤ 0`）⇒ `≤ √x − 2`；
+- 高段：r336 `integral_exp_neg_sqrt_log_high_block`。
+
+### 距 `E_total` 的界只差最后一步
+
+还需 `√x ≤ x·e^{−(c/2)√logx}`（大 `x`），等价于 `c ≤ √log x`，即 **`x ≥ e^{c²}`** —— 极其容易。
+本轮尝试写 `integral_exp_neg_sqrt_log_le_main` 时，卡在两个小代数点（下轮直接给出正确写法）：
+1. `hlogpos : 0 < Real.log x` 需 `linarith [hlogx, hc, sq_pos_of_pos hc]`（漏了 `hlogx`）；
+2. `e^{−c√(logx/2)} ≤ e^{−(c/2)√logx}` 的正确化简：
+   `√(logx/2) ≥ (1/2)√logx = √(logx/4)`（因 `logx/2 ≥ logx/4`），
+   用 `√(logx/4) = √logx/2`（`(√logx/2)² = logx/4` + `Real.sqrt_sq`）再 `Real.sqrt_le_sqrt`。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
