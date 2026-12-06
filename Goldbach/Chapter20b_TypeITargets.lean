@@ -3486,4 +3486,61 @@ lemma abs_stirlingErr_sub_le (n : ℕ) (hn : 2 ≤ n) :
   rw [hx] at hkey hfin
   exact le_trans hkey hfin
 
+/-! ## V11/V31 Step-4 inputs: divisor sums and Stirling-error endpoints (r317) -/
+
+/-- The Stirling error at `0` and `1`: `f(0) = 0`, `f(1) = 1`. -/
+lemma stirlingErr_zero : stirlingErr 0 = 0 := by
+  unfold stirlingErr
+  rw [Nat.factorial_zero, Nat.cast_one, Real.log_one]
+  ring
+
+lemma stirlingErr_one : stirlingErr 1 = 1 := by
+  unfold stirlingErr
+  rw [Nat.factorial_one, Nat.cast_one, Real.log_one]
+  norm_num
+
+/-- `d ↦ u/d` is injective on the divisors of `u ≠ 0`. -/
+lemma div_injOn_divisors (u : ℕ) (hu : u ≠ 0) :
+    Set.InjOn (fun x : ℕ => u / x) (↑u.divisors : Set ℕ) := by
+  intro a ha b hb hab
+  have ha' : a ∈ u.divisors := by simpa using ha
+  have hb' : b ∈ u.divisors := by simpa using hb
+  rw [Nat.mem_divisors] at ha' hb'
+  have h2a : u / (u / a) = a := Nat.div_div_self ha'.1 hu
+  have h2b : u / (u / b) = b := Nat.div_div_self hb'.1 hu
+  have := congrArg (fun t => u / t) hab
+  rw [h2a, h2b] at this
+  exact this
+
+/-- `Σ_{d|u} 1/(u/d) = Σ_{d|u} 1/d`. -/
+lemma sum_inv_div_divisors (u : ℕ) (hu : u ≠ 0) :
+    (∑ d ∈ u.divisors, (1:ℝ) / ((u / d : ℕ) : ℝ))
+      = ∑ d ∈ u.divisors, (1:ℝ) / (d : ℝ) := by
+  have himg : u.divisors.image (fun x => u / x) = u.divisors :=
+    Nat.image_div_divisors_eq_divisors u
+  conv_rhs => rw [← himg]
+  rw [Finset.sum_image (div_injOn_divisors u hu)]
+
+/-- `Σ_{d|u} 1/d ≤ 1 + log u`. -/
+lemma sum_inv_divisors_le (u : ℕ) (hu : 1 ≤ u) :
+    (∑ d ∈ u.divisors, (1:ℝ) / (d : ℝ)) ≤ 1 + Real.log (u:ℝ) := by
+  have hsub : u.divisors ⊆ Finset.Icc 1 u := by
+    intro d hd
+    rw [Nat.mem_divisors] at hd
+    obtain ⟨hdvd, -⟩ := hd
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd (by omega)
+    exact Finset.mem_Icc.mpr ⟨hdpos, Nat.le_of_dvd (by omega) hdvd⟩
+  have h := Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (fun x hx _ => by
+      have hx1 : (0:ℝ) < (x:ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hx).1
+      positivity : ∀ x ∈ Finset.Icc 1 u, x ∉ u.divisors → (0:ℝ) ≤ 1 / (x:ℝ))
+  have hharm : (∑ d ∈ Finset.Icc 1 u, (1:ℝ) / (d : ℝ)) = (harmonic u : ℝ) := by
+    rw [harmonic_eq_sum_Icc (n := u)]
+    push_cast
+    apply Finset.sum_congr rfl
+    intro d _
+    rw [one_div]
+  rw [hharm] at h
+  exact h.trans (harmonic_le_one_add_log u)
+
 end

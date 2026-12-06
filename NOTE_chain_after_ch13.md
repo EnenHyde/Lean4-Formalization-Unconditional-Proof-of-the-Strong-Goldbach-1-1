@@ -7593,3 +7593,35 @@ log-Mellin 正则化字典、V31−R1 = 轮廓项 + 原始左剩余 的等价性
 
 - **0 sorry / 7 公理**；95 模块/96 文件/**125,066 行**；全量编译绿（8800 jobs）；
 - 纯净包可独立复现（解压 + `lake exe cache get` + `lake build` 预期 8800 jobs）。
+
+## 286. Round 317 (V11/V31 Step-4 输入：除数和与 Stirling 误差端点值)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `stirlingErr_zero` | `f(0) = 0` |
+| `stirlingErr_one` | **`f(1) = 1`**（注意：Stirling 误差在 1 处不为 0！r316 的差分界 `|f(n)−f(n−1)|≤1/(n−1)` 从 `n=2` 起才用，端点单独处理） |
+| `div_injOn_divisors` | `d ↦ u/d` 在 `u.divisors` 上单射（`Nat.div_div_self`） |
+| `sum_inv_div_divisors` | **`Σ_{d|u} 1/(u/d) = Σ_{d|u} 1/d`**（用 Mathlib `Nat.image_div_divisors_eq_divisors` + `Finset.sum_image`） |
+| `sum_inv_divisors_le` | **`Σ_{d|u} 1/d ≤ 1 + log u`**（`divisors ⊆ Icc 1 u` + `harmonic_eq_sum_Icc` + `harmonic_le_one_add_log`） |
+
+用途：Step-4「ε-字典」中，`Λ₁(u) − lam1_main(u)` 的逐项误差是
+`f(⌊u/d⌋) − f(⌊u/d⌋−1)`（只在 `d | u` 时非零，且 `= O(d/u)`），
+对其按 `d | u` 求和需要**除数和**估计：`Σ_{d|u} d/u = Σ_{d|u} 1/(u/d) = Σ_{d|u} 1/d ≤ 1+log u`
+（本轮后三条引理），而每项大小由 r316 的尖锐差分界控制 —— 这两者组成了
+`|Λ₁(u) − lam1Floor(u)| ≤ C·(1+log u)` 的完整证明元件（下一轮组装该引理）。
+
+### 状态
+
+- 0 sorry / 7 公理；95 模块/96 文件；`Chapter20b` 8766 jobs 通过；
+- 纯净备份包 r316 已生成并独立验证（`OK: 115/115`），详见 §285。
+
+### 本轮犯错统计（6 次）
+
+- `stirlingErr 1 = 0` 的想当然假设错误：`f(1) = log 1! − (1·log 1 − 1) = 0 − (−1) = 1`（`norm_num` 报 `⊢ False` 才发现）；
+- `Nat.divisors.image_div_divisors_eq_divisors` 名字错误（正确：`Nat.image_div_divisors_eq_divisors`）；
+- `Set.InjOn` 的成员是 `a ∈ ↑u.divisors`，需 `simpa` 转成 Finset 成员后才能 `rw [Nat.mem_divisors]`；
+- `harmonic_eq_sum_Icc` 的 `n` 是隐式参数，不能 `(harmonic_eq_sum_Icc u)`，须 `(n := u)`；
+- `harmonic` 是 ℚ 值，转 ℝ 需 `push_cast`，且 `(↑i)⁻¹` 与 `1/↑i` 需 `rw [one_div]` 对齐；
+- `Finset.sum_image` 的 `g` 类型推断失败 ⇒ 改用 `conv_rhs => rw [← himg]` + `rw [Finset.sum_image]`。
