@@ -4200,4 +4200,55 @@ lemma integral_li_div (x : ℝ) (hx : 2 ≤ x) :
   rw [li_two]
   ring
 
+/-! ## V11 Step-4: integrability of `pi(t)/t` (r331) -/
+
+/-- `0 ≤ π(t) ≤ ⌊t⌋ + 1`. -/
+lemma primeCount_bounds (t : ℝ) : 0 ≤ primeCount t ∧ primeCount t ≤ ((⌊t⌋₊ : ℝ) + 1) := by
+  unfold primeCount
+  constructor
+  · positivity
+  · have hcard : (((Finset.range (⌊t⌋₊ + 1)).filter
+        (fun n => Nat.Prime n ∧ (n : ℝ) ≤ t)).card : ℝ)
+        ≤ ((Finset.range (⌊t⌋₊ + 1)).card : ℝ) := by
+      exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
+    rw [Finset.card_range] at hcard
+    simpa using hcard
+
+/-- `π(t)/t` is integrable on `Ioc a b` when both endpoints are `≥ 1`. -/
+lemma integrableOn_pi_div_Ioc (a b : ℝ) (ha : 1 ≤ a) :
+    IntegrableOn (fun t : ℝ => primeCount t / t) (Set.Ioc a b) volume := by
+  apply MeasureTheory.IntegrableOn.of_bound (measure_Ioc_lt_top) ?_ 2 ?_
+  · have h1 : AEStronglyMeasurable (fun t : ℝ => primeCount t)
+        (volume.restrict (Set.Ioc a b)) := aeStronglyMeasurable_primeCount.restrict
+    have h2 : AEStronglyMeasurable (fun t : ℝ => t⁻¹) (volume.restrict (Set.Ioc a b)) :=
+      (show Measurable (fun t : ℝ => t⁻¹) from by fun_prop).aestronglyMeasurable.restrict
+    have hdiv : (fun t : ℝ => primeCount t / t) = (fun t : ℝ => primeCount t * t⁻¹) := by
+      funext t
+      rw [div_eq_mul_inv]
+    rw [hdiv]
+    exact h1.mul h2
+  · filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioc] with t ht
+    have ht1 : (1 : ℝ) < t := lt_of_le_of_lt ha ht.1
+    have htpos : (0 : ℝ) < t := by linarith
+    obtain ⟨hlo, hhi⟩ := primeCount_bounds t
+    have hfl : (⌊t⌋₊ : ℝ) ≤ t := Nat.floor_le (by linarith)
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos htpos, abs_of_nonneg hlo]
+    rw [div_le_iff₀ htpos]
+    nlinarith
+
+/-- `IntervalIntegrable` version (both endpoints `≥ 1`). -/
+lemma intervalIntegrable_pi_div (a b : ℝ) (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    IntervalIntegrable (fun t : ℝ => primeCount t / t) volume a b := by
+  constructor
+  · rcases le_or_gt a b with hab | hba
+    · exact integrableOn_pi_div_Ioc a b ha
+    · have hempty : Set.Ioc a b = (∅ : Set ℝ) := Set.Ioc_eq_empty (by linarith)
+      rw [hempty]
+      simp
+  · rcases le_or_gt b a with hba | hab
+    · exact integrableOn_pi_div_Ioc b a hb
+    · have hempty : Set.Ioc b a = (∅ : Set ℝ) := Set.Ioc_eq_empty (by linarith)
+      rw [hempty]
+      simp
+
 end

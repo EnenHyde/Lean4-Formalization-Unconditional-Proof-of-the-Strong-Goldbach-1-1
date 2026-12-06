@@ -8118,3 +8118,42 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 299. Round 331 (`π(t)/t` 的可积性入包；**同一语法坑第二次踩中**)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry 通过）
+
+| 引理 | 内容 |
+|---|---|
+| `primeCount_bounds` | `0 ≤ π(t) ≤ ⌊t⌋+1` |
+| **`integrableOn_pi_div_Ioc`** | `π(t)/t` 在 `Ioc a b`（`a ≥ 1`）上可积：`IntegrableOn.of_bound`，界 `≤ 2` |
+| **`intervalIntegrable_pi_div`** | `IntervalIntegrable (π(t)/t) volume a b`（`a,b ≥ 1`） |
+
+可测性用 `aeStronglyMeasurable_primeCount.restrict` 与 `fun_prop`（`t⁻¹` 可测），
+界用 `|π(t)/t| ≤ (⌊t⌋+1)/t ≤ 2`（`t ≥ 1`）。
+
+这是 r329 相邻区间求和的**最后一个技术前提**；下一步（r332）即可用
+`intervalIntegral.sum_integral_adjacent_intervals`（`a k = k+2`，`n = x−2`）得到
+`Σ_{k<x−2}∫_{k+2}^{k+3}π/t = ∫_2^x π/t`，再做重指标即完成
+`Σ_{j<x}π(j)log((j+1)/j) = ∫_2^x π(t)/t dt`。
+
+### ⚠ 反复出现的 LEAN 语法坑（第 2 次）
+
+**`rw [show A = B from by ... ]` 跨行书写 → `unexpected token ']]'`**。
+- 第 1 次：r326（`sum_rhoSeq_eq_theta_form`）；
+- 第 2 次：本轮（`integrableOn_pi_div_Ioc`，独立文件编译通过、**拼进大文件后解析失败**）。
+- **确定规则**：`show … from by …` 只允许写在**同一逻辑行**；跨行时一律改成
+  ```
+  have h : A = B := by ...
+  rw [h]
+  ```
+  这是本仓库必须遵守的写法（已两次触发）。
+
+### 另：OOM 崩溃再现（第 3 次）
+
+`lake build Goldbach.Chapter20b_TypeITargets` 再次 `error: Lean exited with code 3221225477`（`0xC0000005`）；
+**重试即过**（可用内存 5.5 GB）。与 §294/§295 结论一致：这是内存压力导致的进程终止，不是代码错误。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
