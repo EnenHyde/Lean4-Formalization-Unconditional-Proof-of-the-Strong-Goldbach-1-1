@@ -2934,7 +2934,7 @@ lemma abs_sin_div_sum_sharp3 (M : ℕ) (θ : ℝ) (hθ : 0 < θ) (hθ2 : θ < 2 
 /-- Sine integral `Si(x) = ∫_0^x sinc t dt = ∫_0^x sin t / t dt` -/
 noncomputable def SinInt (x : ℝ) : ℝ := ∫ t in (0:ℝ)..x, Real.sinc t
 
-lemma intervalIntegrable_sinc (a b : ℝ) : IntervalIntegrable Real.sinc MeasureTheory.volume a b :=
+lemma intervalIntegrable_sinc' (a b : ℝ) : IntervalIntegrable Real.sinc MeasureTheory.volume a b :=
   Real.continuous_sinc.intervalIntegrable a b
 
 lemma SinInt_zero : SinInt 0 = 0 := by
@@ -2947,14 +2947,14 @@ lemma SinInt_lipschitz (a b : ℝ) : |SinInt a - SinInt b| ≤ |a - b| := by
     exact H b a (le_of_not_ge hab)
   have h1 : SinInt b - SinInt a = ∫ t in a..b, Real.sinc t := by
     have key := intervalIntegral.integral_add_adjacent_intervals
-      (intervalIntegrable_sinc (0:ℝ) a) (intervalIntegrable_sinc a b)
+      (intervalIntegrable_sinc' (0:ℝ) a) (intervalIntegrable_sinc' a b)
     simp only [SinInt]
     linarith
   rw [show SinInt a - SinInt b = -(∫ t in a..b, Real.sinc t) from by rw [← h1]; ring, abs_neg]
   calc |∫ t in a..b, Real.sinc t| ≤ ∫ t in a..b, |Real.sinc t| :=
         intervalIntegral.abs_integral_le_integral_abs hab
     _ ≤ ∫ t in a..b, (1:ℝ) := by
-        apply intervalIntegral.integral_mono_on hab (intervalIntegrable_sinc a b).abs intervalIntegrable_const
+        apply intervalIntegral.integral_mono_on hab (intervalIntegrable_sinc' a b).abs intervalIntegrable_const
         intro x hx
         exact Real.abs_sinc_le_one x
     _ = b - a := by
@@ -2964,7 +2964,7 @@ lemma SinInt_lipschitz (a b : ℝ) : |SinInt a - SinInt b| ≤ |a - b| := by
 /-- Derivative of `Si` -/
 lemma SinInt_hasDerivAt (x : ℝ) : HasDerivAt SinInt (Real.sinc x) x := by
   have h := intervalIntegral.integral_hasDerivAt_right (f := Real.sinc) (a := (0:ℝ)) (b := x)
-    (intervalIntegrable_sinc 0 x) Real.continuous_sinc.stronglyMeasurable.stronglyMeasurableAtFilter
+    (intervalIntegrable_sinc' 0 x) Real.continuous_sinc.stronglyMeasurable.stronglyMeasurableAtFilter
     Real.continuous_sinc.continuousAt
   exact h
 
