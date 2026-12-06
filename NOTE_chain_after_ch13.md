@@ -9581,3 +9581,41 @@ theorem eventually_abs_D11DiagR_le :
   `symPartialSum_kappa_abs_le_five_div_paramP`（Ch18:1727，`|Σκ| ≤ 5/P`）、
   `C11_abel_form`（Ch16:885）、`Chapter14d_MertensAbel` 的 Abel 工具、
   以及 `residue_cancellation_11_positive_poles`（极点层已 `o(N/L)`）。
+
+## 333. Round 366（代码轮：最后一个 squeeze 步骤；两处 ℂ-cast 形状问题待解）
+
+### 本轮新增（已验证，Ch20b 5808 行，8766 jobs，exit=0）
+
+```lean
+theorem V11_target_of_le (f : ℕ → ℝ)
+    (hle : ∀ᶠ N, ‖VminComp (majorArcs N) N 1 1‖ ≤ f N)
+    (hf : Tendsto (fun N => f N / ((N:ℝ)/logN N)) atTop (nhds 0)) :
+    Tendsto (fun N => ‖VminComp (majorArcs N) N 1 1‖ / ((N:ℝ)/logN N)) atTop (nhds 0)
+```
+
+这是 V11 链条**最后一步**的通用形式：只要把 `‖V11‖` 夹到某个 `f N` 且 `f N/(N/L) → 0`，目标即得。
+今后任何路线（有符号或围道）只要给出 `f`，直接套用此引理即可收尾。
+
+### 未完成（WIP: `D:\_work\wip365_norm_le_eps.lean`）
+
+1. `V11_norm_le_eps_add`：`‖V11‖ ≤ ‖Σ_k κ(k)ε_{N+k}‖ + ‖Φ(2)/L‖ + ‖c₃Φ(1)‖`。
+   卡在 **ℂ-cast 形状**：`V11_eq_kappa_eps_sub_Phi` 展开后 `((N:ℝ)+(k:ℝ) : ℂ)`
+   在目标里显示为 `↑(↑N + ↑k)`，而 `generalize` 把它抽象成 `↑↑N + ↑↑k`，导致 `rw [hA]` 不匹配。
+   ⇒ **解法：在 `have h1 := norm_add_le …` 里把求和项按 `(((N:ℝ)+(k:ℝ)) : ℂ)` 原样写出**（不要用 `generalize`）。
+2. `V11_target_of_eps_sum`：三项装配（依赖第 1 条）。
+
+### 本轮错误（4 处）
+
+1. `ring` 处理 ℂ 的除法不够 ⇒ 应直接用 `ring_nf`；
+2. `generalize` + `rw [hA]` 因 cast 形状不同而失败（见上）；
+3. `add_le_add_right` 在本版 Mathlib 给出 `c + a ≤ c + b`（左加），需用 `add_le_add_left`；
+4. **流程错误（第二次）**：把 `Move-Item` 与"追加脚本"放在同一条命令且 Move 在前，
+   导致脚本读不到文件（追加失败）、编译却"成功"（因为文件没变）。**已固化为规则：
+   追加脚本 → 确认输出 "appended; count = 1" → 再 Move/删除。**
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5808 行；8766 jobs，exit=0。
+- 备份：r364（第 115 轮），SHA256 `E07E8ACAFCC4BF1194ADCE63B4FC5A4EB3F23E256B4D3D3182D960953B8A42D1`。
+- 下一步：修好 `V11_norm_le_eps_add`（按上述 cast 解法）→ `V11_target_of_eps_sum` → 砖 A′
+  （有符号 κ-和，输入：`kappa_smooth_cancellation`、`symPartialSum_kappa_mul_k_eq_zero`、
+  `symPartialSum_kappa_abs_le_five_div_paramP`、`C11_abel_form`、`residue_cancellation_11_positive_poles`）。

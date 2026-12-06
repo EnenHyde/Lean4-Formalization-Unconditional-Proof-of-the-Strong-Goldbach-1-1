@@ -5923,4 +5923,25 @@ theorem eventually_abs_D11DiagR_le :
           + 2 * (T : ℝ) * Real.log (T : ℝ)) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
         rw [hc₁, hc₂]; ring
 
+
+/-! ## V11 Step-5: final squeeze step (r365) -/
+
+/-- **Final squeeze step** (generic form): if `‖V11‖` is eventually bounded by `f N` and
+`f N / (N/L) → 0`, then `‖V11‖ / (N/L) → 0`. -/
+theorem V11_target_of_le (f : ℕ → ℝ)
+    (hle : ∀ᶠ N : ℕ in atTop, ‖VminComp (majorArcs N) N 1 1‖ ≤ f N)
+    (hf : Tendsto (fun N : ℕ => f N / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 1 1‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  refine squeeze_zero' ?_ ?_ hf
+  · filter_upwards [eventually_gt_atTop 2] with N hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    positivity
+  · filter_upwards [hle, eventually_gt_atTop 2] with N h1 hN
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hden : (0 : ℝ) < (N : ℝ) / logN N := by positivity
+    exact div_le_div_of_nonneg_right h1 hden.le
+
 end
