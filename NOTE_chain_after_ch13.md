@@ -8344,3 +8344,31 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 306. Round 338 (定量积分界 `∫_2^x e^{−c√logt} ≤ 2x·e^{−(c/2)√logx}`：**还差 3 个代数子目标**)
+
+### 本轮尝试与精确残留
+
+主结构已写好并通过（`C=2`，`X = max 4 (e^{c²})`）：
+`∫_2^x ≤ (√x−2) + (x−√x)a`（r337）`≤ √x + x·b ≤ 2x·b`，其中
+`a = e^{−c√(logx/2)}`、`b = e^{−(c/2)√logx}`。
+需三块：
+1. **`a ≤ b`**：⟺ `√(logx/2) ≥ √(logx/4) = √logx/2`（因 `logx/2 ≥ logx/4`）；
+2. **`e^{(c/2)√logx} = √x` 的一半**：需 `e^{logx/2} = √x`；
+3. **`√x ≤ x·b`**：⟺ `e^{(c/2)√logx} ≤ √x` ⟸ `(c/2)√logx ≤ logx/2` ⟸ `c ≤ √logx`（由 `x ≥ e^{c²}`）。
+
+### 本轮三个具体 LEAN 失败点（下轮按此改正）
+
+| 子目标 | 错误 | 正确写法 |
+|---|---|---|
+| `h1 : e^{(c/2)√logx} ≤ e^{logx/2}` | `nlinarith` 缺 `Real.sq_sqrt` | `nlinarith [hc_le, Real.sq_sqrt hlogpos.le, Real.sqrt_nonneg _, hc]` |
+| `e^{logx/2}² = (√x)²` | `Real.sq_sqrt` 不匹配 `√x*√x` | 先 `rw [sq, sq, ← Real.exp_add]`，再 `Real.exp_log`，最后 `(Real.mul_self_sqrt hxpos.le).symm` |
+| `x·e^{-u} = x/e^{u}` | `Real.exp_neg` 模式不匹配 `-(c/2)*s` | 先 `rw [div_eq_mul_inv, show -(c/2)*s = -((c/2)*s) from by ring, Real.exp_neg]` |
+
+（另外：`rw [show x = √x*√x]` 在 `div_le_iff₀` 之后的形态下可能不触发，改用
+`mul_le_mul_of_nonneg_left hexp_ub (Real.sqrt_nonneg x)` 直接给 `√x*e^u ≤ √x*√x`。）
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0，本轮开头已验证并清理脚手架）。
+- 本轮无新增引理入库（侦察+精确定位 3 个子目标）；下轮一次写成该定量界。
