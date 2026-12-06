@@ -3810,4 +3810,40 @@ lemma abs_lam1_err_le (N u : ℕ) (hUu : ⌊vaughanU N⌋₊ + 1 ≤ u) :
   have hharm := sum_inv_divisors_le u hu1
   linarith
 
+/-! ## V11/V31 Step-4: the `U·P·L^O = o(N/L)` limit lemmas (r320) -/
+
+/-- `U·P·L^c / N → 0` (recall `U = √P`, so `U·P = P^{3/2}`). -/
+lemma tendsto_vaughanU_mul_paramP_mul_log_pow_div_N (c : ℕ) :
+    Filter.Tendsto (fun N : ℕ => vaughanU N * paramP N * (logN N) ^ c / (N : ℝ))
+      Filter.atTop (nhds 0) := by
+  have hmain := Goldbach.CrossTerm.tendsto_P_pow_mul_poly_div_N (3 / 2 : ℝ) (c : ℝ)
+    (by norm_num) (Nat.cast_nonneg c)
+  refine hmain.congr' ?_
+  filter_upwards [Filter.eventually_gt_atTop (1:ℕ)] with N hN
+  have hPpos : (0:ℝ) < paramP N := paramP_pos N
+  have hsqrt' : Real.sqrt (arcCutoff N) = (paramP N) ^ ((1:ℝ)/2) := by
+    rw [Real.sqrt_eq_rpow]
+    rfl
+  have hsplit : (paramP N) ^ (3/2 : ℝ) = (paramP N) ^ ((1:ℝ)/2) * paramP N := by
+    rw [show (3/2 : ℝ) = (1:ℝ)/2 + 1 by norm_num, Real.rpow_add hPpos, Real.rpow_one]
+  have hgoal : vaughanU N * paramP N * (logN N) ^ c / (N : ℝ)
+      = (paramP N) ^ (3/2 : ℝ) * (Real.log (N:ℝ)) ^ ((c:ℝ)) / (N:ℝ) := by
+    unfold vaughanU logN
+    rw [hsqrt', hsplit, Real.rpow_natCast]
+  rw [hgoal]
+
+/-- Normalized form: `U·P·L^c / (N/L) → 0` (mirrors the `UPL^{O(1)} = o(N/L)` step). -/
+lemma tendsto_vaughanU_mul_paramP_mul_log_pow_div_div_NL (c : ℕ) :
+    Filter.Tendsto (fun N : ℕ => vaughanU N * paramP N * (logN N) ^ c / ((N : ℝ) / logN N))
+      Filter.atTop (nhds 0) := by
+  have h := tendsto_vaughanU_mul_paramP_mul_log_pow_div_N (c + 1)
+  refine h.congr' ?_
+  filter_upwards [Filter.eventually_gt_atTop 1] with N hN
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast hN)
+  have hLc : (logN N) ^ (c + 1) = (logN N) ^ c * logN N := pow_succ _ _
+  rw [hLc]
+  field_simp
+
 end

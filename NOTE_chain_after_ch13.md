@@ -7673,3 +7673,45 @@ log-Mellin 正则化字典、V31−R1 = 轮廓项 + 原始左剩余 的等价性
 - `moebius d` 的 ℝ 值需要 `simpa [moebius] using h'`（`unfold` + `rw at h' ⊢` 失败）；
 - `Finset.sum_filter` 的 rewrite 方向导致目标变成 range 层双 if；改用 `(Finset.sum_filter ...).symm` 显式给出；
 - `lambda1` 分解中对 `Lambda1Sum` 需 `unfold Lambda1Sum` 才能 `rw [sum_vaughanLambda1_partial]`。
+
+## 288. Round 320 (Step-4 收尾：`U·P·L^c = o(N/L)` 极限引理)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `tendsto_vaughanU_mul_paramP_mul_log_pow_div_N` | **`U·P·L^c / N → 0`**（`U=vaughanU=√P`，故 `U·P=P^{3/2}`；用 `Goldbach.CrossTerm.tendsto_P_pow_mul_poly_div_N (3/2) c`） |
+| `tendsto_vaughanU_mul_paramP_mul_log_pow_div_div_NL` | **`U·P·L^c / (N/L) → 0`**（即原文 Step-4 的 `UPL^{O(1)}=o(N/L)`） |
+
+### 数学意义
+
+原文 V11 Step-4（L1951）与 V31（L2459–2461）的最后一步都是
+`UPL^{O(1)} = o(N/L)`（`P=e^{L^{1/4}}` 压过 `e^{cL^{1/8}}`）。本轮把这条极限在 Lean 中证成，
+连同已有的：
+* `tendsto_logN_sq_div_paramP_zero`（`L²/P → 0`，用于 `|M₁|(N/P)L²/L` 型结构项），
+* `sum_abs_kappa_Icc_le`（`Σ|κ| ≤ 1+P(2/π)(1+log(N+1))²`），
+* `eventually_residuePhiDeriv_two_norm_le`（`‖Φ'(2)‖ ≤ 1000·N·L²/P`）,
+
+Step-4 三项估计（结构化 `|M₁|(N/P)L^O`、残差 `UPL^O`、零矩 `Φ(1)/P`）所需的**极限工具已齐备**。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs）；
+- `NOTE §287` 已含 `Λ₁` 地面主形式分解与残差界（r318–r319）。
+
+### 下轮（r321）
+
+把 r318–r319 的逐系数分解代入 `c_M = D11DiagR N M`，
+用 `D11DiagR_split`(Ch18c:1512) 的三段结构 + 本轮极限引理 + `sum_abs_kappa_Icc_le`，
+证明 `Σ_k κ(k)c_{N+k}` 的「残差 + 小 u 段」部分为 `o(N/L)`；
+结构化主段用 `D11DiagR_main_rewrite`(Ch18c:1742) 转成 `M₁·(N+k)log(N+k)` 型，
+再与 `eventually_residuePhiDeriv_two_norm_le` 匹配。
+
+### 本轮犯错（5 次）
+
+- `tendsto_P_pow_mul_poly_div_N` 在 `Goldbach.CrossTerm` 命名空间（不是根命名空间）；
+- `Filter.eventually_gt_atTop`（未 `open Filter`）；
+- `Real.sqrt_eq_rpow` 直接就是 `√x = x^{1/2}`，`rw` 后目标已闭合，再 `norm_num` 报 "No goals"；
+- `vaughanU` 展开成 `√(arcCutoff N)` 而 `paramP N` 是 `arcCutoff N` 的 def，`rw` 不能直接匹配，
+  需单独证 `Real.sqrt (arcCutoff N) = (paramP N)^(1/2)`（`rw [Real.sqrt_eq_rpow]; rfl`）；
+- `rw [hgoal]` 后目标已由 rfl 自动闭合，再接 `exact hmain` 报 "No goals"。
