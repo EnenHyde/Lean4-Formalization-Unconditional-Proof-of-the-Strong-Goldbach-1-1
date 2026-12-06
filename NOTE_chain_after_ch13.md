@@ -9398,3 +9398,46 @@ theorem norm_V11_le_sum_abs (N) : ‖V11‖ ≤ Σ_{M∈Icc 2 (2N)} |κ(N,M−N)
 - 下一步（砖 A）：在 ℝ 上做 `D11DiagR N M` 的"主项 + 严格余项"分解并用 `D11DiagR_split` /
   `D11DiagR_main_rewrite` / `lam1MainCore_bounds` / `D11DiagR_diff_bound` / `D11DiagR_small_bound` 定量化。
 - 备份：上次 r351（第 107 轮），第 116 轮前后应建新备份。
+
+## 329. Round 362（**代码轮**：系数 `c_M` 的定量分解 —— 主项 + 两个显式误差）
+
+本轮新增 1 条核心引理（Ch20b 8766 jobs，exit=0，Ch20b 5635 行，新增约 105 行）：
+
+```lean
+theorem eventually_exists_abs_D11DiagR_sub_main_le :
+  ∀ᶠ N, ∃ T, 1 ≤ T ∧ ∀ M, 1 ≤ M → M ≤ 2N →
+    |D11DiagR N M
+      − ( M1Nat ⌊U⌋₊ · Σ_{n∈s.filter(T+1≤M−n)} lam1MainCore(M−n)·ρ_n
+          − (BNat ⌊U⌋₊ + M1Nat ⌊U⌋₊) · Σ_{n∈s.filter(T+1≤M−n)} ρ_n )|
+    ≤ (24·U·(1+log(N+2)) + 2T·log T) · R
+```
+其中 `s = Icc (max 1 (M−N)) (min N (M−1))`、`U = vaughanU N`、`R = Σ_{n∈Icc 1 N} ρ_n`。
+
+这是原文 §15.3 Step-4 / Prop 18.4b 的**系数侧定量形式**：`c_M` = `Λ₁^main` 均值主项 − `(B+M₁)` 修正 + 两个显式误差，
+误差界完全用 `R`（无权 ρ-和）表示 —— 而 `R` 正是 r325–r334 已算清的对象（`R ≈ N/L²`）。
+
+### 组合方式（全部用已有引理，无新公理）
+
+1. `D11DiagR_split N M T`（Ch18c:1512）—— 三项代数拆分；
+2. `D11DiagR_main_rewrite N M T hT`（Ch18c:1742）—— 主项经 `M1Nat`、`BNat` 提出
+   （内部用 `lam1_main_eq_core` + `lam1MainCore`）；
+3. `eventually_D11DiagR_diff_bound`（Ch18c:1559）—— `|差值项| ≤ 24·U·(1+log(N+2))·R`
+   （注意它是 `∃ T, 1 ≤ T ∧ ...` 的**存在**形式，`T` 由定理给出）；
+4. `D11DiagR_small_bound`（Ch18c:1632）—— `|小 u 项| ≤ 2T·logT·R`；
+5. `rhoSeq_nonneg`（Ch18c:1541）—— `R ≥ 0`。
+
+### 本轮错误（4 处，均为接口/语法）
+
+1. **误把 `eventually_D11DiagR_diff_bound` 当成 `∀ T ≥ 1`**，实际是 `∃ T, 1 ≤ T ∧ ∀ M, ...`
+   （`T` 是被选择出来的阈值）⇒ 命题形式必须写成 `∃ T, 1 ≤ T ∧ ∀ M, ...`。
+2. `abs_add` 不存在 ⇒ `abs_add_le`（**第 3 次犯**，需彻底记住：ℝ 上三角不等式只有 `abs_add_le`）。
+3. `rw [hs, hR] at hdiffT ⊢` 失败：`hdiffT` 里没有 `s`（`s` 只是目标侧的 `set` 别名）
+   ⇒ 只能 `rw [hs, hR]`（重写目标），再 `exact`。
+4. 又用 `python -c` 打补丁，因引号/三引号报 `SyntaxError` ⇒ 改用 `edit` 工具逐处修改（**再次验证 §316 规则**）。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5635 行；8766 jobs，exit=0。
+- 下一步：用 `lam1MainCore_bounds`（`log u + 1 − 1/u ≤ core ≤ log u + 1`）把上式进一步化为
+  `|D11DiagR N M| ≤ (|M₁|·(L+1) + |B+M₁| + 24U(1+log(N+2)) + 2T logT)·R`，
+  再与 r361 的 `norm_V11_le_sum_abs` 结合做「有符号 κ-和」装配。
+- 备份：上次 r351（第 107 轮）；第 116 轮前后建新备份。

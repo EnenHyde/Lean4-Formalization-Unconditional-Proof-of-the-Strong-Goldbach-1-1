@@ -5688,4 +5688,82 @@ theorem norm_V11_le_sum_abs (N : ℕ) :
   intro k _
   exact abs_mul _ _
 
+
+/-! ## V11 Step-4: quantitative coefficient decomposition (r362) -/
+
+/-- **Quantitative decomposition of the diagonal coefficient** `c_M = D11DiagR N M`
+(paper §15.3 Step 4 / Prop 18.4b, coefficient side): for large `N` there is a threshold `T` such that
+the coefficient equals its `Λ₁^main` mean part minus the `(B+M₁)` correction, plus an error bounded by
+`(24·U·(1+log(N+2)) + 2T·log T)·R` with `R = Σ_{n≤N} ρ_n`. -/
+theorem eventually_exists_abs_D11DiagR_sub_main_le :
+    ∀ᶠ N : ℕ in Filter.atTop, ∃ T : ℕ, 1 ≤ T ∧ ∀ M : ℕ, 1 ≤ M → M ≤ 2 * N →
+      |D11DiagR N M
+        - (M1Nat ⌊vaughanU N⌋₊
+              * (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+                    (fun n => T + 1 ≤ M - n), lam1MainCore (M - n) * rhoSeq N n)
+            - (BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊)
+              * (∑ n ∈ (Finset.Icc (max 1 (M - N)) (min N (M - 1))).filter
+                    (fun n => T + 1 ≤ M - n), rhoSeq N n))|
+      ≤ (24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) + 2 * (T : ℝ) * Real.log (T : ℝ))
+          * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+  filter_upwards [eventually_D11DiagR_diff_bound, eventually_gt_atTop 1] with N hdiff hNbig
+  have hN1 : 1 < N := hNbig
+  obtain ⟨T, hT, hdiffT⟩ := hdiff
+  refine ⟨T, hT, ?_⟩
+  intro M hM hM2N
+  set s : Finset ℕ := Finset.Icc (max 1 (M - N)) (min N (M - 1)) with hs
+  set R : ℝ := ∑ n ∈ Finset.Icc 1 N, rhoSeq N n with hR
+  have hRnn : 0 ≤ R := by
+    rw [hR]
+    refine Finset.sum_nonneg ?_
+    intro n hn
+    exact rhoSeq_nonneg N n hn hN1
+  have hT1 : (1 : ℝ) ≤ (T : ℝ) := by exact_mod_cast hT
+  set mainSum : ℝ := M1Nat ⌊vaughanU N⌋₊
+      * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), lam1MainCore (M - n) * rhoSeq N n)
+      - (BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊)
+        * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n) with hmain
+  have hsmall' := D11DiagR_small_bound N M T hT hN1
+  have hid : D11DiagR N M - mainSum
+      = (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+              (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)
+        + (∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+              vaughanLambda1 N (M - n) * rhoSeq N n) := by
+    have hsplit := D11DiagR_split N M T
+    have hrw := D11DiagR_main_rewrite N M T hT
+    rw [hsplit, hrw]
+    rw [hmain]
+    ring
+  rw [hid]
+  have h1 : |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+        (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)
+      + (∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+        vaughanLambda1 N (M - n) * rhoSeq N n)|
+      ≤ |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+            (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)|
+        + |(∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+            vaughanLambda1 N (M - n) * rhoSeq N n)| := abs_add_le _ _
+  have h2 : |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+        (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)|
+      ≤ 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) * R := by
+    rw [hs, hR]
+    exact hdiffT M hM hM2N
+  have h3 : |(∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+        vaughanLambda1 N (M - n) * rhoSeq N n)|
+      ≤ 2 * (T : ℝ) * Real.log (T : ℝ) * R := by
+    rw [hs, hR]
+    exact hsmall'
+  calc |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+          (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)
+        + (∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+          vaughanLambda1 N (M - n) * rhoSeq N n)|
+      ≤ |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+            (vaughanLambda1 N (M - n) - lam1_main N (M - n)) * rhoSeq N n)|
+        + |(∑ n ∈ s.filter (fun n => ¬ T + 1 ≤ M - n),
+            vaughanLambda1 N (M - n) * rhoSeq N n)| := h1
+    _ ≤ 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) * R
+          + 2 * (T : ℝ) * Real.log (T : ℝ) * R := by linarith
+    _ = (24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) + 2 * (T : ℝ) * Real.log (T : ℝ)) * R := by
+        ring
+
 end
