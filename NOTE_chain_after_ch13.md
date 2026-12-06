@@ -8372,3 +8372,32 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0，本轮开头已验证并清理脚手架）。
 - 本轮无新增引理入库（侦察+精确定位 3 个子目标）；下轮一次写成该定量界。
+
+## 307. Round 339 (**定量积分界完成**：`∫_2^x e^{−c√logt} ≤ 2x·e^{−(c/2)√logx}`)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 引理 | 内容 |
+|---|---|
+| **`integral_exp_neg_sqrt_log_le_main`** | **`∃ C X, 0<C ∧ ∀ x ≥ X, ∫_2^x e^{−c√log t} dt ≤ C·x·e^{−(c/2)√log x}`**（取 `C=2`，`X=max 4 (e^{c²})`） |
+
+三块拼装（上轮锁定的三条子目标全部按 §306 的正确写法通过）：
+1. `hdecay`：`e^{−c√(logx/2)} ≤ e^{−(c/2)√logx}`（`√(logx/4) = √logx/2` + `Real.sqrt_le_sqrt` + `nlinarith`）；
+2. `hexp_half`：`e^{logx/2} = √x`（`rw [sq, sq, ← Real.exp_add]` → `Real.exp_log` → `Real.mul_self_sqrt` → `nlinarith`）；
+3. `hexp_ub`：`e^{(c/2)√logx} ≤ √x`（由 `c ≤ √logx` ⟸ `logx ≥ c²`），
+   再用 `le_div_iff₀` 与 `mul_le_mul_of_nonneg_left` 得 `√x ≤ x·e^{−(c/2)√logx}`。
+
+### 距 `E_total` 的界只剩一个引理
+
+`E_total = E(x)·log(N/x) + ∫_2^x E(t)/t dt`，`|E(t)| ≤ C₀ t e^{−c₀√logt}`（`primeCount_li_error_real`，`t ≥ x₀`）：
+```
+|E_total| ≤ C₀ x e^{−c₀√logx}·|log(N/x)| + C₀ ∫_2^x e^{−c₀√logt} dt
+         ≤ C₀ x e^{−c₀√logx}·(2L)  +  C₀·2x e^{−(c₀/2)√logx}        [本轮 + |log(N/x)| ≤ 2L]
+         ≤ C x e^{−c₀'√logx}·L
+```
+唯一需要小心的是 `[2, x₀]` 段（PNT 界不适用）：那里 `|E(t)| ≤ t + li(t)` 有常数界，
+`∫_2^{min(x,x₀)} |E(t)|/t dt` 是**常数**，被 `x e^{−c√logx}·L` 在大 `x` 时吸收即可。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。

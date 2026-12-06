@@ -4487,4 +4487,81 @@ lemma integral_exp_neg_sqrt_log_le (c : ℝ) (hc : 0 < c) (x : ℝ) (hx : 4 ≤ 
       _ = Real.sqrt x - 2 := by rw [intervalIntegral.integral_const, smul_eq_mul, mul_one]
   · exact integral_exp_neg_sqrt_log_high_block c hc x hx
 
+/-! ## V11 Step-4: quantitative integral bound, main form (r339) -/
+
+/-- **Quantitative form**: `∫_2^x exp(−c√log t) ≤ C·x·exp(−(c/2)√log x)` for large `x`. -/
+lemma integral_exp_neg_sqrt_log_le_main (c : ℝ) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∃ X : ℝ, ∀ x : ℝ, X ≤ x →
+      ∫ t in (2 : ℝ)..x, Real.exp (-c * Real.sqrt (Real.log t))
+        ≤ C * x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by
+  refine ⟨2, by norm_num, max 4 (Real.exp (c ^ 2)), ?_⟩
+  intro x hx
+  have hx4 : (4 : ℝ) ≤ x := le_trans (le_max_left _ _) hx
+  have hxX : Real.exp (c ^ 2) ≤ x := le_trans (le_max_right _ _) hx
+  have hxpos : (0 : ℝ) < x := by linarith
+  have hbase := integral_exp_neg_sqrt_log_le c hc x hx4
+  have hlogx : c ^ 2 ≤ Real.log x := by
+    have h := Real.log_le_log (Real.exp_pos (c ^ 2)) hxX
+    rwa [Real.log_exp] at h
+  have hlogpos : 0 < Real.log x := by nlinarith [sq_pos_of_pos hc]
+  have hc_le : c ≤ Real.sqrt (Real.log x) := by
+    rw [show c = Real.sqrt (c ^ 2) from (Real.sqrt_sq hc.le).symm]
+    exact Real.sqrt_le_sqrt hlogx
+  -- (1) `e^{-c√(log x/2)} ≤ e^{-(c/2)√log x}`
+  have hdecay : Real.exp (-c * Real.sqrt (Real.log x / 2))
+      ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by
+    apply Real.exp_le_exp.mpr
+    have hhalf : Real.sqrt (Real.log x) / 2 = Real.sqrt (Real.log x / 4) := by
+      rw [show Real.log x / 4 = (Real.sqrt (Real.log x) / 2) ^ 2 from by
+        rw [div_pow, Real.sq_sqrt hlogpos.le]
+        ring]
+      exact (Real.sqrt_sq (by positivity : (0 : ℝ) ≤ Real.sqrt (Real.log x) / 2)).symm
+    have hle : Real.sqrt (Real.log x / 4) ≤ Real.sqrt (Real.log x / 2) := by
+      apply Real.sqrt_le_sqrt
+      linarith
+    nlinarith [hle, hhalf, Real.sqrt_nonneg (Real.log x / 2), hc]
+  -- (2) `e^{log x/2} = √x`
+  have hexp_half : Real.exp (Real.log x / 2) = Real.sqrt x := by
+    have hp1 : 0 ≤ Real.exp (Real.log x / 2) := (Real.exp_pos _).le
+    have hp2 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
+    have hsq : (Real.exp (Real.log x / 2)) ^ 2 = (Real.sqrt x) ^ 2 := by
+      rw [sq, sq, ← Real.exp_add,
+        show Real.log x / 2 + Real.log x / 2 = Real.log x from by ring, Real.exp_log hxpos]
+      exact (Real.mul_self_sqrt hxpos.le).symm
+    nlinarith [hsq, hp1, hp2]
+  -- (3) `e^{(c/2)√log x} ≤ √x`
+  have hexp_ub : Real.exp ((c / 2) * Real.sqrt (Real.log x)) ≤ Real.sqrt x := by
+    have h1 : Real.exp ((c / 2) * Real.sqrt (Real.log x)) ≤ Real.exp (Real.log x / 2) := by
+      apply Real.exp_le_exp.mpr
+      nlinarith [hc_le, Real.sq_sqrt hlogpos.le, Real.sqrt_nonneg (Real.log x), hc]
+    rw [hexp_half] at h1
+    exact h1
+  have hsqrt_le : Real.sqrt x ≤ x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by
+    have hb : Real.exp (-(c / 2) * Real.sqrt (Real.log x))
+        = (Real.exp ((c / 2) * Real.sqrt (Real.log x)))⁻¹ := by
+      rw [show -(c / 2) * Real.sqrt (Real.log x) = -((c / 2) * Real.sqrt (Real.log x)) from by ring,
+        Real.exp_neg]
+    rw [hb]
+    have h1 : 1 ≤ Real.sqrt x * (Real.exp ((c / 2) * Real.sqrt (Real.log x)))⁻¹ := by
+      rw [← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _), one_mul]
+      exact hexp_ub
+    calc Real.sqrt x = Real.sqrt x * 1 := by ring
+      _ ≤ Real.sqrt x * (Real.sqrt x * (Real.exp ((c / 2) * Real.sqrt (Real.log x)))⁻¹) :=
+          mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg x)
+      _ = (Real.sqrt x * Real.sqrt x) * (Real.exp ((c / 2) * Real.sqrt (Real.log x)))⁻¹ := by ring
+      _ = x * (Real.exp ((c / 2) * Real.sqrt (Real.log x)))⁻¹ := by
+          rw [Real.mul_self_sqrt hxpos.le]
+  have hcoef : (x - Real.sqrt x) ≤ x := by linarith [Real.sqrt_nonneg x]
+  have step1 : ∫ t in (2 : ℝ)..x, Real.exp (-c * Real.sqrt (Real.log t))
+      ≤ Real.sqrt x + (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
+    linarith [hbase]
+  have step2 : (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2))
+      ≤ x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by
+    apply mul_le_mul hcoef hdecay (Real.exp_pos _).le (by linarith [Real.sqrt_nonneg x])
+  calc ∫ t in (2 : ℝ)..x, Real.exp (-c * Real.sqrt (Real.log t))
+      ≤ Real.sqrt x + (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2)) := step1
+    _ ≤ x * Real.exp (-(c / 2) * Real.sqrt (Real.log x))
+          + x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by linarith [step2, hsqrt_le]
+    _ = 2 * x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by ring
+
 end
