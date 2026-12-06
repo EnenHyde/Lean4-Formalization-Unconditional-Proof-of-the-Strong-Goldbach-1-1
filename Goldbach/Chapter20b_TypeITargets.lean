@@ -4157,4 +4157,47 @@ lemma integral_pi_div_Ioc (j : ℕ) (hj : 2 ≤ j) :
     ring]
   rw [intervalIntegral.integral_const_mul, integral_inv hne, Real.log_div (by linarith) (ne_of_gt hpos)]
 
+/-! ## V11 Step-4: `∫_2^x li(t)/t = li(x)log x - x + 2` (r330) -/
+
+/-- **`∫_2^x li(t)/t dt = li(x)·log x − x + 2`** via the antiderivative `li(t)·log t − t`. -/
+lemma integral_li_div (x : ℝ) (hx : 2 ≤ x) :
+    ∫ t in (2 : ℝ)..x, li t / t = li x * Real.log x - x + 2 := by
+  have huIcc : Set.uIcc (2 : ℝ) x = Set.Icc 2 x := Set.uIcc_of_le hx
+  have hderiv : ∀ t ∈ Set.uIcc (2 : ℝ) x,
+      HasDerivAt (fun s : ℝ => li s * Real.log s - s) (li t / t) t := by
+    intro t ht
+    rw [huIcc] at ht
+    have ht2 : 2 ≤ t := ht.1
+    have hpos : (0 : ℝ) < t := by linarith
+    have hlogpos : 0 < Real.log t := Real.log_pos (by linarith)
+    have h1 : HasDerivAt li (1 / Real.log t) t := li_hasDerivAt t ht2
+    have h2 : HasDerivAt Real.log (1 / t) t := by
+      simpa [one_div] using Real.hasDerivAt_log (ne_of_gt hpos)
+    have h3 : HasDerivAt (fun s : ℝ => li s * Real.log s)
+        ((1 / Real.log t) * Real.log t + li t * (1 / t)) t := h1.mul h2
+    have h4 : HasDerivAt (fun s : ℝ => li s * Real.log s - s)
+        ((1 / Real.log t) * Real.log t + li t * (1 / t) - 1) t :=
+      h3.sub (hasDerivAt_id t)
+    have hlogne : Real.log t ≠ 0 := ne_of_gt hlogpos
+    have heq : (1 / Real.log t) * Real.log t + li t * (1 / t) - 1 = li t / t := by
+      field_simp
+      ring
+    rw [heq] at h4
+    exact h4
+  have hcont : ContinuousOn (fun t : ℝ => li t / t) (Set.uIcc (2 : ℝ) x) := by
+    rw [huIcc]
+    apply ContinuousOn.div
+    · -- `li` is continuous on `[2, x]`
+      apply ContinuousOn.mono _ (Set.Icc_subset_Ici_self)
+      exact fun t ht => (li_hasDerivAt t ht).continuousAt.continuousWithinAt
+    · exact continuousOn_id
+    · intro t ht
+      have hpos : (0 : ℝ) < t := by linarith [ht.1]
+      exact ne_of_gt hpos
+  have hint : IntervalIntegrable (fun t : ℝ => li t / t) volume (2 : ℝ) x :=
+    hcont.intervalIntegrable
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  rw [li_two]
+  ring
+
 end

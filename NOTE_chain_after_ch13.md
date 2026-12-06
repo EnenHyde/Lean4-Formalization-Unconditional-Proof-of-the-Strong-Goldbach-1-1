@@ -8083,3 +8083,38 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 298. Round 330 (`∫_2^x li(t)/t dt = li(x)·log x − x + 2` 入包)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs** 通过）
+
+| 引理 | 内容 |
+|---|---|
+| **`integral_li_div`** | **`∫_2^x li(t)/t dt = li(x)·log x − x + 2`**（`x ≥ 2`） |
+
+证明：取原函数 `F(t) = li(t)·log t − t`，其导数
+`F'(t) = (1/log t)·log t + li(t)/(t) − 1 = li(t)/t`（`Real.hasDerivAt_log` + `li_hasDerivAt` + 乘法/减法法则），
+用 `intervalIntegral.integral_eq_sub_of_hasDerivAt`（连续性由 `li` 在 `[2,x]` 可导 ⇒ `ContinuousOn`），
+端点代入 `li 2 = 0` 即得。
+
+### 与已有部分的拼接（**已接近完成**）
+
+```
+Σ_{p≤x}log(N/p)                            [r328: π-Abel 恒等式]
+  = π(x)log(N/x) + Σ_{j<x}π(j)log((j+1)/j)  [r329: 每项 = ∫_j^{j+1}π/t]
+  = π(x)log(N/x) + ∫_2^x π(t)/t dt          [待: 相邻区间合并 + 重指标]
+  = li(x)log(N/x) + ∫_2^x li(t)/t dt + 误差 [π = li + E]
+  = li(x)log(N/x) + (li(x)logx − x + 2) + 误差   [r330: 本轮]
+  = li(x)·log N − x + 2 + 误差
+⇒ S(x) = Σ_{p≤x}ρ_p = (1/L)(logN·li(x) − x + 2) + O(x e^{−c√logx}·L/L)
+```
+
+**剩余两小步**（r331）：
+1. 相邻区间合并：`Σ_{k<x−2}∫_{k+2}^{k+3}π/t = ∫_2^x π/t`（`sum_integral_adjacent_intervals`，
+   需 `IntervalIntegrable (π(t)/t)`：`|π(t)/t| ≤ 1` + `aeStronglyMeasurable_primeCount`）；
+2. 重指标 `Σ_{k<x−2}π(k+2)log((k+3)/(k+2)) = Σ_{j<x}π(j)log((j+1)/j)`（`Finset.sum_range_add`）。
+   合并后代入 `primeCount_li_error_real`（`|π−li| ≤ C t e^{−c√logt}`）即可得 `S(x)` 的定量式。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
