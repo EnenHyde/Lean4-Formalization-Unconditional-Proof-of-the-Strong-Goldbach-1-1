@@ -10071,3 +10071,44 @@ lemma D11DiagR_main_abel_form (N M) :
 ### 状态
 - 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`7f2a715`）。
 - 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
+
+## 342. Round 375（代码轮：`UPL^{O(1)} = o(N)` 两条极限引理 —— §15.3 Step 4 第 3 项的输入）
+
+### 本轮新增 2 条已验证引理（Ch20b 5880 行，8766 jobs，exit=0）
+
+```lean
+theorem tendsto_paramP_poly_div_N (m : ℝ) (hm : 0 ≤ m) :
+    Tendsto (fun N => paramP N * (Real.log N)^m / N) atTop (nhds 0)
+theorem tendsto_vaughanU_poly_div_N (m : ℝ) (hm : 0 ≤ m) :
+    Tendsto (fun N => vaughanU N * (Real.log N)^m / N) atTop (nhds 0)
+```
+
+即 `P·L^m/N → 0` 与 `U·L^m/N → 0`（`P = e^{L^{1/4}}`、`U = √P = e^{L^{1/4}/2}`）。
+这是原文 §15.3 Step 4 中 `UPL^{O(1)} = o(N/L)` 那一项的**因子级**输入
+（因为 `U·L^m/N → 0` ⟺ `U·L^{m+1}/(N/L) → 0`）。
+
+实现：直接调用 `Goldbach.CrossTerm.tendsto_P_pow_mul_poly_div_N`
+（Ch12i:1496，`(paramP N)^k·(log N)^A/N → 0`）取 `k = 1` 与 `k = 1/2`，
+再用 `Real.rpow_one` / `Real.sqrt_eq_rpow` + `vaughanU_eq_sqrt_arcCutoffP`（Ch20b:2172）对齐形状。
+
+### 本轮错误（5 处，均为命名空间/rpow 形状）
+
+1. **`tendsto_P_pow_mul_poly_div_N` 在 `namespace Goldbach.CrossTerm`**（与 r352 的
+   `tendsto_P_pow_mul_poly_exp_neg_sqrt` 同一情形）⇒ 必须写全限定名或 `open`；
+   **这是同类错误的第 3 次**（Ch12i 的所有 `tendsto_P_*` 都在该 namespace 下）。
+2. `show` 的方向写反（`congr'` 后目标是 `A = B` 而不是 `B = A`）。
+3. `Real.rpow_one` 用 `←` 会**同时**重写两侧所有 `paramP N` 出现（把 `P^(3/2)` 变成 `(P^1)^(3/2)`）
+   ⇒ 最终改为**避开乘积恒等式**：把 `U·P` 拆成两条独立极限（`k=1` 与 `k=1/2`），从根本上不做 rpow 代数。
+4. `P` 与 `P^(1:ℝ)` 非 defeq ⇒ `rw [Real.rpow_one]` 只能重写 `^1` 那一侧。
+5. 上一条命令（append+build）被中断，`build_r370.log` 里既无 `error` 也无 `Build completed`
+   ⇒ **必须检查"完成标记"而不是"没有 error"**；重跑增量编译后 `Build completed successfully (8766 jobs)`。
+   **新规则：任何 build 日志都要显式确认 `Build completed successfully` 才算通过。**
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5880 行；8766 jobs，exit=0。
+- 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
+- 下一轮：§15.3 Step 4 第 2 项 —— 加权 κ-界
+  `|Σ_k κ(k)(N+k)log^j(N+k)| ≪ (N/P)L^{O(1)}`（j=0,1），
+  输入：`residuePhi_two_eq_kappa_sum`、`residuePhi_one_eq_kappa_sum`、
+  `eventually_residuePhiDeriv_one_norm_le`/`_two_norm_le`（Ch19c:293/393）、
+  `symPartialSum_kappa_mul_N_add_k_bound`（Ch20b:1576，已给 `C·N/P`）。

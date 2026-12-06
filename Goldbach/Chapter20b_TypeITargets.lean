@@ -5998,4 +5998,25 @@ theorem V11_target_of_eps_sum (g : ℕ → ℝ)
   · have h := hg.add hres
     simpa [add_div] using h
 
+
+/-! ## V11 Step-4: subexponential factors are o(N) (r370) -/
+
+/-- `P·(log N)^m / N → 0` for any fixed `m ≥ 0` (`P = e^{L^{1/4}}`). -/
+theorem tendsto_paramP_poly_div_N (m : ℝ) (hm : 0 ≤ m) :
+    Tendsto (fun N : ℕ => paramP N * (Real.log (N : ℝ)) ^ m / (N : ℝ)) atTop (nhds 0) := by
+  have hbase := Goldbach.CrossTerm.tendsto_P_pow_mul_poly_div_N (1 : ℝ) m (by norm_num) hm
+  refine hbase.congr' ?_
+  filter_upwards with N
+  rw [Real.rpow_one]
+
+/-- `U·(log N)^m / N → 0` for any fixed `m ≥ 0` (`U = √P = e^{L^{1/4}/2}`). -/
+theorem tendsto_vaughanU_poly_div_N (m : ℝ) (hm : 0 ≤ m) :
+    Tendsto (fun N : ℕ => vaughanU N * (Real.log (N : ℝ)) ^ m / (N : ℝ)) atTop (nhds 0) := by
+  have hbase := Goldbach.CrossTerm.tendsto_P_pow_mul_poly_div_N ((1 : ℝ) / 2) m
+    (by norm_num) hm
+  refine hbase.congr' ?_
+  filter_upwards with N
+  have h1 : vaughanU N = Real.sqrt (paramP N) := vaughanU_eq_sqrt_arcCutoffP N
+  rw [h1, Real.sqrt_eq_rpow]
+
 end
