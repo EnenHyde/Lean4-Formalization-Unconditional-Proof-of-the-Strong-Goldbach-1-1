@@ -8590,3 +8590,36 @@ E_d  = (π(x)−li(x))·log(N/x) + Σ_{j<x} (π(j)−li(j))·log((j+1)/j)
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）；脚手架已清理。
 - 本轮无新增引理（但把 r342 的"死路"换成了纯离散路线，**消除了障碍**）。
+
+## 313. Round 345 (`sum_exp_neg_sqrt_log_le`：**9 成完成**，剩 2 个 LEAN 细节)
+
+### 本轮进展
+
+`Finset.sum_sdiff` 离散拆分路线**成功打通主体**（编译错误从 5 个降到 2 个，且都不是数学问题）：
+
+```
+s := ⌈√x⌉₊,  range s ⊆ range x   (s ≤ x 由 Nat.ceil_le.mpr (√x ≤ x))
+Σ_{j<x} = Σ_{range x \ range s} + Σ_{range s}
+```
+- **高段** `{j | s ≤ j < x}`：`log j ≥ log s ≥ log√x = logx/2`（`Real.log_sqrt` + `Nat.le_ceil`），
+  逐项 `≤ e^{−c√(logx/2)}`，项数 `≤ x`（`Finset.card_le_card` + `cast`）；
+- **低段**：逐项 `≤ 1`，项数 `s ≤ 2√x`（`Nat.ceil_lt_add_one`）；
+- **`2√x ≤ 2x·e^{−(c/2)√logx}`** 与 **`e^{−c√(logx/2)} ≤ e^{−(c/2)√logx}`** 均沿用 r341/r339 已验证写法。
+
+### 剩余 2 个具体错误（下轮直接改）
+
+1. **hterm 内的 `calc` 未被采用**（`linarith failed`）：`apply Real.exp_le_exp.mpr` 之后目标方向与我 calc 的方向相反
+   ——应改为先 `rw [show -c * √(log j) = -(c * √(log j)) from by ring]` 两侧规范化，**再** `exact neg_le_neg hm`；
+2. **hstep 的 `rw [← Real.exp_neg]` 不匹配**：`x / Real.exp u` 中 `Real.exp u` 与 `(Real.exp u)⁻¹` 的形态
+   ——应整体改为
+   ```
+   have hstep := by
+     rw [div_eq_mul_inv]
+     congr 1
+     exact (Real.exp_neg _).symm
+   ```
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）；脚手架已清理。
+- 本轮无新增引理（但离散拆分主体已完成，仅剩 2 处重写方向问题）。
