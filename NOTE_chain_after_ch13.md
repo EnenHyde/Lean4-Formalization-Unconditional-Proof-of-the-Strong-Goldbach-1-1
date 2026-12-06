@@ -7208,3 +7208,35 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 - 0 sorry / 7 公理；72 模块/73 文件/**98,050 行**；全量编译绿（8776 jobs）；
 - V11 砖 1（r302）、砖 2 核心（r303）、砖 2 辅助（r304）、砖 2 两半等式（r305）均已入包。
+
+## 275. Round 306 (V11 砖 2：`∫_0^{1/2} 1_{β≥1/Q}β⁻² = Q−2` 完成)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `H_bound` | `|H(β)| ≤ Q²`（`H(β)=1_{β≥1/Q}(β²)⁻¹`；`β≥1/Q ⇒ β²≥(1/Q)² ⇒ β⁻²≤Q²`） |
+| `H_intervalIntegrable` | `H` 在任意区间可积（有界 + 可测，`IntegrableOn.of_bound`；`IntervalIntegrable` 直接按定义展开） |
+| `integral_H_zero` | `∫_0^{1/Q}H = 0`（`intervalIntegral.integral_congr_ae` + `ae_iff`：`{1/Q}` 零测） |
+| `integral_H_mid` | `∫_{1/Q}^{1/2}H = Q−2`（`integral_congr` + 已证 `integral_inv_sq`(Ch18:344)） |
+| **`integral_H_half`** | **`∫_0^{1/2}H = Q−2`**（`integral_add_adjacent_intervals` 拼接） |
+
+关键点：
+- `intervalIntegral.integral_congr_ae` 的可用性解决了"在 `[0,1/Q]` 上 `H=0`（除单点）"的积分归零；
+- `IntervalIntegrable` 直接用定义 `IntegrableOn f (Ioc a b) ∧ IntegrableOn f (Ioc b a)` 展开，
+  避免找不存在的 `IntervalIntegrable.of_bound`；
+- 除法不等式的正确引理是 **`one_div_le_one_div_of_le`**（`div_le_div_iff` 在库中名称不同）。
+
+### 砖 2 收尾（r307，1 轮）
+
+1. `∫_{1/2}^1 F = ∫_0^{1/2}F`：用 `indicator_distToInteger_eq_second_half` + 
+   `distToInteger_one_sub'` + `intervalIntegral.integral_comp_sub_left`（`d=1`）；
+2. `∫_0^{1/2}F = ∫_0^{1/2}H`（`indicator_distToInteger_eq_half`，`integral_congr`）；
+3. `∫_0^1F = 2∫_0^{1/2}F = 2(Q−2) ≤ 2Q`；
+4. 桥 `∫_𝔪(dist(dα))^{−2} ≤ ∫_{Icc 0 1}F(dα) = ∫_0^1F(dα) = ∫_0^1F ≤ 2Q`
+   （`IntegrableOn.of_bound` + `setIntegral_mono_set` + `dfold_separation` + 周期换元引理 r303）。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件；`Chapter20b` 8766 jobs 通过；
+- V11 砖 1/砖 2 核心/砖 2 辅助/砖 2 两半等式/砖 2 半区间积分 均已入包。

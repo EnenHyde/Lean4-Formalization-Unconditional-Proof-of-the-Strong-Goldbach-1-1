@@ -2875,4 +2875,85 @@ lemma indicator_distToInteger_eq_second_half {Q : ℝ} {β : ℝ} (hβ0 : 1 / 2 
     exact min_eq_right (by linarith)
   rw [hdist]
 
+/-! ## V11 closure, Step 2d: the second-half integral `∫_0^{1/2} 1_{β≥1/Q}β⁻² = Q−2` (r306) -/
+
+/-- `H(β) = 1_{β ≥ 1/Q}·(β²)⁻¹` is bounded by `Q²`. -/
+lemma H_bound {Q : ℝ} (hQpos : 0 < Q) (β : ℝ) :
+    |(if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0)| ≤ Q ^ 2 := by
+  split_ifs with h
+  · have hβpos : 0 < β := lt_of_lt_of_le (by positivity : (0:ℝ) < 1/Q) h
+    rw [abs_of_nonneg (by positivity)]
+    have hβsq : (1 / Q) ^ 2 ≤ β ^ 2 := pow_le_pow_left₀ (by positivity) h 2
+    have hinv : ((β) ^ 2)⁻¹ ≤ ((1 / Q) ^ 2)⁻¹ :=
+      (inv_le_inv₀ (by positivity) (by positivity)).mpr hβsq
+    have hsq : ((1 / Q) ^ 2)⁻¹ = Q ^ 2 := by
+      rw [show (1 / Q) ^ 2 = 1 / Q ^ 2 by ring]
+      field_simp
+    rw [hsq] at hinv
+    exact hinv
+  · rw [abs_zero]
+    positivity
+
+/-- `H` is interval integrable everywhere (bounded measurable). -/
+lemma H_intervalIntegrable {Q : ℝ} (hQpos : 0 < Q) (a b : ℝ) :
+    IntervalIntegrable (fun β : ℝ => if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) volume a b := by
+  have hmeas : Measurable (fun β : ℝ => if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) := by
+    have hfun : (fun β : ℝ => if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0)
+        = {β : ℝ | 1 / Q ≤ β}.indicator (fun β : ℝ => ((β) ^ 2)⁻¹) := rfl
+    rw [hfun]
+    exact ((measurable_id.pow_const 2).inv).indicator
+      (measurableSet_le measurable_const measurable_id)
+  have hbound : ∀ x, ‖(if 1 / Q ≤ x then ((x) ^ 2)⁻¹ else 0)‖ ≤ Q ^ 2 := fun x => by
+    rw [Real.norm_eq_abs]
+    exact H_bound hQpos x
+  rw [IntervalIntegrable]
+  exact ⟨IntegrableOn.of_bound measure_Ioc_lt_top hmeas.aestronglyMeasurable (Q ^ 2)
+      (Filter.Eventually.of_forall hbound),
+    IntegrableOn.of_bound measure_Ioc_lt_top hmeas.aestronglyMeasurable (Q ^ 2)
+      (Filter.Eventually.of_forall hbound)⟩
+
+/-- `∫_0^{1/Q} H = 0`. -/
+lemma integral_H_zero {Q : ℝ} (hQpos : 0 < Q) :
+    ∫ β in (0:ℝ)..(1/Q), (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) = 0 := by
+  have hsingle : ∀ᵐ x ∂(volume : Measure ℝ), x ≠ 1 / Q := by
+    rw [MeasureTheory.ae_iff]
+    simpa using (MeasureTheory.measure_singleton (1 / Q) : volume ({1 / Q} : Set ℝ) = 0)
+  have hcongr : ∫ β in (0:ℝ)..(1/Q), (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0)
+      = ∫ β in (0:ℝ)..(1/Q), (0:ℝ) := by
+    apply intervalIntegral.integral_congr_ae
+    filter_upwards [hsingle] with x hx hxI
+    rw [Set.uIoc_of_le (by positivity : (0:ℝ) ≤ 1/Q)] at hxI
+    have hxlt : x < 1 / Q := lt_of_le_of_ne hxI.2 hx
+    rw [if_neg (not_le.mpr hxlt)]
+  simpa using hcongr
+
+/-- `∫_{1/Q}^{1/2} H = Q − 2`. -/
+lemma integral_H_mid {Q : ℝ} (hQ2 : 2 < Q) :
+    ∫ β in (1/Q : ℝ)..(1/2), (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) = Q - 2 := by
+  have hQpos : 0 < Q := by linarith
+  have h1Qpos : 0 < 1 / Q := by positivity
+  have h1Q_le_half : 1 / Q ≤ 1 / 2 :=
+    one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 2) (by linarith : (2:ℝ) ≤ Q)
+  have hcongr : ∫ β in (1/Q : ℝ)..(1/2), (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0)
+      = ∫ β in (1/Q : ℝ)..(1/2), ((β) ^ 2)⁻¹ := by
+    apply intervalIntegral.integral_congr
+    intro x hx
+    rw [Set.uIcc_of_le h1Q_le_half] at hx
+    show (if 1 / Q ≤ x then ((x) ^ 2)⁻¹ else 0) = ((x) ^ 2)⁻¹
+    rw [if_pos (by simpa only [one_div] using hx.1)]
+  rw [hcongr, integral_inv_sq (1/Q) (1/2) h1Qpos h1Q_le_half]
+  field_simp
+
+/-- `∫_0^{1/2} H = Q − 2`. -/
+lemma integral_H_half {Q : ℝ} (hQ2 : 2 < Q) :
+    ∫ β in (0:ℝ)..(1/2), (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) = Q - 2 := by
+  have hQpos : 0 < Q := by linarith
+  have h1Qpos : 0 < 1 / Q := by positivity
+  have h1Q_le_half : 1 / Q ≤ 1 / 2 :=
+    one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 2) (by linarith : (2:ℝ) ≤ Q)
+  have hsplit := intervalIntegral.integral_add_adjacent_intervals
+    (H_intervalIntegrable hQpos 0 (1/Q)) (H_intervalIntegrable hQpos (1/Q) (1/2))
+  rw [integral_H_zero hQpos, integral_H_mid hQ2, zero_add] at hsplit
+  exact hsplit.symm
+
 end
