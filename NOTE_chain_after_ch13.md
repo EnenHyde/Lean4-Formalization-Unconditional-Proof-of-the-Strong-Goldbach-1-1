@@ -9712,3 +9712,46 @@ sidecar: 同名 .sha256 已写入
 
 - `Compress-Archive -CompressionLevel Optimal` 在 777 MB 上过慢、被中断后留下 0 字节 zip
   ⇒ 改用 `tar -a -c -f`（Windows 内置）一次成功。**规则：>100 MB 打包一律用 `tar`，不用 `Compress-Archive`。**
+
+## 336. Round 369（代码轮：**V11 的留数侧彻底闭合** + 三项组装引理）
+
+### 本轮新增 5 条已验证引理（Ch20b 5859 行，8766 jobs，exit=0，新增 51 行）
+
+```lean
+theorem norm_sub_add_le_complex  (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a - b‖ + ‖c‖
+theorem norm_sub_add_le_complex' (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖
+theorem V11_norm_le_eps_add (N) :
+  ‖V11‖ ≤ ‖Σ_k κ(k)ε_{N+k}‖ + ‖Φ(2)/L‖ + ‖c₃Φ(1)‖
+theorem V11_res_norm_tendsto :
+  Tendsto (fun N => (‖Φ(2)/L‖ + ‖c₃Φ(1)‖) / (N/L)) atTop (nhds 0)
+theorem V11_target_of_eps_sum (g) (hle : ‖Σκ·ε‖ ≤ g) (hg : g/(N/L) → 0)
+  (hres : (‖Φ(2)/L‖+‖c₃Φ(1)‖)/(N/L) → 0) :
+  Tendsto (fun N => ‖V11‖/(N/L)) atTop (nhds 0)
+```
+
+### 关键进展
+
+1. **§334 的 cast 形状问题已解决**：办法是先用泛型引理 `norm_sub_add_le_complex'`（`a b c : ℂ` 全显式，
+   避免 `norm_add_le _ _` 的 `SeminaredAddGroup ?m` 卡住），再对目标 `push_cast` 统一 cast 形状，
+   最后 `exact norm_sub_add_le_complex' _ _ _`。**一次通过。**
+2. **`V11_res_norm_tendsto` 直接由 `residue_cancellation_11_at_two.add _at_one` 得到**
+   (`simpa [add_div]`)：两项各为 `o(N/L)`，其和亦然。⇒ **V11 的留数侧完全闭合**。
+3. **`V11_target_of_eps_sum`** 把 V11 的目标归结为**唯一一条**命题：
+   ```
+   ∃ g, (∀ᶠ N, ‖Σ_k κ(k)·ε_{N+k}‖ ≤ g N) ∧ g N / (N/L) → 0
+   ```
+   即「κ-加权系数差和是 `o(N/L)`」。这就是砖 A′ 的确切目标，其余全部已就绪。
+
+### 本轮错误（0 处代码；沿用 §334 的解法一次成功）
+
+- 上一轮记录的三种失败写法全部避开：不再用 `generalize`、不再依赖 `norm_add_le _ _` 的隐式类型、
+  `linarith` 不再面对两种 cast 形状。
+- 流程上遵守了「先 append（确认 count）→ 再 Move」的顺序，本轮无文件丢失。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5859 行；8766 jobs，exit=0。
+- 备份：r366 整体包（97.6 MB，SHA256 `0E1F6B28…CA41`）；r364 源包（1.48 MB）。
+- 下一步（唯一剩余）：砖 A′ `|Σ_k κ(k)·ε_{N+k}| = o(N/L)`。
+  输入：`kappa_smooth_cancellation`(Ch17:3841)、`symPartialSum_kappa_mul_k_eq_zero`(Ch18:1586)、
+  `symPartialSum_kappa_abs_le_five_div_paramP`(Ch18:1727)、`C11_abel_form`(Ch16:885)、
+  `eventually_exists_abs_D11DiagR_sub_main_le`(r362)、`lam1MainCore_*`(r363)。

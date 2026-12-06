@@ -5944,4 +5944,58 @@ theorem V11_target_of_le (f : ℕ → ℝ)
     have hden : (0 : ℝ) < (N : ℝ) / logN N := by positivity
     exact div_le_div_of_nonneg_right h1 hden.le
 
+
+/-! ## V11 Step-5: norm split, residue side and three-term assembly (r368) -/
+
+/-- `‖a - b + c‖ ≤ ‖a - b‖ + ‖c‖` for complex numbers. -/
+theorem norm_sub_add_le_complex (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a - b‖ + ‖c‖ :=
+  norm_add_le (a - b) c
+
+/-- `‖a - b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖` for complex numbers. -/
+theorem norm_sub_add_le_complex' (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ := by
+  have h1 : ‖a - b + c‖ ≤ ‖a - b‖ + ‖c‖ := norm_sub_add_le_complex a b c
+  have h2 : ‖a - b‖ ≤ ‖a‖ + ‖b‖ := norm_sub_le a b
+  linarith
+
+/-- **Split of `V11`** into the `κ`-weighted coefficient-difference sum and the two explicit
+residue norms (from `V11_eq_kappa_eps_sub_Phi`). -/
+theorem V11_norm_le_eps_add (N : ℕ) :
+    ‖VminComp (majorArcs N) N 1 1‖
+      ≤ ‖∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            (kappa N k : ℂ) * (D11Diag N ((N : ℤ) + k).toNat
+              + (((N : ℝ) + (k : ℝ)) : ℂ) / (logN N : ℂ) - (constC3 : ℂ))‖
+        + ‖residuePhi N 2 / (logN N : ℂ)‖ + ‖(constC3 : ℂ) * residuePhi N 1‖ := by
+  rw [V11_eq_kappa_eps_sub_Phi]
+  push_cast
+  exact norm_sub_add_le_complex' _ _ _
+
+/-- The two residue norms are o(N/L) (sum of 
+esidue_cancellation_11_at_two/one). -/
+theorem V11_res_norm_tendsto :
+    Tendsto (fun N : ℕ => (‖-((1 : ℝ) / (logN N : ℝ)) * residuePhi N 2‖
+        + ‖-(constC3 : ℂ) * residuePhi N 1‖) / ((N : ℝ) / logN N)) atTop (nhds 0) := by
+  have h := residue_cancellation_11_at_two.add residue_cancellation_11_at_one
+  simpa [add_div] using h
+
+/-- **Three-term assembly**: a bound on the κ-sum plus the vanishing of the two residue norms
+give the target ‖V11‖/(N/L) → 0. -/
+theorem V11_target_of_eps_sum (g : ℕ → ℝ)
+    (hle : ∀ᶠ N : ℕ in atTop,
+      ‖∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            (kappa N k : ℂ) * (D11Diag N ((N : ℤ) + k).toNat
+              + (((N : ℝ) + (k : ℝ)) : ℂ) / (logN N : ℂ) - (constC3 : ℂ))‖ ≤ g N)
+    (hg : Tendsto (fun N : ℕ => g N / ((N : ℝ) / logN N)) atTop (nhds 0))
+    (hres : Tendsto (fun N : ℕ =>
+      (‖residuePhi N 2 / (logN N : ℂ)‖ + ‖(constC3 : ℂ) * residuePhi N 1‖)
+        / ((N : ℝ) / logN N)) atTop (nhds 0)) :
+    Tendsto (fun N : ℕ => ‖VminComp (majorArcs N) N 1 1‖ / ((N : ℝ) / logN N))
+      atTop (nhds 0) := by
+  refine V11_target_of_le (fun N : ℕ =>
+    g N + (‖residuePhi N 2 / (logN N : ℂ)‖ + ‖(constC3 : ℂ) * residuePhi N 1‖)) ?_ ?_
+  · filter_upwards [hle] with N hN
+    have h := V11_norm_le_eps_add N
+    linarith
+  · have h := hg.add hres
+    simpa [add_div] using h
+
 end
