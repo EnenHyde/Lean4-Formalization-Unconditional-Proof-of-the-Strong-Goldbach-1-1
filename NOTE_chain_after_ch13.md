@@ -8470,3 +8470,40 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 310. Round 342 (`exists_E_total_bound` 组装失败，**发现根本性障碍**并给出正确路线)
+
+### 关键发现：`primeCount` 是**阶梯函数**，不能对它用连续性/`fun_prop`
+
+组装 `exists_E_total_bound` 时，`fun_prop` 无法证明
+`ContinuousOn (fun t => |(primeCount t − li t)/t|) _`（13 个错误里 5 个由此引起）。
+这不是写法问题，而是**数学事实**：`π(t)` 在每个整数处跳跃，**不可连续**。
+
+⇒ 原计划「用 `integral_mono_on` + 连续性」**行不通**。
+
+### 正确路线（与 r333 同一套机制，已在本仓库验证过）
+
+把 `∫_2^x |E(t)|/t dt` 按 **单位区间** 拆开（`sum_integral_adjacent_intervals`），
+在每个 `[k, k+1]` 上（`k` 整数）有 **a.e.** `π(t) = π(k)`（r329 `primeCount_div_ae_eq` 的同类论证），
+于是每段积分 `= |E(k)|/k · (log(k+1) − log k)`，
+再把 `|E(k)| ≤ C₀ k e^{−c₀√log k}` 代入，
+得
+```
+∫_2^x |E(t)|/t dt ≤ Σ_{k<x} C₀ e^{−c₀√log k} (log(k+1) − log k)
+                  ≤ C₀ max_k e^{−c₀√log k} · (log x − log 2)
+```
+最后用 `exp_neg_sqrt_log_high_block`（Ch9:556，已按此思路写好）的单调比较收尾。
+—— **这正是原始 Ch9 PNT 文件证明同类估计的标准手法**：离散化 + 单调比较，
+而**不是**连续函数积分比较。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件/**126,204 行**；全量编译绿（8800 jobs，exit=0）；脚手架已清理。
+
+### 下一轮（r343）
+
+按上述**离散化路线**写 `exists_E_total_bound`：
+1. `∫_2^x |E/t| = Σ_{k=2}^{x−1} |E(k)|/k·(log(k+1)−log k)`（用 r329/r333 的相邻区间 + a.e. 常数性）；
+2. 逐项 `|E(k)|/k ≤ C₀ e^{−c₀√log k}`；
+3. `Σ e^{−c₀√log k}(log(k+1)−log k) ≤ e^{−c₀√log 2}·…` 或用高段/低段拆分；
+4. 合并得 `≪ x e^{−c√logx} L`。
