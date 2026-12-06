@@ -8773,3 +8773,53 @@ r346/r347 的离散和估计只是"若用离散和近似"时的辅助，不构�
   `Σ_k κ(k)E_total(N+k) ≪ N·e^{−(c/2)√L}·P·L² = o(N)` ⇒ `abs_E_discrete_le` 完成
   ⇒ 剩余 `Σ_k κ(k)[li(N+k)logN − (N+k) + 2]` 的主项消去（原文 §15.3 的 residue 路线）。
 - 备份：上次 r342（第 100 轮），下次第 109–110 轮建立新备份文件。
+
+## 318. Round 350（`E_total` 的 N-归一化辅助引理；`hconv` 转换的精确方案）
+
+### 本轮进展（新增 3 个引理，Ch20b 编译 8766 jobs 通过）
+
+1. `sqrt_add_le' {a b} (ha : 0 ≤ a) (hb : 0 ≤ b) : √(a+b) ≤ √a + √b`
+   （`Real.sqrt_le_left` + `add_sq` + `Real.sq_sqrt`）。
+2. `one_le_mul_exp_neg_half_sqrt_log {c} (hc : 0 < c) {N : ℝ} (hN : 0 < N)
+   (hlog : c²/4 ≤ log N) : 1 ≤ N·e^{−(c/2)√(log N)}`
+   （`√(log N) ≥ c/2` ⇐ `log N ≥ c²/4`；再 `N·e^{−u} = N/e^u`）。
+3. `abs_pi_sub_li_le_const {Xp t} (1 ≤ Xp) (2 ≤ t) (t ≤ Xp) : |π t − li t| ≤ 1 + Xp + Xp²/2`
+   （`π t ≤ t+1` + r348 `li t ≤ t²/2`；`|a−b| = |a+(−b)|` 用 `abs_add_le` + `abs_neg`）。
+
+### 关键发现（下一轮直接用）：`x ↔ N` 的转换不等式
+
+`abs_EdTotal_le` 需要把 r349 的 `x·e^{−(c/2)√log x}` 换成 `N·e^{−(c/2)√log N}`。
+**上一轮的尝试 `x·e^{...} ≤ A·N·e^{...}` 用 `√log(2N) ≤ √log2 + √logN` 是错的方向**
+（那只给 `√logx − √log2 ≤ √logN`，得不到 `√logN ≤ √logx + √log2`，对 `x` 小、`N` 大时反向）。
+正确做法是**按 `x ≤ N` / `N < x` 分情形**，`A = 2` 就够（不需要 `e^{(c/2)√log2}` 因子）：
+
+- **`N < x`**：`x ≤ 2N` ⇒ `x·e^{−(c/2)√logx} ≤ 2N·e^{−(c/2)√logx} ≤ 2N·e^{−(c/2)√logN}`（用 `√logN ≤ √logx`）。
+- **`x ≤ N`**：令 `U = √log N`，`u = √log x`。要证 `x·e^{−(c/2)u} ≤ N·e^{−(c/2)U}`
+  ⟺ `log(x/N) ≤ (c/2)(u−U)`。由 `(U+u)(U−u) = U²−u² = log(N/x)` 与 `c/2 ≤ U+u`
+  （因 `U ≥ c/2`）得 `(c/2)(U−u) ≤ log(N/x)`，取负即得。Lean 步骤：
+  ```
+  hkey : (c/2)*(U−u) ≤ Real.log (N/x)     -- mul_le_mul_of_nonneg_right hsum hUu + nlinarith [hsqN, hsqx]
+  hlogratio : Real.log (x/N) ≤ (c/2)*(u−U) -- Real.log_div + nlinarith [hkey]
+  hexpratio : x/N ≤ Real.exp ((c/2)*(u−U)) -- ← Real.exp_log + Real.exp_le_exp.mpr
+  hstep : Real.exp ((c/2)*(u−U)) * Real.exp (−(c/2)u) = Real.exp (−(c/2)U) -- ← Real.exp_add + ring
+  ```
+  最后 `x·e^{−(c/2)u} = (x/N)·N·e^{−(c/2)u} ≤ e^{(c/2)(u−U)}·N·e^{−(c/2)u} = N e^{−(c/2)U} ≤ 2N e^{−(c/2)U}`。
+
+其余部分（`S := ⌈X₁⌉₊` 处拆分、`x < S` 的常数段 `K(1+L)`、`C' = max(C₁·2)(K + S·K/2 + 1)`、
+`N₀ = max 3 ⌈e^{c²/4}⌉₊`、以及 `max` 的单调性收尾）上一轮已全部验证**逻辑正确**，
+只需把 `hconv` 换成上面的两情形版本；`A` 直接定义为 `2`。
+
+### 本轮错误（5 处）
+
+1. **`le_or_lt` 在此环境不存在** ⇒ 用 `by_cases h : S ≤ x` + `push_neg at h`（最稳）。
+2. `hstep : N * Real.exp (−u) = N / Real.exp u` 用 `rw [Real.exp_neg, div_eq_mul_inv]` 只改写了一边
+   ⇒ 写成 `rw [Real.exp_neg]; exact (div_eq_mul_inv N _).symm`。
+3. `nlinarith [hsqrtle, hc]` 证明 `−(c/2)√logx ≤ (c/2)√log2 − (c/2)√logN` 失败——**因为不等式方向本来就错**
+   （见上"关键发现"），这是本轮最重要的数学性纠错。
+4. `refine ⟨max a b, lt_of_lt_of_le ...⟩` 里 `positivity` 无法展开 `set` 定义的 `K`/`A` ⇒ 用已证的 `hKpos`/`mul_pos`。
+5. `rw [hKdef] at hcst ⊢` 多余（`hcst` 本来就不含 `K`）⇒ 只 `rw [hKdef]; exact hcst`。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5045+ 行，8766 jobs，exit=0。
+- 下一轮：按上述方案写 `abs_EdTotal_le`（N-归一化统一界），随后做 κ-和装配。
+- 备份：上次 r342（第 100 轮），**下一轮（107 或 109 轮内）应建立新备份文件**。

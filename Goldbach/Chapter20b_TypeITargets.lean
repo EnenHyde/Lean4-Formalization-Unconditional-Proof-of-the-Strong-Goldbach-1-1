@@ -5161,4 +5161,67 @@ lemma abs_EdTotal_le_of_ge (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x₀ : ℝ)
               mul_le_mul_of_nonneg_right hcoef hc
           _ = (C + C₂ * C + Xp * K / 2 + 1) * (1 + L) * (x : ℝ) * E := by ring
 
+
+/-! ## V11 Step-4: auxiliary bounds for the N-normalised `E_total` (r350) -/
+
+/-- `√(a+b) ≤ √a + √b` for `a, b ≥ 0`. -/
+lemma sqrt_add_le' {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    Real.sqrt (a + b) ≤ Real.sqrt a + Real.sqrt b := by
+  have h : (0 : ℝ) ≤ Real.sqrt a + Real.sqrt b := by positivity
+  rw [Real.sqrt_le_left h]
+  have h1 : (Real.sqrt a + Real.sqrt b) ^ 2
+      = a + b + 2 * (Real.sqrt a * Real.sqrt b) := by
+    rw [add_sq, Real.sq_sqrt ha, Real.sq_sqrt hb]
+    ring
+  have h2 : 0 ≤ Real.sqrt a * Real.sqrt b := by positivity
+  linarith
+
+/-- `1 ≤ N·e^{−(c/2)√(log N)}` for `log N ≥ c²/4`. -/
+lemma one_le_mul_exp_neg_half_sqrt_log {c : ℝ} (hc : 0 < c) {N : ℝ} (hN : 0 < N)
+    (hlog : c ^ 2 / 4 ≤ Real.log N) : 1 ≤ N * Real.exp (-(c / 2) * Real.sqrt (Real.log N)) := by
+  have hlogpos : 0 < Real.log N := by nlinarith [sq_pos_of_pos hc]
+  have hc2 : c / 2 ≤ Real.sqrt (Real.log N) := by
+    rw [show c / 2 = Real.sqrt ((c / 2) ^ 2) from
+      (Real.sqrt_sq (by positivity : (0 : ℝ) ≤ c / 2)).symm]
+    apply Real.sqrt_le_sqrt
+    nlinarith
+  have hsq : Real.sqrt (Real.log N) * Real.sqrt (Real.log N) = Real.log N :=
+    Real.mul_self_sqrt hlogpos.le
+  have hsqle : (c / 2) * Real.sqrt (Real.log N) ≤ Real.log N := by
+    nlinarith [hc2, Real.sqrt_nonneg (Real.log N), hsq]
+  have hexp_le : Real.exp ((c / 2) * Real.sqrt (Real.log N)) ≤ N := by
+    calc Real.exp ((c / 2) * Real.sqrt (Real.log N)) ≤ Real.exp (Real.log N) :=
+          Real.exp_le_exp.mpr hsqle
+      _ = N := Real.exp_log hN
+  have harg : -(c / 2) * Real.sqrt (Real.log N) = -((c / 2) * Real.sqrt (Real.log N)) := by ring
+  have hstep : N * Real.exp (-((c / 2) * Real.sqrt (Real.log N)))
+      = N / Real.exp ((c / 2) * Real.sqrt (Real.log N)) := by
+    rw [Real.exp_neg]
+    exact (div_eq_mul_inv N _).symm
+  rw [harg, hstep]
+  rw [le_div_iff₀ (Real.exp_pos _), one_mul]
+  exact hexp_le
+
+/-- The constant bound `|π t − li t| ≤ 1 + Xp + Xp²/2` on `2 ≤ t ≤ Xp`. -/
+lemma abs_pi_sub_li_le_const {Xp t : ℝ} (hXp : (1 : ℝ) ≤ Xp) (ht2 : 2 ≤ t) (htX : t ≤ Xp) :
+    |primeCount t - li t| ≤ 1 + Xp + Xp ^ 2 / 2 := by
+  have hpi_b := primeCount_bounds t
+  have hli_nonneg := li_nonneg_of_two_le t ht2
+  have hpi_le : primeCount t ≤ t + 1 := by
+    have hfl : (⌊t⌋₊ : ℝ) ≤ t := Nat.floor_le (by linarith)
+    have h2 : primeCount t ≤ (⌊t⌋₊ : ℝ) + 1 := hpi_b.2
+    linarith
+  have hli_le : li t ≤ Xp ^ 2 / 2 := by
+    have h1 : li t ≤ t ^ 2 / 2 := li_le_sq_div_two t ht2
+    have h2 : t ^ 2 ≤ Xp ^ 2 := by nlinarith
+    linarith
+  have h1 : |primeCount t - li t| ≤ primeCount t + li t := by
+    calc |primeCount t - li t| = |primeCount t + (-li t)| := by ring_nf
+      _ ≤ |primeCount t| + |(-li t)| := abs_add_le _ _
+      _ = primeCount t + li t := by
+          rw [abs_neg, abs_of_nonneg hpi_b.1, abs_of_nonneg hli_nonneg]
+  have h2 : primeCount t + li t ≤ (t + 1) + Xp ^ 2 / 2 := by linarith
+  have h3 : t + 1 + Xp ^ 2 / 2 ≤ 1 + Xp + Xp ^ 2 / 2 := by linarith
+  linarith
+
 end
