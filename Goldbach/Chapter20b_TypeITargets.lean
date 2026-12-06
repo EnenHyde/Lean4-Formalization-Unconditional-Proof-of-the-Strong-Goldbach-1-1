@@ -4093,4 +4093,68 @@ lemma sum_prime_logN_div_eq_pi_abel (N x : ℕ) (hN : 1 < N) :
   rw [Finset.sum_congr rfl (fun j _ => hpt j), Finset.sum_neg_distrib]
   ring
 
+/-! ## V11 Step-4: `∫ π(t)/t` on unit intervals (r329) -/
+
+/-- `primeCount` is constant on `[j, j+1)`. -/
+lemma primeCount_eq_of_floor (j : ℕ) {t : ℝ} (h1 : (j : ℝ) ≤ t) (h2 : t < (j : ℝ) + 1) :
+    primeCount t = primeCount (j : ℝ) := by
+  have htj : ⌊t⌋₊ = j := by
+    rw [Nat.floor_eq_iff (by linarith : (0 : ℝ) ≤ t)]
+    constructor
+    · simpa using h1
+    · simpa using h2
+  have hjj : ⌊(j : ℝ)⌋₊ = j := Nat.floor_natCast j
+  unfold primeCount
+  rw [htj, hjj]
+  have hset : (Finset.range (j + 1)).filter (fun p : ℕ => Nat.Prime p ∧ (p : ℝ) ≤ t)
+      = (Finset.range (j + 1)).filter (fun p : ℕ => Nat.Prime p ∧ (p : ℝ) ≤ (j : ℝ)) := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hp1, hpp, hple⟩
+      have hplt : p ≤ j := by
+        have h1' : (p : ℝ) < (j : ℝ) + 1 := lt_of_le_of_lt hple h2
+        have h2' : p < j + 1 := by exact_mod_cast h1'
+        omega
+      exact ⟨hp1, hpp, by exact_mod_cast hplt⟩
+    · rintro ⟨hp1, hpp, hple⟩
+      exact ⟨hp1, hpp, le_trans hple h1⟩
+  rw [hset]
+
+/-- On `(j, j+1]` the function `t ↦ π(t)/t` agrees a.e. with `π(j)/t`. -/
+lemma primeCount_div_ae_eq (j : ℕ) :
+    ∀ᵐ t ∂(volume : MeasureTheory.Measure ℝ),
+      t ∈ Set.Ioc (j : ℝ) ((j : ℝ) + 1) → primeCount t / t = primeCount (j : ℝ) / t := by
+  have hnull : (volume : MeasureTheory.Measure ℝ) ({((j : ℝ) + 1)} : Set ℝ) = 0 := by simp
+  rw [MeasureTheory.ae_iff]
+  refine measure_mono_null ?_ hnull
+  intro t ht
+  simp only [Set.mem_setOf_eq] at ht
+  by_contra h
+  apply ht
+  intro hIoc
+  have hlt : t < (j : ℝ) + 1 := lt_of_le_of_ne hIoc.2 (by simpa using h)
+  rw [primeCount_eq_of_floor j hIoc.1.le hlt]
+
+/-- On `(j, j+1]`, `∫ π(t)/t dt = π(j)·log((j+1)/j)` (for `j ≥ 2`). -/
+lemma integral_pi_div_Ioc (j : ℕ) (hj : 2 ≤ j) :
+    ∫ t in (j : ℝ)..((j : ℝ) + 1), primeCount t / t
+      = primeCount (j : ℝ) * (Real.log ((j : ℝ) + 1) - Real.log (j : ℝ)) := by
+  have hcongr : ∫ t in (j : ℝ)..((j : ℝ) + 1), primeCount t / t
+      = ∫ t in (j : ℝ)..((j : ℝ) + 1), primeCount (j : ℝ) / t := by
+    apply intervalIntegral.integral_congr_ae
+    filter_upwards [primeCount_div_ae_eq j] with t ht hmem
+    exact ht (by simpa [Set.uIcc_of_le (by linarith : (j : ℝ) ≤ (j : ℝ) + 1)] using hmem)
+  rw [hcongr]
+  have hpos : (0 : ℝ) < (j : ℝ) := by exact_mod_cast (by omega : 0 < j)
+  have hne : (0 : ℝ) ∉ Set.uIcc (j : ℝ) ((j : ℝ) + 1) := by
+    rw [Set.uIcc_of_le (by linarith)]
+    intro h
+    rw [Set.mem_Icc] at h
+    linarith [h.1]
+  rw [show (fun t : ℝ => primeCount (j : ℝ) / t) = (fun t : ℝ => primeCount (j : ℝ) * t⁻¹) from by
+    funext t
+    ring]
+  rw [intervalIntegral.integral_const_mul, integral_inv hne, Real.log_div (by linarith) (ne_of_gt hpos)]
+
 end

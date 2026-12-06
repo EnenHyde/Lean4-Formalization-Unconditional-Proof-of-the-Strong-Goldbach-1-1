@@ -8053,3 +8053,33 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 297. Round 329 (`∫_j^{j+1} π(t)/t = π(j)·log((j+1)/j)` 入包)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs** 通过）
+
+| 引理 | 内容 |
+|---|---|
+| `primeCount_eq_of_floor` | `π` 在 `[j, j+1)` 上为常数：`j ≤ t < j+1 ⇒ π(t) = π(j)` |
+| `primeCount_div_ae_eq` | 在 `(j, j+1]` 上 `t ↦ π(t)/t` 与 `π(j)/t` **a.e.** 相等（例外只在 `t = j+1` 单点） |
+| **`integral_pi_div_Ioc`** | **`∫_j^{j+1} π(t)/t dt = π(j)·log((j+1)/j)`**（`j ≥ 2`） |
+
+`integral_pi_div_Ioc` 证明：`intervalIntegral.integral_congr_ae` 用 a.e. 等式把 `π(t)/t` 换成常数 `π(j)/t`，
+再用 `integral_const_mul` + `integral_inv`（`∫ x⁻¹ = log(b/a)`）+ `Real.log_div`。
+
+### 下一步（r330）：把离散和与积分合并
+
+已证 r328：`Σ_{p≤x}log(N/p) = π(x)log(N/x) + Σ_{j<x}π(j)log((j+1)/j)`；
+本轮已证每项 `π(j)log((j+1)/j) = ∫_j^{j+1}π(t)/t`。
+剩两步：
+1. `intervalIntegral.sum_integral_adjacent_intervals`（`a k = k+2`，`n = x−2`）：
+   `Σ_{k<x−2}∫_{k+2}^{k+3}π/t = ∫_2^x π/t`（需 `IntervalIntegrable`；用 `π(t)/t` 有界 ≤ 1 + `aeStronglyMeasurable_primeCount`）；
+2. 重指标 `Σ_{k<x−2}π(k+2)log((k+3)/(k+2)) = Σ_{j<x}π(j)log((j+1)/j)`（`Finset.sum_range_add` 或 `sum_bij`）。
+
+合并即得 **精确恒等式** `Σ_{p≤x}log(N/p) = π(x)log(N/x) + ∫_2^x π(t)/t dt`，
+再代入 `primeCount_li_error_real` 与 `∫_2^x li(t)/t dt = li(x)logx − (x−2)` 即得
+`S(x) = (1/L)(logN·li(x) − x + 2) + O(x e^{−c√logx})`。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
