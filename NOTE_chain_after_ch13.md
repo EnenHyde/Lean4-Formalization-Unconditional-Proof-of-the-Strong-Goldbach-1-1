@@ -9441,3 +9441,48 @@ theorem eventually_exists_abs_D11DiagR_sub_main_le :
   `|D11DiagR N M| ≤ (|M₁|·(L+1) + |B+M₁| + 24U(1+log(N+2)) + 2T logT)·R`，
   再与 r361 的 `norm_V11_le_sum_abs` 结合做「有符号 κ-和」装配。
 - 备份：上次 r351（第 107 轮）；第 116 轮前后建新备份。
+
+## 330. Round 363（代码轮：`lam1MainCore` 逐点界 4 条；`eventually_abs_D11DiagR_le` 未完成）
+
+### 本轮新增（已验证，Ch20b 5673 行，8766 jobs，exit=0）
+
+```lean
+lemma abs_sub_le_abs_add_abs (a b : ℝ) : |a - b| ≤ |a| + |b|
+lemma lam1MainCore_nonneg {u : ℕ} (hu : 2 ≤ u) : 0 ≤ lam1MainCore u
+lemma lam1MainCore_upper {u : ℕ} (hu : 2 ≤ u) : lam1MainCore u ≤ Real.log u + 1
+lemma lam1MainCore_le_log_two_add {u N : ℕ} (hu : 2 ≤ u) (huN : u ≤ 2*N) :
+    lam1MainCore u ≤ Real.log 2 + Real.log N + 1
+```
+
+第 4 条是关键：`u = M − n` 只知 `u ≤ M ≤ 2N`（不需要 `M − n ≤ N`），故上界取 `log 2 + log N + 1`，
+避开了对 `max 1 (M−N) ≤ n` 的依赖。
+
+### 未完成：`eventually_abs_D11DiagR_le`
+
+目标：
+```
+∀ᶠ N, ∃ T, 1 ≤ T ∧ ∀ M, 1 ≤ M → M ≤ 2N →
+  |D11DiagR N M| ≤ (|M₁|·(log2+logN+1) + |B+M₁| + 24U(1+log(N+2)) + 2T·logT) · R
+```
+组合 `eventually_exists_abs_D11DiagR_sub_main_le`（r362）+ 本轮 4 条引理 + `rhoSeq_nonneg`。
+剩余 2 个未解决的编译点（下轮直接修）：
+1. `Finset.sum_le_sum_of_subset_of_nonneg` 的第 2 个子目标里，`intro n hn hns` 后
+   `rhoSeq_nonneg N n hn hN1` 报 application type mismatch（`hn` 已是 `n ∈ Finset.Icc 1 N`，
+   疑为隐式参数 `f` 尚未固定）⇒ 改用位置参数或先 `have` 固定 `f`；
+2. `hcore_sum` 结尾 `linarith` 缺 `0 ≤ Real.log 2`（需显式 `Real.log_nonneg (by norm_num)`）。
+
+### 本轮错误（4 处）
+
+1. `lam1MainCore_nonneg`：`linarith` 缺 `1/u ≤ 1`，须显式 `rw [div_le_one]`（`hinv1`）。
+2. `sum_le_sum_of_subset_of_nonneg` 的第二个参数只接受 3 个 intro（`x`, `hx`, `hx'`），我写了 4 个。
+3. `hcore_sum` 的 `linarith` 缺 `0 ≤ log 2`。
+4. **流程错误（重要）**：`python -c` 追加失败（`ValueError: substring not found`，因反引号/`−` 转义）
+   后，同一条命令里的 `Remove-Item _scratch363.lean` 仍执行，把未提交的草稿删掉了，导致本轮代码丢失一次、
+   需重写。**规则：删除临时文件必须与"追加/编译成功"分开，且追加后先回读确认再删。**
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5673 行；8766 jobs，exit=0。
+- 未提交：无（本轮已提交）。
+- 下轮：(a) 修上述 2 个编译点完成 `eventually_abs_D11DiagR_le`；
+  (b) 与 r361 `norm_V11_le_sum_abs` 结合，做「有符号 κ-和」装配。
+- 备份：上次 r351（第 107 轮），**第 116 轮前后必须建新备份**。

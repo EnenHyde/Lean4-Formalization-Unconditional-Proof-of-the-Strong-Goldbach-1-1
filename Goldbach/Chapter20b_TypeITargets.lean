@@ -5766,4 +5766,42 @@ theorem eventually_exists_abs_D11DiagR_sub_main_le :
     _ = (24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2)) + 2 * (T : ℝ) * Real.log (T : ℝ)) * R := by
         ring
 
+
+/-! ## V11 Step-4: `lam1MainCore` pointwise bounds (r363) -/
+
+/-- `|a − b| ≤ |a| + |b|`. -/
+lemma abs_sub_le_abs_add_abs (a b : ℝ) : |a - b| ≤ |a| + |b| := by
+  simpa [sub_eq_add_neg, abs_neg] using abs_add_le a (-b)
+
+/-- `lam1MainCore` is nonnegative on `u ≥ 2`. -/
+lemma lam1MainCore_nonneg {u : ℕ} (hu : 2 ≤ u) : 0 ≤ lam1MainCore u := by
+  have h := (lam1MainCore_bounds u hu).1
+  have hu1 : (1 : ℝ) ≤ (u : ℝ) := by exact_mod_cast (by omega : 1 ≤ u)
+  have hlog : (0 : ℝ) ≤ Real.log (u : ℝ) := Real.log_nonneg hu1
+  have hinv1 : 1 / (u : ℝ) ≤ 1 := by
+    rw [div_le_one (by linarith)]
+    exact hu1
+  linarith
+
+/-- `lam1MainCore u ≤ log u + 1`. -/
+lemma lam1MainCore_upper {u : ℕ} (hu : 2 ≤ u) : lam1MainCore u ≤ Real.log (u : ℝ) + 1 :=
+  (lam1MainCore_bounds u hu).2
+
+/-- `lam1MainCore u ≤ log 2 + log N + 1` for `2 ≤ u ≤ 2N`. -/
+lemma lam1MainCore_le_log_two_add {u N : ℕ} (hu : 2 ≤ u) (huN : u ≤ 2 * N) :
+    lam1MainCore u ≤ Real.log 2 + Real.log (N : ℝ) + 1 := by
+  have h := lam1MainCore_upper hu
+  have hNpos : (0 : ℝ) < (N : ℝ) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hpos : (0 : ℝ) < (u : ℝ) := by
+    have : 0 < u := by omega
+    exact_mod_cast this
+  have h2N : (u : ℝ) ≤ 2 * (N : ℝ) := by exact_mod_cast huN
+  have hlog_le : Real.log (u : ℝ) ≤ Real.log (2 * (N : ℝ)) := Real.log_le_log hpos h2N
+  have hlog2N : Real.log (2 * (N : ℝ)) = Real.log 2 + Real.log (N : ℝ) :=
+    Real.log_mul (by norm_num) (ne_of_gt hNpos)
+  rw [hlog2N] at hlog_le
+  linarith
+
 end
