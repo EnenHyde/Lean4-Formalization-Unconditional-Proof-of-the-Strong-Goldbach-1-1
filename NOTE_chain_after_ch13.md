@@ -8975,3 +8975,72 @@ V11 = (1/L)·Σ_k κ(k)·[li(N+k)·logN − (N+k) + 2]  +  (1/L)·Σ_k κ(k)·E_
 - 下一步（主项）：从 `V11_phiHalf_approx` 出发做围道/留数分解，先证
   `V11 = (1/2π)·Im ∫_{-T}^{T} D11(c+it)·phiHalfKernel(c+it) dt + (截断误差)`，
   再把 `∫` 用 `D11 = D̃11 + (D11−D̃11)` 拆开、对 `D̃11` 用 `residue_cancellation_11_*`。
+
+## 322. Round 355（**全库清点**：已有成果盘点与 V11 路线重估）
+
+用户指出"应该仔细看所有章的 LEAN 源码，可能漏了很多已有成果"。本轮做了系统清点（95 个模块、全部文件行数、所有 `_o_of_NL`/`_target` 定理、所有 `D11`/`D31`/`Perron`/`residue` 声明）。结论如下。
+
+### 一、已有的"围道 → 留数"完整链条（**确实存在，但只对 D31**）
+
+`D31`（`vaughanLambda3` 系数）这一支是**完整**的：
+
+```
+Ch18:68  tildeD31 (定义)
+Ch18:144 tildeD31_pole_data
+Ch18:1801 residue_cancellation_at_two；Ch18:2230 residue_cancellation
+PerronD31:1883 rhoLayer_o_of_NL；2018 doublePole_one_o_of_NL；2886 doublePole_two_o_of_NL
+PerronD31:2974 tildeD31_nonR1_residue_o_of_NL
+PerronD31:3037 tildeD31_phi_contour_sub_R1_o_of_NL      ← 围道减去 R1 = o(N/L)
+PerronD31:6459 tildeD31_phi_contourAsym_sub_R1_o_of_NL
+PerronD31:7056 tildeD31_phi_vertSegAsym_perronC_sub_R1_o_of_NL
+PerronCenteredContour:542 centeredTildeD31_phi_contour_sub_R1_o_of_NL
+Ch19:597 total_residue_o_of_NL；Ch19:338 R1_target；Ch19:656 Vmin_31_target
+```
+
+所以"从 `V11_phiHalf_approx` 做围道变形、把 ∫ 展开成留数之和"这一步，**在 D31 上已经完全实现**（`PerronD31` 8032 行 + `PerronCentered*` 约 6000 行 + `PerronCoefficient*` 约 7000 行 + `Chapter19` 688 行）。
+
+### 二、D11（V11）已有与缺失（修正我上一轮的说法）
+
+**已有**（此前汇报**漏报**，特此更正）：
+
+| 已有引理 | 位置 | 内容 |
+|---|---|---|
+| `tildeD11_pole_data` | Ch18b:43 | `D̃₁₁` 的极点数据 |
+| `residue_cancellation_11_at_two` | Ch18b:111 | `\|(−(1/L)Φ(2))\|/(N/L) → 0` |
+| `residue_cancellation_11_at_one` | Ch18b:358 | `\|−c₃Φ(1)\|/(N/L) → 0` |
+| **`residue_cancellation_11_positive_poles`** | Ch18b:386 | 两者之和 `→ 0`（**即 `V11_eq_kappa_eps_sub_Phi` 里 `−Φ(2)/L + c₃Φ(1)` 那两个留数项已经证完了**，但目前**尚未被任何地方引用**） |
+| `D11_perronVert_sum` / `D11_perron_truncation` | Ch18c:58,73 | 截断 Perron |
+| `D11_phiHalf_perronVert_sum` / `D11_phiHalfKernel_perronVert_sum` | Ch18c:164,264 | 半整数核 Perron |
+| `D11_phiHalf_indicator_eq` / `D11_phiHalf_approx` | Ch18c:389,445 | 指标恒等 + 显式截断误差 |
+| `rectBoundary_tildeD11_kernelE` | Ch18c:784 | 矩形边界 = 围道 |
+| `D11DiagR_split` / `_main_rewrite` / `eventually_D11DiagR_diff_bound` / `D11DiagR_small_bound` | Ch18c:1512,1742,1559,1632 | `c_M` 的主项/误差拆分 |
+| `lam1MainCore` + `_bounds` | Ch18c:1720,1733 | `Λ₁^main` 的 `log u + 1 − 1/u ≤ · ≤ log u + 1` |
+| `L1tE1t_mellin_error_integral_bound(_delta/_log)` | Ch18b:1651,1710,1883 | Mellin 误差积分界 |
+| `exists_L1t_mul_E1t_asymptotic` | Ch18b:336 | `L₁(t)E₁(t)` 的渐近 |
+
+**缺失**：D11 版的 `tildeD11_phi_contour_sub_R1_o_of_NL`（即 D31 上 `PerronD31:3037` 的对应物）。
+也就是说，`V11 = Σ_k κ(k)·ε_{N+k} − Φ(2)/L + c₃Φ(1)` 里**第二、三项已经由 `residue_cancellation_11_positive_poles` 证完**，只差 `Σ_k κ(k)·ε_{N+k} = o(N)`。
+
+### 三、重估：V11 有一条**更便宜**的初等路线（不需要围道）
+
+我上一轮说"主线是围道/留数"，这个判断**不必要**。发现如下三条事实后，可以用初等求和交换直接闭合：
+
+1. `V11 = Σ_{k∈Icc(2−N,N)} κ(N,k)·D11Diag N (N+k)`（`V11_eq_sum_D11Diag`，**已证**）。
+2. `D11Diag N M = ↑(Σ_{n∈Icc 1 M} rhoSeq N n)`，`rhoSeq N n = if n.Prime then weight N n else 0`，`weight N n = (1/L)log(N/n)`（**已证**）。
+3. 交换求和：`Σ_k κ(k)Σ_{n ≤ N+k}ρ_n = Σ_{n=2}^{2N} ρ_n·Ψ(n−N)`，其中 `Ψ(u) = Σ_{k=u}^{N}κ(k)`。
+
+于是 `|V11| ≤ max_u|Ψ(u)| · Σ_{n=2}^{2N}|ρ_n|`，而
+- `|Ψ(u)| = O(log N)`：由**已有的对称**部分和界 `kappa_symPartialSum_le_log_general`（Ch17:3769，`|Σ_{|k|≤J}κ| ≤ 2log(Q/2)`）、`kappa_even` 与 `symPartialSum_kappa_one_sided` 换算（**无需新的 Dirichlet 核估计**）；
+- `Σ_{n=2}^{2N}|ρ_n| = (1/L)Σ_{p≤2N}|log(N/p)| = O(N/L²)`：需要 `li x ≪ x/log x` 与 `Σ_{j<x}1/log j ≪ x/log x`。
+
+于是 `|V11| = O(N logN/L²) = o(N/L)` ✓ —— **完全绕开围道、零自由区、零点计数**。
+代价只需：`li_expansion`（Ch9:2313 **已有**）+ 两个初等估计 + 一次求和交换。
+
+### 四、本轮错误（0 处代码，1 处判断）
+
+- 我上一轮"主线必须走围道"的判断过强：围道链条在 D31 上确实完整，但 V11 不必走它；而且我漏报了 `residue_cancellation_11_positive_poles` 这一关键已有成果。
+- 教训：**每次说"缺 X"之前，必须先跑一遍 `grep -Pattern "^theorem"` 全库清单**（本轮已把 95 个模块的定理清单过了一遍）。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；无未提交改动。
+- 下一轮起走"三"的初等路线：先 `li_expansion` ⇒ `li x ≤ 2x/log x + O(1)`，再 `Σ1/log j ≤ O(1)+li(x)`，再 `Σ|ρ| ≪ N/L²`，再 `|Ψ| = O(logN)`，最后峰值估计。
