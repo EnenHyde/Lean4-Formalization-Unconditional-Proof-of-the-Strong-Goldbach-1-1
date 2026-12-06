@@ -12,7 +12,7 @@ sources, the manuscript, and audit docs). All build artifacts (`.lake/build`, `.
 | item | expected |
 |---|---|
 | Lean modules/chapter files | 95 modules in `Goldbach/` + `Goldbach.lean` (96 files) |
-| total Lean lines | 125,066 |
+| total Lean lines | 125,477 |
 | `sorry` | 0 |
 | axiom declarations | 7 (3 classical external + 4 interface) |
 | main theorem | `Goldbach.Main.strong_goldbach_conjecture` |
@@ -78,6 +78,6 @@ from the pinned toolchain are on `PATH` (or use `elan`).
 
 ## Round / commit
 
-* snapshot round: **r316** (post-PR#18 integration r315)
+* snapshot round: **r322** (post-PR#18 integration r315, PR#18 machinery + V11 Step-4 inputs at r318–r321)
 * mirror repository: https://github.com/Qinzt-foreer/Lean4-Formalization-Unconditional-Proof-of-the-Strong-Goldbach-1-1
   (branch `main`, integration merged as `Merge GitHub PR #18`)

@@ -7757,3 +7757,60 @@ Step-4 三项估计（结构化 `|M₁|(N/P)L^O`、残差 `UPL^O`、零矩 `Φ(1
 - 覆盖 scratch 时丢失文件头部（import/open/section），出现 "unexpected identifier" 报错；
 - 新引理名 `abs_kappa_le_one` 与 `Chapter19b_V31Major:729` 已有同名引理冲突（Ch20b 传递导入 Ch19b），
   全量编译报 "already been declared"；改名为 `abs_kappa_pointwise_le_one` 后全量 8800 jobs 通过。
+
+## 290. Round 322 (全量编译检查 + **纯净可独立编译全文备份** r322)
+
+### 1. 全量编译检查（本轮重新完整验证）
+
+```
+lake build   ⇒   Build completed successfully (8800 jobs)
+sorry        =   0
+axiom        =   7   （3 经典外部 + 4 内部接口）
+modules      =   95  （Goldbach/*.lean），96 文件，125,477 行
+verify.ps1   =   OK: 115/115 files match SHA256_MANIFEST.txt
+```
+
+### 2. 纯净可独立编译备份（新文件）
+
+| 项目 | 内容 |
+|---|---|
+| **zip** | `C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-Clean-Buildable-r322-20261206\goldbach-ch122-Ch1-22-Clean-Buildable-r322-PR18-20261206.zip` |
+| **大小** | **80.9 MB** |
+| **SHA256** | `2F7E192E6653116D3D9FF318281FF84CA39B1DF1A81BF40345DC2AAA014A382A` |
+| staged | **11,639 文件 / 181.2 MB** |
+| 同目录 | `.sha256` 校验文件、`backup_r322_clean.ps1`（生成脚本）、`backup_r322_clean.log`（日志） |
+
+**包内容（全文 + 纯净）**：
+* `goldbach-ch122/`：`Goldbach/` 95 模块 + `Goldbach.lean` + lake 配置（`lean-toolchain`/`lakefile.toml`/`lake-manifest.json`）
+  + **vendored 依赖源码**（`.lake/packages/{mathlib,batteries,aesop,Qq,proofwidgets,importGraph,LeanSearchClient,plausible,Cli}`，剔除各自 `.lake` 构建产物）
+  + 手稿原文 + 全部 `NOTE_*.md`/`FIDELITY.md`/`AUDIT_ASSUMPTIONS.md`/`REPRODUCE.md`/`README-CLEAN-REPRODUCE.md`
+  + `SHA256_MANIFEST.txt`/`SOURCE_FILE_INDEX.txt`/`verify.ps1`/`verify.sh`
+* `_work/`：文档再生成脚本、历次备份脚本、验证脚本（全文工程日志）
+* `repo-snapshot/`：镜像 GitHub 仓库工作树快照（不含 `.git`，内容与已推送 `main` 一致）
+* `toolchain/`：Lean 4.33.1 `lean.exe`/`lake.exe` 小体积副本（抗杀软误删）
+
+**纯净性**：脚本内断言 staged 树中无 `.lake/build`、`*.olean`、`*.ilean`、`*.c`、`*.o`、`*.dll`。
+
+### 3. 独立可编译性验证（解压后实测）
+
+* 解压到临时目录：**11,639 个文件**；
+* `powershell -File verify.ps1` ⇒ **`OK: 115/115 files match SHA256_MANIFEST.txt`**；
+* 95 个 `Goldbach/*.lean` 模块、mathlib 源码（31 个顶层目录）全部存在；
+* `lake --version` ⇒ `Lake version 5.0.0-src+819816b (Lean version 4.33.1)`；
+  `lake env lean --version` ⇒ `Lean (version 4.33.1, x86_64-w64-windows-gnu, commit 819816b...)`
+  （即在纯净树内 Lake 能正确解析工程配置与工具链）；
+* `lake build --no-build`（仅规划不构建）：成功解析 `lake-manifest.json` 与全部 vendored 依赖，
+  输出完整构建计划（含 Batteries/Aesop/Qq/ProofWidgets/Mathlib 共 7,800+ 目标、Goldbach 目标），
+  仅因"目标过期"（无 olean）报 out-of-date —— 说明**工程配置、依赖解析、模块图在纯净包内完全可用**。
+* 复现步骤（包内 `README-CLEAN-REPRODUCE.md`）：
+  `elan toolchain install leanprover/lean4:v4.33.1` → `lake exe cache get`（可选，联网加速）→
+  `lake build`（预期 8800 jobs）→ `verify.ps1`（预期 115/115）。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块 / 96 文件 / **125,477 行**；全量编译绿（8800 jobs）；
+- 镜像已推送至 `main`（`64e9cb6` 之后为本轮文档提交）。
+
+### 说明
+
+本轮为"检查 + 备份"轮，无新数学引理；全量编译与独立解压验证均通过。
