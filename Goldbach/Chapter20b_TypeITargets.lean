@@ -4395,4 +4395,49 @@ theorem sum_rhoSeq_eq_li_main_add_error (N x : ℕ) (hN : 1 < N) (hx : 2 ≤ x) 
   rw [h]
   ring
 
+/-! ## V11 Step-4: high-block integral of exp(-c sqrt log) (r336) -/
+
+/-- On `[√x, x]`, `t ↦ exp(−c√log t)` is bounded by its value at `√x`. -/
+lemma integral_exp_neg_sqrt_log_high_block (c : ℝ) (hc : 0 < c) (x : ℝ) (hx : 4 ≤ x) :
+    ∫ t in (Real.sqrt x)..x, Real.exp (-c * Real.sqrt (Real.log t))
+      ≤ (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
+  have hxpos : (0 : ℝ) < x := by linarith
+  have hspos : (0 : ℝ) < Real.sqrt x := Real.sqrt_pos.mpr hxpos
+  have hspos2 : (2 : ℝ) ≤ Real.sqrt x := by
+    nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg x]
+  have hsqrt_le : Real.sqrt x ≤ x := by
+    nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg x, hx]
+  -- pointwise bound on `[√x, x]`
+  have hpoint : ∀ t ∈ Set.Icc (Real.sqrt x) x,
+      Real.exp (-c * Real.sqrt (Real.log t))
+        ≤ Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
+    intro t ht
+    have htpos : (0 : ℝ) < t := by linarith [ht.1, hspos2]
+    have hlog_sqrt : Real.log (Real.sqrt x) = Real.log x / 2 := Real.log_sqrt hxpos.le
+    have hlogmono : Real.log (Real.sqrt x) ≤ Real.log t :=
+      Real.log_le_log hspos ht.1
+    rw [hlog_sqrt] at hlogmono
+    have hsq : Real.sqrt (Real.log x / 2) ≤ Real.sqrt (Real.log t) :=
+      Real.sqrt_le_sqrt hlogmono
+    have hneg : -c * Real.sqrt (Real.log t) ≤ -c * Real.sqrt (Real.log x / 2) := by
+      nlinarith
+    exact Real.exp_le_exp.mpr hneg
+  have hmono : ∫ t in (Real.sqrt x)..x, Real.exp (-c * Real.sqrt (Real.log t))
+      ≤ ∫ _t in (Real.sqrt x)..x, Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
+    apply intervalIntegral.integral_mono_on hsqrt_le
+    · apply ContinuousOn.intervalIntegrable
+      apply Real.continuous_exp.comp_continuousOn
+      apply continuousOn_const.mul
+      apply Real.continuous_sqrt.comp_continuousOn
+      apply Real.continuousOn_log.mono
+      intro t ht
+      rw [Set.uIcc_of_le hsqrt_le] at ht
+      exact Set.mem_compl_singleton_iff.mpr (ne_of_gt (by linarith [ht.1]))
+    · exact intervalIntegrable_const
+    · exact hpoint
+  calc ∫ t in (Real.sqrt x)..x, Real.exp (-c * Real.sqrt (Real.log t))
+      ≤ ∫ _t in (Real.sqrt x)..x, Real.exp (-c * Real.sqrt (Real.log x / 2)) := hmono
+    _ = (x - Real.sqrt x) * Real.exp (-c * Real.sqrt (Real.log x / 2)) := by
+        rw [intervalIntegral.integral_const, smul_eq_mul]
+
 end

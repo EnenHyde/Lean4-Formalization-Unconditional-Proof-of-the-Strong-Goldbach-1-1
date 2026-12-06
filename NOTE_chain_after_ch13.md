@@ -8288,3 +8288,32 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
 - 本轮为侦察轮（无新增引理入库）；下轮先 `#check` 三个签名后一次写成 `integral_exp_neg_sqrt_log_high_block`。
+
+## 304. Round 336 (`∫_{√x}^{x} e^{−c√log t} ≤ (x−√x)·e^{−c√(log x/2)}` 入包)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 引理 | 内容 |
+|---|---|
+| **`integral_exp_neg_sqrt_log_high_block`** | **`∫_{√x}^{x} e^{−c√log t} dt ≤ (x−√x)·e^{−c√(log x/2)}`**（`c>0`，`x≥4`） |
+
+证明：`t∈[√x,x]` 时 `log(√x)=logx/2 ≤ log t`（`Real.log_sqrt` + `Real.log_le_log`），
+故 `√(log t) ≥ √(log x/2)`，指数比较得逐点界；再用
+`intervalIntegral.integral_mono_on`（**签名已确认：`(hab) (hfi) (hgi) (hpoint)`**）+ `integral_const`
+得 `(x−√x)·e^{…}`。
+
+### 下一步（r337）：低段 + 合并
+
+`∫_2^x e^{−c√logt} = ∫_2^{√x} + ∫_{√x}^x`（`integral_add_adjacent_intervals`）：
+- 低段 `[2,√x]`：被积函数 `≤ 1` ⇒ 积分 `≤ √x − 2`；
+- 高段：本轮结论。
+合并 ⇒ `∫_2^x ≤ (√x−2) + (x−√x)e^{−c√(logx/2)}`。
+再接 `√x ≤ x e^{−c'√logx}`（大 `x`，用 `axer_tendsto_exp_neg_c_sqrt_log_mul`）即得
+`∫_2^x e^{−c√logt} ≤ C x e^{−c'√logx}`。
+
+⚠ 本轮遗留的坑（下轮直接绕开）：
+- `Set.uIcc` 的成员分解在 `a≤b` 未知时不能 `rw [uIcc_of_le]`；**改为对具体区间 `uIcc 2 (√x)`、`uIcc (√x) x` 分别用 `uIcc_of_le`**（各自的序关系已知）。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
