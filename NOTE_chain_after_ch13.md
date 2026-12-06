@@ -7240,3 +7240,34 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 - 0 sorry / 7 公理；72 模块/73 文件；`Chapter20b` 8766 jobs 通过；
 - V11 砖 1/砖 2 核心/砖 2 辅助/砖 2 两半等式/砖 2 半区间积分 均已入包。
+
+## 276. Round 307 (**砖 2 完成**: `∫_𝔪 ‖dα‖⁻² ≤ 2Q`，原文 Lemma 15.5 已证)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `F_intervalIntegrable` | `F` 任意区间可积（有界 `Q²` + 可测） |
+| `F_one_sub` | `F(1−x) = F x`（`x∈[0,1]`，由 `distToInteger_one_sub'`） |
+| `integral_F_second_half` | `∫_{1/2}^1 F = ∫_0^{1/2}F`（`integral_comp_sub_left`，注意方向与 `Q⁻¹` 归一化） |
+| `integral_F_half_eq` | `∫_0^{1/2}F = ∫_0^{1/2}H = Q−2`（`indicator_distToInteger_eq_half` + r306） |
+| `integral_F_zero_one_le` | **`∫_0^1 F = 2(Q−2) ≤ 2Q`** |
+| **`integral_minorArcs_distToInteger_neg_two_le`** | **`∫_α∈𝔪 (distToInteger(dα))⁻² ≤ 2Q`**（`d≥1`, `d≤P`）：`setIntegral_congr_fun` + `setIntegral_mono_set` + `integral_Icc_eq_integral_Ioc` + 周期换元（r303）+ `dfold_separation`（Ch7 Prop 7.7） |
+
+**这就是原文 Lemma 15.4/15.5 的 averaging 估计**：`∫_𝔪 dα/‖dα‖² ≪ Q`（原文 (15.4)）。
+
+### V11 剩余（3 块砖，预计 2–3 轮）
+
+1. **砖 3**：Abel 求和逐点界 `‖Φ_d(α)‖ ≤ log(N+1)/distToInteger(dα)`（`α∈𝔪`）：
+   `Φ_d=Σ_{m≤N/d} log m·e(dmα)`；用 `sum_range_exp_geom` 尾和（r303）+ 分部求和（log 的差）；
+2. **砖 4**：`F1 = Σ_{d≤U}μ(d)Φ_d`（换序；用 `vaughanLambda1` 定义 + `exp_sum_convolution`），
+   得 `∫_𝔪|F1|² ≤ U·Σ_{d≤U}∫_𝔪|Φ_d|² ≤ 2U²Q·L²`，且 `U²Q L²/N = (U²/P)L²·? → 0`
+   （`U=e^{L^{1/8}/2}`, `P=e^{L^{1/4}}`）；
+3. **砖 5**：`Cauchy–Schwarz` 组装
+   `‖V11‖/(N/L) ≤ √(3·A/N)/√L → 0`（`A=∫_𝔪|F1|²`，用已证 sharp `‖E1‖₂²≤3N/L³`），
+   **删除 `Vmin_11_o_of_NL` 公理**。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件；`Chapter20b` 8766 jobs 通过；
+- V11 砖 1、砖 2（全部）已入包；砖 3–5 为纯组装（所有分析输入均已证）。

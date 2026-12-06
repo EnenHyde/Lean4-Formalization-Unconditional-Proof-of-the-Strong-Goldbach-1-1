@@ -2956,4 +2956,139 @@ lemma integral_H_half {Q : ℝ} (hQ2 : 2 < Q) :
   rw [integral_H_zero hQpos, integral_H_mid hQ2, zero_add] at hsplit
   exact hsplit.symm
 
+/-! ## V11 closure, Brick 2 complete: `∫_𝔪 ‖dα‖⁻² ≤ 2Q` (paper Lemma 15.5) (r307) -/
+
+/-- `F` is interval integrable everywhere (bounded measurable). -/
+lemma F_intervalIntegrable {Q : ℝ} (hQpos : 0 < Q) (a b : ℝ) :
+    IntervalIntegrable
+      (fun β : ℝ => if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0) volume a b := by
+  have hbound : ∀ x, ‖(if 1 / Q ≤ distToInteger x then ((distToInteger x) ^ 2)⁻¹ else 0)‖ ≤ Q ^ 2 := by
+    intro x
+    rw [Real.norm_eq_abs]
+    exact periodic_distToInteger_indicator_bound hQpos x
+  rw [IntervalIntegrable]
+  exact ⟨IntegrableOn.of_bound measure_Ioc_lt_top
+      (measurable_distToInteger_indicator.aestronglyMeasurable) (Q ^ 2)
+      (Filter.Eventually.of_forall hbound),
+    IntegrableOn.of_bound measure_Ioc_lt_top
+      (measurable_distToInteger_indicator.aestronglyMeasurable) (Q ^ 2)
+      (Filter.Eventually.of_forall hbound)⟩
+
+/-- Symmetry of `F`: `F (1 − x) = F x` for `x ∈ [0,1]`. -/
+lemma F_one_sub {Q : ℝ} {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+    (if 1 / Q ≤ distToInteger (1 - x) then ((distToInteger (1 - x)) ^ 2)⁻¹ else 0)
+      = (if 1 / Q ≤ distToInteger x then ((distToInteger x) ^ 2)⁻¹ else 0) := by
+  rw [distToInteger_one_sub' x h0 h1]
+
+/-- `∫_{1/2}^1 F = ∫_0^{1/2} F`. -/
+lemma integral_F_second_half {Q : ℝ} (hQpos : 0 < Q) :
+    ∫ β in (1/2 : ℝ)..1, (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = ∫ β in (0:ℝ)..(1/2), (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0) := by
+  have hcongr : ∫ β in (1/2 : ℝ)..1,
+        (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = ∫ β in (1/2 : ℝ)..1,
+        (if 1 / Q ≤ distToInteger (1 - β) then ((distToInteger (1 - β)) ^ 2)⁻¹ else 0) := by
+    apply intervalIntegral.integral_congr
+    intro x hx
+    rw [Set.uIcc_of_le (by norm_num : (1/2:ℝ) ≤ 1)] at hx
+    show (if 1 / Q ≤ distToInteger x then ((distToInteger x) ^ 2)⁻¹ else 0)
+      = (if 1 / Q ≤ distToInteger (1 - x) then ((distToInteger (1 - x)) ^ 2)⁻¹ else 0)
+    exact (F_one_sub (by linarith [hx.1]) hx.2).symm
+  rw [hcongr]
+  have hsub := intervalIntegral.integral_comp_sub_left
+    (f := fun β : ℝ => if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+    (a := (1/2 : ℝ)) (b := 1) (d := 1)
+  norm_num at hsub
+  simpa only [one_div] using hsub
+
+/-- `∫_0^{1/2} F = ∫_0^{1/2} H = Q − 2`. -/
+lemma integral_F_half_eq {Q : ℝ} (hQ2 : 2 < Q) :
+    ∫ β in (0:ℝ)..(1/2), (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = Q - 2 := by
+  have hQpos : 0 < Q := by linarith
+  have hcongr : ∫ β in (0:ℝ)..(1/2),
+        (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = ∫ β in (0:ℝ)..(1/2), (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) := by
+    apply intervalIntegral.integral_congr
+    intro x hx
+    rw [Set.uIcc_of_le (by norm_num : (0:ℝ) ≤ 1/2)] at hx
+    exact indicator_distToInteger_eq_half hx.1 hx.2
+  rw [hcongr, integral_H_half hQ2]
+
+/-- `∫_0^1 F ≤ 2Q`. -/
+lemma integral_F_zero_one_le {Q : ℝ} (hQ2 : 2 < Q) :
+    ∫ β in (0:ℝ)..1, (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      ≤ 2 * Q := by
+  have hQpos : 0 < Q := by linarith
+  have hsplit := intervalIntegral.integral_add_adjacent_intervals
+    (F_intervalIntegrable hQpos 0 (1/2)) (F_intervalIntegrable hQpos (1/2) 1)
+  rw [integral_F_second_half hQpos, integral_F_half_eq hQ2] at hsplit
+  have hval : ∫ β in (0:ℝ)..1,
+        (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = (Q - 2) + (Q - 2) := hsplit.symm
+  rw [hval]
+  nlinarith
+
+/-- **Brick 2 (finished)**: `∫_𝔪 ‖dα‖⁻² ≤ 2Q` for `1 ≤ d ≤ P`. -/
+lemma integral_minorArcs_distToInteger_neg_two_le (N d : ℕ) (hN : 0 < N) (hd : 0 < d)
+    (hdP : (d:ℝ) ≤ paramP N) (hQ2 : 2 < paramQ N) :
+    ∫ α in (minorArcs N), ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ ≤ 2 * paramQ N := by
+  set Q : ℝ := paramQ N with hQ
+  have hQpos : 0 < Q := by linarith
+  -- pointwise: on the minor arcs the indicator is active
+  have hpt : ∀ α ∈ minorArcs N, ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹
+      = (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0) := by
+    intro α hα
+    have hge : 1 / Q ≤ distToInteger ((d:ℝ) * α) := by
+      have := dfold_separation N α d hα hdP hd hN
+      simpa [hQ] using this
+    rw [if_pos hge]
+  have hcongr : ∫ α in (minorArcs N), ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹
+      = ∫ α in (minorArcs N),
+          (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0) := by
+    apply MeasureTheory.setIntegral_congr_fun (minorArcs_measurable' N)
+    intro α hα
+    exact hpt α hα
+  rw [hcongr]
+  -- integrable dominating function on `[0,1]`
+  have hInt : IntegrableOn
+      (fun α : ℝ => if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0)
+      (Set.Icc (0:ℝ) 1) := by
+    apply IntegrableOn.of_bound measure_Icc_lt_top
+    · exact (measurable_distToInteger_indicator (Q := Q)).comp
+        (measurable_const.mul measurable_id) |>.aestronglyMeasurable
+    · refine Filter.Eventually.of_forall (fun α => ?_)
+      exact periodic_distToInteger_indicator_bound (Q := Q) hQpos ((d:ℝ) * α)
+  have hnonneg : 0 ≤ᵐ[volume.restrict (Set.Icc (0:ℝ) 1)]
+      (fun α : ℝ => if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0) :=
+    Filter.Eventually.of_forall (fun α => by
+      by_cases h : 1 / Q ≤ distToInteger ((d:ℝ) * α)
+      · show (0:ℝ) ≤ (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0)
+        rw [if_pos h]
+        positivity
+      · show (0:ℝ) ≤ (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0)
+        rw [if_neg h])
+  have hsub : minorArcs N ≤ᵐ[volume] Set.Icc (0:ℝ) 1 := by
+    apply Filter.Eventually.of_forall
+    intro α hα
+    exact ⟨hα.1.1, hα.1.2⟩
+  have h2 := MeasureTheory.setIntegral_mono_set hInt hnonneg hsub
+  -- bridge to the interval integral and use periodicity
+  have h3 : (∫ α in Set.Icc (0:ℝ) 1,
+        (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0))
+      = ∫ α in (0:ℝ)..1,
+        (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0) := by
+    rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  rw [h3] at h2
+  have h4 : ∫ α in (0:ℝ)..1,
+        (if 1 / Q ≤ distToInteger ((d:ℝ) * α) then ((distToInteger ((d:ℝ) * α)) ^ 2)⁻¹ else 0)
+      = ∫ β in (0:ℝ)..1, (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0) :=
+    integral_comp_mul_nat_periodic
+      (fun β : ℝ => if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      (periodic_distToInteger_indicator (Q := Q)) (F_intervalIntegrable (Q := Q) hQpos) d hd
+  rw [h4] at h2
+  have h5 := integral_F_zero_one_le (Q := Q) (by simpa [hQ] using hQ2)
+  rw [hQ]
+  linarith
+
 end
