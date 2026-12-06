@@ -2798,4 +2798,60 @@ lemma integral_comp_mul_nat_periodic (F : ℝ → ℝ) (hF : Function.Periodic F
   rw [hsmul, smul_eq_mul]
   field_simp
 
+/-! ## V11 closure, Step 2b: the minor-arc distance function (r304) -/
+
+/-! ## Brick 2 helpers: measurability/symmetry/boundedness of the minor-arc distance function -/
+
+lemma measurable_distToInteger' : Measurable (distToInteger : ℝ → ℝ) := by
+  have h : distToInteger = fun y : ℝ => min (Int.fract y) (1 - Int.fract y) := by
+    funext y
+    exact distToInteger_eq_min_fract y
+  rw [h]
+  exact Measurable.min measurable_fract (measurable_const.sub measurable_fract)
+
+/-- Symmetry: `distToInteger (1 − β) = distToInteger β` for `β ∈ [0,1]`. -/
+lemma distToInteger_one_sub' (β : ℝ) (h0 : 0 ≤ β) (h1 : β ≤ 1) :
+    distToInteger (1 - β) = distToInteger β := by
+  have h2 : 0 ≤ 1 - β := by linarith
+  have h3 : 1 - β ≤ 1 := by linarith
+  rw [distToInteger_eq_min_sub β h0 h1, distToInteger_eq_min_sub (1 - β) h2 h3]
+  rw [show (1:ℝ) - (1 - β) = β from by ring]
+  exact min_comm _ _
+
+/-- `F(β) = 1_{‖β‖≥1/Q}·‖β‖⁻²` is `1`-periodic. -/
+lemma periodic_distToInteger_indicator {Q : ℝ} :
+    Function.Periodic
+      (fun β : ℝ => if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0) 1 := by
+  intro x
+  simp only [distToInteger_add_one]
+
+/-- `F` is bounded by `Q²`. -/
+lemma periodic_distToInteger_indicator_bound {Q : ℝ} (hQpos : 0 < Q) (β : ℝ) :
+    |(if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)| ≤ Q ^ 2 := by
+  split_ifs with h
+  · have hpos : 0 < distToInteger β := lt_of_lt_of_le (by positivity : (0:ℝ) < 1/Q) h
+    rw [abs_of_nonneg (by positivity)]
+    have h1 : (distToInteger β)⁻¹ ≤ Q := by
+      rw [inv_le_iff_one_le_mul₀ hpos]
+      have hQinv : Q * (1 / Q) = 1 := by field_simp
+      nlinarith [h, hQinv]
+    calc ((distToInteger β) ^ 2)⁻¹ = ((distToInteger β)⁻¹) ^ 2 := by ring
+      _ ≤ Q ^ 2 := pow_le_pow_left₀ (by positivity) h1 2
+  · rw [abs_zero]
+    positivity
+
+/-- `F` is measurable. -/
+lemma measurable_distToInteger_indicator {Q : ℝ} :
+    Measurable (fun β : ℝ => if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0) := by
+  have hs : MeasurableSet {β : ℝ | 1 / Q ≤ distToInteger β} :=
+    measurableSet_le measurable_const measurable_distToInteger'
+  have hf : Measurable (fun β : ℝ => ((distToInteger β) ^ 2)⁻¹) :=
+    (measurable_distToInteger'.pow_const 2).inv
+  have h := hf.indicator hs
+  have hfun : (fun β : ℝ => if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = {β : ℝ | 1 / Q ≤ distToInteger β}.indicator
+          (fun β : ℝ => ((distToInteger β) ^ 2)⁻¹) := rfl
+  rw [hfun]
+  exact h
+
 end

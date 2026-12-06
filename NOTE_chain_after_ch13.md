@@ -7145,3 +7145,36 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 ### 4. 状态
 
 72 模块/73 文件；`Chapter20b` 8766 jobs 通过；0 sorry、7 公理不变。
+
+## 273. Round 304 (V11 组装：minor-arc 距离函数的可测/对称/有界性完成)
+
+### 1. 本轮入包（`Chapter20b_TypeITargets.lean`）
+
+砖 2 的辅助引理（全部已证）：
+
+| 引理 | 内容 |
+|---|---|
+| `measurable_distToInteger'` | `distToInteger` 可测（经 `distToInteger_eq_min_fract` + `measurable_fract`） |
+| `distToInteger_one_sub'` | `β∈[0,1] ⇒ distToInteger(1−β) = distToInteger β`（`distToInteger_eq_min_sub` + `min_comm`） |
+| `periodic_distToInteger_indicator` | `F(β)=1_{‖β‖≥1/Q}·(‖β‖²)⁻¹` 是 **1-周期** 函数 |
+| `periodic_distToInteger_indicator_bound` | `|F(β)| ≤ Q²`（`dist ≥ 1/Q ⇒ dist⁻¹ ≤ Q`） |
+| `measurable_distToInteger_indicator` | `F` 可测（`Measurable.indicator`；注意 `Measurable.pow` 需要函数参数，应用 `pow_const`） |
+
+这些是 `∫_𝔪(distToInteger(dα))^{−2} ≤ 2Q` 的积分桥（`IntegrableOn.of_bound` + `setIntegral_mono_set`）
+所需的全部可测性/有界性/周期/对称输入。
+
+### 2. 砖 2 剩余（下一轮，1 轮）
+
+1. `F` 在 `[0,1/2]` 上逐点 `≤ H(β)=1_{β≥1/Q}·β⁻²`（`distToInteger β = min β (1−β)`，`min=β`）；
+2. `∫_0^{1/2}H = ∫_{1/Q}^{1/2}β⁻² = Q−2`（`integral_inv_sq`）；`H=0` on `[0,1/Q]`；
+3. 对称性 `∫_{1/2}^1 F = ∫_0^{1/2}F`（`distToInteger_one_sub'` + 换元）；
+4. `∫_0^1F = 2∫_0^{1/2}F ≤ 2(Q−2) ≤ 2Q`；
+5. 桥：`∫_𝔪(dist(dα))^{-2} ≤ ∫_{Icc 0 1}F(dα) = ∫_0^1F(dα) = ∫_0^1F ≤ 2Q`
+   （`setIntegral_mono_set`，`F` 有界可测；`dfold_separation` 给出 𝔪 上 `dist≥1/Q`）；
+6. 之后接砖 3（Abel 逐点 `‖Φ_d‖ ≤ log(N+1)/dist`）与砖 4（`F1=ΣμΦ_d`）、砖 5（C-S 组装、删公理）。
+
+### 3. 进度与状态
+
+- V11 砖 1（r302）、砖 2 核心（r303）、砖 2 辅助（r304）**均已入包**；
+- 预计 r305 完成砖 2 + 砖 3，r306 完成组装并**删除 `Vmin_11_o_of_NL`**；
+- 72 模块/73 文件；`Chapter20b` 8766 jobs；0 sorry、7 公理。
