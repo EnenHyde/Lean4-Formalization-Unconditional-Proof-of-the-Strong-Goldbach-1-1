@@ -8401,3 +8401,39 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 308. Round 340 (`E_total` 界的**完整证明脚本**（含已核对的每步），本轮未入库)
+
+### 结论：`E_total` 界只剩「照脚本写完」这一步，所有单步细节已核对
+
+目标：
+```
+∃ C c, 0<C ∧ 0<c ∧ ∃X, ∀ N x, 1<N → 2≤x → X≤x → x≤2N →
+  |E(x)log(N/x) + ∫_2^x E(t)/t dt| ≤ C·x·e^{−c√logx}·L
+```
+脚本（`E = π−li`，`primeCount_li_error_real` 给 `C₀,c₀,x₀`）：
+
+1. **取** `C = 2C₀ + 2C₁C₀ + 4`，`c = c₀/2`，`X = max (max 4 (e^{c₀²})) (max x₀ (max X₁ 2))`；
+2. **`E(x)` 项**：`|E(x)log(N/x)| ≤ C₀ x e^{−c₀√logx}·L`，用
+   - `hE x hxx₀`（`|E(x)| ≤ C₀ x e^{−c₀√logx}`），
+   - **`abs_log_div_le_logN`**（`|log(N/x)| ≤ L`，`2≤x≤2N`）——本轮已把此引理的两处细节核对：
+     `Real.log_le_log (by norm_num : (0:ℝ)<2) (by exact_mod_cast (by omega : 2≤N))`（**必须用 `omega` 造 `2≤N`**）、
+     右半需 `0 ≤ Real.log x`（`Real.log_nonneg`）；
+3. **积分项**：`|∫| ≤ ∫|·|`（`intervalIntegral.abs_integral_le_integral_abs`）；
+   拆 `∫_2^x = ∫_2^{x₀} + ∫_{x₀}^x`（`integral_add_adjacent_intervals`）；
+   - `∫_{x₀}^x ≤ C₀∫_2^x e^{−c₀√logt} ≤ 2C₁C₀ x e^{−(c₀/2)√logx}`（单调性把下界 `x₀` 换成 `2`，被积函数非负）；
+   - `∫_2^{x₀} ≤ K`（常数，`|E(t)|/t ≤ 1 + li(t)/t` 在紧区间有界）；
+4. **吸收常数**：`K ≤ K·x e^{−(c₀/2)√logx}·L`，用**`one_le_x_mul_exp_mul_logN`**
+   （`1 ≤ x·e^{−(c/2)√logx}·L`，`x ≥ e^{c²}`；本轮同样核对了 `Real.le_log_iff_exp_le` 与 `Real.exp_one_lt_three` 的用法）；
+5. **合并**：`2C₀·… L + 2C₁C₀·… + K·… ≤ (2C₀+2C₁C₀+K)·x e^{−c√logx} L`。
+
+### 本轮两次失败的具体原因（已定位，非数学问题）
+
+- `linarith` 证不了 `2 ≤ (N:ℝ)`（`hN : 1 < N` 是 Nat）：必须 `by exact_mod_cast (by omega : 2 ≤ N)`；
+- 裁剪脚手架时 `s.find('/-- \`1 ≤ x·exp')` 因 Unicode 反引号/字符不匹配而没删掉第二段，
+  导致错误行号错位——**以后裁剪用「行首精确定位 + 正则」而非含 Unicode 的字符串查找**。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）；脚手架已清理（0 个 `_scratch*.lean`）。
+- 本轮无新增引理入库；下轮按上述脚本一次性写完 `exists_E_total_bound`。
