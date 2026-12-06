@@ -7947,3 +7947,44 @@ theorem sum_rhoSeq_asymptotic :
 - `Real.log_div` 的两个参数是 `x ≠ 0`、`y ≠ 0`（不是正性 `0<x`），需 `.ne'`；
 - `Σ_{s} (1:ℝ)` 与 `↑(s.card)` 是不同项（`ring` 不能直接消），需 `Finset.sum_const+nsmul_eq_mul+mul_one` 先转成 card；
 - 内联 `show … from by rw […]` 跨行写法触发 `unexpected token ']]'`，改为 `have … := by …` 再 `rw`。
+
+## 294. Round 326 (θ-增量引理入包 + **构建"崩溃/卡死"根因诊断**)
+
+### 1. 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs** 通过）
+
+| 引理 | 内容 |
+|---|---|
+| **`chebyshevTheta_sub_pred`** | **`θ(n) − θ(n−1) = if n.Prime then log n else 0`**（`θ = chebyshevTheta`；`range_succ` + `sum_filter`） |
+
+这是 r325 `sum_rhoSeq_eq_theta_form` 之后 Abel 分部求和的关键增量恒等式：
+把 `Σ_{p≤x} log(N/p)` 写成 `Σ_n (θ(n)−θ(n−1))·(log(N/n)/log n)` 后，即可用
+`thetaError_bound`（`θ(t)=t+O(t e^{−c√logt})`）分离主项与误差项。
+
+### 2. 构建异常的两个根因（**已定位，非数学错误**）
+
+**(a) 13 分钟"卡死"（CPU≈0、磁盘 I/O≈0）⇒ stdout 管道背压**
+- 现象：`lean.exe` 编译 `PerronCoefficientKernel` 时 10 分钟 CPU 仅 +0.22 s、读盘 0.1 MB；
+- 原因：命令写成 `$out = & lake build 2>&1`（输出捕获进变量），该命令又被"超时自动转后台"，
+  父进程不再消费管道 → 子进程写满 64 KB 管道缓冲区后阻塞在 `write`；
+- 修复：改用 `cmd /c "lake.exe build > log 2>&1"`（直接文件重定向）；
+  同一构建随后 **正常完成**（`Build completed successfully (8800 jobs)`，exit=0，约 6 分钟）。
+
+**(b) 真正的崩溃 `0xC0000005`（访问违例）⇒ 内存耗尽（OOM）**
+- 现象：编译 PR#18 重模块时单个 `lean.exe` 常驻 **3.4–3.8 GB**；lake 内部高并行（32 核），
+  实测同时有 2 个大模块在跑（各 ~3.5 GB），系统 15.6 GB 物理内存仅剩 **1.2 GB**；
+- Windows 在内存压力下以 `0xC0000005` 终止 lean，而非给出整齐的 "out of memory"；
+- 相关重模块：`PerronCoefficientKernel`(3068 行)、`PerronD31`(~8300 行)、
+  `PerronCoefficientWeightedResidue`(2062 行)、`PerronCenteredHorizontal`(2121 行)。
+- 缓解：崩溃后**直接重跑** `lake build`（增量续建，已完成部分不重做）；或把重模块**逐个**显式构建
+  （`lake build Goldbach.PerronCoefficientKernel` 等），降低同时占用的峰值内存。
+
+### 3. 完整性复核（无内容丢失）
+
+- 95 个 `Goldbach/*.lean` 全部存在；包与镜像逐文件 SHA256 比较：**仅 `Chapter20b_TypeITargets.lean` 不同**
+  （即本轮新增的 ~26 行）；
+- 行数：包 Goldbach 目录 **125,488 行**（镜像 125,462 + 新增 26）；含根文件 `Goldbach.lean` 后 125,556；
+  此前 PowerShell `Measure-Object -Line` 报的 116,366 是其计数方式缺陷（漏计无末尾换行/分块），非文件损坏。
+
+### 4. 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。

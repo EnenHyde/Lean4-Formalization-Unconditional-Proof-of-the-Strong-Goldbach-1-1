@@ -3950,4 +3950,30 @@ lemma sum_rhoSeq_eq_theta_form (N x : ℕ) (hN : 1 < N) :
   rw [div_eq_mul_inv, sub_mul, mul_comm]
   ring
 
+/-! ## V11 Step-4: theta increment (Abel-summation bridge) (r326) -/
+
+/-- The increment `θ(n) − θ(n−1)` equals `log n` when `n` is prime, and `0` otherwise. -/
+lemma chebyshevTheta_sub_pred (n : ℕ) :
+    chebyshevTheta (n : ℝ) - chebyshevTheta ((n - 1 : ℕ) : ℝ)
+      = if n.Prime then Real.log (n : ℝ) else 0 := by
+  unfold chebyshevTheta
+  rw [Nat.floor_natCast n, Nat.floor_natCast (n - 1)]
+  by_cases hn0 : n = 0
+  · subst hn0
+    simp
+  · have hn1 : (n - 1) + 1 = n := Nat.sub_add_cancel (Nat.pos_of_ne_zero hn0)
+    rw [show n + 1 = ((n - 1) + 1) + 1 by omega]
+    rw [hn1]
+    -- first sum over `range (n+1)`, second over `range n`
+    have h1 : (∑ p ∈ (Finset.range (n + 1)).filter (fun p => p.Prime), Real.log (p : ℝ))
+        = (∑ p ∈ Finset.range n, (if p.Prime then Real.log (p : ℝ) else 0))
+          + (if n.Prime then Real.log (n : ℝ) else 0) := by
+      rw [Finset.sum_filter]
+      rw [Finset.sum_range_succ]
+    have h2 : (∑ p ∈ (Finset.range n).filter (fun p => p.Prime), Real.log (p : ℝ))
+        = (∑ p ∈ Finset.range n, (if p.Prime then Real.log (p : ℝ) else 0)) := by
+      rw [Finset.sum_filter]
+    rw [h1, h2]
+    ring
+
 end
