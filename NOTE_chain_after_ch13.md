@@ -7870,3 +7870,50 @@ verify.ps1   =   OK: 115/115 files match SHA256_MANIFEST.txt
 
 - **0 sorry / 7 公理**；95 模块/96 文件/125,477 行；全量编译绿（8800 jobs）。
 - 本轮为侦察/规划轮（无新 Lean 代码），但把 V11 的完成路径收敛到**明确的 3 条引理**。
+
+## 292. Round 324 (V11 关键奠基输入锁定：Remark 18.2a 的 ρ-和二阶 PNT)
+
+### 判定：系数路线的唯一地基是「ρ-和的二阶 PNT 渐近」
+
+经过 r323 的完整盘点和本轮对"常数项 (B+M₁)·Σκ·S(N+k)"的逐项量级分析，确认：
+
+* **常数项** `−(BNat+M₁Nat)·Σ_k κ(k)·S(N+k)`（`S(x)=Σ_{p≤x}ρ_p`）要成为 `o(N/L)`，
+  用"κ 零矩/偶矩 + S 光滑"的路子，**只需要** `S(x) = (x/L²)(1+O(e^{−c√L}))`（第二阶 PNT）；
+  更粗的 `S(x) ≤ Cx/L`（Chebyshev）会失败，因为二阶项 `S''·Σκk² ≈ (1/(NL²))·(N²P)=NP/L² ≫ N/L`。
+* 但 `pnt_effective`（经典公理，已允许）给 `θ(x)=x+O(x e^{−c√logx})`，误差 `≪ x/L²·e^{−c√L}`，
+  乘以 `Σ|κ|≈PL²` 得 `PNe^{−c√L}=o(N/L)` ✓ —— **二阶 PNT 足够，无需零自由区**。
+
+### 仓库已备好的原料
+
+| 原料 | 位置 |
+|---|---|
+| `pnt_effective`（ψ,θ,M 三项 `O(x e^{−c√logx})`） | Literature:206（经典公理） |
+| **`thetaError_bound`**：`∃C c x₀, |θ(t)−t| ≤ C t e^{−c√logt}` | Ch9:522 |
+| `chebyshevTheta x = Σ_{p≤x} log p` | Literature:? / Chebyshev |
+| `rhoSeq N n = if n.Prime then weight N n else 0`，`weight N n = log(N/n)/logN` | Ch18c:1137, Ch16c |
+| `weight_le_one`、`weight_nonneg`、`weight_self`、`rhoSeq_one/self` | Ch18c:1502 附近 |
+
+### 下一块砖（r325，纯执行）：`sum_rhoSeq_second_order`
+
+目标引理（Remark 18.2a 的定量版）：
+
+```
+theorem sum_rhoSeq_asymptotic :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ᶠ N, ∀ x : ℕ, 1 ≤ x → x ≤ 2*N →
+      |(∑ n ∈ Finset.Icc 1 x, rhoSeq N n)
+         - (x:ℝ)/logN N * (Real.log (N:ℝ) - Real.log (x:ℝ) + 1) / logN N| 
+        ≤ C * (x:ℝ)/logN N * Real.exp (-c * Real.sqrt (Real.log (N:ℝ))) 
+```
+（或等价地 `S(x) = (x/L)·(log(N/x)+1)/L·(1+O(e^{−c√L}))`，`L=logN`。）
+
+证明骨架：`Σ_{p≤x}ρ_p = (1/L)·(logN·π(x) − θ(x))`；用 Abel/分部求和把 `Σ log(N/p)` 表成
+`∫ log(N/t)/logt · dθ(t)`，代入 `thetaError_bound`：主项 `≈ (x/L)(log(N/x)+1)/L`，误差 `≪ x/L·e^{−c√L}`。
+（`π(x)` 可由 `θ(x)/logx + O(x/log²x)` 或直接用 θ-分部得到，避免单独引用 π-li。）
+
+依赖这一条，常数项 (B+M₁) 与 M₁-结构项（`Σ_n lam1MainCore(M−n)ρ_n` 的 κ-和）都能闭合，
+随后 diff/small 段 + `Vmin_11_of_conv_and_major` 组装 → **删除 `Vmin_11_o_of_NL`**。
+
+### 状态
+
+- 0 sorry / 7 公理；95 模块/96 文件/125,477 行；全量编译绿（8800 jobs）。
+- 本轮为"锁定奠基输入"轮（无新 Lean 代码）；下一轮直接实现 `sum_rhoSeq_second_order`。
