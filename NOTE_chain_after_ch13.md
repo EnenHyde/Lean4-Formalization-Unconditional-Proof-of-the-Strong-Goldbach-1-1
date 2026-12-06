@@ -9298,3 +9298,60 @@ V11 的对应对象里，**"极点层"已经证完**，而且"平滑层"是**显
 ### 状态
 - 0 sorry / 7 公理；95 模块 / 96 文件；本轮纯侦察。
 - 教训（第三次同类）：**"缺 X"之前必须把全部 95 个模块的声明清单过一遍**，不能只查自己熟悉的 Ch18/Ch20b。
+
+## 327. Round 360（**查 MATHLIB**：Mellin 反演公式与变换法则现成可用）
+
+按建议查了 mathlib（`.lake/packages/mathlib`）。最关键发现：**Mellin 反演公式 mathlib 已经有**，
+而这正是 §268 砖 ②"逆 Mellin 字典"所需的核心工具（仓库目前是手搓的 `logMellinF` 系列）。
+
+### 一、`Mathlib/Analysis/MellinInversion.lean`（125 行）
+
+| 定理 | 行 | 内容 |
+|---|---|---|
+| **`mellinInv_mellin_eq`** | **92** | `mellinInv σ (mellin f) x = f x`，条件：`0 < x`、`MellinConvergent f σ`、`VerticalIntegrable (mellin f) σ`、`ContinuousAt f x` |
+| `mellin_eq_fourier` | 49 | `mellin f s = 𝓕 (fun u => e^{−s.re·u} • f(e^{−u})) (s.im/2π)` |
+| `mellinInv_eq_fourierInv` | 72 | `mellinInv σ f x = x^{−σ} • 𝓕⁻(fun y => f(σ+2πyI)) (−log x)` |
+
+⇒ **Mellin 反演可以完全交给 mathlib**，并可经 `𝓕`/`𝓕⁻` 使用 mathlib 的 Fourier 反演全套。
+
+### 二、`Mathlib/Analysis/MellinTransform.lean`（变换法则与判据）
+
+| 类别 | 定理 |
+|---|---|
+| 定义 | `mellin (f) (s) = ∫ t^{s−1} f(t)`（91）、`mellinInv σ f x`（96） |
+| 变换法则 | `mellin_comp_mul_left`、`mellin_comp_mul_right`、`mellin_comp_rpow`、`mellin_comp_inv`、`mellin_cpow_smul`、`mellin_const_smul`、`mellin_div_const`、`hasMellin_add`、`hasMellin_sub` |
+| 收敛/可积判据 | `mellinConvergent_of_isBigO_rpow`、`mellin_convergent_top_of_isBigO`、`mellin_convergent_zero_of_isBigO`、`mellin_convergent_iff_norm` |
+| **全纯性** | **`mellin_hasDerivAt_of_isBigO_rpow`**、`mellin_differentiableAt_of_isBigO_rpow`（Mellin 变换对 `s` 可微） |
+| 显式 Mellin | `hasMellin_one_Ioc`、**`hasMellin_cpow_Ioc (a) (hs : 0 < re s + re a)`**（`t^a` 在 `(0,1]`） |
+
+### 三、其它可复用
+
+- `Mathlib/NumberTheory/LSeries/MellinEqDirichlet.lean`：Mellin 与 Dirichlet 级数的对应；
+- `Mathlib/MeasureTheory/Integral/CircleIntegral.lean`：圆积分（留数定理的 mathlib 版本）；
+- `Mathlib/Analysis/Calculus/DSlope.lean`：`dslope`（仓库已在用，`regularizedLogKernel` 就是基于它）；
+- `Mathlib/Analysis/SpecialFunctions/Integrals/Basic.lean`：`integral_rpow` 等显式积分。
+
+### 四、这对剩余砖的意义
+
+| 砖 | 原计划 | 用 mathlib 后的改法 |
+|---|---|---|
+| **砖 B** `log_layer_contribution_o` | 手搓 `logMellinF` + `logMellinDerivative` 的配对 | 直接用 **`mellinInv_mellin_eq`** 把对数层的逆 Mellin 陈述化；只需 `MellinConvergent` + `VerticalIntegrable` + `ContinuousAt` 三个条件（mathlib 有判据 `mellinConvergent_of_isBigO_rpow`） |
+| **砖 A** `D11_sub_tildeD11_vert_integral_bound` | `D11_laplace_mellin` + 手搓字典 | `D11_laplace_mellin` 已是 `Mellin[L₁E₁]/Γ`；配 `mellin_hasDerivAt_of_isBigO_rpow` 得全纯性，配 `Eprod_eq_mean_add_three_classes` 得主项+余项 |
+| **砖 C** 横线衰减 | 手搓 `norm_*_horizontal_le` | 已有；mathlib 的 `VerticalIntegrable` 可用于统一表述 |
+
+**结论：砖 B 从"需新建字典"降为"套用 `mellinInv_mellin_eq` + 三个判据"，可以直接省掉一批工作。**
+
+### 五、剩余步数（第四次修订）
+
+| 砖 | 上一轮 | 修订 |
+|---|---|---|
+| A | 1–2 | 1–2（不变） |
+| **B** | 1 | **0.5–1（可用 mathlib 反演公式直接给）** |
+| C | 1 | 1 |
+| 组装 | 1 | 1 |
+| **合计** | 4–5 | **3.5–5 轮** |
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；本轮纯查库，无代码改动。
+- 备注：mathlib 版本 `leanprover/lean4:v4.33.1` 对应的 mathlib 位于 `.lake/packages/mathlib`，
+  Mellin 相关文件已确认存在且 olean 已编译（可直接 `import Mathlib.Analysis.MellinInversion`）。
