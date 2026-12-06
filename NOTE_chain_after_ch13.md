@@ -8823,3 +8823,43 @@ r346/r347 的离散和估计只是"若用离散和近似"时的辅助，不构�
 - **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5045+ 行，8766 jobs，exit=0。
 - 下一轮：按上述方案写 `abs_EdTotal_le`（N-归一化统一界），随后做 κ-和装配。
 - 备份：上次 r342（第 100 轮），**下一轮（107 或 109 轮内）应建立新备份文件**。
+
+## 319. Round 351（`abs_EdTotal_le`：`E_total` 的 N-归一化统一界 —— 完成）
+
+### 本轮进展
+
+按 §318 的方案，**`abs_EdTotal_le` 一次通过**（Ch20b 8766 jobs，exit=0）：
+
+```
+∃ C' > 0, ∃ N₀, ∀ N x, N₀ ≤ N → 2 ≤ x → x ≤ 2N →
+  |E(x)·log(N/x) + ∫₂ˣ (π−li)/t| ≤ C'·(1 + logN N)·N·e^{−(c/2)√(log N)}
+```
+
+- `N₀ = max 3 ⌈e^{c²/4}⌉₊`，由 `one_le_mul_exp_neg_half_sqrt_log` 保证 `1 ≤ N·e^{−(c/2)√logN}`；
+- `S = ⌈X₁⌉₊` 处拆分（`X₁` 来自 r349 的 `abs_EdTotal_le_of_ge`）：
+  - `x ≥ S`：直接套 r349 的 `x·e^{−(c/2)√logx}` 界，再用 `hconv` 换成 `N` 形式；
+  - `x < S`：常数段 `K = 1 + Xp + Xp²/2`（`Xp = X₁+1`），得 `K·logN N + S·K/2 ≤ (K + S·K/2)(1+L)`，
+    再乘 `N·e^{−(c/2)√logN} ≥ 1`；
+- `C' = max (2·C₁) (K + S·K/2 + 1)`；
+- **`hconv`（关键）**按 §318 的两情形（`x ≤ N` / `N < x`）完成，常数就是 `2`：
+  `x≤N` 时由 `(U+u)(U−u) = log(N/x)`、`c/2 ≤ U+u` 得 `(c/2)(U−u) ≤ log(N/x)`，
+  取负得 `log(x/N) ≤ (c/2)(u−U)`，指数化后 `x·e^{−(c/2)u} = (x/N)·N·e^{−(c/2)u} ≤ N·e^{−(c/2)U}`。
+
+至此 `D11Diag N x = (1/L)(li x·log N − x + 2) + E_total(x)/L` 中的
+`E_total` 已在整个区间 `2 ≤ x ≤ 2N` 上有一致的、`N`-归一化的定量上界。
+
+### 本轮错误（1 处 + §318 已记的 5 处）
+
+1. `have hlogNnn : 0 ≤ Real.log N := by linarith` 失败：`hlogN4 : c²/4 ≤ log N` 需要 `0 < c²/4`，
+   这是**非线性的**（`linarith` 不会证 `0 < c^2/4`）⇒ 先 `have hpos : 0 < c ^ 2 / 4 := by positivity` 再 `linarith`。
+   **规则：`linarith` + `sq_pos_of_pos`/`positivity` 的组合必须显式给出正的量。**
+
+其余（`by_cases` + `push_neg`、`field_simp` 清分母、`Real.exp_log` 反用、`max` 单调性收尾）均按 §318 预案一次成功。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 约 5290 行，8766 jobs，exit=0。
+- **备份已建立**：`C:\Users\ASUS\Desktop\Goldbach-Ch1-22-Clean-r351-standalone-20261206.zip`，
+  123 文件，1.46 MB，SHA256 `119BA350C93E7D322851B0850010D7E04A9FEB644AE1E45E132103516BCAF94D`（第 107 轮，距上次 r342 共 7 轮）。
+- 下一轮：κ-和装配 `Σ_k κ(k)·E_total(N+k)`：
+  `|Σ| ≤ max|E_total|·Σ|κ| ≤ C'(1+L)N e^{−(c/2)√L}·32 P L²`，需证 `(1+L)·P·L²·e^{−(c/2)√L} → 0`
+  （`P = paramP N = e^{L^{1/4}}`，而 `L^{1/4} ≪ √L`），并把 `k ↦ N+k` 的 `Int.toNat` 索引对齐。

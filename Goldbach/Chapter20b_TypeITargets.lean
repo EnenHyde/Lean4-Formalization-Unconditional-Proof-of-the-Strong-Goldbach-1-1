@@ -5224,4 +5224,235 @@ lemma abs_pi_sub_li_le_const {Xp t : ℝ} (hXp : (1 : ℝ) ≤ Xp) (ht2 : 2 ≤ 
   have h3 : t + 1 + Xp ^ 2 / 2 ≤ 1 + Xp + Xp ^ 2 / 2 := by linarith
   linarith
 
+
+set_option maxHeartbeats 1600000 in
+/-- **Uniform `N`-normalised bound for `E_total` on `2 ≤ x ≤ 2N`.** -/
+lemma abs_EdTotal_le (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x₀ : ℝ)
+    (h : ∀ t : ℝ, x₀ ≤ t →
+      |primeCount t - li t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t))) :
+    ∃ C' : ℝ, 0 < C' ∧ ∃ N₀ : ℕ, ∀ (N x : ℕ), N₀ ≤ N → 2 ≤ x →
+      (x : ℝ) ≤ 2 * (N : ℝ) →
+      |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+        + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+      ≤ C' * (1 + logN N) * (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by
+  obtain ⟨C₁, hC₁pos, X₁, hX₁pos, hX₁⟩ := abs_EdTotal_le_of_ge C c hC hc x₀ h
+  set S : ℕ := ⌈X₁⌉₊ with hS
+  have hSR : X₁ ≤ (S : ℝ) := Nat.le_ceil X₁
+  have hSR' : (S : ℝ) ≤ X₁ + 1 := by
+    have h := Nat.ceil_lt_add_one (le_of_lt hX₁pos)
+    rw [hS]
+    linarith
+  set Xp : ℝ := X₁ + 1 with hXp
+  have hXp1 : (1 : ℝ) ≤ Xp := by rw [hXp]; linarith
+  set K : ℝ := 1 + Xp + Xp ^ 2 / 2 with hKdef
+  have hKpos : (0 : ℝ) < K := by rw [hKdef]; positivity
+  refine ⟨max (2 * C₁) (K + (S : ℝ) * K / 2 + 1),
+    lt_of_lt_of_le (mul_pos (by norm_num : (0 : ℝ) < 2) hC₁pos) (le_max_left _ _),
+    max 3 ⌈Real.exp (c ^ 2 / 4)⌉₊, ?_⟩
+  intro N x hN hx2 hx2N
+  have hN1 : 1 < N := by
+    have h3 : 3 ≤ N := le_trans (le_max_left 3 _) hN
+    omega
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hx2R : (2 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx2
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hexpN : Real.exp (c ^ 2 / 4) ≤ (N : ℝ) := by
+    have h1 : Real.exp (c ^ 2 / 4) ≤ ((⌈Real.exp (c ^ 2 / 4)⌉₊ : ℕ) : ℝ) := Nat.le_ceil _
+    have h2 : ((⌈Real.exp (c ^ 2 / 4)⌉₊ : ℕ) : ℝ) ≤ (N : ℝ) := by
+      exact_mod_cast le_trans (le_max_right 3 ⌈Real.exp (c ^ 2 / 4)⌉₊) hN
+    linarith
+  have hlogN4 : c ^ 2 / 4 ≤ Real.log (N : ℝ) := by
+    have hh := Real.log_le_log (Real.exp_pos (c ^ 2 / 4)) hexpN
+    rwa [Real.log_exp] at hh
+  have hNEN : 1 ≤ (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) :=
+    one_le_mul_exp_neg_half_sqrt_log hc hNpos hlogN4
+  -- ## the `x ↔ N` conversion
+  have hconv : (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+      ≤ 2 * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by
+    have hU2 : c / 2 ≤ Real.sqrt (Real.log (N : ℝ)) := by
+      have hlogposN : 0 < Real.log (N : ℝ) := by nlinarith [sq_pos_of_pos hc]
+      rw [show c / 2 = Real.sqrt ((c / 2) ^ 2) from
+        (Real.sqrt_sq (by positivity : (0 : ℝ) ≤ c / 2)).symm]
+      apply Real.sqrt_le_sqrt
+      nlinarith
+    have hlogNnn : (0 : ℝ) ≤ Real.log (N : ℝ) := by
+      have hpos : 0 < c ^ 2 / 4 := by positivity
+      linarith
+    have hlogxnn : (0 : ℝ) ≤ Real.log (x : ℝ) := Real.log_nonneg (by linarith)
+    by_cases hxN : (x : ℝ) ≤ (N : ℝ)
+    · have hux : Real.sqrt (Real.log (x : ℝ)) ≤ Real.sqrt (Real.log (N : ℝ)) :=
+        Real.sqrt_le_sqrt (Real.log_le_log hxpos hxN)
+      have hUu : (0 : ℝ) ≤ Real.sqrt (Real.log (N : ℝ)) - Real.sqrt (Real.log (x : ℝ)) := by
+        linarith
+      have hsum : c / 2
+          ≤ Real.sqrt (Real.log (N : ℝ)) + Real.sqrt (Real.log (x : ℝ)) := by
+        linarith [hU2, Real.sqrt_nonneg (Real.log (x : ℝ))]
+      have hsqN : Real.sqrt (Real.log (N : ℝ)) * Real.sqrt (Real.log (N : ℝ))
+          = Real.log (N : ℝ) := Real.mul_self_sqrt hlogNnn
+      have hsqx : Real.sqrt (Real.log (x : ℝ)) * Real.sqrt (Real.log (x : ℝ))
+          = Real.log (x : ℝ) := Real.mul_self_sqrt hlogxnn
+      have hkey : (c / 2) * (Real.sqrt (Real.log (N : ℝ)) - Real.sqrt (Real.log (x : ℝ)))
+          ≤ Real.log ((N : ℝ) / (x : ℝ)) := by
+        rw [Real.log_div hNpos.ne' hxpos.ne']
+        have h1 : (c / 2) * (Real.sqrt (Real.log (N : ℝ)) - Real.sqrt (Real.log (x : ℝ)))
+            ≤ (Real.sqrt (Real.log (N : ℝ)) + Real.sqrt (Real.log (x : ℝ)))
+              * (Real.sqrt (Real.log (N : ℝ)) - Real.sqrt (Real.log (x : ℝ))) :=
+          mul_le_mul_of_nonneg_right hsum hUu
+        have h2 : (Real.sqrt (Real.log (N : ℝ)) + Real.sqrt (Real.log (x : ℝ)))
+              * (Real.sqrt (Real.log (N : ℝ)) - Real.sqrt (Real.log (x : ℝ)))
+            = Real.log (N : ℝ) - Real.log (x : ℝ) := by nlinarith [hsqN, hsqx]
+        linarith
+      have hlogratio : Real.log ((x : ℝ) / (N : ℝ))
+          ≤ (c / 2) * (Real.sqrt (Real.log (x : ℝ)) - Real.sqrt (Real.log (N : ℝ))) := by
+        rw [Real.log_div hxpos.ne' hNpos.ne']
+        nlinarith [hkey]
+      have hexpratio : (x : ℝ) / (N : ℝ)
+          ≤ Real.exp ((c / 2)
+              * (Real.sqrt (Real.log (x : ℝ)) - Real.sqrt (Real.log (N : ℝ)))) := by
+        rw [← Real.exp_log (by positivity : (0 : ℝ) < (x : ℝ) / (N : ℝ))]
+        exact Real.exp_le_exp.mpr hlogratio
+      have hstep : Real.exp ((c / 2)
+              * (Real.sqrt (Real.log (x : ℝ)) - Real.sqrt (Real.log (N : ℝ))))
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+          = Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      calc (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+          = ((x : ℝ) / (N : ℝ))
+              * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by
+            field_simp
+        _ ≤ Real.exp ((c / 2)
+                * (Real.sqrt (Real.log (x : ℝ)) - Real.sqrt (Real.log (N : ℝ))))
+              * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) :=
+            mul_le_mul_of_nonneg_right hexpratio (by positivity)
+        _ = (N : ℝ)
+              * (Real.exp ((c / 2)
+                  * (Real.sqrt (Real.log (x : ℝ)) - Real.sqrt (Real.log (N : ℝ))))
+                * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by ring
+        _ = (N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by rw [hstep]
+        _ ≤ 2 * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by
+            nlinarith [hNEN]
+    · push_neg at hxN
+      have hux : Real.sqrt (Real.log (N : ℝ)) ≤ Real.sqrt (Real.log (x : ℝ)) :=
+        Real.sqrt_le_sqrt (Real.log_le_log hNpos hxN.le)
+      have hdec : Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+          ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by
+        apply Real.exp_le_exp.mpr
+        nlinarith [hux, hc]
+      calc (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+          ≤ (2 * (N : ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) :=
+            mul_le_mul_of_nonneg_right hx2N (Real.exp_pos _).le
+        _ ≤ (2 * (N : ℝ)) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) :=
+            mul_le_mul_of_nonneg_left hdec (by linarith)
+        _ = 2 * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by ring
+  -- ## case split at `S`
+  by_cases hSx : S ≤ x
+  · have hX1x : X₁ ≤ (x : ℝ) := le_trans hSR (by exact_mod_cast hSx)
+    have hb := hX₁ N x hN1 hX1x hx2N
+    have hCA : 2 * C₁ ≤ max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) := le_max_left _ _
+    have h0 : (0 : ℝ) ≤ (1 + logN N) * (N : ℝ)
+        * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by positivity
+    calc |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+          + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+        ≤ C₁ * (1 + logN N) * (x : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := hb
+      _ = C₁ * (1 + logN N) * ((x : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) := by ring
+      _ ≤ C₁ * (1 + logN N)
+            * (2 * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))))) :=
+          mul_le_mul_of_nonneg_left hconv (by positivity)
+      _ = (2 * C₁) * (1 + logN N) * (N : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring
+      _ ≤ max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by
+          have h' := mul_le_mul_of_nonneg_right hCA h0
+          calc (2 * C₁) * (1 + logN N) * (N : ℝ)
+                * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))
+              = (2 * C₁) * ((1 + logN N) * (N : ℝ)
+                  * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by ring
+            _ ≤ max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * ((1 + logN N) * (N : ℝ)
+                  * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := h'
+            _ = max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
+                  * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring
+  · push_neg at hSx
+    have hxSR : (x : ℝ) ≤ (S : ℝ) := by exact_mod_cast le_of_lt hSx
+    have hxXp : (x : ℝ) ≤ Xp := le_trans hxSR hSR'
+    have hcstx : |primeCount (x : ℝ) - li (x : ℝ)| ≤ K := by
+      have h1 := abs_pi_sub_li_le_const hXp1 hx2R hxXp
+      rw [hKdef]
+      exact h1
+    have hlogabs : |Real.log ((N : ℝ) / (x : ℝ))| ≤ logN N :=
+      abs_log_div_le_logN N x hN1 hx2 hx2N
+    have hEt : |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))|
+        ≤ K * logN N := by
+      rw [abs_mul]
+      exact mul_le_mul hcstx hlogabs (abs_nonneg _) hKpos.le
+    have hInt : |∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t| ≤ (S : ℝ) * K / 2 := by
+      have hI := intervalIntegrable_pi_sub_li_div 2 x (le_refl 2) hx2
+      have hpt : ∀ t : ℝ, t ∈ Set.Icc (2 : ℝ) (x : ℝ)
+          → |(primeCount t - li t) / t| ≤ K / 2 := by
+        intro t ht
+        have ht2 : (2 : ℝ) ≤ t := ht.1
+        have htpos : (0 : ℝ) < t := by linarith
+        have htXp : t ≤ Xp := le_trans ht.2 hxXp
+        have hcst : |primeCount t - li t| ≤ K := by
+          have h1 := abs_pi_sub_li_le_const hXp1 ht2 htXp
+          rw [hKdef]
+          exact h1
+        rw [abs_div, abs_of_pos htpos, div_le_iff₀ htpos]
+        have h2 : |primeCount t - li t| ≤ K / 2 * t := by
+          have h3 : K ≤ K / 2 * t := by nlinarith
+          linarith
+        linarith
+      calc |∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+          ≤ ∫ t in (2 : ℝ)..(x : ℝ), |(primeCount t - li t) / t| :=
+            intervalIntegral.abs_integral_le_integral_abs hx2R
+        _ ≤ ∫ t in (2 : ℝ)..(x : ℝ), K / 2 := by
+            apply intervalIntegral.integral_mono_on hx2R hI.abs intervalIntegrable_const
+            exact hpt
+        _ = ((x : ℝ) - 2) * (K / 2) := by
+            rw [intervalIntegral.integral_const, smul_eq_mul]
+        _ ≤ (S : ℝ) * K / 2 := by nlinarith [hKpos]
+    calc |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+          + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+        ≤ K * logN N + (S : ℝ) * K / 2 := by
+          have h1 := abs_add_le
+            ((primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ)))
+            (∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t)
+          linarith
+      _ ≤ K * (1 + logN N) + (S : ℝ) * K / 2 * (1 + logN N) := by
+          have h1 : K * logN N ≤ K * (1 + logN N) :=
+            mul_le_mul_of_nonneg_left (by linarith) hKpos.le
+          have h2 : (S : ℝ) * K / 2 ≤ (S : ℝ) * K / 2 * (1 + logN N) := by
+            calc (S : ℝ) * K / 2 = (S : ℝ) * K / 2 * 1 := by ring
+              _ ≤ (S : ℝ) * K / 2 * (1 + logN N) :=
+                  mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+          linarith
+      _ = (K + (S : ℝ) * K / 2) * (1 + logN N) := by ring
+      _ ≤ (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) :=
+          mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+      _ = (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * 1 := by ring
+      _ ≤ (K + (S : ℝ) * K / 2 + 1) * (1 + logN N)
+            * ((N : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) :=
+          mul_le_mul_of_nonneg_left hNEN (by positivity)
+      _ = (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring
+      _ ≤ max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by
+          have hCA : K + (S : ℝ) * K / 2 + 1 ≤ max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) :=
+            le_max_right _ _
+          have h0 : (0 : ℝ) ≤ (1 + logN N) * (N : ℝ)
+              * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by positivity
+          have h' := mul_le_mul_of_nonneg_right hCA h0
+          calc (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
+                * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))
+              = (K + (S : ℝ) * K / 2 + 1) * ((1 + logN N) * (N : ℝ)
+                  * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by ring
+            _ ≤ max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * ((1 + logN N) * (N : ℝ)
+                  * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := h'
+            _ = max (2 * C₁) (K + (S : ℝ) * K / 2 + 1) * (1 + logN N) * (N : ℝ)
+                  * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ))) := by ring
+
 end
