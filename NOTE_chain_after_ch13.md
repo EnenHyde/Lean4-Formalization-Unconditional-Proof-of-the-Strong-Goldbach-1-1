@@ -7271,3 +7271,32 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 - 0 sorry / 7 公理；72 模块/73 文件；`Chapter20b` 8766 jobs 通过；
 - V11 砖 1、砖 2（全部）已入包；砖 3–5 为纯组装（所有分析输入均已证）。
+
+## 277. Round 308 (V11 砖 3a：`Phi_d` 幂和形式 + log 裂项恒等式)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `Phi_d_eq_pow_sum` | `Phi_d N d α = Σ_{m≤N/d} (log m)·z^m`，`z = e(dα)`（`e` 的乘法化 + `push_cast; ring`） |
+| `log_eq_sum_Icc_sub'` | `log m = Σ_{j∈Icc 2 m} (log j − log (j−1))`（用 `Finset.sum_range_sub` + `Finset.sum_bij` 重指标 `j=k+2`） |
+
+这两个是砖 3（Abel 求和逐点界）的前置：
+- `Phi_d` 已化为对 `z^m` 的加权和；
+- log 已化为正系数 `c_j = log j − log(j−1)` 的裂项和，其总和 `Σ_j c_j = log M`。
+
+### 砖 3 剩余（r309，1 轮）
+
+**Abel 换序**：
+`Σ_{m≤M} (Σ_{j∈Icc 2 m} c_j)·z^m = Σ_{j∈Icc 2 M} c_j·(Σ_{m∈Icc j M} z^m)`
+（用 `Finset.sum_comm`，与 r297 Lemma 14.10 草稿中的同类换序相同手法），然后：
+- 内和 `‖Σ_{m=j}^{M} z^m‖ ≤ 2/‖1−z‖`（r303 `norm_geom_Icc_e_le`）；
+- `z ≠ 1` 由 Ch18 已证 **`e_ne_one_of_distToInteger_pos`**(Ch18:1050) + r304 `distToInteger_mul_pos_of_mem_minorArcs`；
+- `2/‖1−z‖ ≤ 1/distToInteger(dα)`（r302 `four_mul_distToInteger_le_norm_one_sub_e`）；
+- `Σ_j c_j = log M ≤ log(N+1)`；
+⇒ `‖Phi_d(α)‖ ≤ log(N+1)/distToInteger(dα)`。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件；`Chapter20b` 8766 jobs 通过；
+- V11 砖 1、砖 2（完整）、砖 3a 已入包；剩砖 3（Abel 换序）、砖 4（`F1` 分解 + `L²` 界）、砖 5（C-S 组装 + 删公理）。

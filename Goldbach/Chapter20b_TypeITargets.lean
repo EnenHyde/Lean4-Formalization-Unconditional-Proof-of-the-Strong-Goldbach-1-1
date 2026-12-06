@@ -3091,4 +3091,56 @@ lemma integral_minorArcs_distToInteger_neg_two_le (N d : ℕ) (hN : 0 < N) (hd :
   rw [hQ]
   linarith
 
+/-! ## V11 closure, Brick 3a: `Phi_d` as a power sum; log telescoping (r308) -/
+
+/-! ## Brick 3a: rewriting `Phi_d` as a power sum and the log telescoping identity -/
+
+/-- `Phi_d(α) = Σ_{m ≤ M} (log m)·(e(dα))^m`, `M = N/d`. -/
+lemma Phi_d_eq_pow_sum (N d : ℕ) (α : ℝ) :
+    Phi_d N d α
+      = ∑ m ∈ Finset.range (N / d + 1),
+          ((Real.log (m : ℝ) : ℝ) : ℂ) * (e ((d : ℝ) * α)) ^ m := by
+  unfold Phi_d
+  apply Finset.sum_congr rfl
+  intro m _
+  have harg : (α * ((d * m : ℕ) : ℝ)) = ((d : ℝ) * α) * (m : ℝ) := by
+    push_cast
+    ring
+  rw [harg, e_mul_nat_cast']
+
+/-- Telescoping identity: `log m = Σ_{j∈Icc 2 m} (log j − log (j−1))`. -/
+lemma log_eq_sum_Icc_sub' (m : ℕ) :
+    Real.log (m : ℝ)
+      = ∑ j ∈ Finset.Icc 2 m, (Real.log (j : ℝ) - Real.log ((j - 1 : ℕ) : ℝ)) := by
+  rcases lt_or_ge m 2 with hm | hm
+  · interval_cases m
+    · simp
+    · simp
+  · -- m ≥ 2: reindex `Icc 2 m` as `range (m−1)` via `j = k + 2`
+    have htel := Finset.sum_range_sub (fun k : ℕ => Real.log ((k + 1 : ℕ) : ℝ)) (m - 1)
+    have htel' : (∑ k ∈ Finset.range (m - 1),
+        (Real.log (((k + 1) + 1 : ℕ) : ℝ) - Real.log ((k + 1 : ℕ) : ℝ)))
+        = Real.log (m : ℝ) := by
+      have h1 : ((m - 1) + 1 : ℕ) = m := Nat.sub_add_cancel (by omega : 1 ≤ m)
+      have h2 : ((0 + 1 : ℕ) : ℝ) = 1 := by norm_num
+      rw [h1, h2, Real.log_one, sub_zero] at htel
+      exact htel
+    rw [← htel']
+    apply Finset.sum_bij (fun k _ => k + 2)
+    · intro k hk
+      rw [Finset.mem_range] at hk
+      rw [Finset.mem_Icc]
+      omega
+    · intro k1 hk1 k2 hk2 h
+      omega
+    · intro j hj
+      rw [Finset.mem_Icc] at hj
+      refine ⟨j - 2, ?_, ?_⟩
+      · rw [Finset.mem_range]; omega
+      · show (j - 2) + 2 = j
+        omega
+    · intro k hk
+      rw [Finset.mem_range] at hk
+      congr 1 <;> push_cast <;> omega
+
 end
