@@ -8507,3 +8507,44 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 2. 逐项 `|E(k)|/k ≤ C₀ e^{−c₀√log k}`；
 3. `Σ e^{−c₀√log k}(log(k+1)−log k) ≤ e^{−c₀√log 2}·…` 或用高段/低段拆分；
 4. 合并得 `≪ x e^{−c√logx} L`。
+
+## 311. Round 343 (**第 100 轮里程碑：新备份已建立**)
+
+### 备份（遵循「每次备份建立新文件」）
+
+| 项 | 值 |
+|---|---|
+| 文件 | `C:\Users\ASUS\Desktop\Goldbach-Ch1-22-Clean-r342-standalone-20261206.zip` |
+| 内容 | 95 个 `Goldbach/*.lean` + `lakefile` + `lean-toolchain` + `lake-manifest.json` + 全部 `.md/.txt/.ps1` 文档（118 文件） |
+| 大小 | 1.46 MB（源码纯文本） |
+| SHA256 | `493BB6BA88C4BD5F82D4E56ABAFCB32D0CA702747B4FDEFC3AF3C63DB45BF7A5` |
+| 对应状态 | 0 sorry / 7 公理；95 模块；126,204 行；全量编译 8800 jobs 绿 |
+
+### 当前进度总览（第 100/500 轮）
+
+**已删除的公理**：`perron_representation_axiom`（r110）；**现存 7 条**（4 内部 + 3 经典）。
+
+**V11（`Vmin_11_o_of_NL`）的完成度 —— 主项已完全打通**：
+```
+S(x) = Σ_{p≤x}ρ_p
+     = (1/L)[π(x)log(N/x) + Σ_{j<x}π(j)log((j+1)/j)]      [r328 精确]
+     = (1/L)[π(x)log(N/x) + ∫_2^x π(t)/t dt]              [r333 精确]
+     = (1/L)(li(x)·log N − x + 2) + E_total/L             [r334 精确]
+```
+**唯一剩余**：`E_total = O(x e^{−c√logx} L)` 的定量界。
+r342 发现 `π` 是阶梯函数 ⇒ 必须走**离散化 + 单调比较**（r343 起）。
+
+### 已入库的 V11 系列引理（r325–r341）
+
+`sum_rhoSeq_eq_weight_sum`、`sum_rhoSeq_eq_theta_form`、`chebyshevTheta_sub_pred`、
+`chebyshevTheta_zero/telescope`、`sum_prime_logN_div_eq_abel`、`primeCount_zero/one`、
+`sum_prime_logN_div_eq_pi_abel`、`primeCount_eq_of_floor`、`primeCount_div_ae_eq`、
+`integral_pi_div_Ioc`、`primeCount_bounds`、`integrableOn_pi_div_Ioc`、`intervalIntegrable_pi_div`、
+`sum_primeCount_logsub_eq_integral`、`sum_primeCount_log_eq_integral`、
+`sum_prime_logN_div_eq_li_add_error`、`sum_rhoSeq_eq_li_main_add_error`、
+`integral_li_div`、`integral_exp_neg_sqrt_log_high_block`、`integral_exp_neg_sqrt_log_le`、
+`integral_exp_neg_sqrt_log_le_main`、`abs_log_div_le_logN`、`one_le_x_mul_exp_mul_logN`。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件/**126,204 行**；全量编译绿（8800 jobs，exit=0）。
