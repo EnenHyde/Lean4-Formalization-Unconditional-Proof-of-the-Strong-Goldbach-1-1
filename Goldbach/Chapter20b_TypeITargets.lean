@@ -3330,4 +3330,61 @@ lemma norm_Phi_d_le_minorArcs' (N d : ℕ) (hN : 0 < N) (hd : 0 < d)
           (le_div_iff₀ hB).mpr hfour
         nlinarith [hlogN1, hratio]
 
+/-! ## V11 closure, Brick 4a: F1 = Σ μ(d)Φ_d and pointwise C-S (r312) -/
+
+/-! ## Brick 4a: `F1` as the `μ`-weighted sum of `Phi_d`, and its pointwise C-S bound -/
+
+/-- `F1` in terms of the finite Dirichlet polynomials `Phi_d` (paper §14.3). -/
+lemma F1_eq_sum_Phi (N : ℕ) (α : ℝ) :
+    F1 N α = ∑ d ∈ (Finset.range (N + 1)).filter
+        (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N),
+      (moebius d : ℂ) * Phi_d N d α := by
+  rw [F1_moebius_expansion]
+  apply Finset.sum_congr rfl
+  intro d _
+  congr 1
+  unfold Phi_d
+  apply Finset.sum_congr rfl
+  intro m _
+  congr 1
+  push_cast
+  ring
+
+/-- Pointwise Cauchy–Schwarz: `‖F1(α)‖² ≤ #S · Σ_{d∈S}‖Phi_d(α)‖²`. -/
+lemma norm_F1_sq_le_sum (N : ℕ) (α : ℝ) :
+    ‖F1 N α‖ ^ 2
+      ≤ (((Finset.range (N + 1)).filter
+            (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N)).card : ℝ) *
+        ∑ d ∈ (Finset.range (N + 1)).filter
+            (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N), ‖Phi_d N d α‖ ^ 2 := by
+  set S : Finset ℕ := (Finset.range (N + 1)).filter
+    (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N) with hS
+  have hmu : ∀ d ∈ S, ‖(moebius d : ℝ)‖ ≤ 1 := by
+    intro d _
+    have h := ArithmeticFunction.abs_moebius_le_one (n := d)
+    have h' : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ (1:ℝ) := by exact_mod_cast h
+    unfold moebius
+    rwa [Real.norm_eq_abs]
+  have htri : ‖∑ d ∈ S, (moebius d : ℂ) * Phi_d N d α‖
+      ≤ ∑ d ∈ S, ‖Phi_d N d α‖ := by
+    refine le_trans (norm_sum_le S (fun d => (moebius d : ℂ) * Phi_d N d α)) ?_
+    apply Finset.sum_le_sum
+    intro d hd
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    have h1 : ‖(moebius d : ℝ)‖ ≤ 1 := hmu d hd
+    have h2 : (0:ℝ) ≤ ‖Phi_d N d α‖ := norm_nonneg _
+    calc ‖(moebius d : ℝ)‖ * ‖Phi_d N d α‖ ≤ 1 * ‖Phi_d N d α‖ :=
+          mul_le_mul_of_nonneg_right h1 h2
+      _ = ‖Phi_d N d α‖ := one_mul _
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (s := S) (f := fun _ : ℕ => (1:ℝ))
+    (g := fun d : ℕ => ‖Phi_d N d α‖)
+  have hsq : ‖F1 N α‖ ^ 2 ≤ (∑ d ∈ S, ‖Phi_d N d α‖) ^ 2 := by
+    rw [F1_eq_sum_Phi]
+    have hnn : (0:ℝ) ≤ ∑ d ∈ S, ‖Phi_d N d α‖ :=
+      Finset.sum_nonneg (fun d _ => norm_nonneg _)
+    nlinarith [htri, norm_nonneg (∑ d ∈ S, (moebius d : ℂ) * Phi_d N d α)]
+  calc ‖F1 N α‖ ^ 2 ≤ (∑ d ∈ S, ‖Phi_d N d α‖) ^ 2 := hsq
+    _ ≤ (S.card : ℝ) * ∑ d ∈ S, ‖Phi_d N d α‖ ^ 2 := by
+        simpa using hcs
+
 end

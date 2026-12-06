@@ -7394,3 +7394,32 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 - 0 sorry / 7 公理；72 模块/73 文件/**98,505 行**；全量编译绿（8776 jobs）；verify 92/92；
 - V11 分析部分（砖 1/2/3）全部完成并入包；砖 4–5 为纯组装，预计 r312–r313 删除第一条内部公理。
+
+## 281. Round 312 (V11 砖 4a：`F1 = Σ μ(d)Φ_d` + 逐点 C-S)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `F1_eq_sum_Phi` | `F1 N α = Σ_{d∈S} (μ(d):ℂ)·Phi_d N d α`（**直接复用 Ch14 已证 `F1_moebius_expansion`**：Ch14:476，只需对 `e(α·d·m)` 做 `push_cast; ring` 对齐 `Phi_d` 的写法） |
+| **`norm_F1_sq_le_sum`** | **逐点 C-S**：`‖F1(α)‖² ≤ #S · Σ_{d∈S}‖Phi_d(α)‖²`（`norm_sum_le` + `‖μ‖≤1` + `Finset.sum_mul_sq_le_sq_mul_sq`） |
+
+**关键发现（再次证明"已有源码"原则）**：`F1_moebius_expansion`（Ch14:476）就是砖 4a 的恒等式本身，
+无需重新做除数换序——上一轮的"待证"项实际已在库中。
+
+### 剩余（r313–r314，删除公理）
+
+1. **砖 4c**：对 `α∈𝔪` 积分 `norm_F1_sq_le_sum`，用砖 3（r310 `‖Φ_d‖ ≤ 2L/dist`）与砖 2（r307
+   `∫_𝔪 dist⁻² ≤ 2Q`）得
+   `A := ∫_𝔪‖F1‖² ≤ #S · Σ_d 4L²·2Q = 8·#S²·Q·L²`，且 `#S ≤ ⌊U⌋+1`，`A/N = 8e^{L^{1/8}−L^{1/4}}L² → 0`；
+2. **砖 5**：`restrict 𝔪` 上 C-S + `VminComp_norm_le_integral_1`(Ch15:976) +
+   `eventually_L2normSq_E1_le_three_div_L3`(Ch15:1134) ⇒ `‖V11‖/(N/L) ≤ √(3A/N)/√L → 0`；
+   **删除公理 `Vmin_11_o_of_NL`**，`Vmin_11_target := 已证定理`。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件/**98,562 行**；全量编译绿（8776 jobs）；verify 92/92。
+
+### 本轮犯错统计（1 次）
+
+- `Finset.norm_sum_le` 不存在（全局 `norm_sum_le s f`）。
