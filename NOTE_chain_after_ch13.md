@@ -6785,3 +6785,97 @@ Draft saved at `D:\_work\r297_draft_lemma1410.lean` (for r298).
 
 72 modules / 73 files / **97,857 lines**; full build green (8776 jobs); 0 sorry, 7 axioms;
 local + mirror verify 92/92.
+
+## 267. Round 298 (审计：V31 公理的原文位置 / 当前 Lean 位置 / 成果部件 / 弯路)
+
+### 1. 公理的"原文位置 ↔ Lean 位置"
+
+* **原文位置**：`Vmin_31_perron_axiom` 对应原文章节链
+  §18.2 **Theorem 18.5**（截断 Perron 表示，(18.3)，手稿 L2535–L2553）
+  → §18.3 **Theorem 18.7 / Lemma 18.7a**（留数消去，L2559–L2581）
+  → §18.4 **Proposition 18.4b**（差项系数字典，L2470–L2516）与 **Theorem 18.4**（极点结构，L2518–L2531）
+  → §19.3 **Theorem 19.5**（轮廓分解与截断误差，(19.5)，L2754–L2786）
+  → §19.4 **Theorem 19.3**（R1 的界，L2610）+ **Theorem 19.6**（(19.6)，L2790–L2808）。
+  Lean 公理的陈述 `V^(3,1) = R1 + o(N/L)` 正是 Theorem 19.5+19.6 减去 Theorem 19.3 之后的
+  "Perron 表示 + 留数定理"链的包装（见 `NOTE_zero_sorry_interface.md`：the sharp truncated-Perron
+  estimate is not formalized）。
+* **当前 Lean 位置**：`Goldbach/Chapter19_ZeroResidual.lean:644`（"Interface axioms" 段，L572 起）；
+  其消费者是 `Vmin_31_target`(:656) / `Vmin_31_target_unconditional`(:700)。
+* **这两天新增的归约层**：`Goldbach/Chapter19c_V31Difference.lean`（821 行，r263–268）
+  把公理等价地化为"极点层 + 光滑层"；极点层已证（`hpole`）。
+
+### 2. 已完成的成果部件（按依赖）
+
+**归约层（直接对着公理）**
+* Ch19b：`V31_eq_kappa_sum` / `V31_eq_sum_Icc`（V31 = Σ_j κ(j)·rConv）；`convDiag`/`convCum` 与
+  D31 对角系数的等同；`convCum_eq_half`；**`convCum_eq_perronVert_add_error`**（cumulative 的截断
+  Perron 表示 + 显式误差，原文 Theorem 18.5 的核级版本）；`PerronD31.lean`（2884 行）中的
+  `D31_phi_perron_truncation`、tildeD31 主部/留数、R1 作为留数和的表示。
+* Ch19c：`zeroResidueCoeff`、`smoothDiffCoeff`（= convDiag − 零残 − ε^pole，即原文差项）；
+  **`V31_sub_R1_eq_pole_add_smooth`**；`Vmin_31_of_pole_and_smooth`；
+  `sum_kappa_epsilonMPole_eq`（κ-和极点项 = poleLayerSum = T1+…+T6）；
+  `poleLayerSum_eq_six`、六条 `poleRatio_*` 行比估计、六条 `tendsto_poleE*`、
+  **`hpole`**（poleLayerSum = o(N/L)）、**`Vmin_31_of_smooth`**（公理 ⟺ hsmooth）。
+
+**分析底座（Lemma 14.10 / Mertens–Abel 机件，Ch14c+Ch14d）**
+* Ch14c（379 行）：`vaughanLambda3_eq_double_sum`、**`sum_Lambda3_eq`**（Λ3 前缀和骨架
+  Σ_{d>U}Σ_{e>V}μ(d)Λ(e)⌊X/(de)⌋）、`log_factorial_eq_sum_vonMangoldt`、
+  **`sum_Lambda3_eq_factorial`**。
+* Ch14d（2256 行）：Mertens 界抽取；`sum_moebius_mul_div_eq_one`；**`sum_moebius_mul_SV_eq`**
+  （ψ_V 记账）；`vonMangoldt_eq_sum_moebius_log`；**`chebyshevPsi_eq_sum_mu_log_factorial`**；
+  Stirling 界；e^{−c√log n} 衰减/可和性；Abel 权重差界；**C(U)=O(1)**、**M1(U)=O(1)**；
+  `M1Ufloor`/`C1Ufloor`（原文的 floor 截断系数）；floor-和/加权 floor-和；`AVsum`/`psiTrunc` 界；
+  逐点 Stirling–S_V 展开；Λ3 前缀和的 ψ-分解；Lemma 14.10 最终组装（逻辑闭环，卡在 Lean
+  性能/心跳；草稿存 `D:\_work\r298_draft_lemma1410_final.lean`）。
+* Ch19b 附加：`residuePhi_one_eq_sum_kappa`、`norm_residuePhi_one_le`（Φ(1) 界）。
+
+### 3. 原文思路（V31 公理的真实证明链）
+
+1. 谱形式：V31 = Σ_k κ(k)c_{N+k}，c_M = Σ_{m+n=M}Λ3(m)ρ(n)。
+2. 加法卷积的 Laplace–Mellin 精确恒等式：
+   D31(s) = Σ Λ3(m)ρ_n (m+n)^{-s} = (1/Γ(s))∫_0^∞ t^{s−1} L3(t)E1(t) dt。
+3. Theorem 18.5（截断 Perron）：V31 = (1/2πi)∫_{c−iT}^{c+iT} D31·Φ ds + O(N^c P L^2/T)，
+   误差 o(N/L^2)。
+4. 把 D31 换成主项亚纯逼近 tildeD31（Lemma 18.4a / Thm 18.4 极点表：s=2 的单/双极点与 log 层，
+   s=1，s=1+ρ，s=ρ 通过 Γ 抵消）。
+5. Theorem 19.5 轮廓分解：
+   (i) 亚纯部分 = 矩形留数定理：s=1+ρ 的留数 → R1；s=2,1 的简单极点被 Lemma 18.7a
+   （|Φ(1)|≪1/P，|Φ(2)|≪N/P）压到 o(N/L^2)；双极点/log 层被 Theorem 17.3 的 κ-零矩 +
+   Lemma 17.6 消去；竖直线用 Φ(σ0+it)≪2^{−δ'''}P L^2 与 Σ_{|γ|≤T} m_ρ/(L|ρ|)≪(log T)^2/L；
+   (ii) 差项 D−tildeD = Σ_M ε_M M^{-s}，逐项 Perron 反演后用 **Proposition 18.4b** 的系数字典界
+   |ε_M| ≪ L^{O(1)}(M^{1−δ} + |M1|L·log(1+N/M)/log^2 M)，得 Σ|κ||ε| = o(N/L)；
+   字典来自 E^prod = εE1·L3 − 主项乘积 的五类分解（strict remainder×main、moment×main、
+   moment×moment、t≥1 段、[0,1/N] 段）；
+   (iii) T-截断误差 o(N/L^2)。
+6. Theorem 19.3：R1 = Σ_{|γ|≤T} Res_{s=1+ρ}[tildeD31·Φ] = o(N/L)（零自由区 N^{−δ(T)}）。
+7. Theorem 19.6：V31 = R1 + o(N/L) = o(N/L)。
+
+### 4. 弯路清单（诚实记录）
+
+1. **早期目标误判**：把 (18.1)(18.2) 的 strict remainder 当关键路径，并试图用通用 majorant
+   绕过极点表（r265–266）；被用户纠正后改为逐行忠实搬运（r267–268）。
+2. **等价性发现较晚（r290）**：`V31−R1 = pole+smooth` 与 `hpole` 证明后，公理**等价于** hsmooth
+   （不是"被它蕴含"），排除了"找更弱充分条件"的捷径。
+3. **Lemma 14.10 的定位弯路**：r269–297 共约 29 轮投入 Λ3 前缀和。审计表明：原文 (18.1) 的主项
+   来自精确乘积恒等式 L3 = M_{>U}L_{>V}ζ（(14.13)），真正的拦路虎是 Prop 18.4b 的字典；
+   Lemma 14.10 是原文 §14.5 的独立结果，**不是 V31 公理的必要前提**。
+4. **系数取整陷阱（r290–295）**：原文 M1(U)=Σ_{d≤U}μ/d 是 floor 截断，仓库 `M1U` 是 ceil 截断；
+   用 ceil 系数陈述 (14.12) 是**假**的。r295 改为 `M1Ufloor`/`C1Ufloor` 后才正确。
+5. **对象错配（根本困难）**：仓库"修正版 (18.1)(18.2)"只保留 moment 部分（截断和的 Mellin 变换
+   整），原文 strict remainder O(t^{−1+δ}) 对截断对象不可直接取用 ⇒ Prop 18.4b 的系数界无法直接
+   引用；这是 hsmooth 至今未闭合的根源。
+6. **Lean 工程弯路**：`le_or_lt` 不存在、`Finset.mem_filter` 字段顺序、`push Not` 形式、
+   `Nat.cast_div_le` 非 rw 引理、`choose` 的依赖证明、`sum_filter` 重写方向、大 linarith/nlinarith
+   超时（Lemma 14.10 收尾卡在性能，需要拆分或加心跳）。
+7. **战略弯路（r291）**：一度转向 V11（认为更近），发现同样需要 ε-字典后按用户指示回到 V31。
+
+### 5. 直接攻坚 V31 的下一步（按原文 Theorem 19.5(ii) + Prop 18.4b）
+
+1. 把 `smoothDiffCoeff`（Ch19c 定义）精确对齐 Prop 18.4b 的 ε_M 五类字典（先做"字典对应引理"，
+   而不是一口气证明估计）；
+2. 用 Ch18b/18c 已有的 L1t·E1t Mellin 误差界（`L1tE1t_mellin_error_integral_bound_*`）证明
+   E^prod 的两项界 ⇒ |ε_M| 的两项界（第一类：M^{1−δ}；第二类：|M1|L·log(1+N/M)/log^2 M）；
+3. 汇总 Σ_k|κ(k)||ε_{N+k}| = o(N/L)（用 Σ|κ|≪P L^2 与 VK 区域的 N^{−δ}），再接到
+   `Vmin_31_of_smooth` 上删除公理；
+4. 需要决策：opaque 常数 `constC0/constC3/g0/zetaZeroMult` 必须"定义化"（换成本文极点数据的显式
+   定义，不新增公理），会动 Ch18/19 已有结构。
