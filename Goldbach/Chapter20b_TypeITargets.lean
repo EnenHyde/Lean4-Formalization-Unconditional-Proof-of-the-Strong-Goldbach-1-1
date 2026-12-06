@@ -5507,4 +5507,101 @@ lemma tendsto_EdTotal_factor (c : ℝ) (hc : 0 < c) :
       _ = 2 * (paramP N * (Real.log (N : ℝ)) ^ 3
             * Real.exp (-(c / 2) * Real.sqrt (Real.log (N : ℝ)))) := by ring
 
+
+/-! ## V11 Step-4: κ-sum bound for the E_total part (r353) -/
+
+/-- The exact error term `E_total` in the `li` main-term decomposition for `D11Diag`. -/
+noncomputable def EdTotal (N x : ℕ) : ℝ :=
+  (primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+    + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t
+
+set_option maxHeartbeats 1200000 in
+/-- **κ-sum bound for the `E_total` part**: `|Σ_k κ(k)E_total(N+k)| ≪ N·(1+L)P L² e^{−(c/2)√L}`. -/
+lemma abs_sum_kappa_EdTotal_le (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x₀ : ℝ)
+    (h : ∀ t : ℝ, x₀ ≤ t →
+      |primeCount t - li t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t))) :
+    ∃ K : ℝ, 0 < K ∧ ∀ᶠ N : ℕ in atTop,
+      |∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), kappa N k * EdTotal N ((N : ℤ) + k).toNat|
+        ≤ K * (N : ℝ) * ((1 + logN N) * paramP N * (logN N) ^ 2
+            * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by
+  obtain ⟨C', hC'pos, N₀, hN₀⟩ := abs_EdTotal_le C c hC hc x₀ h
+  refine ⟨32 * C', by positivity, ?_⟩
+  filter_upwards [eventually_ge_atTop N₀, eventually_ge_atTop 2,
+    Goldbach.CrossTerm.eventually_two_paramP_sq_le_N] with N hNge hN2 hP
+  have hN1 : 1 < N := by omega
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  have hEnn : 0 ≤ Real.exp (-(c / 2) * Real.sqrt (logN N)) := (Real.exp_pos _).le
+  have hXnn : (0 : ℝ) ≤ C' * (1 + logN N) * (N : ℝ)
+      * Real.exp (-(c / 2) * Real.sqrt (logN N)) := by positivity
+  have hbound : ∀ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+      |kappa N k * EdTotal N ((N : ℤ) + k).toNat|
+        ≤ |kappa N k| * (C' * (1 + logN N) * (N : ℝ)
+            * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by
+    intro k hk
+    rw [Finset.mem_Icc] at hk
+    obtain ⟨hk1, hk2⟩ := hk
+    have hNkg : (0 : ℤ) ≤ (N : ℤ) + k := by omega
+    have hMcast : ((((N : ℤ) + k).toNat : ℤ)) = (N : ℤ) + k := Int.toNat_of_nonneg hNkg
+    have hM2 : 2 ≤ ((N : ℤ) + k).toNat := by omega
+    have hM2N : ((((N : ℤ) + k).toNat : ℕ) : ℝ) ≤ 2 * (N : ℝ) := by
+      have h1 : (((N : ℤ) + k).toNat : ℤ) ≤ 2 * (N : ℤ) := by omega
+      have h2 : (((((N : ℤ) + k).toNat : ℤ)) : ℝ) ≤ ((2 * (N : ℤ) : ℤ) : ℝ) := by
+        exact_mod_cast h1
+      push_cast at h2
+      linarith
+    have hb := hN₀ N ((N : ℤ) + k).toNat hNge hM2 hM2N
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hb (abs_nonneg _)
+  calc |∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), kappa N k * EdTotal N ((N : ℤ) + k).toNat|
+      ≤ ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ),
+          |kappa N k * EdTotal N ((N : ℤ) + k).toNat| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|
+          * (C' * (1 + logN N) * (N : ℝ)
+              * Real.exp (-(c / 2) * Real.sqrt (logN N))) := Finset.sum_le_sum hbound
+    _ = (∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), |kappa N k|)
+          * (C' * (1 + logN N) * (N : ℝ)
+              * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by
+        rw [Finset.sum_mul]
+    _ ≤ (32 * paramP N * (logN N) ^ 2)
+          * (C' * (1 + logN N) * (N : ℝ)
+              * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by
+        apply mul_le_mul_of_nonneg_right _ hXnn
+        exact kappa_Icc_sum_le_two_P_log_sq N (by omega) hP
+    _ = (32 * C') * (N : ℝ) * ((1 + logN N) * paramP N * (logN N) ^ 2
+            * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by ring
+
+
+/-! ## V11 Step-4: the E_total part is o(N) (r354) -/
+
+/-- **The `E_total` part of the `(1,1)` component is `o(N)`.** -/
+lemma tendsto_sum_kappa_EdTotal_div_N (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x₀ : ℝ)
+    (h : ∀ t : ℝ, x₀ ≤ t →
+      |primeCount t - li t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t))) :
+    Tendsto (fun N : ℕ =>
+      |∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), kappa N k * EdTotal N ((N : ℤ) + k).toNat|
+        / (N : ℝ)) atTop (nhds 0) := by
+  obtain ⟨K, hKpos, hbound⟩ := abs_sum_kappa_EdTotal_le C c hC hc x₀ h
+  have hupper : Tendsto (fun N : ℕ => K * ((1 + logN N) * paramP N * (logN N) ^ 2
+      * Real.exp (-(c / 2) * Real.sqrt (logN N)))) atTop (nhds 0) := by
+    simpa only [logN, mul_zero] using (tendsto_EdTotal_factor c hc).const_mul K
+  refine squeeze_zero' ?_ ?_ hupper
+  · filter_upwards [eventually_gt_atTop 0] with N hN
+    positivity
+  · filter_upwards [hbound, eventually_ge_atTop 2] with N hb hN2
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    have hLpos : 0 < logN N := logN_pos N (by omega)
+    have hPnn : 0 ≤ paramP N := by
+      unfold paramP arcCutoff
+      positivity
+    have hfnn : 0 ≤ (1 + logN N) * paramP N * (logN N) ^ 2
+        * Real.exp (-(c / 2) * Real.sqrt (logN N)) := by positivity
+    calc |∑ k ∈ Finset.Icc (2 - (N : ℤ)) (N : ℤ), kappa N k * EdTotal N ((N : ℤ) + k).toNat|
+          / (N : ℝ)
+        ≤ (K * (N : ℝ) * ((1 + logN N) * paramP N * (logN N) ^ 2
+              * Real.exp (-(c / 2) * Real.sqrt (logN N)))) / (N : ℝ) :=
+          div_le_div_of_nonneg_right hb hNpos.le
+      _ = K * ((1 + logN N) * paramP N * (logN N) ^ 2
+              * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by
+          field_simp
+
 end

@@ -8909,3 +8909,69 @@ Tendsto (fun N => (1 + log N)·paramP N·(log N)²·e^{−(c/2)√(log N)}) atTo
   其中逐项用 r351 `abs_EdTotal_le`（对 `x ∈ [2,2N]` 一致），求和用 `kappa_Icc_sum_le_two_P_log_sq`
   + `eventually_two_paramP_sq_le_N`，最后用 r352 `tendsto_EdTotal_factor` 得 `o(N)`。
   需处理 `k ↦ ((N:ℤ)+k).toNat` 的 `Int.toNat_of_nonneg` 与 `Nat.cast` 对齐。
+
+## 321. Round 353–354（`EdTotal` 定义 + κ-和装配 + `E_total` 部分彻底闭合为 `o(N)`）
+
+### 本轮进展（Ch20b 8766 jobs，exit=0，两次各一次通过）
+
+1. `noncomputable def EdTotal (N x : ℕ) : ℝ := (π x − li x)·log(N/x) + ∫₂ˣ (π−li)/t` —— 把 r349/r351 的误差项命名。
+2. **`abs_sum_kappa_EdTotal_le`**：
+   ```
+   ∃ K > 0, ∀ᶠ N, |Σ_{k∈Icc(2−N,N)} κ(N,k)·EdTotal(N, ((N:ℤ)+k).toNat)|
+       ≤ K·N·[(1+L)·P·L²·e^{−(c/2)√L}]
+   ```
+   逐项用 r351 `abs_EdTotal_le`（对 `x ∈ [2,2N]` **一致**，这正是当初把上界归一化成 `N` 形式的收益），
+   求和用 `kappa_Icc_sum_le_two_P_log_sq`（`Σ|κ| ≤ 32PL²`，配 `eventually_two_paramP_sq_le_N`），
+   索引用 `Int.toNat_of_nonneg` + `push_cast`。
+3. **`tendsto_sum_kappa_EdTotal_div_N`**：`|Σ_k κ(k)EdTotal(N+k)| / N → 0`，
+   由 `squeeze_zero'` + r352 `tendsto_EdTotal_factor` 得。
+
+### 究竟还差什么（重要澄清）
+
+`V11 = Σ_k κ(k)·D11Diag(N+k)`（`V11_eq_sum_D11Diag`，已证）+ `D11Diag_eq_sum_Icc_rhoSeq` 已证 + r334 精确恒等式，得
+
+```
+V11 = (1/L)·Σ_k κ(k)·[li(N+k)·logN − (N+k) + 2]  +  (1/L)·Σ_k κ(k)·E_total(N+k)
+```
+
+- **第二项已闭合**：`(1/L)·o(N) = o(N/L)`，正是目标的量级 ✓（本轮成果）。
+- **第一项（主项）尚未闭合**，它是**唯一**剩余障碍：
+  ```
+  |Σ_{k∈Icc(2−N,N)} κ(N,k)·(li(N+k)·logN − (N+k) + 2)| = o(N)
+  ```
+
+**为什么现在的组件还不够**（逐条核对已有引理后得出的结论）：
+
+- `li(M)logN − M ≈ M(logN−logM)/logM ≈ −k/logN`，故主项的首阶是 `−(1/L)Σ_k κ(k)k`；
+  而 `Σ_k κ(k)k = 0` **精确成立**（由 `symPartialSum_kappa_mul_N_add_k` 立刻可得），
+  即原文的"零矩 j=1"——首阶确实自动消失。
+- 但次阶是 `Σ_k κ(k)k²/(NL)` 型，需要二阶矩。已有 **`kappa_moment_bound`**（Ch17:3341）：
+  `|Σ_{|k|≤N} k^j κ(k)| ≤ (1+(−1)^j)·N^j·P·log P`（奇数 j 严格为 0）。
+  这个界**只比平凡界好 `logP/L²`，不足以做 Taylor 展开**（`Σ_j |c_j||Σκ k^j| ≈ (N/L)·P·logP·e`，远大于 `N`）。
+- 因此**不能**靠"Taylor + 零矩"闭合主项。原文的做法是
+  **§15.3 Step 2–3 的围道积分 + 极点抵消**：`s=2,1` 的留数由 `Φ(1) ≪ 1/P`、`Φ(2) ≪ N/P`
+  抵消到 `o(N/L²)`，剩下的 `s=1+ρ` 留数 `R₁ = Σ_{|γ|≤T}Res` 用
+  `|Φ(1+ρ)| ≤ (2N)^β·Σ|κ| ≪ N^β P L²`、零自由区 `β ≤ 1−δ(T)`、零点计数得
+  `|R₁| ≪ P L^{O(1)} N^{1−δ(T)}(log T)² = o(N/L)` —— **关键增益来自 `N^{1−δ(T)}` 的次线性**，
+  而不是矩的抵消。
+
+已具备的对应件：`V11_phiHalf_approx`（截断 Perron 表示，已证）、`tildeD11`/`residue_cancellation_11_at_two/_at_one/_positive_poles`（Ch18b，已证）、
+`D11_phiHalf_*`（Ch18c，已证）、`kappa_total_sum_bound` / `symPartialSum_kappa_mul_N_add_k_bound`（`Φ(1)`、`Φ(2)` 小，已证）。
+**缺的是把它们串起来**：从 `V11_phiHalf_approx` 到"留数之和 = `V11`"的围道变形与留数计算。
+
+### 本轮错误（6 处）
+
+1. `Tendsto.const_mul K h` 给的是 `nhds (K * 0)` 而非 `nhds 0` ⇒ 必须 `simpa only [..., mul_zero]`。
+2. 目标里 `logN N` 与 `tendsto_EdTotal_factor` 的 `Real.log ↑N`：`simp` 不会自动展开 `def logN`
+   ⇒ `simpa only [logN, mul_zero]`（两者都要）。
+3. `exact` 也不能跨 `def logN` 的 defeq 直接通过（因为还差 `nhds (K*0)` 这一步）。
+4. `logN_pos N (by omega)` 失败：`hN : 0 < N` 推不出 `1 < N` ⇒ 用 `eventually_ge_atTop 2`（**第二次踩**：`0 < N` ≠ `1 < N`）。
+5. `hM2 : 2 ≤ ((N:ℤ)+k).toNat` 需先给出 `(2:ℤ) ≤ (N:ℤ)+k` 再配合 `hMcast` 用 `omega`。
+6. `Set-Content` BOM 事故第 5 次（写探针）——**这条规则反复违规**，必须彻底停用 `Set-Content` 写 `.lean`。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 约 5500 行，8766 jobs，exit=0。
+- 备份：r351（第 107 轮）。
+- 下一步（主项）：从 `V11_phiHalf_approx` 出发做围道/留数分解，先证
+  `V11 = (1/2π)·Im ∫_{-T}^{T} D11(c+it)·phiHalfKernel(c+it) dt + (截断误差)`，
+  再把 `∫` 用 `D11 = D̃11 + (D11−D̃11)` 拆开、对 `D̃11` 用 `residue_cancellation_11_*`。
