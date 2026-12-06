@@ -3387,4 +3387,43 @@ lemma norm_F1_sq_le_sum (N : ℕ) (α : ℝ) :
     _ ≤ (S.card : ℝ) * ∑ d ∈ S, ‖Phi_d N d α‖ ^ 2 := by
         simpa using hcs
 
+/-! ## V11 Step-4 preparation: finite-difference form of the Stirling error (r314) -/
+
+/-- The Stirling error `log(n!) − (n log n − n)`. -/
+noncomputable def stirlingErr (n : ℕ) : ℝ :=
+  Real.log ((n.factorial : ℕ) : ℝ) - ((n : ℝ) * Real.log (n : ℝ) - (n : ℝ))
+
+/-- **Fine finite-difference form of the Stirling error** (the key input for the sharp `Λ₁` error):
+`f(n) − f(n−1) = 1 − (n−1)·log(n/(n−1))`. -/
+lemma stirlingErr_sub (n : ℕ) (hn : 2 ≤ n) :
+    stirlingErr n - stirlingErr (n - 1)
+      = 1 - ((n : ℝ) - 1) * Real.log ((n : ℝ) / ((n : ℝ) - 1)) := by
+  have hn1 : 1 ≤ n := by omega
+  have hdecomp : n = (n - 1) + 1 := (Nat.sub_add_cancel hn1).symm
+  have hfacnat : n.factorial = n * (n - 1).factorial := by
+    conv_lhs => rw [hdecomp]
+    rw [Nat.factorial_succ]
+    congr 1
+    omega
+  have hfac : ((n.factorial : ℕ) : ℝ) = (n : ℝ) * (((n - 1).factorial : ℕ) : ℝ) := by
+    rw [hfacnat]
+    push_cast
+    ring
+  have hnpos : (0:ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hn1pos : (0:ℝ) < ((n : ℝ) - 1) := by
+    have : (2:ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    linarith
+  have hfac1pos : (0:ℝ) < (((n - 1).factorial : ℕ) : ℝ) := by
+    exact_mod_cast Nat.factorial_pos (n - 1)
+  unfold stirlingErr
+  rw [hfac, Real.log_mul hnpos.ne' hfac1pos.ne']
+  have hcast : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by
+    rw [Nat.cast_sub hn1]
+    norm_num
+  rw [hcast]
+  have hlog : Real.log ((n : ℝ) / ((n : ℝ) - 1)) = Real.log (n : ℝ) - Real.log ((n : ℝ) - 1) :=
+    Real.log_div hnpos.ne' hn1pos.ne'
+  rw [hlog]
+  ring
+
 end
