@@ -6946,3 +6946,57 @@ Cmin ≈ 60–120 ⇒ **约 125–245 步**（对应第 51 步之后还剩余 ~4
    （这比原文的 `t^{−1+δ}` 更强，足够后续指数比较 `1/4 vs 1/3`）；
 4. 以显式 c3 重定义 `constC3`（不新增公理），核对 `V11_eq_kappa_eps_sub_Phi` 仍成立；
 5. 逆 Mellin 字典 → κ-加权汇总 → 删除公理。
+
+## 269. Round 300 (资产复核修正：此前评估漏掉的既有 Lean 组件；步数下修)
+
+用户指出"缺的源码里/ mathlib 里其实已经有"，复核后确认：**此前 §268 的评估确实漏掉了大量已证资产**。
+更正如下。
+
+### 1. 此前漏掉的既有资产（全部已证，0 sorry）
+
+| 模块 | 被漏掉的资产（file:line） | 作用 |
+|---|---|---|
+| `Chapter16c_TypeILaplace.lean` (1821) | **`exists_L1tR_abel_asymptotic`(:1772)**：`|L1tR N t − 1/(e^t−1)| ≤ L1tErrorEnv`，`1/N≤t≤1`；`L1t_abel_identity`(:62)、`L1tR_abel_decomp`(:1090)、`laplace_abel_range`(:17)、`sum_range_telescope_exp`(:639)、`sum_range_abel_main`(:651)、`sum_range_n_mul_exp_neg_le`(:964)、`sum_range_log_mul_exp_neg_le`(:1000)、`L1tR_geom_main_bound`(:1385)、`L1tR_small/mean_region_bound`(:1416/:1590) | **(18.1) 式"Abel/Laplace 渐近"的完整已证模板** |
+| `PNTThirdOrder.lean` | **`pnt_third_order`(:788)**；`theta_error_pointwise_small/mid/high`(:487/:518/:554)、`integral_theta_error_eventually`(:611)、`theta_error_div_log_eventually`(:393) | E1t 渐近所需的 **PNT/θ 误差三段式机件** |
+| `Chapter18c_TypeIPerron.lean` (1741) | `eventually_vaughanLambda1_main_decomp`(:1290)、`eventually_lambda1_sub_lam1_main_bound`(:1463)、`D11DiagR`/`D11DiagR_split`/`eventually_D11DiagR_diff_bound`(:1559)/`D11DiagR_small_bound`(:1632)/`D11DiagR_main_rewrite`(:1742)、`abs_sum_mul_le_abel`(:1764)、`symPartialSum_kappa_one_sided`(:1786)、`sum_abs_one_sided_kappa_le`(:1820)、`D11_phiHalf_approx`(:445)、**`rectBoundary_tildeD11_kernelE`(:784)**、`norm_tildeD11_horizontal_le`(:1057)、`norm_phiHalfKernelE_horizontal_le`(:1082) | V11 的 Λ1 主项分解 + D11 差项 + κ-Abel 机件 + 轮廓迁移 |
+| `Chapter18b_TypeIPoles.lean` (1831) | **`exists_L1t_mul_E1t_asymptotic`(:336)**（L1t·E1t 的定量乘积渐近）、`residue_cancellation_11_at_one/two`、`L1tE1t_mellin_error_integral_bound_*`、`E1t_remainder_bound`(:143) | V11 的乘积/Mellin 输入 |
+| `Chapter18_PoleCancellation.lean` (2861) | **`mellin_dictionary_power`(:2940)**、**`difference_term_coefficient_bound`(:2792, 修正后已证)**、`L3t_sub_moments`/`E1t_sub_moments`、重述后的 `L3_t_asymptotics`/`E1_t_asymptotics`（moment 形式）、`tildeD31/tildeD33` 极点数据 | Mellin 字典（剩余仅 log 层一条） |
+| `PerronContour.lean` (1092) | 完整 Perron 引擎：`perronVert_truncation_unified`(:660)、**`perronVert_sum_truncation`(:678)**、`rectBoundary*`、`perronHoriz_norm_le*`、非对称矩形 | 截断 Perron 全部机械 |
+| `PerronD31.lean` (2884) | `D31_phi_perron_truncation`(:209)、`tildeD31_doublePole_two/one_residue`(:326/:337)、`tildeD31_simplePole_two/one_residue`(:357/:368)、**`rLayer_eq_perron_residue_sum`(:377)** | V31 的留数/轮廓机械（Theorem 19.5(i) 大体已在） |
+| `Chapter19b_V31Major.lean` (729) | `V31_eq_kappa_sum`(:123)、`V31_eq_sum_Icc`(:231)、**`V31_eq_abel`(:641)**、**`convCum_eq_perronVert_add_error`(:688)** | V31 累积和的截断 Perron 表示 |
+| `Chapter20_FivePiece.lean` (571) | `T0piece/T1piece/R2sum/edgePiece/R2diff`、`beta_convolution_identity`(:322)、`equivalence_chain`(:608)、**`theorem_20_5`(:624)** | Cmin 的 Theorem 20.5 等价链（条件式） |
+| `Chapter20c_OscillatoryIntegral.lean` (230) | `Phi2d` 相位、`lemma_20_6_4_8a`(:207) | Cmin 的 2-D 振荡积分（缺 size bound） |
+| 其它既有模块 | `SumLogSqPrimes.lean`（`sum_log_sq_primes_abel`、`natBigO_log_factorial_sub_main`）、`Mertens.lean`（Mertens I–III 已证）、`AxerM1U.lean`、`ZetaZeros.lean`、`SwWeighted.lean`、`TotientSumEstimate.lean` | 各种 sharp 输入 |
+| `NOTE_ch18_completion.md` 清单 | 除 **(M2, log part)** 一条外全部 `[x]` | 字典只差一条 |
+
+### 2. mathlib 复核
+
+mathlib 有 `RiemannZeta`、`LSeries`、`ZetaZeros`（仅平凡零点/临界带）、`AbelLimit`、`Chebyshev` 等，
+**没有** PNT、显式公式、Perron、零自由区、零点计数。故缺口不在 mathlib；真正的资产是仓库自身的
+`Chapter16c`/`PNTThirdOrder`/`PerronContour`/`PerronD31` 等模块。
+
+### 3. 缺口重新定位（关键）
+
+"缺的分析核心"并非引擎，而是**三个实例化 + 一条字典**：
+1. **`exists_E1t_abel_asymptotic`**：照 `exists_L1tR_abel_asymptotic` 模板，输入用 `PNTThirdOrder`
+   的 θ 误差三分段（`theta_error_pointwise_*`）+ `sum_weight_prime_le`；
+2. **`exists_L2t_abel_asymptotic`**（V21）：Λ2 前缀和（现有较薄，但主斜率 `μ2` 极小，估计更容易）；
+3. **`exists_L3t_abel_asymptotic`**（V31）：输入正是**已完成的 Lemma 14.10**（`Σ_{n≤X}Λ3 = −M1 X logX + O(X)`）
+   + Ch16c 的 Abel 引擎（`sum_range_log_mul_exp_neg_le` 等）——**Lemma 14.10 不是弯路，是 L3t 的直接输入**；
+4. **(M2, log part) Mellin 字典**：Ch18 只剩这一条。
+
+### 4. 步数下修（相对 §268）
+
+| 公理 | §268 估计 | **修正估计** | 剩余核心 |
+|---|---|---|---|
+| V11 | 15–25 | **8–15 步** | E1t Abel 渐近（模板已证）+ 乘积 Mellin + ε 汇总 + 组装 |
+| V21 | 15–30 | **10–18 步** | L2t Abel 渐近 + 复用 V11 机件 |
+| V31 | 35–70 | **15–30 步** | L3t（Lemma 14.10 输入）+ 乘积字典 + log 层 Mellin + opaque 常数匹配 |
+| Cmin | 60–120 | **35–70 步** | Thm 20.5 等价链已证；缺 B1/B2/hFive/hC33 + 九分量 |
+| 合计 | 125–245 | **约 70–135 步** | 剩余预算 449 步 ⇒ 有可行余量 |
+
+### 5. r301 第一块砖（具体）
+
+`exists_E1t_abel_asymptotic`：`Σ_{p≤N}ρ_p e^{−pt}` 的主项 `1/(t log(1/t)) − 1/(Lt) + c3` 与严格余项，
+按 t 三段（小/中/高，对应 `theta_error_pointwise_small/mid/high`）分别估计，复用
+`exists_L1tR_abel_asymptotic` 的证明结构（Abel 分解 → 几何和主项 → 误差包络）。
