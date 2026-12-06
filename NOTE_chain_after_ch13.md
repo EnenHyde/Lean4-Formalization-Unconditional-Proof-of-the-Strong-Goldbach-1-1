@@ -8682,3 +8682,36 @@ s := ⌈√x⌉₊,   Σ_{j ∈ range x \ range s} e^{−c√(log j)} ≤ x·e^{
 - **0 sorry / 7 公理**；95 模块 / 96 文件；`Chapter20b_TypeITargets` 单独编译 8766 jobs，exit=0；
   r346 全量编译通过（8800 jobs）。
 - 未完：`abs_E_discrete_le`（`E_d` 两项分别估计）⇒ `Remark 18.2a` 量化形式 ⇒ κ-和装配 ⇒ 删除 `Vmin_11_o_of_NL`。
+
+## 316. Round 348（`E_d` 的四个工具引理：Abel 权、`li` 的初等界）
+
+### 本轮进展（新增 4 个引理，Ch20b 编译 8766 jobs 通过）
+
+1. `nat_mul_log_succ_div_le`：`j·log((j+1)/j) ≤ 1`（j≥1）。
+   路径：`(j+1)/j = 1 + 1/j` ⇒ `log(1+1/j) ≤ 1/j`（`Real.log_le_sub_one_of_pos`）⇒ 乘 `j>0`。
+2. `li_nonneg_of_two_le`：`2 ≤ M ⇒ 0 ≤ li M`（`li_mono` + `li_two`）。
+3. `inv_log_le_self`：`2 ≤ t ⇒ 1/log t ≤ t`。
+   路径：`log 2 ≤ log t` 且 `2·log 2 > 1`（`Real.log_two_gt_d9`）⇒ `1 ≤ t·log 2 ≤ t·log t`。
+4. `li_le_sq_div_two`：`2 ≤ M ⇒ li M ≤ M²/2`（`intervalIntegral.integral_mono_on` 比较
+   `1/log t ≤ t`，再 `integral_id` 得 `∫_2^M t = M²/2 − 2`）。
+
+用途（下一轮 `abs_E_discrete_le`）：
+`E_d(M) = (π(M)−li(M))·log(N/M) + Σ_{j<M}(π(j)−li(j))·log((j+1)/j)`；
+第二项用引理 1 化归为 `Σ_{j<M} e^{−c√log j}`（r347 主定理），
+区间 `2 ≤ j < X`（`X = max 4 e^{c²}`，常数段）用引理 2/4 得 `|π(j)−li(j)| ≤ j + j²/2`，
+并用望远镜 `Σ_{j=2}^{X−1} log((j+1)/j) = log(X/2)` 收成常数。
+
+### 本轮错误（4 处，全为工具层）
+
+1. `intervalIntegrable_id` 不存在 ⇒ 用 `continuous_id.intervalIntegrable 2 M`。
+2. `intervalIntegral.integral_mono_on` 之后目标是 `Set.Icc 2 M`（已自动约化），
+   再写 `rw [Set.uIcc_of_le hM] at ht` 会报 `Did not find an occurrence of the pattern` ⇒ 直接用 `ht.1`。
+3. `intervalIntegral.integral_id` 不存在（命名空间不是 `intervalIntegral`）⇒ 根命名空间 `integral_id`。
+4. **Python `-c` 内联脚本含 Lean 反引号/`\j`** ⇒ `SyntaxWarning: invalid escape sequence` 且
+   `ValueError: substring not found`（块未插入，却因后续命令继续执行而误以为成功，且 scratch 文件已被删）。
+   **规则：任何带 Lean 源码字面量的 Python 一律写成 .py 文件再执行，不用 `-c`；插入后必须回读确认。**
+
+### 状态
+- **0 sorry / 7 公理**；`Chapter20b_TypeITargets` 4870 行，单独编译 8766 jobs，exit=0。
+- 下一步：`abs_E_discrete_le`（`E_d` 的统一上界 `≪ (1+logN)·M·e^{−(c/2)√logM}`），
+  然后 `Σ_k|κ(k)| ≪ P·L²`（已有 `kappa_Icc_sum_le_two_P_log_sq`, PerronD31:4406）装配 `E_d` 部分。

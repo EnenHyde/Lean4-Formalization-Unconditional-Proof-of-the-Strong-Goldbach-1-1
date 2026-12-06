@@ -4812,4 +4812,59 @@ lemma sum_exp_neg_sqrt_log_le_main (c : ℝ) (hc : 0 < c) :
     _ ≤ 4 * (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
         nlinarith [hxE]
 
+
+/-! ## V11 Step-4: tools for the discrete error `E_d` (r348) -/
+
+/-- `j·log((j+1)/j) ≤ 1` for `j ≥ 1` (the `∑ log((j+1)/j)` Abel weight). -/
+lemma nat_mul_log_succ_div_le (j : ℕ) (hj : 1 ≤ j) :
+    (j : ℝ) * Real.log (((j : ℝ) + 1) / (j : ℝ)) ≤ 1 := by
+  have hjpos : (0 : ℝ) < (j : ℝ) := by exact_mod_cast (by omega : 0 < j)
+  have hlog : Real.log (((j : ℝ) + 1) / (j : ℝ))
+      = Real.log (1 + 1 / (j : ℝ)) := by
+    congr 1
+    field_simp
+  rw [hlog]
+  have hu : (0 : ℝ) < 1 + 1 / (j : ℝ) := by positivity
+  have h1 : Real.log (1 + 1 / (j : ℝ)) ≤ 1 / (j : ℝ) := by
+    have h := Real.log_le_sub_one_of_pos hu
+    linarith
+  have := mul_le_mul_of_nonneg_left h1 hjpos.le
+  rwa [mul_one_div, div_self (ne_of_gt hjpos)] at this
+
+/-- `0 ≤ li M` for `M ≥ 2`. -/
+lemma li_nonneg_of_two_le (M : ℝ) (hM : 2 ≤ M) : 0 ≤ li M := by
+  have h := li_mono (le_refl (2 : ℝ)) hM
+  rwa [li_two] at h
+
+/-- `1/log t ≤ t` on `t ≥ 2`. -/
+lemma inv_log_le_self {t : ℝ} (ht : 2 ≤ t) : 1 / Real.log t ≤ t := by
+  have htpos : (0 : ℝ) < t := by linarith
+  have hlog2 : Real.log 2 ≤ Real.log t := Real.log_le_log (by norm_num) ht
+  have hlog2' : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  rw [div_le_iff₀ (by linarith : (0 : ℝ) < Real.log t)]
+  have h1 : 1 ≤ t * Real.log 2 := by nlinarith [Real.log_two_gt_d9]
+  nlinarith [mul_le_mul_of_nonneg_left hlog2 htpos.le]
+
+/-- `li M ≤ M²/2` for `M ≥ 2`. -/
+lemma li_le_sq_div_two (M : ℝ) (hM : 2 ≤ M) : li M ≤ M ^ 2 / 2 := by
+  have hcont : ContinuousOn (fun t : ℝ => 1 / Real.log t) (Set.uIcc (2 : ℝ) M) := by
+    apply ContinuousOn.div continuousOn_const
+    · apply Real.continuousOn_log.mono
+      intro t ht
+      rw [Set.uIcc_of_le hM] at ht
+      exact Set.mem_compl_singleton_iff.mpr (ne_of_gt (by linarith [ht.1]))
+    · intro t ht
+      rw [Set.uIcc_of_le hM] at ht
+      exact ne_of_gt (Real.log_pos (by linarith [ht.1]))
+  have hmono : ∫ t in (2 : ℝ)..M, 1 / Real.log t ≤ ∫ t in (2 : ℝ)..M, t := by
+    apply intervalIntegral.integral_mono_on hM hcont.intervalIntegrable (continuous_id.intervalIntegrable 2 M)
+    intro t ht
+    exact inv_log_le_self ht.1
+  have hval : ∫ t in (2 : ℝ)..M, t = M ^ 2 / 2 - 2 := by
+    rw [integral_id]
+    ring
+  unfold li
+  rw [hval] at hmono
+  linarith
+
 end
