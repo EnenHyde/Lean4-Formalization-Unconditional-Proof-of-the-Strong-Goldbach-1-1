@@ -9664,3 +9664,51 @@ theorem norm_sub_add_le' (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a‖ + ‖b‖ +
 - WIP 保留：`D:\_work\wip365_norm_le_eps.lean`、`D:\_work\wip366_norm_le_eps.lean`、
   `D:\_work\wip367_norm_split.lean`。
 - 备份：r364（第 115 轮）。
+
+## 335. Round 368（**暂停证明工作 + 整体备份完成**）
+
+按指示暂停 V11 证明推进，做一次"纯洁 Lean 包"的整体备份。
+
+### 备份内容与结果
+
+- 范围：`D:\goldbach-ch122-en` 全包，**排除** `.lake/packages`（mathlib 与依赖的编译树）与 `.git`；
+  即包含：95 个 `Goldbach/*.lean` + `Goldbach.lean` + 所有文档/脚本/清单 + **本项目自己的 `.lake/build`**；
+- 另附 `D:\_work` 的工作脚本/清单（`ALL_DECLS.txt`、`DECL_SCAN.txt`、各轮 WIP `.lean`、`.py`）；
+- 暂存：**878 文件 / 777.1 MB**（≈"1G 左右"）；
+- 打包：`tar -a -c -f`（比 `Compress-Archive` 快得多；后者在 777 MB 上被中断过一次，zip 为 0 字节）；
+- 产出：
+
+```
+C:\Users\ASUS\Desktop\Goldbach-Ch1-22-CleanLEAN-r366-20261206.zip
+97.6 MB, 891 entries (verified by tar -t)
+SHA256 = 0E1F6B281997A93F6FBC028327389CADEF6172773457389EF3E1C7911CADCA41
+sidecar: 同名 .sha256 已写入
+```
+
+- 暂存目录已清理。
+
+### 桌面现有备份一览
+
+| 文件 | 大小 |
+|---|---|
+| `…-Clean-r322-standalone-20261206.zip` | 80.9 MB |
+| `…-Clean-r342-standalone-20261206.zip` | 1.5 MB |
+| `…-Clean-r351-standalone-20261206.zip` | 1.5 MB |
+| `…-Clean-r364-standalone-20261206.zip` | 1.5 MB |
+| **`…-CleanLEAN-r366-20261206.zip`** | **97.6 MB**（本轮，含 `build`） |
+
+### 暂停时的工程状态
+
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5808 行；构建绿（8766 jobs，exit=0）；
+- 镜像 `verify.ps1`：`OK: 115/115`；最新提交 `24fa128`（工作树干净）；
+- V11 已完成：谱形式、ε 形式、极点层 `o(N/L)`、`V11` 的 ℝ 化与重指标化、
+  系数侧完整定量化（r362 `c_M` 分解 / r363 `lam1MainCore` 界 / r364 `|c_M| ≤ K·R`）、
+  最终 squeeze 引理 `V11_target_of_le`（r365）；
+- V11 未完成：唯一剩余是**有符号 κ-和**（砖 A′）+ 对数层（砖 B）+ 横线（砖 C）+ 组装；
+  `V11_norm_le_eps_split` 的三种写法均卡在 ℂ-cast 形状（`↑(↑N+↑k)` vs `↑↑N+↑↑k`），
+  确定解法已写入 §334（泛型 `norm_sub_add_le'` + `push_cast` 统一形状）。
+
+### 本轮错误（1 处）
+
+- `Compress-Archive -CompressionLevel Optimal` 在 777 MB 上过慢、被中断后留下 0 字节 zip
+  ⇒ 改用 `tar -a -c -f`（Windows 内置）一次成功。**规则：>100 MB 打包一律用 `tar`，不用 `Compress-Archive`。**
