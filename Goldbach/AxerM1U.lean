@@ -930,3 +930,210 @@ lemma moebius_mul_sum_bound :
         nlinarith [hCX, hkey, hMle, hexpnn, hMpos]
 
 end
+
+/-! ## Theorem 3.19: exponential decay of `M₁(U)` -/
+
+/-- At natural numbers, Axer's fractional-sum estimate and the elementary
+exponential bounds give the full exponential decay rate. -/
+lemma M1U_exp_decay_nat :
+    ∃ c C x₀ : ℝ, 0 < c ∧ 0 < C ∧ 1 ≤ x₀ ∧
+      ∀ D : ℕ, x₀ ≤ (D : ℝ) →
+        |M1U (D : ℝ)| ≤ C * Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+  obtain ⟨c, C, x₀, hc, hC, hx₀, hM⟩ := mertens_bigo_extract
+  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp (axer_FracSum_bound c C hc hC x₀ hM)
+  obtain ⟨Nlog, hlog⟩ := Filter.eventually_atTop.mp
+    ((axer_tendsto_exp_neg_c_sqrt_log_mul c hc).eventually (Iio_mem_nhds zero_lt_one))
+  let c' : ℝ := c / Real.sqrt 3 - c / 2
+  have hsqrt3 : Real.sqrt (3 : ℝ) < 2 := by
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_nonneg 3]
+  have hc' : 0 < c' := by
+    have hrec : (1 : ℝ) / 2 < 1 / Real.sqrt 3 :=
+      one_div_lt_one_div_of_lt (by norm_num) hsqrt3
+    have hlt : c / 2 < c / Real.sqrt 3 := by
+      calc
+        c / 2 = c * (1 / 2) := by ring
+        _ < c * (1 / Real.sqrt 3) := mul_lt_mul_of_pos_left hrec hc
+        _ = c / Real.sqrt 3 := by ring
+    dsimp [c']
+    linarith
+  obtain ⟨Nlog2, hlog2⟩ := Filter.eventually_atTop.mp
+    ((axer_tendsto_exp_neg_c_sqrt_log_mul c' hc').eventually (Iio_mem_nhds zero_lt_one))
+  obtain ⟨Nsqrt, hsqrtlog⟩ := Filter.eventually_atTop.mp axer_log_sqrt_ge_third
+  obtain ⟨Nexp, hexpbound⟩ := Filter.eventually_atTop.mp (by
+    have h₁ : ∀ᶠ D : ℕ in Filter.atTop, c ≤ Real.sqrt (Real.log (D : ℝ)) :=
+      sqrt_log_tendsto.eventually_ge_atTop c
+    filter_upwards [h₁, Filter.eventually_ge_atTop 1] with D hD hD1
+    have hlog0 : 0 ≤ Real.log (D : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast hD1)
+    have hsq := Real.mul_self_sqrt hlog0
+    apply (le_div_iff₀ (by norm_num : (0 : ℝ) < 2)).2
+    have hm := mul_le_mul_of_nonneg_right hD (Real.sqrt_nonneg (Real.log (D : ℝ)))
+    calc
+      (c / 2) * Real.sqrt (Real.log (D : ℝ)) * 2 =
+          c * Real.sqrt (Real.log (D : ℝ)) := by ring
+      _ ≤ Real.sqrt (Real.log (D : ℝ)) * Real.sqrt (Real.log (D : ℝ)) := hm
+      _ = Real.log (D : ℝ) := hsq)
+  obtain ⟨Nbig, hbig⟩ := Filter.eventually_atTop.mp
+    ((mul_exp_neg_sqrt_log_tendsto c hc).eventually_ge_atTop 1)
+  refine ⟨c, 8 * (C + 1) + 2,
+    (max (max (max N₀ (max Nlog (max Nlog2 (max Nsqrt Nexp))))
+      (max (Nat.ceil x₀) (Nbig ^ 2))) 1 : ℕ), hc,
+    by positivity, by exact_mod_cast (show (1 : ℕ) ≤
+      max (max (max N₀ (max Nlog (max Nlog2 (max Nsqrt Nexp))))
+        (max (Nat.ceil x₀) (Nbig ^ 2))) 1 from le_max_right _ _), ?_⟩
+  intro D hD
+  have hDmax : max (max (max N₀ (max Nlog (max Nlog2 (max Nsqrt Nexp))))
+      (max (Nat.ceil x₀) (Nbig ^ 2))) 1 ≤ D := by exact_mod_cast hD
+  have hparts := hDmax
+  simp only [max_le_iff] at hparts
+  have hN : N₀ ≤ D := by omega
+  have hNlog : Nlog ≤ D := by omega
+  have hNlog2 : Nlog2 ≤ D := by omega
+  have hNsqrt : Nsqrt ≤ D := by omega
+  have hNexp : Nexp ≤ D := by omega
+  have hX : Nat.ceil x₀ ≤ D := by omega
+  have hNbig : Nbig ^ 2 ≤ D := by omega
+  have hNbigD : Nbig ≤ D := by
+    calc
+      Nbig ≤ Nbig ^ 2 := by nlinarith [Nat.zero_le Nbig]
+      _ ≤ D := hNbig
+  have hNbigy : Nbig ≤ Nat.sqrt D := Nat.le_sqrt.mpr (by simpa [pow_two] using hNbig)
+  have hD1 : 1 ≤ D := by omega
+  have hDposN : 0 < D := by omega
+  have hDpos : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hDposN
+  have hD1R : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD1
+  have hx₀D : x₀ ≤ (D : ℝ) := le_trans (Nat.le_ceil x₀) (by exact_mod_cast hX)
+  have hlogD : 0 ≤ Real.log (D : ℝ) := Real.log_nonneg hD1R
+  have hsmall : Real.exp (-c * Real.sqrt (Real.log (D : ℝ))) * (1 + Real.log (D : ℝ)) < 1 := hlog D hNlog
+  have hlarge : 1 ≤ (D : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) :=
+    hbig D hNbigD
+  have hexpD : Real.exp (-c * Real.sqrt (Real.log (Nat.sqrt D : ℝ))) ≤
+      Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+    apply Real.exp_le_exp.mpr
+    have hlogy : Real.log (D : ℝ) / 3 ≤ Real.log (Nat.sqrt D : ℝ) :=
+      hsqrtlog D hNsqrt
+    have hs : Real.sqrt (Real.log (D : ℝ)) / 2 ≤
+        Real.sqrt (Real.log (Nat.sqrt D : ℝ)) := by
+      have hquarter : Real.sqrt (Real.log (D : ℝ) / 4) ≤
+          Real.sqrt (Real.log (Nat.sqrt D : ℝ)) := by
+        apply Real.sqrt_le_sqrt
+        exact (div_le_div_of_nonneg_left hlogD (by norm_num) (by norm_num)).trans hlogy
+      rw [Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4)] at hquarter
+      norm_num at hquarter
+      exact hquarter
+    have hm := mul_le_mul_of_nonneg_left hs hc.le
+    calc
+      -c * Real.sqrt (Real.log (Nat.sqrt D : ℝ)) ≤
+          -(c * (Real.sqrt (Real.log (D : ℝ)) / 2)) := by
+        simpa only [neg_mul] using neg_le_neg hm
+      _ = -(c / 2) * Real.sqrt (Real.log (D : ℝ)) := by ring
+  have hprod : (1 + Real.log (D : ℝ)) *
+      Real.exp (-c * Real.sqrt (Real.log (Nat.sqrt D : ℝ))) ≤
+      Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+    have hlogy : Real.log (D : ℝ) / 3 ≤ Real.log (Nat.sqrt D : ℝ) :=
+      hsqrtlog D hNsqrt
+    have hs3 : Real.sqrt (Real.log (D : ℝ)) / Real.sqrt 3 ≤
+        Real.sqrt (Real.log (Nat.sqrt D : ℝ)) := by
+      rw [← Real.sqrt_div hlogD]
+      exact Real.sqrt_le_sqrt hlogy
+    have hexp1 : Real.exp (-c * Real.sqrt (Real.log (Nat.sqrt D : ℝ))) ≤
+        Real.exp (-(c / Real.sqrt 3) * Real.sqrt (Real.log (D : ℝ))) := by
+      apply Real.exp_le_exp.mpr
+      have hm := mul_le_mul_of_nonneg_left hs3 hc.le
+      calc
+        -c * Real.sqrt (Real.log (Nat.sqrt D : ℝ)) ≤
+            -(c * (Real.sqrt (Real.log (D : ℝ)) / Real.sqrt 3)) := by
+          simpa only [neg_mul] using neg_le_neg hm
+        _ = -(c / Real.sqrt 3) * Real.sqrt (Real.log (D : ℝ)) := by ring
+    have hsmall2 : (1 + Real.log (D : ℝ)) *
+        Real.exp (-c' * Real.sqrt (Real.log (D : ℝ))) < 1 := by
+      simpa only [mul_comm] using hlog2 D hNlog2
+    calc
+      _ ≤ (1 + Real.log (D : ℝ)) *
+          Real.exp (-(c / Real.sqrt 3) * Real.sqrt (Real.log (D : ℝ))) :=
+        mul_le_mul_of_nonneg_left hexp1 (by linarith [Real.log_nonneg hD1R])
+      _ = ((1 + Real.log (D : ℝ)) *
+          Real.exp (-c' * Real.sqrt (Real.log (D : ℝ)))) *
+          Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+        rw [mul_assoc, ← Real.exp_add]
+        congr 1
+        dsimp [c']
+        ring
+      _ ≤ 1 * Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) :=
+        mul_le_mul_of_nonneg_right (le_of_lt hsmall2) (Real.exp_pos _).le
+      _ = _ := one_mul _
+  have hE : 0 ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := (Real.exp_pos _).le
+  have hone : (1 : ℝ) / (D : ℝ) ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+    apply (div_le_iff₀ hDpos).2
+    nlinarith [hlarge]
+  have hsqrt : (Nat.sqrt D : ℝ) / (D : ℝ) ≤
+      Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+    have hEge : (1 : ℝ) / Real.sqrt (D : ℝ) ≤
+        Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+      have hb := hexpbound D hNexp
+      have he := Real.exp_le_exp.mpr (neg_le_neg hb)
+      rw [← Real.log_sqrt hDpos.le, Real.exp_neg,
+        Real.exp_log (Real.sqrt_pos.mpr hDpos)] at he
+      simpa only [one_div, neg_mul] using he
+    apply le_trans ?_ hEge
+    apply (div_le_div_iff₀ hDpos (Real.sqrt_pos.mpr hDpos)).2
+    have hle : (Nat.sqrt D : ℝ) ≤ Real.sqrt (D : ℝ) := Nat_sqrt_le_real_sqrt D
+    have hmul := mul_le_mul_of_nonneg_right hle (Real.sqrt_nonneg (D : ℝ))
+    rw [Real.mul_self_sqrt hDpos.le] at hmul
+    simpa only [one_mul] using hmul
+  have hax := hN₀ D hN
+  rw [axer_M1U_natCast D, axer_invSum_eq_div D hD1]
+  calc
+    |(1 + axerFracSum D) / (D : ℝ)| = |1 + axerFracSum D| / (D : ℝ) := by
+      rw [abs_div, abs_of_pos hDpos]
+    _ ≤ (1 + |axerFracSum D|) / (D : ℝ) := by
+      apply div_le_div_of_nonneg_right _ hDpos.le
+      simpa using abs_add_le (1 : ℝ) (axerFracSum D)
+    _ = (1 : ℝ) / (D : ℝ) + |axerFracSum D| / (D : ℝ) := by ring
+    _ ≤ (1 : ℝ) / (D : ℝ) +
+        ((Nat.sqrt D : ℝ) + 8 * (C + 1) * (D : ℝ) *
+          Real.exp (-c * Real.sqrt (Real.log (Nat.sqrt D : ℝ))) * (1 + Real.log (D : ℝ))) /
+          (D : ℝ) :=
+      add_le_add le_rfl (div_le_div_of_nonneg_right hax hDpos.le)
+    _ = (1 : ℝ) / (D : ℝ) + (Nat.sqrt D : ℝ) / (D : ℝ) +
+        8 * (C + 1) * ((1 + Real.log (D : ℝ)) *
+          Real.exp (-c * Real.sqrt (Real.log (Nat.sqrt D : ℝ)))) := by
+      field_simp [ne_of_gt hDpos]
+      ring
+    _ ≤ Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) +
+        Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) +
+        8 * (C + 1) * Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by
+      gcongr
+    _ = (8 * (C + 1) + 2) * Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) := by ring
+
+/-- **Theorem 3.19**: the Möbius reciprocal sum has exponential decay in `√log U`. -/
+lemma M1U_exp_decay :
+    ∃ c C x₀ : ℝ, 0 < c ∧ 0 < C ∧ 1 ≤ x₀ ∧
+      ∀ U : ℝ, x₀ ≤ U →
+        |M1U U| ≤ C * Real.exp (-c * Real.sqrt (Real.log U)) := by
+  obtain ⟨c, C, x₀, hc, hC, hx₀, hbound⟩ := M1U_exp_decay_nat
+  refine ⟨c * Real.sqrt 2 / 4, C, max x₀ 2, by positivity, hC,
+    le_trans hx₀ (le_max_left _ _), ?_⟩
+  intro U hU
+  have hU2 : (2 : ℝ) ≤ U := le_trans (le_max_right _ _) hU
+  have hUpos : (0 : ℝ) < U := by linarith
+  have hU1 : (1 : ℝ) ≤ U := by linarith
+  have hlogU : 0 ≤ Real.log U := Real.log_nonneg hU1
+  let D : ℕ := Nat.ceil U
+  have hUD : U ≤ (D : ℝ) := Nat.le_ceil U
+  have hx₀D : x₀ ≤ (D : ℝ) := le_trans (le_trans (le_max_left _ _) hU) hUD
+  have harg : -(c / 2) * Real.sqrt (Real.log (D : ℝ)) ≤
+      -(c * Real.sqrt 2 / 4) * Real.sqrt (Real.log U) := by
+    have hsqrt2 : Real.sqrt 2 ≤ (2 : ℝ) := by
+      nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
+    have hcoef : c * Real.sqrt 2 / 4 ≤ c / 2 := by
+      nlinarith [mul_le_mul_of_nonneg_left hsqrt2 hc.le]
+    have hlog : Real.log U ≤ Real.log (D : ℝ) := Real.log_le_log hUpos hUD
+    have hsqrt : Real.sqrt (Real.log U) ≤ Real.sqrt (Real.log (D : ℝ)) := Real.sqrt_le_sqrt hlog
+    have hmul := mul_le_mul_of_nonneg_left hsqrt (show 0 ≤ c / 2 by positivity)
+    simpa only [neg_mul] using
+      neg_le_neg ((mul_le_mul_of_nonneg_right hcoef (Real.sqrt_nonneg _)).trans hmul)
+  have hexp : Real.exp (-(c / 2) * Real.sqrt (Real.log (D : ℝ))) ≤
+      Real.exp (-(c * Real.sqrt 2 / 4) * Real.sqrt (Real.log U)) := Real.exp_le_exp.mpr harg
+  rw [show M1U U = M1U (D : ℝ) by simp [M1U, D]]
+  exact (hbound D hx₀D).trans (mul_le_mul_of_nonneg_left hexp hC.le)

@@ -164,18 +164,6 @@ theorem tildeD_pole_structure (N : ℕ) :
     MeromorphicAt (tildeD31 N) 2 ∧ MeromorphicAt (tildeD33 N) 2 :=
   ⟨tildeD31_meromorphic N 2, tildeD33_meromorphic N 2⟩
 
-/-- Theorem 18.5 (truncated Perron representation): classical unconditional Perron formula
-    (Appendix B.1, Perron 1908) in truncated form (Appendix B.3, Landau 1909) combined with the
-    residue theorem (Cauchy, classical); both are user-approved external axioms. -/
-axiom perron_representation_axiom (N : ℕ) :
-    natBigO (fun N : ℕ => ‖V31 N - (1 / (2 * Real.pi * Complex.I)) * D31 N 2 * residuePhi N 2‖)
-         (fun N : ℕ => (N : ℝ) * paramP N)
-
-theorem perron_representation (N : ℕ) :
-    natBigO (fun N : ℕ => ‖V31 N - (1 / (2 * Real.pi * Complex.I)) * D31 N 2 * residuePhi N 2‖)
-         (fun N : ℕ => (N : ℝ) * paramP N) := by
-  exact perron_representation_axiom N
-
 /-- Oscillatory integral: `|∫_a^b sin x / x| ≤ 2/a` for `0 < a ≤ b`. -/
 lemma integral_sin_div_le (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
     |∫ x in a..b, Real.sin x / x| ≤ 2 / a := by
@@ -2972,6 +2960,25 @@ theorem mellin_dictionary_power (ρ s : ℂ) (hs : 1 + ρ.re < s.re) :
     exact Complex.one_cpow _
   rw [h0, h1, sub_zero]
   rw [show s - 1 - ρ + 1 = s - ρ by ring]
+
+/-- The truncated Mellin power dictionary on `[1/N,1]`, including its boundary term. -/
+theorem mellin_dictionary_power_interval (N : ℕ) (a : ℝ) (s : ℂ)
+    (hs : a < s.re) :
+    ∫ t in ((N : ℝ)⁻¹)..1, ((t : ℝ) : ℂ) ^ (s - 1 - (a : ℂ)) =
+      (1 - (N : ℂ) ^ ((a : ℂ) - s)) / (s - (a : ℂ)) := by
+  have hr : -1 < (s - 1 - (a : ℂ)).re := by simp; linarith
+  rw [integral_cpow (Or.inl hr)]
+  have harg : (N : ℂ).arg ≠ Real.pi := by
+    rw [Complex.natCast_arg]
+    exact (ne_of_gt Real.pi_pos).symm
+  have hlow : (((N : ℝ)⁻¹ : ℝ) : ℂ) ^ (s - 1 - (a : ℂ) + 1) =
+      (N : ℂ) ^ ((a : ℂ) - s) := by
+    push_cast
+    rw [Complex.inv_cpow _ _ harg,
+      show s - 1 - (a : ℂ) + 1 = s - (a : ℂ) by ring,
+      show (a : ℂ) - s = -(s - (a : ℂ)) by ring, Complex.cpow_neg]
+  rw [hlow, show s - 1 - (a : ℂ) + 1 = s - (a : ℂ) by ring]
+  simp
 
 lemma integrable_norm_gamma (s : ℂ) (hs : 0 < s.re) :
     IntegrableOn (fun t : ℝ => ‖((t : ℝ) : ℂ) ^ (s - 1)

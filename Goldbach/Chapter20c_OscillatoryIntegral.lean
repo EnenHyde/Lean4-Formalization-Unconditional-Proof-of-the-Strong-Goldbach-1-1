@@ -16,7 +16,7 @@ Paper objects:
 This file **proves** the phase rewrite and Lemma 20.6.4.8a (in the sharp form
 `≥ log N`). The double-integral size bound is the named axiom
 `oscillatory_integral_2d_bound` (partition-of-unity IBP + discretization are out
-of scope; same honesty convention as `perron_representation_axiom`).
+of scope; same honesty convention as `Vmin_31_perron_axiom`).
 -/
 
 open Filter MeasureTheory
