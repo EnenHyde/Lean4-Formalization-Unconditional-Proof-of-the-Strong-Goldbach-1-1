@@ -10016,3 +10016,58 @@ Theorem 17.11 需要把 `R(k) = Σ_{m+n=N+k}Λ(m)`（即 `(Λ*Λ)(N+k)`，原文
 - 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`686c88c`）。
 - 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
 - 下一轮起执行 §338 的四步（不再另寻路线）。
+
+## 341. Round 374（核 `ε_M` 的原文出处；确认下一步砖的确切形式）
+
+### 一、原文对 `ε_M` 的**唯一**描述（§15.3 Step 4，字符 152688）
+
+> "The difference `D_{1,1} − D̃_{1,1}` is estimated in the k-domain by the same dictionary of
+> Proposition 18.4b: the effective error in Lemma 15.7a comes entirely from the U-truncation
+> (`M₁(U) ≪ e^{−c√log U} = e^{−cL^{1/8}/√2}`, `Σ_{d≤U} μ(d)log d/d = −1 + O(e^{−cL^{1/8}})`),
+> with error coefficients `ε_M ≪ M·L^{O(1)}·e^{−cL^{1/8}/√2}` (`M = N+k`),
+> and **main structure of type `M₁(U)[(N+k)log(N+k) − (N+k)]`**;
+> together with the weighted finite-truncation bound of Lemma 18.7a
+> `|Σ_{|k|≤N} κ(k)(N+k)log^j(N+k)| ≪ (N/P)L^{O(1)}` (`j = 0,1`)
+> and `UPL^{O(1)} = o(N/L)`:
+> `|Σ_k κ(k)ε_k| ≪ |M₁(U)|·(N/P)L^{O(1)} + UPL^{O(1)} = o(N/L)`."
+
+**原文没有给出 `ε_M` 的displayed 公式**，只有上面这段描述。所以 Lean 里必须自己把
+`ε_M = c_M + M/L − c₃` 化成"主结构 + 误差"两块，且两块的分界必须使：
+- 主结构 `≪ M₁(U)[(N+k)log(N+k)−(N+k)]` 型 ⇒ 走加权 κ-界得 `|M₁|(N/P)L^{O(1)}`；
+- 误差 `≪ U·L^{O(1)}` 型 ⇒ 走 `Σ|κ|` 得 `UPL^{O(1)}`。
+
+### 二、Lean 侧现有的精确分解（`D11DiagR_main_rewrite`，Ch18c:1742）
+
+```
+c_M = M₁(U)·Σ_{n∈s.filter(T+1≤M−n)} lam1MainCore(M−n)·ρ_n
+    − (B(U)+M₁(U))·Σ_{n∈s.filter(T+1≤M−n)} ρ_n
+    + [差值项] + [小 u 项]                                    （D11DiagR_split, Ch18c:1512）
+```
+其中 `lam1MainCore(u) = log u + (u−1)log(u/(u−1))`，`lam1_main_eq`(Ch18c:1390) 给出
+`Λ₁^main(u) = M₁·core(u) − (B+M₁)`；`eventually_vaughanLambda1_main_decomp`(Ch18c:1290) 给出
+`Λ₁(u) = Λ₁^main(u) + (E₁−E₂)`，`|E₁|,|E₂| ≤ 12U(1+log(u+2))`。
+
+**与原文对齐的关键差异（必须解决的那一步）**：
+- 原文主结构是 `M₁·[M log M − M]`（只依赖 `M = N+k`）；
+- Lean 里是 `M₁·Σ_n core(M−n)ρ_n − (B+M₁)·Σ_n ρ_n`（`ρ` 的卷积）。
+两者对等要靠 **Abel/前缀和** 把 `Σ_n core(M−n)ρ_n` 用 `Σ_{n≤u}Λ₁(n) = u + o(u)`（Lemma 15.7a，
+Lean 已有 `sum_vaughanLambda1_eq`）与 `Σ_n ρ_n = R` 重排为 `M log M − M` 型。
+
+**这是下一轮的第一块砖**：
+```
+lemma D11DiagR_main_abel_form (N M) :
+  M₁·Σ_n core(M−n)ρ_n − (B+M₁)·Σ_n ρ_n
+    = M₁·(M·log M − M) + (误差型)
+```
+误差型的界要在 `U·L^{O(1)}` 级（而不是 `U·L·R` 级），这需要把 `ρ_n` 的权重按
+`Σ_n ρ_n = R` 与 `Σ_n ρ_n log(N/n)` 等**独立算清**（而这些正是 r325–r334 已建立的 ρ-和恒等式）。
+
+### 三、本轮错误（0 处代码；方法层）
+
+- 原文 `ε_M` 无 displayed 公式，说明"主结构/误差"的分界是**证明者自己选的**；
+  我必须选一个既能被 Lean 现有引理支撑、又满足原文两项量级的分解。
+- 之前误以为可直接套用原文的 `M₁[M log M − M]`；实际必须先用 ρ-和恒等式做 Abel 重排。
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`7f2a715`）。
+- 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
