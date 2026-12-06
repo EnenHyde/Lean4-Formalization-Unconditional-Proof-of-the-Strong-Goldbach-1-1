@@ -8257,3 +8257,34 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 303. Round 335 (误差项界：**发现可复用资产**；`integral_mono_on` 参数顺序坑)
+
+### 本轮侦察结论（重要，避免重复造轮子）
+
+误差项 `E_total = E(x)log(N/x) + ∫_2^x E(t)/t dt`（`E = π − li`）的界只需要两类事实，
+而仓库**已备**：
+
+| 所需 | 仓库已有 |
+|---|---|
+| `t ↦ e^{−c√log t}` 单调递减 | **`axer_exp_neg_sqrt_log_antitone`**（`AxerM1U.lean:312`） |
+| 高段积分 `∫_{√x}^{x} e^{−c√logt}·(权) ≤ e^{−c√(logN/2)}·N` | **`exp_neg_sqrt_log_high_block`**（`Chapter9:556`），证明结构可照搬（把权 `1/log²` 去掉更简单） |
+| `x e^{−c√log x} → 0` 型比较 | `axer_tendsto_exp_neg_c_sqrt_log_mul`（`AxerM1U.lean:274`）、`axer_tendsto_exp_neg_c_sqrt_log_sqrt_mul`（:361） |
+| `|π(t) − li(t)| ≤ C t e^{−c√logt}` | `primeCount_li_error_real`（`Chapter9:3692`） |
+
+**结论**：`E_total` 的界 = 「高段用单调衰减（照搬 Ch9:556）」+「低段 `≤ √x`」+「`√x ≤ x e^{−c√logx}`（大 x）」，
+不需要新 PNT，全部原料已就位。
+
+### 本轮踩到的 LEAN 坑（**第 3 次 `positivity`/参数顺序类**）
+
+1. `Real.sqrt_pos.mpr` 与 `linarith` 组合时，`Set.uIcc` 的成员分解是 `min ≤ t ≤ max`，
+   **必须先 `rw [Set.uIcc_of_le h] at ht`** 再用 `ht.1` 做 `linarith`；
+2. **`intervalIntegral.integral_mono_on` 的参数顺序**不是 `(hab) (hfi) (hgi) (hmono)`，
+   我把 `filter_upwards` 放错槽位导致 `Type mismatch`；
+   **下轮先 `#check @intervalIntegral.integral_mono_on` 抄准确签名再写**（本轮教训）；
+3. `MeasureTheory.ae_restrict_mem` 需要用 `(s := ...)` 显式给出集合。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+- 本轮为侦察轮（无新增引理入库）；下轮先 `#check` 三个签名后一次写成 `integral_exp_neg_sqrt_log_high_block`。
