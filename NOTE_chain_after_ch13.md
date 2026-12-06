@@ -7917,3 +7917,33 @@ theorem sum_rhoSeq_asymptotic :
 
 - 0 sorry / 7 公理；95 模块/96 文件/125,477 行；全量编译绿（8800 jobs）。
 - 本轮为"锁定奠基输入"轮（无新 Lean 代码）；下一轮直接实现 `sum_rhoSeq_second_order`。
+
+## 293. Round 325 (ρ-和的代数基础：`S(x)=(logN·π(x)−θ(x))/logN`)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 8800 jobs 通过）
+
+| 引理 | 内容 |
+|---|---|
+| `sum_rhoSeq_eq_weight_sum` | `Σ_{n∈Icc 1 x} ρ_n = Σ_{p≤x} weight N p`（ρ 在非素数为 0） |
+| **`sum_rhoSeq_eq_theta_form`** | **`S(x) = (logN·π(x) − θ(x)) / logN`**，其中 `π(x)=#{p≤x}`、`θ(x)=chebyshevTheta x` |
+
+这是 r324 锁定的奠基引理（Remark 18.2a）的**代数前置**：把 ρ-和表成 `θ` 与素数的显式组合。
+下一轮把 `thetaError_bound`（`θ(x)=x+O(x e^{−c√logx})`）经 Abel/分部求和代入，得到
+`S(x) = (x/L)(log(N/x)+1)/L·(1+O(e^{−c√L}))`，即 `sum_rhoSeq_second_order`。
+
+### 路线回顾（r323–r325 已锁定）
+
+* V11 采用**系数路线**（仓库 `D11DiagR_split/main_rewrite/diff/small` 已齐）；
+* 唯一地基 = `sum_rhoSeq_second_order`（ρ-和的二阶 PNT），原料 `thetaError_bound`(Ch9:522) 已备；
+* 本轮完成其代数分解（θ 形式）；下一轮完成 PNT 代入。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs）。
+- 已推送镜像。
+
+### 本轮犯错（3 次）
+
+- `Real.log_div` 的两个参数是 `x ≠ 0`、`y ≠ 0`（不是正性 `0<x`），需 `.ne'`；
+- `Σ_{s} (1:ℝ)` 与 `↑(s.card)` 是不同项（`ring` 不能直接消），需 `Finset.sum_const+nsmul_eq_mul+mul_one` 先转成 card；
+- 内联 `show … from by rw […]` 跨行写法触发 `unexpected token ']]'`，改为 `have … := by …` 再 `rw`。

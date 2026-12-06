@@ -3897,4 +3897,57 @@ lemma abs_kappa_pointwise_le_one (N : ℕ) (k : ℤ) : |kappa N k| ≤ 1 := by
   rw [kappaComplex_eq_kappa] at h
   rwa [Complex.norm_real, Real.norm_eq_abs] at h
 
+/-! ## V11 Step-4 foundation: rho-sum expressed via theta and pi (r325) -/
+
+/-- `Σ_{n∈Icc 1 x} ρ_n = Σ_{p≤x} weight N p` (the `ρ`-sum over primes). -/
+lemma sum_rhoSeq_eq_weight_sum (N x : ℕ) :
+    (∑ n ∈ Finset.Icc 1 x, rhoSeq N n)
+      = ∑ n ∈ (Finset.range (x + 1)).filter (fun n : ℕ => n.Prime), weight N n := by
+  unfold rhoSeq
+  rw [← Finset.sum_filter]
+  congr 1
+  ext n
+  simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_range]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, hp⟩
+    exact ⟨by omega, hp⟩
+  · rintro ⟨hlt, hp⟩
+    exact ⟨⟨Nat.le_trans (by norm_num) hp.two_le, by omega⟩, hp⟩
+
+/-- The `ρ`-weighted prime sum `S(x) = Σ_{p≤x} ρ_p` equals `(log N · π(x) − θ(x)) / log N`. -/
+lemma sum_rhoSeq_eq_theta_form (N x : ℕ) (hN : 1 < N) :
+    (∑ n ∈ Finset.Icc 1 x, rhoSeq N n)
+      = (1 / logN N) *
+          ((logN N) * (∑ n ∈ (Finset.range (x + 1)).filter (fun n : ℕ => n.Prime), (1 : ℝ))
+            - chebyshevTheta (x : ℝ)) := by
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast hN)
+  have hLne : logN N ≠ 0 := ne_of_gt hLpos
+  rw [sum_rhoSeq_eq_weight_sum]
+  have hweight : ∀ n ∈ (Finset.range (x + 1)).filter (fun n : ℕ => n.Prime),
+      weight N n = (logN N - Real.log (n : ℝ)) / logN N := by
+    intro n hn
+    have hp : n.Prime := (Finset.mem_filter.mp hn).2
+    have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hp.pos
+    unfold weight logN
+    have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    rw [Real.log_div hNposR.ne' hnpos.ne']
+  rw [Finset.sum_congr rfl (fun n hn => hweight n hn)]
+  rw [← Finset.sum_div]
+  rw [Finset.sum_sub_distrib]
+  rw [Finset.sum_const, nsmul_eq_mul]
+  have hθ : (∑ n ∈ (Finset.range (x + 1)).filter (fun n : ℕ => n.Prime), Real.log (n : ℝ))
+      = chebyshevTheta (x : ℝ) := by
+    unfold chebyshevTheta
+    congr 1
+    rw [Nat.floor_natCast]
+  rw [hθ]
+  have hcard : (∑ n ∈ (Finset.range (x + 1)).filter (fun n : ℕ => n.Prime), (1 : ℝ))
+      = (((Finset.range (x + 1)).filter (fun n : ℕ => n.Prime)).card : ℝ) := by
+    rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+  rw [hcard]
+  rw [div_eq_mul_inv, sub_mul, mul_comm]
+  ring
+
 end
