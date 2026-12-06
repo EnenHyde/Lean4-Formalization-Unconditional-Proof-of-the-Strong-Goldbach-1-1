@@ -7325,3 +7325,43 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 - 0 sorry / 7 公理；72 模块/73 文件/**98,388 行**；全量编译绿（8776 jobs）；
 - V11：砖 1、砖 2（完整）、砖 3a、砖 3b 已入包；剩砖 3 收尾、砖 4（`F1` 分解 + L² 界）、砖 5（C-S + 删公理）。
+
+## 279. Round 310 (**砖 3 完成**: 逐点 `‖Φ_d(α)‖ ≤ 2log(N+1)/‖dα‖`)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+**`norm_Phi_d_le_minorArcs'`**（原文 (15.3) 的严格版本）：
+
+```
+‖Phi_d N d α‖ ≤ 2·log(N+1) / distToInteger(dα)      (α ∈ 𝔪, 1 ≤ d ≤ P)
+```
+
+证明链（全部用已证组件）：
+1. `Phi_d_eq_pow_sum`(r308)：`Φ_d = Σ_{k≤M} log k · z^k`，`z = e(dα)`；
+2. `Complex.re_sum`/`im_sum` + `Complex.re_ofReal_mul`/`im_ofReal_mul`：
+   实部/虚部各为 log 加权和 `Σ (z^k).re · log k`；
+3. 部分和界 `|Σ_{k≤j}(z^k).re| ≤ ‖Σ_{k≤j}z^k‖ ≤ 2/‖1−z‖`（`Complex.abs_re_le_norm` + r303 几何界）；
+4. **`abs_sum_mul_log_le`**(r309) ⇒ `|Re Φ|, |Im Φ| ≤ 4log(N+1)/‖1−z‖`；
+5. `Complex.norm_le_abs_re_add_abs_im` ⇒ `‖Φ‖ ≤ 8log(N+1)/‖1−z‖`；
+6. `‖1−z‖ ≥ 4·distToInteger(dα)`（r302）+ `z ≠ 1`（Ch18 `e_ne_one_of_distToInteger_pos` + r304）
+   ⇒ `‖Φ‖ ≤ 2log(N+1)/distToInteger(dα)`。
+
+### V11 剩余（2 块砖，预计 2 轮）
+
+1. **砖 4（r311）**：`F1 = Σ_{d≤U}μ(d)Φ_d`（换序，`vaughanLambda1` 定义 + `exp_sum_convolution`/`D11` 展开），
+   `∫_𝔪|F1|² ≤ U·Σ_{d≤U}∫_𝔪|Φ_d|² ≤ U²·(2log(N+1))²·2Q`（r307 + 本轮），
+   且 `U²Q L²/N = e^{L^{1/8}}·N e^{−L^{1/4}}L²/N = e^{L^{1/8}−L^{1/4}}L² → 0`；
+2. **砖 5（r312）**：`Cauchy–Schwarz` 组装 `‖V11‖/(N/L) ≤ √(3A/N)/√L → 0`
+   （`V11 = ∫_𝔪 F1E1`，已证 sharp `‖E1‖₂² ≤ 3N/L³`）⇒ **删除 `Vmin_11_o_of_NL`**。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件/**98,505 行**；全量编译绿（8776 jobs）；
+- V11：砖 1、砖 2（完整）、砖 3（完整）已入包。
+
+### 本轮犯错统计（7 次）
+
+- `Complex.re_mul`/`im_mul` 不存在（正确：`Complex.re_ofReal_mul`/`im_ofReal_mul`）；
+- `div_le_div_iff` 不存在（改用 `div_le_iff₀`/`le_div_iff₀` + 显式乘法）；
+- `field_simp` 已关闭目标后再 `ring_nf` ⇒ "No goals"；
+- `linarith` 对 `8L/A` 与 `4L/A + 4L/A` 的归一化失败 ⇒ 改显式 `calc` + `add_le_add` + `ring`。

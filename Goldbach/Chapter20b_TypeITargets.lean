@@ -3213,4 +3213,121 @@ lemma abs_sum_mul_log_le {a : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
     have hTV' := mul_le_mul_of_nonneg_left hTV hC
     nlinarith
 
+/-! ## V11 closure, Brick 3 complete: pointwise bound on Φ_d over the minor arcs (r310) -/
+
+/-- **Brick 3 (finished)**: pointwise bound on the minor arcs,
+`‖Phi_d(α)‖ ≤ 2·log(N+1)/‖dα‖` (paper (15.3)). -/
+lemma norm_Phi_d_le_minorArcs' (N d : ℕ) (hN : 0 < N) (hd : 0 < d)
+    (hdP : (d : ℝ) ≤ paramP N) {α : ℝ} (hα : α ∈ minorArcs N) :
+    ‖Phi_d N d α‖ ≤ 2 * Real.log ((N : ℝ) + 1) / distToInteger ((d : ℝ) * α) := by
+  set z : ℂ := e ((d : ℝ) * α) with hz
+  set M : ℕ := N / d with hM
+  have hdistpos : 0 < distToInteger ((d : ℝ) * α) :=
+    distToInteger_mul_pos_of_mem_minorArcs N d hN hd hdP hα
+  have hz1 : z ≠ 1 := by
+    have h := e_ne_one_of_distToInteger_pos ((d : ℝ) * α) hdistpos
+    simpa [hz] using h
+  have hden : 0 < ‖1 - z‖ := by
+    rw [norm_pos_iff]
+    intro h0
+    apply hz1
+    linear_combination -h0
+  have hC : 0 ≤ 2 / ‖1 - z‖ := by positivity
+  have hlogN1 : 0 ≤ Real.log ((N : ℝ) + 1) := by
+    apply Real.log_nonneg
+    have : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast (by omega : 1 ≤ N)
+    linarith
+  -- geometric partial-sum bound
+  have hgeo : ∀ j : ℕ, ‖∑ k ∈ Finset.range (j + 1), z ^ k‖ ≤ 2 / ‖1 - z‖ := by
+    intro j
+    have h := norm_geom_range_e_le ((d : ℝ) * α) (by simpa [hz] using hz1) (j + 1)
+    simpa [hz] using h
+  -- real/imaginary parts as log-weighted sums
+  have hre_sum : (Phi_d N d α).re
+      = ∑ k ∈ Finset.range (M + 1), (z ^ k).re * Real.log (k : ℝ) := by
+    rw [Phi_d_eq_pow_sum (N := N) (d := d) (α := α)]
+    rw [Complex.re_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [Complex.re_ofReal_mul]
+    ring
+  have him_sum : (Phi_d N d α).im
+      = ∑ k ∈ Finset.range (M + 1), (z ^ k).im * Real.log (k : ℝ) := by
+    rw [Phi_d_eq_pow_sum (N := N) (d := d) (α := α)]
+    rw [Complex.im_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [Complex.im_ofReal_mul]
+    ring
+  have hre_part : ∀ j : ℕ, |∑ k ∈ Finset.range (j + 1), (z ^ k).re| ≤ 2 / ‖1 - z‖ := by
+    intro j
+    have h1 : (∑ k ∈ Finset.range (j + 1), (z ^ k).re)
+        = (∑ k ∈ Finset.range (j + 1), z ^ k).re := by
+      rw [Complex.re_sum]
+    rw [h1]
+    exact le_trans (Complex.abs_re_le_norm _) (hgeo j)
+  have him_part : ∀ j : ℕ, |∑ k ∈ Finset.range (j + 1), (z ^ k).im| ≤ 2 / ‖1 - z‖ := by
+    intro j
+    have h1 : (∑ k ∈ Finset.range (j + 1), (z ^ k).im)
+        = (∑ k ∈ Finset.range (j + 1), z ^ k).im := by
+      rw [Complex.im_sum]
+    rw [h1]
+    exact le_trans (Complex.abs_im_le_norm _) (hgeo j)
+  -- log bound `log M ≤ log(N+1)`
+  have hlogM : Real.log ((M : ℕ) : ℝ) ≤ Real.log ((N : ℝ) + 1) := by
+    by_cases hM0 : M = 0
+    · rw [hM0]
+      simpa using hlogN1
+    · have hM1 : 1 ≤ M := Nat.one_le_iff_ne_zero.mpr hM0
+      apply Real.log_le_log
+      · exact_mod_cast hM1
+      · have hMN : (M : ℝ) ≤ (N : ℝ) := by
+          have : M ≤ N := Nat.div_le_self N d
+          exact_mod_cast this
+        linarith
+  have hre_bound : |(Phi_d N d α).re| ≤ 2 * (2 / ‖1 - z‖) * Real.log ((N : ℝ) + 1) := by
+    rw [hre_sum]
+    have h := abs_sum_mul_log_le (a := fun k => (z ^ k).re) hC hre_part M
+    calc |∑ k ∈ Finset.range (M + 1), (z ^ k).re * Real.log (k : ℝ)|
+        ≤ 2 * (2 / ‖1 - z‖) * Real.log ((M : ℕ) : ℝ) := h
+      _ ≤ 2 * (2 / ‖1 - z‖) * Real.log ((N : ℝ) + 1) := by
+          apply mul_le_mul_of_nonneg_left hlogM
+          positivity
+  have him_bound : |(Phi_d N d α).im| ≤ 2 * (2 / ‖1 - z‖) * Real.log ((N : ℝ) + 1) := by
+    rw [him_sum]
+    have h := abs_sum_mul_log_le (a := fun k => (z ^ k).im) hC him_part M
+    calc |∑ k ∈ Finset.range (M + 1), (z ^ k).im * Real.log (k : ℝ)|
+        ≤ 2 * (2 / ‖1 - z‖) * Real.log ((M : ℕ) : ℝ) := h
+      _ ≤ 2 * (2 / ‖1 - z‖) * Real.log ((N : ℝ) + 1) := by
+          apply mul_le_mul_of_nonneg_left hlogM
+          positivity
+  -- combine
+  have hnorm : ‖Phi_d N d α‖ ≤ |(Phi_d N d α).re| + |(Phi_d N d α).im| :=
+    Complex.norm_le_abs_re_add_abs_im _
+  have hsum : |(Phi_d N d α).re| + |(Phi_d N d α).im|
+      ≤ 8 * Real.log ((N : ℝ) + 1) / ‖1 - z‖ := by
+    have hk : 2 * (2 / ‖1 - z‖) * Real.log ((N : ℝ) + 1)
+        = 4 * Real.log ((N : ℝ) + 1) / ‖1 - z‖ := by
+      ring_nf
+    rw [hk] at hre_bound him_bound
+    calc |(Phi_d N d α).re| + |(Phi_d N d α).im|
+        ≤ 4 * Real.log ((N : ℝ) + 1) / ‖1 - z‖
+          + 4 * Real.log ((N : ℝ) + 1) / ‖1 - z‖ := add_le_add hre_bound him_bound
+      _ = 8 * Real.log ((N : ℝ) + 1) / ‖1 - z‖ := by ring
+  have hfour : 4 * distToInteger ((d : ℝ) * α) ≤ ‖1 - z‖ := by
+    have := four_mul_distToInteger_le_norm_one_sub_e ((d : ℝ) * α)
+    simpa [hz] using this
+  calc ‖Phi_d N d α‖ ≤ 8 * Real.log ((N : ℝ) + 1) / ‖1 - z‖ := le_trans hnorm hsum
+    _ ≤ 2 * Real.log ((N : ℝ) + 1) / distToInteger ((d : ℝ) * α) := by
+        have hA : 0 < ‖1 - z‖ := hden
+        have hB : 0 < distToInteger ((d : ℝ) * α) := hdistpos
+        rw [div_le_iff₀ hA]
+        have hsplit : (2 * Real.log ((N : ℝ) + 1) / distToInteger ((d : ℝ) * α)) * ‖1 - z‖
+            = 2 * (‖1 - z‖ / distToInteger ((d : ℝ) * α)) * Real.log ((N : ℝ) + 1) := by
+          field_simp
+        rw [hsplit]
+        have hratio : 4 ≤ ‖1 - z‖ / distToInteger ((d : ℝ) * α) :=
+          (le_div_iff₀ hB).mpr hfour
+        nlinarith [hlogN1, hratio]
+
 end
