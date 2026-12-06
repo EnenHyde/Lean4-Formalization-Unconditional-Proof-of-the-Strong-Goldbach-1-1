@@ -9619,3 +9619,48 @@ theorem V11_target_of_le (f : ℕ → ℝ)
 - 下一步：修好 `V11_norm_le_eps_add`（按上述 cast 解法）→ `V11_target_of_eps_sum` → 砖 A′
   （有符号 κ-和，输入：`kappa_smooth_cancellation`、`symPartialSum_kappa_mul_k_eq_zero`、
   `symPartialSum_kappa_abs_le_five_div_paramP`、`C11_abel_form`、`residue_cancellation_11_positive_poles`）。
+
+## 334. Round 367（**无新增引理**：`V11_norm_le_eps_split` 三种写法均卡在 ℂ-cast/形状匹配）
+
+本轮尝试把 `V11_eq_kappa_eps_sub_Phi` 拆成「κ-和 + 两个留数项」的范数不等式，三种写法全部失败，
+无新增已验证代码（Ch20b 仍 5808 行，构建绿，工作树干净）。
+
+### 三种失败写法与诊断
+
+| 写法 | 结果 |
+|---|---|
+| `generalize hA : (∑ …) = A` 后 `rw [hA]` | `generalize` 把 `((N:ℝ)+(k:ℝ) : ℂ)` 抽象成 `↑↑N + ↑↑k`，而目标里是 `↑(↑N + ↑k)` ⇒ `rw` 找不到模式 |
+| `have h1 := norm_add_le (∑ … - …) (…)` + `linarith` | `h1` 里的和式被 elaborating 成 `↑↑N + ↑↑k`，与目标中的 ofReal 形式不同 ⇒ `linarith` 视为不同原子 |
+| 直接 `exact norm_add_le _ _` | `typeclass instance problem is stuck: SeminormedAddGroup ?m` —— 目标 LHS 未被识别为 `‖a + b‖` |
+
+**根因**：`V11_eq_kappa_eps_sub_Phi` 的右侧是
+`(∑ …) - residuePhi N 2 / (logN N : ℂ) + (constC3 : ℂ) * residuePhi N 1`，
+其中 `↑((N:ℝ)+(k:ℝ))` 与 `↑↑N + ↑↑k` 只**命题相等**（`Complex.ofReal_add`），不是 defeq；
+而 `norm_add_le`/`norm_sub_le` 的应用、`linarith` 的原子化都依赖**句法**形状。
+
+### 下一步的确定解法（下轮直接用）
+
+先在**泛型层面**（`a b c : ℂ` 全部显式，避免 typeclass 卡住）证明两个纯范数引理：
+
+```lean
+theorem norm_sub_add_le (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a - b‖ + ‖c‖ := norm_add_le _ _
+theorem norm_sub_add_le' (a b c : ℂ) : ‖a - b + c‖ ≤ ‖a‖ + ‖b‖ + ‖c‖ := by
+  have h1 := norm_sub_add_le a b c
+  have h2 := norm_sub_le a b
+  linarith
+```
+再把 `V11` 的结论**先 `push_cast` 到 `↑↑N + ↑↑k` 形式**（用
+`conv_lhs => push_cast` 或 `simp only [Complex.ofReal_add]`），使目标与 `norm_sub_add_le'`
+的实例在句法上一致，最后 `exact norm_sub_add_le' _ _ _`。
+
+### 本轮错误（3 处，均为同一根因）
+
+1. `generalize` + `rw` 的 cast 形状不匹配；
+2. `linarith` 因 cast 形状不同而把同一项当两个原子；
+3. `norm_add_le _ _` 的隐式类型 `E` 卡住（需显式给出 `a b c : ℂ`）。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5808 行；构建绿（8766 jobs）；工作树干净（`d029232`）。
+- WIP 保留：`D:\_work\wip365_norm_le_eps.lean`、`D:\_work\wip366_norm_le_eps.lean`、
+  `D:\_work\wip367_norm_split.lean`。
+- 备份：r364（第 115 轮）。
