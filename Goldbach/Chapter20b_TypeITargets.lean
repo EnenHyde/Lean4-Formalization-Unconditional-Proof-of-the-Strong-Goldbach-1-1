@@ -4041,4 +4041,56 @@ lemma sum_prime_logN_div_eq_abel (N x : ℕ) :
   congr 1
   exact Finset.sum_congr rfl (fun j _ => by rw [hA j])
 
+/-! ## V11 Step-4: pi-Abel form of the prime log-sum (r328) -/
+
+/-- `π(0) = 0`. -/
+lemma primeCount_zero : primeCount (0 : ℝ) = 0 := by
+  rw [show (0:ℝ) = ((0:ℕ):ℝ) from (Nat.cast_zero).symm]
+  rw [primeCount_eq_sum 0]
+  simp [Nat.not_prime_zero]
+
+/-- The `π`-Abel form (clean, no division by `log j`):
+`Σ_{p≤x} log(N/p) = π(x)·log(N/x) + Σ_{j<x} π(j)·log((j+1)/j)`. -/
+lemma sum_prime_logN_div_eq_pi_abel (N x : ℕ) (hN : 1 < N) :
+    (∑ p ∈ (Finset.range (x + 1)).filter (fun p : ℕ => p.Prime),
+        Real.log ((N : ℝ) / (p : ℝ)))
+      = primeCount (x : ℝ) * Real.log ((N : ℝ) / (x : ℝ))
+        + ∑ j ∈ Finset.range x,
+            primeCount (j : ℝ) * Real.log (((j + 1 : ℕ) : ℝ) / (j : ℝ)) := by
+  set a : ℕ → ℝ := fun k => if k.Prime then (1 : ℝ) else 0 with ha
+  set b : ℕ → ℝ := fun k => Real.log ((N : ℝ) / (k : ℝ)) with hb
+  have ha_sum : ∀ j, (∑ k ∈ Finset.range (j + 1), a k) = primeCount (j : ℝ) := by
+    intro j
+    simp [ha, primeCount_eq_sum j]
+  have habel := abel_sum_range a b x
+  have hleft : (∑ k ∈ Finset.range (x + 1), a k * b k)
+      = (∑ p ∈ (Finset.range (x + 1)).filter (fun p : ℕ => p.Prime),
+          Real.log ((N : ℝ) / (p : ℝ))) := by
+    rw [Finset.sum_filter]
+    exact Finset.sum_congr rfl (fun k _ => by
+      by_cases hk : k.Prime <;> simp [ha, hb, hk])
+  -- pointwise: `π(j)·(b(j+1) − b(j)) = −π(j)·log((j+1)/j)` (both sides vanish at `j = 0`)
+  have hpt : ∀ j : ℕ,
+      primeCount (j : ℝ) * (b (j + 1) - b j)
+        = -(primeCount (j : ℝ) * Real.log (((j + 1 : ℕ) : ℝ) / (j : ℝ))) := by
+    intro j
+    rcases Nat.eq_zero_or_pos j with hj0 | hjpos
+    · subst hj0
+      rw [show ((0:ℕ):ℝ) = (0:ℝ) from by norm_num, primeCount_zero]
+      ring
+    · have hjposR : (0 : ℝ) < (j : ℝ) := by exact_mod_cast hjpos
+      have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+      have hdiff : b (j + 1) - b j = -Real.log (((j + 1 : ℕ) : ℝ) / (j : ℝ)) := by
+        simp only [hb]
+        rw [Real.log_div (by positivity) (by positivity),
+          Real.log_div (by positivity) (by positivity),
+          Real.log_div (by positivity) (by positivity)]
+        ring
+      rw [hdiff]
+      ring
+  rw [← hleft, habel]
+  simp only [ha_sum]
+  rw [Finset.sum_congr rfl (fun j _ => hpt j), Finset.sum_neg_distrib]
+  ring
+
 end

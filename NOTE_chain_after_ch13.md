@@ -8022,3 +8022,34 @@ theorem sum_rhoSeq_asymptotic :
 ### 4. 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 296. Round 328 (ρ-和的 **π-Abel 恒等式**（干净版，无 `log j` 除法奇点）入包)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs** 通过）
+
+| 引理 | 内容 |
+|---|---|
+| `primeCount_zero` | `π(0) = 0` |
+| **`sum_prime_logN_div_eq_pi_abel`** | **`Σ_{p≤x} log(N/p) = π(x)·log(N/x) + Σ_{j<x} π(j)·log((j+1)/j)`**（精确恒等式） |
+
+推导：对 `a_k = 1_{k prime}`、`b_k = log(N/k)` 用 `abel_sum_range`，
+`Σ_{k≤j} a_k = π(j)`（`primeCount_eq_sum`），且
+`b(j+1) − b(j) = −log((j+1)/j)`（`j≥1`；`j=0` 时该项系数 `π(0)=0` 故贡献为 0）。
+
+**为什么比上一版（θ 版）更好**：θ 版 `b(t)=log(N/t)/log t` 在 `t=1` 有 `1/log 1` 的除法奇点（Lean 中为 junk 值），
+而 π 版 `b(t)=log(N/t)` 在 `t=1` 完全正则，且增量 `log((j+1)/j)=log(1+1/j)` 正是 `≈1/j` 的、可与
+`∫ π(t)/t dt` 比较的标准形式。这是 ρ-和二阶 PNT（Remark 18.2a）最自然的离散形式。
+
+### 下一步（r329）
+
+用 `primeCount_li_error_real`（`|π(t)−li t| ≤ C t e^{−c√log t}`，Ch9:3692）代入：
+```
+S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)log(1+1/j) ] + 误差
+```
+再把 `Σ_{j<x} li(j)log(1+1/j)` 与 `∫_2^x li(t)/t dt = li(x)log x − (x−2)` 比较（单调性/积分估计），
+即可得 `S(x) = (1/L)(log N·li(x) − x + 2) + O(x e^{−c√log x})`，进而
+`S(x) = (x/L²)(log(N/x)+1)(1+O(1/L)) + O(x e^{−c√log x})`。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
