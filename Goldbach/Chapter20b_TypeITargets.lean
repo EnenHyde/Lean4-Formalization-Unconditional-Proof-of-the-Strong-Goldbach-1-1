@@ -2773,4 +2773,29 @@ lemma distToInteger_mul_pos_of_mem_minorArcs (N d : ℕ) (hN : 0 < N) (hd : 0 < 
     exact div_pos (by exact_mod_cast hN) (Real.exp_pos _)
   exact lt_of_lt_of_le (by positivity : (0:ℝ) < 1 / paramQ N) h
 
+/-! ## V11 closure, Step 2: periodic substitution for minor-arc integrals (r303) -/
+
+/-- Integral of a `1`-periodic function against `d·α`: `∫₀¹ F(dα)dα = ∫₀¹ F`. -/
+lemma integral_comp_mul_nat_periodic (F : ℝ → ℝ) (hF : Function.Periodic F 1)
+    (hint : ∀ a b : ℝ, IntervalIntegrable F volume a b) (d : ℕ) (hd : 0 < d) :
+    ∫ α in (0:ℝ)..1, F ((d:ℝ) * α) = ∫ β in (0:ℝ)..1, F β := by
+  have hc : (d:ℝ) ≠ 0 := by exact_mod_cast hd.ne'
+  rw [intervalIntegral.integral_comp_mul_left (f := F) hc]
+  have hz : (d:ℝ) * 0 = (0:ℝ) := by ring
+  have hd1 : (d:ℝ) * 1 = (d:ℝ) := by ring
+  rw [hz, hd1]
+  have hper : ∫ x in (0:ℝ)..(d:ℝ), F x
+      = (d : ℤ) • ∫ x in (0:ℝ)..(1:ℝ), F x := by
+    have h := hF.intervalIntegral_add_zsmul_eq (n := (d : ℤ)) (t := 0) hint
+    have hz' : (0:ℝ) + (d : ℤ) • (1:ℝ) = (d:ℝ) := by
+      simp [zsmul_eq_mul]
+    have h1' : (0:ℝ) + (1:ℝ) = (1:ℝ) := by ring
+    rwa [hz', h1'] at h
+  rw [hper]
+  have hsmul : ((d : ℤ) • (∫ x in (0:ℝ)..(1:ℝ), F x) : ℝ)
+      = (d:ℝ) * (∫ x in (0:ℝ)..(1:ℝ), F x) := by
+    simp [zsmul_eq_mul]
+  rw [hsmul, smul_eq_mul]
+  field_simp
+
 end

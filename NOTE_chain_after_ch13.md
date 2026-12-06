@@ -7105,3 +7105,43 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 72 模块 / 73 文件；`Chapter20b` 8766 jobs 构建通过；本轮砖全部入包。
 下一轮从砖 2（周期积分）开始。
+
+## 272. Round 303 (V11 组装：周期换元核心引理完成)
+
+### 1. 本轮入包（`Chapter20b_TypeITargets.lean`）
+
+**`integral_comp_mul_nat_periodic`**：对 **1-周期** 函数 `F`（任意有限区间可积）与 `d ≥ 1`：
+
+```
+∫_0^1 F(d·α) dα = ∫_0^1 F(β) dβ .
+```
+
+证明完全使用 mathlib 已有引理：
+`intervalIntegral.integral_comp_mul_left`（换元 `β=dα`，得到 `d⁻¹·∫_0^d F`）+
+`Function.Periodic.intervalIntegral_add_zsmul_eq`（周期函数整数平移不变性：`∫_0^d F = d·∫_0^1 F`）。
+
+这是 **砖 2**（minor-arc 积分 `∫_𝔪 (distToInteger(dα))^{−2} ≤ 2Q`）的核心换元步骤。
+
+### 2. 砖 2 剩余部分（下一轮，预计 1–2 轮）
+
+1. 定义 `F(β) = 1_{‖β‖ ≥ 1/Q}·‖β‖^{−2}`（1-周期，由 `distToInteger_add_one` 证明）；
+2. `α∈𝔪 ⇒ ‖dα‖ ≥ 1/Q`（已证 `dfold_separation`）⇒
+   `∫_𝔪(distToInteger(dα))^{−2} ≤ ∫_{Icc 0 1} F(dα)`（`setIntegral_mono_set` + 非负性）；
+3. `∫_{Icc 0 1}F(dα) = ∫_0^1 F(dα) = ∫_0^1 F`（本轮引理 + `integral_Icc_eq_integral_Ioc` 桥）；
+4. 计算 `∫_0^1 F`：在 `[0,1]` 上 `distToInteger β = min β (1−β)`（已证 `distToInteger_eq_min_sub`），
+   分 `[0,1/2]`、`[1/2,1]` 两段：
+   `∫₀^1 F = ∫_{1/Q}^{1/2}β^{−2}dβ + ∫_{1/2}^{1−1/Q}(1−β)^{−2}dβ = 2(Q−2) ≤ 2Q`
+   （用已证 `integral_inv_sq`(Ch18:344)）并证明 `F` 的区间可积性（有界 + 可测）。
+
+### 3. 总进度（V11 闭合路线）
+
+- ✅ 砖 1：几何和/`distToInteger` 分离（r302，5 条引理入包）；
+- ✅ 砖 2 核心：周期换元引理（r303，入包）；
+- ⬜ 砖 2 完成：`∫_𝔪(distToInteger(dα))^{−2} ≤ 2Q`；
+- ⬜ 砖 3：Abel 求和逐点 `‖Φ_d(α)‖ ≤ log(N+1)/distToInteger(dα)`；
+- ⬜ 砖 4：`F1 = Σ_{d≤U}μ(d)Φ_d` + `‖F1‖²_{2,𝔪} ≤ 2U²Q L² = o(N)`；
+- ⬜ 砖 5：Cauchy–Schwarz 组装 + 删除 `Vmin_11_o_of_NL`。
+
+### 4. 状态
+
+72 模块/73 文件；`Chapter20b` 8766 jobs 通过；0 sorry、7 公理不变。
