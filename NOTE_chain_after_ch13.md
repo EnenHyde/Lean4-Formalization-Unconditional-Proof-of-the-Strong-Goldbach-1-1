@@ -9107,3 +9107,81 @@ V11 的对应对象里，**"极点层"已经证完**，而且"平滑层"是**显
 - 下一轮：把 V11 精确归约为上面那"一条"（写成 Lean 定理，用 `V11_eq_kappa_eps_sub_Phi` +
   `residue_cancellation_11_positive_poles` + `tendsto_sum_kappa_EdTotal_div_N` 组装），
   使 `Vmin_11_o_of_NL` 与 V31 一样只剩一个显式的严格余项命题。
+
+## 324. Round 357（**自查失职**：NOTE §291/§268 早已给出 V11 收尾清单与步数评估，本轮恢复该清单）
+
+### 一、我的错误
+
+用户指出"不可能，你必然遗漏了很多成果"。核对 NOTE 后确认**用户完全正确**：我此前几轮的"重新侦察/重新评估"
+全都是在重复自己已经做过的工作，而且**漏掉了自己写下的结论**：
+
+| 已有 NOTE 章节 | 内容 |
+|---|---|
+| **§291（原第 323 轮）** | "V11 收尾侦察：**完成路径已彻底厘清**，含精确引理清单" —— 只剩 **3 条组装引理**（砖 A/B/C） |
+| **§268（原第 299 轮）** | 四条内部公理的可完成性评估：**V11 ≈ 15–25 步**（中低风险） |
+| **§282（原第 313 轮）** | **L²/averaging 路线已判定失败**（只能给 `O(N/L)·√L`），必须回到原文 Step-4 ε-字典/轮廓路线 |
+| **§230（原第 261 轮）** | 数值标定：`V11 ≈ 1.1·N/L²·polylog`；**`c_N ≈ 1.3N/L` 与 `∫_𝔐F1E1 ≈ 1.17N/L` 都是 `N/L` 量级** |
+| **§287（原第 318–319 轮）** | `ε_M` 的"地面主形式"分解 + 残差 |
+
+**三条必须立刻纠正的错误说法**（我前几轮说过）：
+
+1. ❌"用 `Vmin_11_of_conv_and_major` 把 V11 归约到 `hconv` + `hmajor`" ——
+   **它的两个假设在数值上是假的**（§230：`c_N ≈ 1.3N/L` 不趋于 `o(N/L)`）。该归约引理**不可用**，
+   组装必须直接用 squeeze 替换公理。
+2. ❌"初等交换求和可闭合" —— §282 已判定 averaging/L² 类路线只能到 `O(N/L)·√L`。
+3. ❌"还缺围道-留数那一步" —— 那一步的**部件已全部证完**（见下表），只差 3 条组装。
+
+### 二、§291 的清单经本轮复核**依然准确**（逐条 grep 验证）
+
+已证部件（全部存在）：
+
+| 部件 | 位置 |
+|---|---|
+| `D11_laplace_mellin`：`D11(s) = (1/Γ)·Mellin[L₁E₁]`（`Re s > 2`） | Ch16:1381 |
+| `tildeD11 = −1/(L(s−2)) + c₃/(s−1)`、`tildeD11Log` | Ch18b:29,34 |
+| `tildeD11_residue_at_two` / `_at_one` | Ch18b:48,78 |
+| `residue_cancellation_11_positive_poles` | Ch18b:386 |
+| `exists_L1t_mul_E1t_asymptotic` | Ch18b:336 |
+| `L1tE1t_mellin_error_integral_bound` / `_delta` / `_log` | Ch18b:1651,1710,1883 |
+| `V11_eq_sum_D11Diag`、`V11_eq_kappa_eps_sub_Phi`、`V11_phiHalf_approx` | Ch20b:1260,1333,1368 |
+| `phiHalfKernelE`（整函数正则化，`Σw_p=0` 消去 `1/s`）、`differentiable_phiHalfKernelE`、`phiHalfWeight_sum_zero`、`phiHalfKernelE_eq_phiHalfKernel` | Ch18c:708,712,728,744 |
+| `vert_eq_rectBoundary`（竖线 = 矩形边界 + 两横线）、`rectBoundary_tildeD11_kernelE` | Ch18c:772,784 |
+| `norm_tildeD11_le`、`norm_tildeD11_horizontal_le` | Ch18c:1042,1057 |
+| `norm_phiHalfKernelE_horizontal_le` | Ch18c:1082 |
+| `D11_phiHalfKernel_perronVert_sum`、`D11_phiHalf_indicator_eq` | Ch18c:264,389 |
+| `D11DiagR_split` / `_main_rewrite` / `_diff_bound` / `_small_bound`、`lam1_main_eq_core`、`lam1MainCore_bounds` | Ch18c:1512,1742,1559,1632,1724,1733 |
+
+### 三、剩余工作（严格按 §291，不换路线）
+
+```
+(0) V11_phiHalf_approx:  2πi·V11 = I·∫_{-T}^{T} D11(c+it)·K(c+it)dt + err,  err → 0        【已证】
+(1) 轮廓移位（D11 整函数）: ∫_{c−iT}^{c+iT} D11·K̃ = ∫_{σ₀−iT}^{σ₀+iT} D11·K̃ + 横线          【vert_eq_rectBoundary 已有】
+(2) 拆 D11 = tildeD11 + (D11 − tildeD11):
+   (a) 极点 → −1/L·Φ(2) + c₃Φ(1) = o(N/L)                                    【已证 residue_cancellation_11_positive_poles】
+   (b) 对数层 + 严格剩余: L1tE1t_mellin_error_integral_bound_log + norm_*_horizontal_le   ← 砖 A / 砖 B
+   (c) 横线两端 (T = N^{1+ε}): norm_phiHalfKernelE_horizontal_le + norm_tildeD11_horizontal_le ← 砖 C
+(3) squeeze ⇒ V11 = o(N/L)，直接替换公理                                       ← 组装
+```
+
+**砖 A** `D11_sub_tildeD11_vert_integral_bound`、**砖 B** `log_layer_contribution_o`、**砖 C** `V11_perron_assembly`。
+
+### 四、修正后的步数评估（不换路线）
+
+| 来源 | 估计 |
+|---|---|
+| §268（原第 299 轮，全量评估） | V11 ≈ **15–25 步** |
+| §291（原第 323 轮，精确清单） | 只剩 **3 条组装引理** ⇒ ≈ **3–6 步** |
+| 实际：第 323 → 357 共 **34 轮** 未按该清单执行（走了 `li`/`E_total` 子路线） | 已消耗 34 轮预算 |
+
+**结论：按 §291 清单严格执行，剩余约 6–12 轮**（砖 A 3–5 轮、砖 B 1–2 轮、砖 C 1–2 轮、组装 1 轮）。
+其中 r349–r354 的 `E_total` 工作**并非白做**：它正是砖 A 中 `D11 − tildeD11` 的对数层/严格剩余的系数侧输入。
+
+### 五、下一轮立即开工
+
+砖 A：`D11_sub_tildeD11_vert_integral_bound`
+= `‖I•∫_{-T}^{T} ((D11 − tildeD11)(c+it))·phiHalfKernelE N (c+it) dt‖`
+ 展开为 `Σ_p phiHalfWeight p · [D11 与 perronNum 的配对 − tildeD11 项]`，
+用 `D11_phiHalfKernel_perronVert_sum` + `L1tE1t_mellin_error_integral_bound_log` 界定。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；无未提交代码改动（本轮为自查+恢复既有清单）。
