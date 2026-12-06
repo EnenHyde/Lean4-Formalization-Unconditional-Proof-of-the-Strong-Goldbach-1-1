@@ -7514,3 +7514,43 @@ c_M = Σ_n Λ1(M−n)ρ_n
 - `field_simp` 后仍余 `↑n = ↑n−1+1`（补 `ring`）；
 - `Real.log_inv` 改写后 `linarith` 需要显式给出 `h`；
 - 最终 `1/(1/y)=y` 的 `rw` 模式不匹配（用 `hone` 先证明再 `rw`）。
+
+## 284. Round 315 (**集成 GitHub 外部 PR #18**：Perron 轮廓机械 27k 行并入，全量编译绿 8800 jobs)
+
+### 集成过程（按用户指示）
+
+1. `git fetch origin pull/18/head:pr18`（PR 分支两个新提交：`123b9b5` 水平衰减界、`a60dfde` Perron 轮廓综合）。
+2. `git merge pr18`：仅 **2 处冲突**——
+   * `Chapter18_PoleCancellation.lean`：PR 删除旧 `perron_representation_axiom`（本仓库早已删除**并留历史注释**）；
+     解决：保留本仓库注释 + PR 新增的 `mellin_dictionary_power_interval` 引理（自动合并已带入，去重复后成功）；
+   * `PerronD31.lean`：PR 在 namespace 内追加 5300 行 + 本仓库在 `end` 之后追加 169 行 V31 major-arc 机械；
+     解决：**并集**（PR 内容在 namespace 内 + `end` + 本仓库新增内容）。
+3. **保守取舍**：PR 基于旧版把 Ch19 拆成 `ZeroResidual + ZeroResidualCore`（579 行）并重写 Ch19；
+   本仓库已把同样内容（含 `zeta_zeros_critical_strip` 证明、`R1_target`）放在 Ch19 = 649 行中，
+   故**保留本仓库 Ch19/Ch21/Ch20c**，删除 PR 的 Core 文件，并把 PR 版 PerronD31 的
+   `import Chapter19_ZeroResidualCore` 改为 `import Chapter19_ZeroResidual`（12 个名字全部已在本仓库 Ch19 中验证）。
+4. 冲突问题 `intervalIntegrable_sinc` 双重声明（Ch12o 三参数版 vs Ch21 两参数版）：
+   把本仓库 Ch21 的版本重命名为 `intervalIntegrable_sinc'`（3 处使用同步更新），PR 模块用 Ch12o 版本。
+5. 全量编译：一次 `0xC0000005` 崩溃（内存/瞬时），重试后 **`Build completed successfully (8800 jobs)`**。
+
+### 集成结果
+
+| 指标 | 集成前 | **集成后** |
+|---|---|---|
+| 模块/文件 | 72 / 73 | **95 / 96** |
+| 代码行数 | 98,601 | **125,006** |
+| 构建 jobs | 8776 | **8800** |
+| sorry | 0 | **0** |
+| 公理 | 7 | **7**（PR 的"消除"的是 `perron_representation_axiom`，本仓库 r110 已删除） |
+
+**PR #18 的实际作用**（据其提交信息核实）：它**没有**消除新的第五条公理——
+`Vmin_31_perron_axiom` 仍保留，只是被约化到 "centeredCoeffWeightedRawLeftRemainder = o(N/L)" 的
+major-arc/effective-PNT 核心；其"消除 perron_representation_axiom"在本仓库更早已完成。
+但 **27k 行 Perron 轮廓机械**（六层极点留数清单、系数加权左右竖线/水平线估计、
+log-Mellin 正则化字典、V31−R1 = 轮廓项 + 原始左剩余 的等价性）是真实的增量资产，
+可用于下一步真正闭合 V31 公理（把 V31 等价地化为一个具体剩余估计，再攻该估计）。
+
+### 状态
+
+- 0 sorry / **7 公理**；95 模块/96 文件/**125,006 行**；全量编译绿（8800 jobs）；
+- 镜像仓库分支 `integrate-pr18` 已合并入 `main` 并推送。

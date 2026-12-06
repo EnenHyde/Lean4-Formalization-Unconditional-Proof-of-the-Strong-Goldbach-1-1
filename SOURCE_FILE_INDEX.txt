@@ -2,7 +2,7 @@ Source file index - English edition, Chapters 1-22
 
     lines  file
   -------  ----
-    932  Goldbach/AxerM1U.lean
+   1139  Goldbach/AxerM1U.lean
    3814  Goldbach/Chapter10_SingularSeries.lean
      60  Goldbach/Chapter11_MajorArcExpansion.lean
     121  Goldbach/Chapter11b_ErrorBounds.lean
@@ -36,8 +36,8 @@ Source file index - English edition, Chapters 1-22
    2672  Goldbach/Chapter16_LaplaceMellin.lean
    1388  Goldbach/Chapter16b_MajorArcDecomp.lean
    1878  Goldbach/Chapter16c_TypeILaplace.lean
-   5086  Goldbach/Chapter17_Ramanujan.lean
-   3138  Goldbach/Chapter18_PoleCancellation.lean
+   5309  Goldbach/Chapter17_Ramanujan.lean
+   3156  Goldbach/Chapter18_PoleCancellation.lean
    1916  Goldbach/Chapter18b_TypeIPoles.lean
    1860  Goldbach/Chapter18c_TypeIPerron.lean
     704  Goldbach/Chapter19_ZeroResidual.lean
@@ -65,16 +65,39 @@ Source file index - English edition, Chapters 1-22
    1090  Goldbach/Chapter9i_Exceptional.lean
     504  Goldbach/Definitions.lean
     541  Goldbach/Literature.lean
-     43  Goldbach/Main.lean
+     47  Goldbach/Main.lean
     856  Goldbach/Mertens.lean
     880  Goldbach/PNTThirdOrder.lean
-   1178  Goldbach/PerronContour.lean
-   3142  Goldbach/PerronD31.lean
+   1970  Goldbach/PerronCenteredContour.lean
+    638  Goldbach/PerronCenteredEstimate.lean
+   2121  Goldbach/PerronCenteredHorizontal.lean
+     71  Goldbach/PerronCenteredKernel.lean
+   1355  Goldbach/PerronCenteredR1.lean
+   1009  Goldbach/PerronCenteredResidue.lean
+    664  Goldbach/PerronCenteredTruncation.lean
+    520  Goldbach/PerronCoefficientContour.lean
+     63  Goldbach/PerronCoefficientDictionary.lean
+   1766  Goldbach/PerronCoefficientError.lean
+    904  Goldbach/PerronCoefficientHorizontal.lean
+   3068  Goldbach/PerronCoefficientKernel.lean
+    446  Goldbach/PerronCoefficientLeft.lean
+   2062  Goldbach/PerronCoefficientWeightedResidue.lean
+   1727  Goldbach/PerronContour.lean
+   8369  Goldbach/PerronD31.lean
+     82  Goldbach/PerronExplicitCoefficients.lean
+    256  Goldbach/PerronLogMellinCoefficient.lean
+    655  Goldbach/PerronLogMellinDictionary.lean
+    542  Goldbach/PerronLogMellinLeftBound.lean
+    348  Goldbach/PerronLogMellinRealCoefficient.lean
+    289  Goldbach/PerronLogMellinRegularized.lean
+    199  Goldbach/PerronProductDecomposition.lean
+   1089  Goldbach/PerronProductSecondClass.lean
+     60  Goldbach/PerronRepresentation.lean
    1221  Goldbach/SumLogSqPrimes.lean
   15122  Goldbach/SwWeighted.lean
     682  Goldbach/TotientSumEstimate.lean
     295  Goldbach/ZetaZeros.lean
      68  Goldbach.lean
   -------  ----
-  98601  total (73 Lean files)
+ 125006  total (96 Lean files)
 
