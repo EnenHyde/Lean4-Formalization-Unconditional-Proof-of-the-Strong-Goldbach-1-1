@@ -9755,3 +9755,61 @@ theorem V11_target_of_eps_sum (g) (hle : ‖Σκ·ε‖ ≤ g) (hg : g/(N/L) →
   输入：`kappa_smooth_cancellation`(Ch17:3841)、`symPartialSum_kappa_mul_k_eq_zero`(Ch18:1586)、
   `symPartialSum_kappa_abs_le_five_div_paramP`(Ch18:1727)、`C11_abel_form`(Ch16:885)、
   `eventually_exists_abs_D11DiagR_sub_main_le`(r362)、`lam1MainCore_*`(r363)。
+
+## 337. Round 370（**结构性纠正**：ε-形式是同义反复；砖 A 的真实形状已确定）
+
+本轮试图"整体构造砖 A"，在写证过程中发现一个必须记录的**结构性事实**。
+
+### 一、`V11 = Σκ·ε − Φ(2)/L + c₃Φ(1)` 只是重排，不构成归约
+
+由 `V11_eq_sum_D11Diag`：`V11 = Σ_k κ(k)·c_{N+k}`（`c_M = D11Diag N M`）。
+而 `ε_M := c_M + M/L − c₃`，故
+```
+Σ_k κ(k)ε_{N+k} = Σ_k κ(k)c_{N+k} + (1/L)Σκ(k)(N+k) − c₃Σκ(k)
+                = V11 + Φ(2)/L − c₃Φ(1)          （用 Φ(2)=Σκ(N+k)、Φ(1)=Σκ）
+```
+于是 `V11 = Σκ·ε − Φ(2)/L + c₃Φ(1)` **等价于 `V11 = V11`**。
+⇒ 上一轮 `V11_target_of_eps_sum`（把目标归约为「`‖Σκ·ε‖ = o(N/L)`」）**并没有真正归约**，
+两者互相等价。这一点必须明确，否则会以为已经推进。
+
+**真实内容**只能来自 `ε_M` 的**逐点/差分结构**：`Σκ·ε` 的小性必须由 `c_M` 与其"模型"
+（`−M/L + c₃`，即 `tildeD11` 的系数）之差的具体形状得出，而不能靠形式重排。
+
+### 二、本轮已确证可用的三条接口（形状精确，下轮直接用）
+
+```lean
+residuePhi_two_eq_kappa_sum (N) : residuePhi N 2 = ∑ k ∈ Icc (2-(N:ℤ)) (N:ℤ), ↑(κ N k) * (↑N + ↑k)
+residuePhi_two_div_N_tendsto_zero : Tendsto (fun N => residuePhi N 2 / ↑N) atTop (nhds 0)
+residuePhi_tendsto_zero (N) : Tendsto (fun N => residuePhi N 1) atTop (nhds 0)
+```
+注意 cast 形状：`↑N + ↑k`（**不是** `↑(↑N + ↑k)`）；`Finset.sum_div` 的方向是 `Σ (f/a) → (Σ f)/a`，
+因此要把 `Σ κ·((N+k)/L)` 化成 `(Σ κ(N+k))/L` 需 `rw [Finset.sum_div]`（正向合并）而非 `←`。
+
+### 三、砖 A 的真实分解（下一轮据此整体构造）
+
+`Σ_M κ(M−N)·ε_M`，其中（r362）`c_M = mainSum(M) + err(M)`：
+```
+Σκ·ε = M₁·Σ_M κ(M−N)Σ_n core(M−n)ρ_n        (i)
+     − (B+M₁)·Σ_M κ(M−N)Σ_n ρ_n              (ii)
+     + (1/L)Σ_M κ(M−N)M  = Φ(2)/L             (iii)  → 由 residuePhi_two_div_N_tendsto_zero 得 o(N/L)
+     − c₃Σ_M κ(M−N)      = −c₃Φ(1)            (iv)   → 需 |Φ(1)| ≤ 5/P (Ch18:1727) 才能压过 L 因子
+     + Σ_M κ(M−N)·err(M)                      (v)
+```
+(iii)(iv) 可独立证掉（(iv) 需要 `symPartialSum_kappa_abs_le_five_div_paramP` 的**速率** `5/P`，
+仅用 `Φ(1) → 0` 不够，因为要乘 `L`）。真正的核心是 (i)(ii)(v)——即 `c_M` 的"模型层"在
+**有符号** κ-权下的抵消，必须用 `kappa_smooth_cancellation`（`|Σ_{|k|≤⌊x⌋}κ| = BigO(P·L²)` 对一切截断）
++ Abel 求和 + `Chapter14d_MertensAbel` 的 Abel 工具。
+
+### 四、本轮错误（5 处，均在写证接口细节上）
+
+1. `residuePhi_two_eq_kappa_sum` 的等式方向是 `residuePhi N 2 = Σ…`，我写了 `.symm` ⇒ 反向；
+2. 求和项的 cast 应写 `(↑N + ↑k)`，写成 `↑(↑N + ↑k)` 不匹配；
+3. `Finset.sum_div` 只能把 `Σ(f/a)` 合并为 `(Σf)/a`，不能反向拆 `Σ κ·(x/L)`；
+4. `‖↑r‖` 的 `rw` 在 `‖logN N‖`（已是 ℝ）上不适用，需先 `push_cast`/分情况；
+5. `tendsto ... .norm.congr'` 后目标里出现 `nhds ‖0‖`，需显式 `simp` 掉 `‖0‖ = 0`。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5859 行（本轮无新增）；构建绿；工作树干净。
+- WIP：`D:\_work\wip369_linear_part.lean`（本轮草稿，含上述错误，仅供下轮参考）。
+- 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
+- 剩余估计：因 ε-归约被证伪，砖 A 的 (i)(ii)(v) 才是实质工作 ⇒ **5–10 轮**；砖 B/C/组装 4–6 轮。
