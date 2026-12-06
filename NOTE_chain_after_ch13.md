@@ -9545,3 +9545,39 @@ lemma lam1MainCore_le_log_two_add {u N : ℕ} (hu : 2 ≤ u) (huN : u ≤ 2*N) :
 ### 状态
 - 0 sorry / 7 公理；95 模块 / 96 文件；构建绿（8766 jobs，exit=0）；工作树干净（0b26880）。
 - **备份逾期**（上次 r351 / 第 107 轮，现第 115 轮）：下轮第一件事建新备份包。
+
+## 332. Round 365（代码轮：**系数侧完成** —— `eventually_abs_D11DiagR_le` 通过）
+
+### 本轮新增（已验证，Ch20b 5787 行，8766 jobs，exit=0，新增 114 行）
+
+```lean
+theorem eventually_abs_D11DiagR_le :
+  ∀ᶠ N, ∃ T, 1 ≤ T ∧ ∀ M, 1 ≤ M → M ≤ 2N →
+    |D11DiagR N M|
+      ≤ (|M1Nat ⌊U⌋₊|·(log 2 + log N + 1) + |BNat ⌊U⌋₊ + M1Nat ⌊U⌋₊|
+          + 24·U·(1+log(N+2)) + 2T·log T) · R,     R = Σ_{n≤N} ρ_n
+```
+
+至此**系数侧完全定量化**：r362 给出「主项 + 两显式误差」的精确分解，r363 给出 `lam1MainCore` 的逐点界，
+本轮给出 `|c_M|` 的**一致绝对界**（`M ∈ [2, 2N]` 统一）。三块拼起来即原文 Prop 18.4b 的系数侧。
+
+### 本轮错误（3 处，均为 Finset 接口细节）
+
+1. `Finset.sum_le_sum_of_subset_of_nonneg` **没有** `s₁/s₂` 参数名（其隐式参数名是 `ι`）；
+2. 该引理第二个参数的类型依赖**具体的 `s₁`**：给 `h3`（`s ⊆ Icc 1 N`）复用在 `s.filter ⊆ …` 上下文里算好的
+   `h1 : ∀ n ∈ Icc 1 N, n ∉ s.filter … → 0 ≤ ρ n` 会 type mismatch ⇒ **必须为每个 `⊆` 单独写一个 `have`**；
+3. 上一轮遗留的 `hcore_sum` 的 `linarith` 缺 `0 ≤ log 2` 已随 r363 的 `hlog2` 一并解决。
+
+**新增规则**：使用 `Finset.sum_le_sum_of_subset_of_nonneg` 时，`s₁` 由**目标**决定，因此每个 `⊆` 关系都要
+配一个**独立的** `∀ x ∈ s₂, x ∉ s₁ → 0 ≤ f x` 假设，不能用别处的同类假设顶替。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5787 行；8766 jobs，exit=0。
+- 备份：r364（第 115 轮），`Goldbach-Ch1-22-Clean-r364-standalone-20261206.zip`，1.48 MB，
+  SHA256 `E07E8ACAFCC4BF1194ADCE63B4FC5A4EB3F23E256B4D3D3182D960953B8A42D1`。
+- 下一步（砖 A′）：有符号 κ-和。输入已齐：
+  `kappa_smooth_cancellation`（Ch17:3841，`|Σ_{|k|≤⌊x⌋}κ| = BigO(P·L²)` 对一切截断一致）、
+  `symPartialSum_kappa_mul_k_eq_zero`（Ch18:1586，一阶零矩精确为 0）、
+  `symPartialSum_kappa_abs_le_five_div_paramP`（Ch18:1727，`|Σκ| ≤ 5/P`）、
+  `C11_abel_form`（Ch16:885）、`Chapter14d_MertensAbel` 的 Abel 工具、
+  以及 `residue_cancellation_11_positive_poles`（极点层已 `o(N/L)`）。

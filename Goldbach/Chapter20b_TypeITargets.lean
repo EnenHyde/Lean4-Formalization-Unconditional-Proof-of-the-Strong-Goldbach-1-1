@@ -5804,4 +5804,123 @@ lemma lam1MainCore_le_log_two_add {u N : ℕ} (hu : 2 ≤ u) (huN : u ≤ 2 * N)
   rw [hlog2N] at hlog_le
   linarith
 
+
+/-! ## V11 Step-4: absolute bound on the diagonal coefficient (r364) -/
+
+set_option maxHeartbeats 1200000 in
+/-- **Absolute bound on the diagonal coefficient** `c_M`. -/
+theorem eventually_abs_D11DiagR_le :
+    ∀ᶠ N : ℕ in Filter.atTop, ∃ T : ℕ, 1 ≤ T ∧ ∀ M : ℕ, 1 ≤ M → M ≤ 2 * N →
+      |D11DiagR N M|
+        ≤ (|M1Nat ⌊vaughanU N⌋₊| * (Real.log 2 + Real.log (N : ℝ) + 1)
+            + |BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊|
+            + 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2))
+            + 2 * (T : ℝ) * Real.log (T : ℝ))
+          * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+  filter_upwards [eventually_exists_abs_D11DiagR_sub_main_le, eventually_gt_atTop 1]
+    with N hmain hNbig
+  have hN1 : 1 < N := hNbig
+  obtain ⟨T, hT, hTb⟩ := hmain
+  refine ⟨T, hT, ?_⟩
+  intro M hM hM2N
+  have hAnn : 0 ≤ ∑ n ∈ Finset.Icc 1 N, rhoSeq N n :=
+    Finset.sum_nonneg (fun n hn => rhoSeq_nonneg N n hn hN1)
+  have hlog2 : (0 : ℝ) ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have hlogN : (0 : ℝ) ≤ Real.log (N : ℝ) := by
+    apply Real.log_nonneg
+    exact_mod_cast (by omega : 1 ≤ N)
+  set s : Finset ℕ := Finset.Icc (max 1 (M - N)) (min N (M - 1)) with hs
+  have hsub : s ⊆ Finset.Icc 1 N := by
+    intro n hn
+    rw [hs, Finset.mem_Icc] at hn
+    rw [Finset.mem_Icc]
+    omega
+  have hrho_le : (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n)
+      ≤ ∑ n ∈ Finset.Icc 1 N, rhoSeq N n := by
+    have h1 : ∀ n ∈ Finset.Icc 1 N,
+        n ∉ s.filter (fun n => T + 1 ≤ M - n) → 0 ≤ rhoSeq N n :=
+      fun n hn _ => rhoSeq_nonneg N n hn hN1
+    have h2 : (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n)
+        ≤ ∑ n ∈ s, rhoSeq N n :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        (fun n hn _ => rhoSeq_nonneg N n (hsub hn) hN1)
+    have h3 : (∑ n ∈ s, rhoSeq N n) ≤ ∑ n ∈ Finset.Icc 1 N, rhoSeq N n :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub
+        (fun n hn _ => rhoSeq_nonneg N n hn hN1)
+    linarith
+  have hcore_sum : |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+        lam1MainCore (M - n) * rhoSeq N n)|
+      ≤ (Real.log 2 + Real.log (N : ℝ) + 1) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+    have hnn : 0 ≤ (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+        lam1MainCore (M - n) * rhoSeq N n) := by
+      refine Finset.sum_nonneg ?_
+      intro n hn
+      have hu2 : 2 ≤ M - n := by
+        have hu : T + 1 ≤ M - n := (Finset.mem_filter.mp hn).2
+        omega
+      exact mul_nonneg (lam1MainCore_nonneg hu2)
+        (rhoSeq_nonneg N n (hsub (Finset.mem_filter.mp hn).1) hN1)
+    rw [abs_of_nonneg hnn]
+    calc (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), lam1MainCore (M - n) * rhoSeq N n)
+        ≤ ∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+            (Real.log 2 + Real.log (N : ℝ) + 1) * rhoSeq N n := by
+          refine Finset.sum_le_sum ?_
+          intro n hn
+          have hu : T + 1 ≤ M - n := (Finset.mem_filter.mp hn).2
+          have hu2 : 2 ≤ M - n := by omega
+          have huM : M - n ≤ 2 * N := le_trans (Nat.sub_le M n) hM2N
+          exact mul_le_mul_of_nonneg_right (lam1MainCore_le_log_two_add hu2 huM)
+            (rhoSeq_nonneg N n (hsub (Finset.mem_filter.mp hn).1) hN1)
+      _ = (Real.log 2 + Real.log (N : ℝ) + 1)
+            * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n) := by
+          rw [Finset.mul_sum]
+      _ ≤ (Real.log 2 + Real.log (N : ℝ) + 1) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) :=
+          mul_le_mul_of_nonneg_left hrho_le (by linarith)
+  set c₁ : ℝ := M1Nat ⌊vaughanU N⌋₊ with hc₁
+  set c₂ : ℝ := BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊ with hc₂
+  set mainSum : ℝ := c₁
+      * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), lam1MainCore (M - n) * rhoSeq N n)
+      - c₂ * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n) with hms
+  have hrho_abs : |(∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n)|
+      ≤ ∑ n ∈ Finset.Icc 1 N, rhoSeq N n := by
+    rw [abs_of_nonneg (Finset.sum_nonneg (fun n hn =>
+      rhoSeq_nonneg N n (hsub (Finset.mem_filter.mp hn).1) hN1))]
+    exact hrho_le
+  have hA := abs_sub_le_abs_add_abs
+    (c₁ * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), lam1MainCore (M - n) * rhoSeq N n))
+    (c₂ * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n))
+  have hb1 : |c₁ * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n),
+        lam1MainCore (M - n) * rhoSeq N n)|
+      ≤ |c₁| * ((Real.log 2 + Real.log (N : ℝ) + 1) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n)) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hcore_sum (abs_nonneg _)
+  have hb2 : |c₂ * (∑ n ∈ s.filter (fun n => T + 1 ≤ M - n), rhoSeq N n)|
+      ≤ |c₂| * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hrho_abs (abs_nonneg _)
+  have hmain_abs : |mainSum|
+      ≤ |c₁| * ((Real.log 2 + Real.log (N : ℝ) + 1) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n))
+        + |c₂| * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+    rw [hms]
+    exact le_trans hA (by linarith)
+  have herr_abs : |D11DiagR N M - mainSum|
+      ≤ (24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2))
+          + 2 * (T : ℝ) * Real.log (T : ℝ)) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+    rw [hms, hc₁, hc₂]
+    exact hTb M hM hM2N
+  have hdec : D11DiagR N M = mainSum + (D11DiagR N M - mainSum) := by ring
+  rw [hdec]
+  calc |mainSum + (D11DiagR N M - mainSum)|
+      ≤ |mainSum| + |D11DiagR N M - mainSum| := abs_add_le _ _
+    _ ≤ (|c₁| * ((Real.log 2 + Real.log (N : ℝ) + 1) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n))
+          + |c₂| * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n))
+        + (24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2))
+            + 2 * (T : ℝ) * Real.log (T : ℝ)) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+        linarith [hmain_abs, herr_abs]
+    _ = (|M1Nat ⌊vaughanU N⌋₊| * (Real.log 2 + Real.log (N : ℝ) + 1)
+          + |BNat ⌊vaughanU N⌋₊ + M1Nat ⌊vaughanU N⌋₊|
+          + 24 * vaughanU N * (1 + Real.log ((N : ℝ) + 2))
+          + 2 * (T : ℝ) * Real.log (T : ℝ)) * (∑ n ∈ Finset.Icc 1 N, rhoSeq N n) := by
+        rw [hc₁, hc₂]; ring
+
 end
