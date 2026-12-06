@@ -3976,4 +3976,69 @@ lemma chebyshevTheta_sub_pred (n : ℕ) :
     rw [h1, h2]
     ring
 
+/-! ## V11 Step-4: theta Abel summation for the prime log-sum (r327) -/
+
+/-- `θ(0) = 0`. -/
+lemma chebyshevTheta_zero : chebyshevTheta (0 : ℝ) = 0 := by
+  unfold chebyshevTheta
+  rw [show ⌊(0:ℝ)⌋₊ = 0 from Nat.floor_zero]
+  rw [show Finset.range (0 + 1) = {0} from Finset.range_one]
+  rw [Finset.filter_singleton]
+  simp [Nat.not_prime_zero]
+
+/-- Telescoping: `Σ_{k≤j} (θ(k) − θ(k−1)) = θ(j)`. -/
+lemma chebyshevTheta_telescope (j : ℕ) :
+    (∑ k ∈ Finset.range (j + 1), (chebyshevTheta (k : ℝ) - chebyshevTheta ((k - 1 : ℕ) : ℝ)))
+      = chebyshevTheta (j : ℝ) := by
+  induction j with
+  | zero =>
+      rw [show Finset.range (0 + 1) = {0} from Finset.range_one, Finset.sum_singleton]
+      rw [show (0 - 1 : ℕ) = 0 from rfl]
+      simp [chebyshevTheta_zero]
+  | succ n ih =>
+      rw [Finset.sum_range_succ, ih]
+      have h : (n + 1 - 1 : ℕ) = n := by omega
+      have h' : ((n + 1 : ℕ) : ℝ) = ((n : ℝ) + 1) := by push_cast; ring
+      rw [h]
+      ring
+
+/-- The `θ`-Abel form of the prime log-sum:
+`Σ_{p≤x} log(N/p) = θ(x)·b(x) − Σ_{j<x} θ(j)·(b(j+1) − b(j))`, where `b(t) = log(N/t)/log t`. -/
+lemma sum_prime_logN_div_eq_abel (N x : ℕ) :
+    (∑ p ∈ (Finset.range (x + 1)).filter (fun p : ℕ => p.Prime),
+        Real.log ((N : ℝ) / (p : ℝ)))
+      = chebyshevTheta (x : ℝ)
+          * (Real.log ((N : ℝ) / (x : ℝ)) / Real.log (x : ℝ))
+        - ∑ j ∈ Finset.range x, chebyshevTheta (j : ℝ)
+            * (Real.log ((N : ℝ) / ((j + 1 : ℕ) : ℝ)) / Real.log ((j + 1 : ℕ) : ℝ)
+              - Real.log ((N : ℝ) / (j : ℝ)) / Real.log (j : ℝ)) := by
+  set b : ℕ → ℝ := fun k => Real.log ((N : ℝ) / (k : ℝ)) / Real.log (k : ℝ) with hb
+  set a : ℕ → ℝ := fun k => chebyshevTheta (k : ℝ) - chebyshevTheta ((k - 1 : ℕ) : ℝ) with ha
+  have habel := abel_sum_range a b x
+  have hA : ∀ j, (∑ k ∈ Finset.range (j + 1), a k) = chebyshevTheta (j : ℝ) := by
+    intro j
+    simpa [ha] using chebyshevTheta_telescope j
+  have hleft : (∑ k ∈ Finset.range (x + 1), a k * b k)
+      = (∑ p ∈ (Finset.range (x + 1)).filter (fun p : ℕ => p.Prime),
+          Real.log ((N : ℝ) / (p : ℝ))) := by
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro k _
+    by_cases hk : k.Prime
+    · have hsub : a k = Real.log (k : ℝ) := by
+        simp only [ha]
+        rw [chebyshevTheta_sub_pred k, if_pos hk]
+      rw [hsub, if_pos hk]
+      simp only [hb]
+      have hk1 : (1 : ℝ) < (k : ℝ) := by exact_mod_cast hk.one_lt
+      have hlognz : Real.log (k : ℝ) ≠ 0 := ne_of_gt (Real.log_pos hk1)
+      field_simp
+    · have hsub : a k = 0 := by
+        simp only [ha]
+        rw [chebyshevTheta_sub_pred k, if_neg hk]
+      rw [hsub, if_neg hk, zero_mul]
+  rw [← hleft, habel, hA x]
+  congr 1
+  exact Finset.sum_congr rfl (fun j _ => by rw [hA j])
+
 end

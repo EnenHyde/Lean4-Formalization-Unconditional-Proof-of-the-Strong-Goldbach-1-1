@@ -7988,3 +7988,37 @@ theorem sum_rhoSeq_asymptotic :
 ### 4. 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 295. Round 327 (θ-Abel 分部求和恒等式入包 + **OOM 崩溃再次实锤**)
+
+### 1. 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs** 通过）
+
+| 引理 | 内容 |
+|---|---|
+| `chebyshevTheta_zero` | `θ(0) = 0` |
+| `chebyshevTheta_telescope` | `Σ_{k≤j} (θ(k) − θ(k−1)) = θ(j)` |
+| **`sum_prime_logN_div_eq_abel`** | **`Σ_{p≤x} log(N/p) = θ(x)·b(x) − Σ_{j<x} θ(j)·(b(j+1) − b(j))`**，`b(t)=log(N/t)/log t`（复用 `PerronD31.abel_sum_range` + r326 `chebyshevTheta_sub_pred`） |
+
+这是 ρ-和二阶 PNT 的**最后一块代数拼图**：把 `Σ_{p≤x}log(N/p)` 表成 θ 的 Abel 形式后，
+代入 `thetaError_bound`（`θ(t)=t+O(t e^{−c√logt})`）即可分离主项
+`x(log(N/x)+1)/L` 与误差项，得到 `sum_rhoSeq_second_order`。
+
+### 2. OOM 崩溃**再次实锤**（这次有对照证据）
+
+- 全量构建在 `Goldbach.PerronCoefficientContour` 处崩溃：`Lean exited with code 3221225477` = `0xC0000005`；
+- 当时系统**可用物理内存仅 1.2 GB**；
+- **对照实验**：同一命令、同一模块，在可用内存 6.1 GB 时**单独构建成功**（8774 jobs）；
+- 随后重跑全量构建 → **`Build completed successfully (8800 jobs)`，exit=0，0 sorry，7 公理**。
+
+⇒ 结论确定：`0xC0000005` 是**内存压力下 Windows 终止 lean**，不是代码/逻辑错误，也不是磁盘故障。
+处理办法：崩溃后**直接重跑**（增量续建）；内存紧张时**单独构建**重模块；不要并行开其它吃内存的程序。
+
+### 3. 构建规范（本轮确立）
+
+* 一律用 `cmd /c "lake.exe build > log 2>&1"`（**直接文件重定向**），不要 `$out = & lake build 2>&1`
+  （后者在"超时转后台"时会造成管道背压、lean 卡死在 write，参见 §294）；
+* 轮询日志文件判断进度，不依赖后台 job 的输出缓冲。
+
+### 4. 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
