@@ -9044,3 +9044,66 @@ Ch19:597 total_residue_o_of_NL；Ch19:338 R1_target；Ch19:656 Vmin_31_target
 ### 状态
 - **0 sorry / 7 公理**；95 模块 / 96 文件；无未提交改动。
 - 下一轮起走"三"的初等路线：先 `li_expansion` ⇒ `li x ≤ 2x/log x + O(1)`，再 `Σ1/log j ≤ O(1)+li(x)`，再 `Σ|ρ| ≪ N/L²`，再 `|Ψ| = O(logN)`，最后峰值估计。
+
+## 323. Round 356（**V31 路线精读**：模板文件 `Chapter19c_V31Difference.lean` 及其对 V11 的含义）
+
+按用户要求"前移 V31 路线"，本轮把 V31 链条的**收尾模板**完整读通了。
+
+### 一、V31 路线的真实终点：`Chapter19c_V31Difference.lean`（892 行）
+
+这是 D31 与 `Ṽ31` 差项的**记帐模板**，结构与 V11 需要的东西一一对应：
+
+| 声明 | 行 | 内容 |
+|---|---|---|
+| `zeroResidueCoeff` | 26 | `Z(M) = Σ_ρ (m_ρ/(Lρ))·M^ρ` |
+| `smoothDiffCoeff` | 31 | **定义式**：`smoothDiffCoeff N M := convDiag N M − Z(M) − ε^{pole}(M)` |
+| `V31_sub_R1_eq_pole_add_smooth` | 47 | `V31 − R1 = Σ_k κ(k)ε^{pole}_{N+k} + Σ_k κ(k)ε^{smooth}_{N+k}` |
+| `Vmin_31_of_pole_and_smooth` | 73 | 两层都 `o(N/L)` ⇒ `V31 − R1 = o(N/L)` |
+| `sum_kappa_epsilonMPole_eq` | 138 | 极点层 κ-和的 6 项显式展开（`Φ(2), Φ(1), Φ'(2), Φ'(1), R1, Σ_ρ Φ(ρ)`） |
+| `poleLayerSum_eq_six` / `poleT1..T6` | 581 | 六项 |
+| `poleE1..poleE6` / `poleMajorant` | 587–601 | 六项的显式 majorant |
+| **`hpole`** | **839** | **极点层 = `o(N/L)`（已无条件证完）** |
+| **`Vmin_31_of_smooth`** | **881** | `V31` 归结为**假设** `hsmooth`：`‖Σ_j κ(j)ε^{smooth}_{N+j}‖/(N/L) → 0` |
+
+**关键结论：V31 路线本身并没有闭合** —— `Vmin_31_perron_axiom`（Ch19:644）依然存在，它等价于 `hsmooth`。
+`smoothDiffCoeff` 是**定义式残差**（`convDiag` 减去极点层与零层），没有显式表达，所以这一层只能作为假设。
+
+### 二、这对 V11 意味着什么（V11 反而**更有利**）
+
+V11 的对应对象里，**"极点层"已经证完**，而且"平滑层"是**显式函数**而不是残差：
+
+- 极点层：`V11_eq_kappa_eps_sub_Phi` 给出 `V11 = Σ_k κ(k)ε_{N+k} − Φ(2)/L + c₃Φ(1)`，
+  而 `residue_cancellation_11_positive_poles`（Ch18b:386）**已经证明** `‖−Φ(2)/L + c₃Φ(1)‖/(N/L) → 0`。
+  ⇒ 对应 `hpole` 的那一半，V11 已完成。
+- 平滑层：V11 的 `ε_M = D11Diag N M + M/L − c₃` **有显式闭式**（r334 精确恒等式）：
+  ```
+  ε_M = (1/L)·li(M)·logN + 2/L + E_total(M)/L − c₃
+  ```
+  于是 `Σ_k κ(k)ε_{N+k} = (1/L)Σκ(k)li(N+k)·logN + (2/L)Φ(1) + (1/L)Σκ E_total − c₃Φ(1)`。
+  - `(1/L)Σκ E_total = o(N)/L` ✓（**r354 `tendsto_sum_kappa_EdTotal_div_N`，本轮之前已证**）
+  - `(2/L)Φ(1)`、`c₃Φ(1)` 均为 `O(1/(PL))` ✓ 极小
+  - **唯一剩余**：`Σ_k κ(k)·li(N+k) = o(N)`。
+
+### 三、为什么"交换求和"这一步也不够（定量障碍）
+
+`li(M) = ∫₂^M dt/log t`，故 `Σ_k κ(k)li(N+k) = ∫₂^{2N} Ψ(t−N)/log t dt`，`Ψ(u)=Σ_{k=u}^N κ(k)`。
+用对称部分和界 `kappa_symPartialSum_le_log_general`（`|Ψ| ≤ 4log(Q/2) ≈ 4logN`）得
+```
+|Σκ(k)li(N+k)| ≤ 4logN · ∫₂^{2N} dt/log t = 4logN·li(2N) ≈ 4logN·(2N/logN) = 8N
+```
+**恰好是 `O(N)`，不是 `o(N)`** —— 差一个常数因子，说明这条粗估**必然不够**，最后一步必须用 `Ψ` 的真实抵消
+（原文即 L2452–L2468 的严格余项字典 / Prop 18.4b）。这也解释了为什么 V31 的同一层只能留作假设。
+
+（附带收获：`|Ψ| = O(logN)` 的形式化仍是可复用的中间成果，且 `r354` 的 `Σκ E_total = o(N)` 是本轮之前就已闭合的一半。）
+
+### 四、本轮错误（1 处，方法层）
+
+- 上一轮提出的"初等交换求和即可闭合"经定量核对**不成立**（见"三"），差常数因子，用户判断正确。
+- 我此前把 `Vmin_11_of_conv_and_major` 的 `hconv/hmajor` 当成"围道缺口"，实际 V11 的缺口是**一条**：
+  `Σ_k κ(k)·li(N+k) = o(N)`（配 r354 已完成的部分）。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；无未提交改动。
+- 下一轮：把 V11 精确归约为上面那"一条"（写成 Lean 定理，用 `V11_eq_kappa_eps_sub_Phi` +
+  `residue_cancellation_11_positive_poles` + `tendsto_sum_kappa_EdTotal_div_N` 组装），
+  使 `Vmin_11_o_of_NL` 与 V31 一样只剩一个显式的严格余项命题。
