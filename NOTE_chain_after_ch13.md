@@ -7178,3 +7178,33 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 - V11 砖 1（r302）、砖 2 核心（r303）、砖 2 辅助（r304）**均已入包**；
 - 预计 r305 完成砖 2 + 砖 3，r306 完成组装并**删除 `Vmin_11_o_of_NL`**；
 - 72 模块/73 文件；`Chapter20b` 8766 jobs；0 sorry、7 公理。
+
+## 274. Round 305 (V11 砖 2：距离函数在两半区间上的显式形式)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，已全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `indicator_distToInteger_eq_half` | `β∈[0,1/2]` 时 `distToInteger β = β`，故 `F(β)=1_{β≥1/Q}β⁻²`（**逐点等式**） |
+| `indicator_distToInteger_eq_second_half` | `β∈[1/2,1]` 时 `distToInteger β = 1−β`，故 `F(β)=1_{1−β≥1/Q}(1−β)⁻²` |
+
+（均用 `distToInteger_eq_min_sub` + `min_eq_left/right`，约 20 行。）
+
+**关键更正**（本轮发现）：第一版我写的是"不等式比较"，但 `distToInteger β = min β (1−β) ≤ β`
+导致 `(dist)⁻² ≥ β⁻²`——方向相反。正确事实是：在 `[0,1/2]` 上 `min = β`，**两者相等**；
+因此砖 2 的分段积分可以走等式（`integral_congr`），比不等式版本简单。
+
+### 砖 2 剩余（r306，预计 1 轮）
+
+1. `∫_0^{1/2}H = ∫_{1/Q}^{1/2}β⁻² = Q−2`（`H(β)=1_{β≥1/Q}β⁻²`；
+   先证 `∫_0^{1/Q}H = 0`，再用 `integral_inv_sq`）；
+2. 由 `indicator_distToInteger_eq_second_half` + `intervalIntegral.integral_comp_sub_left`
+   得 `∫_{1/2}^1 F = ∫_0^{1/2}F`；
+3. `∫_0^1F = 2∫_0^{1/2}F ≤ 2(Q−2) ≤ 2Q`；
+4. 桥：`∫_𝔪(dist(dα))^{-2} ≤ ∫_{Icc 0 1}F(dα) = ∫_0^1F(dα) = ∫_0^1F ≤ 2Q`
+   （`IntegrableOn.of_bound` + `setIntegral_mono_set` + `dfold_separation`）。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件/**98,050 行**；全量编译绿（8776 jobs）；
+- V11 砖 1（r302）、砖 2 核心（r303）、砖 2 辅助（r304）、砖 2 两半等式（r305）均已入包。

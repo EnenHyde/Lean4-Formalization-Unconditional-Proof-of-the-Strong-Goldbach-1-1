@@ -2854,4 +2854,25 @@ lemma measurable_distToInteger_indicator {Q : ℝ} :
   rw [hfun]
   exact h
 
+/-! ## V11 closure, Step 2c: the distance function on the two halves of [0,1] (r305) -/
+
+/-- On the first half `[0,1/2]`: `distToInteger β = β`, hence the minor-arc distance function
+equals `β ↦ 1_{β≥1/Q}·β⁻²`. -/
+lemma indicator_distToInteger_eq_half {Q : ℝ} {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1 / 2) :
+    (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = (if 1 / Q ≤ β then ((β) ^ 2)⁻¹ else 0) := by
+  have hdist : distToInteger β = β := by
+    rw [distToInteger_eq_min_sub β hβ0 (by linarith)]
+    exact min_eq_left (by linarith)
+  rw [hdist]
+
+/-- On the second half `[1/2,1]`: `distToInteger β = 1 − β`. -/
+lemma indicator_distToInteger_eq_second_half {Q : ℝ} {β : ℝ} (hβ0 : 1 / 2 ≤ β) (hβ1 : β ≤ 1) :
+    (if 1 / Q ≤ distToInteger β then ((distToInteger β) ^ 2)⁻¹ else 0)
+      = (if 1 / Q ≤ 1 - β then (((1 - β)) ^ 2)⁻¹ else 0) := by
+  have hdist : distToInteger β = 1 - β := by
+    rw [distToInteger_eq_min_sub β (by linarith) hβ1]
+    exact min_eq_right (by linarith)
+  rw [hdist]
+
 end
