@@ -7000,3 +7000,58 @@ mathlib 有 `RiemannZeta`、`LSeries`、`ZetaZeros`（仅平凡零点/临界带�
 `exists_E1t_abel_asymptotic`：`Σ_{p≤N}ρ_p e^{−pt}` 的主项 `1/(t log(1/t)) − 1/(Lt) + c3` 与严格余项，
 按 t 三段（小/中/高，对应 `theta_error_pointwise_small/mid/high`）分别估计，复用
 `exists_L1tR_abel_asymptotic` 的证明结构（Abel 分解 → 几何和主项 → 误差包络）。
+
+## 270. Round 301 (再次修正：PNT 在本仓库已证；缺口进一步缩小)
+
+用户指出"PNT 本论文 LEAN 源码里已经证了"。复核确认：**此前把 PNT 当作仅有公理是错的**。
+
+### 1. 仓库中已证的 PNT 语料
+
+`Goldbach/Chapter9_PNTSmoothApproximation.lean`（**4621 行**，全部已证）：
+
+* `pnt_error_abel`(:1289)：PNT 误差的 Abel 恒等式界，误差 `N·e^{−c√log N}`；
+* **`smooth_approximation`(:1406)**：`Σ_{n≤N}Λ(n)e(βn) = v N β + O(N e^{−c√logN})`；
+* **`pi_li_error_bound`(:3375)** 与 **`primeCount_li_error_real`(:3692)**：
+  `|π(t) − li(t)| ≤ C·t·e^{−c√log t}`（**有效 PNT，N-次幂节省**）；
+* **`prime_sum_expansion`(:4388)**：`Σ_{p≤N}e(βp) = v/L + Φ₁/L² + Φ₂/L³ + O(N/L⁴)`（三阶，已证）；
+* `transfer_bound`(:3984)、`transfer_identity`(:4338)、`theta_error_low/high_block`(:2750/:2825)、
+  `psi_minus_theta_bound`(:4772)、以及 weight 的 Abel 机件
+  (`weight_abel`(:4449)、`weight_diff_le`(:4473)、`weight_abs_le_one`(:4490)、
+  `weight_e_diff_*`(:4527/:4598/:4685)、`sum_weight_prime_le` 等)。
+
+另：`PNTThirdOrder.lean` 的 `pnt_third_order`(:788)（π 三阶 + θ 误差）、
+`Mertens.lean` 的 Mertens I/II/III、`SumLogSqPrimes.lean` 的 `sum_log_sq_primes_abel` 等均已证。
+
+**结论**：E1t 的渐进不需要新分析——用 `primeCount_li_error_real`（或 `pi_li_error_bound`）
++ 已有 weight Abel 机件做 Abel–Stieltjes 即可；这与 `smooth_approximation` 的证明同构。
+
+### 2. 缺口进一步缩小（declaration 级）
+
+1. `exists_E1t_abel_asymptotic`（E1t 主项 + 严格余项）：**2–3 砖**（模板 = `smooth_approximation`
+   的证明 + `exists_L1tR_abel_asymptotic` 的误差包络形式）；
+2. `exists_L2t_abel_asymptotic`：**1–2 砖**。关键捷径：恒等式 `Λ = Λ1+Λ2+Λ3` 的前缀和给出
+   `Σ_{n≤u}Λ2 = ψ(u) − ΣΛ1(u) − ΣΛ3(u)`，而 ψ（有效 PNT）、ΣΛ1（Ch14b/16c）、ΣΛ3（Lemma 14.10）
+   均已/正在证 ⇒ **无需新建 Λ2 计数**；
+3. `exists_L3t_abel_asymptotic`：**2–3 砖**（输入 = Lemma 14.10 草稿 + Ch16c 的 `sum_range_log_mul_exp_neg_le`
+   等 Abel 引擎）；
+4. **(M2, log part) Mellin 字典**：1–2 砖（Ch18 清单唯一剩余项）；
+5. V11/V21 的 ε-系数界 + κ-加权汇总 + 组装：各 **2–3 砖**（`V11_eq_kappa_eps_sub_Phi`、
+   `residue_cancellation_11_*`、`sum_abs_one_sided_kappa_le` 已在）；
+6. V31 的 `hsmooth`（smoothDiffCoeff 的字典界）：3–6 砖；
+7. Cmin：B1/B2/hFive/hC33 + 九分量：20–40 砖（`Chapter20_FivePiece` 等价链已在，缺的是各分量的估计）。
+
+### 3. 修正后的步数
+
+| 公理 | §269 估计 | **修正估计** |
+|---|---|---|
+| V11 | 8–15 | **5–10 步** |
+| V21 | 10–18 | **5–10 步**（Λ2 前缀和走恒等式捷径） |
+| V31 | 15–30 | **8–18 步** |
+| Cmin | 35–70 | **25–50 步** |
+| 合计 | 70–135 | **约 45–90 步**（剩余预算 449） |
+
+### 4. 下一步（r301 起）
+
+第一砖 `exists_E1t_abel_asymptotic`，输入：`primeCount_li_error_real`（π−li 的 N-次幂误差）、
+`weight_abel`/`weight_diff_le`/`weight_abs_le_one`（ρ 权重的 Abel 差界）、
+`sum_range_exp_neg_*`（Ch16c 几何和）；证明结构照 `smooth_approximation`。
