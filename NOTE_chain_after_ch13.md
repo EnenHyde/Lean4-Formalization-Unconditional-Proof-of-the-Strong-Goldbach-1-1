@@ -9185,3 +9185,59 @@ V11 的对应对象里，**"极点层"已经证完**，而且"平滑层"是**显
 
 ### 状态
 - **0 sorry / 7 公理**；95 模块 / 96 文件；无未提交代码改动（本轮为自查+恢复既有清单）。
+
+## 325. Round 358（**再查遗漏的"重要公式"**：Λ₁ 主公式、精细 Stirling、Perron 核常数）
+
+用户再指"还遗漏了很多重要公式"。本轮把此前**从未读过**的大文件逐个过了一遍，找到三组直接可用的关键公式。
+
+### 一、`Chapter14b_Lambda1Mean.lean`（1889 行）：Λ₁ 的显式主公式 —— §282 的 TODO 1/2/3 **早已完成**
+
+| 公式 | 行 | 内容 |
+|---|---|---|
+| `stirling_nat_real_deviation` | 788 | `\|n·log n − n − (x·log x − x)\| ≤ 3(1+log x)`，`n=⌊N/d⌋`，`x=N/d` |
+| `stirling_term_bound` | 959 | `\|Σ_{m≤⌊x⌋}log m − (x log x − x)\| ≤ 6(1+log x)` |
+| `sum_vaughanLambda1_partial_stirling` | 1010 | Λ₁ 前缀和的 Stirling 形式 |
+| **`sum_vaughanLambda1_partial_main_form`** | **1126** | Λ₁ 前缀和的**显式主形式** |
+| **`sum_vaughanLambda1_decomp`** | **1149** | `Σ_{n≤N}Λ₁(n) = N·log N·M₁(U) − Σμ(d)log d/d − M₁(U) + E`，`\|E\| ≤ #{d≤U}·6(1+logN)` |
+| **`sum_vaughanLambda1_eq`** | **1254** | **原文 Lemma 15.7a**：`Σ_{n≤N}Λ₁(n) = N + o(N)` |
+
+**重要更正**：§282 列的待办第 1 条"需补精细 Stirling 误差引理"与第 2/3 条"Λ₁ 主结构分解" **已经全部做完**。
+这批公式正是 `c_M = Σ_n Λ₁(M−n)ρ_n` 的主项分解（原文 Step-4 的"主结构 g(M) + 结构修正 h(M)"）。
+
+### 二、`Chapter12o_KernelIntegrals.lean`（1075 行）：Perron 核的完整初等估计 —— 砖 A/C 的直接输入
+
+| 公式 | 行 | 内容 |
+|---|---|---|
+| `Adir_le` | 410 | `Adir T ≤ 1/T`（**Perron 截断误差的 `1/T` 常数**） |
+| `Bdir_le` | 429 | `Bdir T ≤ 1/(2T)` |
+| `tendsto_Adir` / `tendsto_Bdir` | 459,469 | 两者 `→ 0` |
+| `integral_sin_div_eq` | 356 | `∫_0^T sin(x)/x` 的**显式闭式**（`π/2 − cos T·Adir T − sin T·Bdir T`） |
+| `tendsto_dirichlet` | 483 | `∫_0^T sin x/x → π/2` |
+| `abs_intervalIntegral_sin_div_le` | 736 | `sin` 尾区间积分的绝对值界 |
+| `abs_sinc_interval_sub_one_le` | 897 | `sinc − 1` 的区间界 |
+| **`integral_log_ratio_main`** | **524** | `L₁` 主项的**显式积分公式**（`log` 比值核） |
+| **`integral_log_sq_ratio_main`** | **1029** | `log²` 比值核的显式积分 |
+| `integral_exp_kernel` | 672 | `exp` 核积分 |
+| `tendsto_sinc_two_sided` / `tendsto_sinc_half` | 630,575 | sinc 双侧极限 |
+
+这批正是砖 A（`D11 − tildeD11` 竖线积分）与砖 C（横线 `O(1/T)` 衰减）所需的**核常数与显式积分**。
+
+### 三、`Chapter16c_TypeILaplace.lean` 的 Abel 机器（已在 §291 清单内，本轮补全细节）
+
+`L1tR_abel_decomp`(1090)、`exists_L1tR_abel_asymptotic`(1772)、`eta1Quant`(1118)、
+`Lambda1Sum_abs_le`(1258)、`L1tR_geom_main_bound`(1385)、`L1tR_boundary_bound`(1405)、
+`L1tR_small_region_bound`(1416)、`L1tR_mean_region_bound`(1590)。
+
+### 四、对剩余步数的再次修订
+
+| 砖 | 此前估计 | 现在的输入 | 修订 |
+|---|---|---|---|
+| 砖 A `D11_sub_tildeD11_vert_integral_bound` | 3–5 轮 | `L1tE1t_mellin_error_integral_bound_log` + `integral_log_ratio_main` + `sum_vaughanLambda1_decomp` + `stirling_*` | **2–3 轮** |
+| 砖 B `log_layer_contribution_o` | 1–2 轮 | `tildeD11Log` + `norm_phiHalfKernelE_horizontal_le` | **1 轮** |
+| 砖 C `V11_perron_assembly` | 1–2 轮 | `Adir_le` / `Bdir_le`（`O(1/T)`）+ `vert_eq_rectBoundary` + `rectBoundary_tildeD11_kernelE` | **1–2 轮** |
+| 组装删公理 | 1 轮 | `residue_cancellation_11_positive_poles` | **1 轮** |
+
+**剩余合计：5–7 轮。**
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；本轮纯侦察（无代码改动）。
