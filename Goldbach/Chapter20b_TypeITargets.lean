@@ -2682,4 +2682,95 @@ theorem fluctuation_bound_unconditional :
       (kappa n ((k : ℤ) - (n : ℤ)) : ℂ) * ((RCount n ((k : ℤ) - (n : ℤ)) : ℂ) - (RCount n 0 : ℂ)))‖ / ((n : ℝ) / logN n)) Filter.atTop (nhds 0) :=
   fluctuation_bound Vmin_target
 
+/-! ## V11 closure, Step 1: geometric-sum and minor-arc separation bricks (r302) -/
+
+/-! ## Stage A (brick 1): geometric-sum and minor-arc separation lemmas for `Phi_d` -/
+
+/-- `e (x * m) = (e x)^m`. -/
+lemma e_mul_nat_cast' (x : ℝ) (m : ℕ) : e (x * (m : ℝ)) = (e x) ^ m := by
+  unfold e
+  rw [← Complex.exp_nat_mul]
+  congr 1
+  push_cast
+  ring
+
+lemma e_eq_exp_two_pi' (x : ℝ) : e x = Complex.exp (Complex.I * (2 * Real.pi * x)) := by
+  unfold e
+  congr 1
+  ring
+
+/-- Geometric partial sum bound along the unit circle: `‖Σ_{m<M}(e x)^m‖ ≤ 2/‖1−e x‖`. -/
+lemma norm_geom_range_e_le (x : ℝ) (hx : e x ≠ 1) (M : ℕ) :
+    ‖∑ m ∈ Finset.range M, (e x) ^ m‖ ≤ 2 / ‖1 - e x‖ := by
+  have hbase2 : Complex.exp (Complex.I * ((2 * Real.pi * x : ℝ) : ℂ)) = e x := by
+    unfold e
+    congr 1
+    push_cast
+    ring
+  have hθ : Complex.exp (Complex.I * ((2 * Real.pi * x : ℝ) : ℂ)) ≠ 1 := by
+    rw [hbase2]
+    exact hx
+  have h := norm_sum_exp_geom_le M (2 * Real.pi * x) hθ
+  have hpow : ∀ m : ℕ, (e x) ^ m
+      = Complex.exp (Complex.I * ((m : ℝ) * (2 * Real.pi * x))) := by
+    intro m
+    rw [e_eq_exp_two_pi', ← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have hbase : (∑ m ∈ Finset.range M, Complex.exp (Complex.I * ((m : ℝ) * (2 * Real.pi * x))))
+      = ∑ m ∈ Finset.range M, Complex.exp (Complex.I * ((2 * Real.pi * x : ℝ) : ℂ)) ^ m := by
+    apply Finset.sum_congr rfl
+    intro m _
+    rw [← Complex.exp_nat_mul]
+    congr 1
+    push_cast
+    ring
+  have hden : ‖1 - e x‖ = ‖1 - Complex.exp (Complex.I * ((2 * Real.pi * x : ℝ) : ℂ))‖ := by
+    rw [hbase2]
+  calc ‖∑ m ∈ Finset.range M, (e x) ^ m‖
+      = ‖∑ m ∈ Finset.range M, Complex.exp (Complex.I * ((m : ℝ) * (2 * Real.pi * x)))‖ := by
+        congr 1
+        apply Finset.sum_congr rfl
+        intro m _
+        rw [hpow m]
+    _ = ‖∑ m ∈ Finset.range M, Complex.exp (Complex.I * ((2 * Real.pi * x : ℝ) : ℂ)) ^ m‖ := by
+        rw [hbase]
+    _ ≤ 2 / ‖1 - e x‖ := by
+        rw [hden]
+        exact h
+
+/-- Tail geometric bound: `‖Σ_{m=a}^{M}(e x)^m‖ ≤ 2/‖1−e x‖`. -/
+lemma norm_geom_Icc_e_le (x : ℝ) (hx : e x ≠ 1) {a M : ℕ} (ha : a ≤ M) :
+    ‖∑ m ∈ Finset.Icc a M, (e x) ^ m‖ ≤ 2 / ‖1 - e x‖ := by
+  have hsplit : (∑ m ∈ Finset.Icc a M, (e x) ^ m)
+      = (e x) ^ a * ∑ k ∈ Finset.range (M + 1 - a), (e x) ^ k := by
+    have hI : Finset.Icc a M = Finset.Ico a (M + 1) := by
+      ext m
+      simp only [Finset.mem_Icc, Finset.mem_Ico, Nat.lt_succ_iff]
+    rw [hI, Finset.sum_Ico_eq_sum_range]
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [← pow_add]
+  rw [hsplit, norm_mul, norm_pow, norm_e_eq_one, one_pow, one_mul]
+  exact norm_geom_range_e_le x hx (M + 1 - a)
+
+/-- `‖1 − e x‖ ≥ 4·distToInteger x`. -/
+lemma four_mul_distToInteger_le_norm_one_sub_e (x : ℝ) :
+    4 * distToInteger x ≤ ‖1 - e x‖ := by
+  rw [abs_one_sub_e]
+  have h := abs_sin_ge_two_mul_distToInteger x
+  linarith
+
+/-- For `α` on the minor arcs and `1 ≤ d ≤ P`: `distToInteger (dα) > 0`. -/
+lemma distToInteger_mul_pos_of_mem_minorArcs (N d : ℕ) (hN : 0 < N) (hd : 0 < d)
+    (hdP : (d : ℝ) ≤ paramP N) {α : ℝ} (hα : α ∈ minorArcs N) :
+    0 < distToInteger ((d : ℝ) * α) := by
+  have h := dfold_separation N α d hα hdP hd hN
+  have hQpos : 0 < paramQ N := by
+    dsimp [paramQ, arcScale]
+    exact div_pos (by exact_mod_cast hN) (Real.exp_pos _)
+  exact lt_of_lt_of_le (by positivity : (0:ℝ) < 1 / paramQ N) h
+
 end

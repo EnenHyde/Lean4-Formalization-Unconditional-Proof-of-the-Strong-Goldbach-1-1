@@ -7055,3 +7055,53 @@ mathlib 有 `RiemannZeta`、`LSeries`、`ZetaZeros`（仅平凡零点/临界带�
 第一砖 `exists_E1t_abel_asymptotic`，输入：`primeCount_li_error_real`（π−li 的 N-次幂误差）、
 `weight_abel`/`weight_diff_le`/`weight_abs_le_one`（ρ 权重的 Abel 差界）、
 `sum_range_exp_neg_*`（Ch16c 几何和）；证明结构照 `smooth_approximation`。
+
+## 271. Round 302 (V11 组装启动：L² 路线 + 砖 1 已完成)
+
+### 1. 关键进展：V11 的 L² 路线（比原文 Perron 路线短得多）
+
+对 `V11 = ∫_𝔪 F1·E1·e(−Nα) dα` 用 Cauchy–Schwarz（`𝔪 ⊆ [0,1]`）：
+
+```
+‖V11‖ ≤ ‖F1‖_{L²(𝔪)} · ‖E1‖_{L²(0,1)} .
+```
+
+已有（**已证**）：`eventually_L2normSq_E1_le_three_div_L3`：`‖E1‖₂² ≤ 3N/L³`。
+因此若 `A := ‖F1‖²_{L²(𝔪)} = o(N)`，则
+
+```
+‖V11‖/(N/L) ≤ √(3·A/N)/√L → 0 .
+```
+
+即 **V11 公理的闭合只差：minor-arc L² 界 `∫_𝔪 |F1|² = o(N)`**（原文 Lemma 15.4/15.5 的
+averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处理的对象：
+`F1 = Σ_{d≤U}μ(d)Φ_d`，`‖F1‖²_{2,𝔪} ≤ U·Σ_{d≤U}∫_𝔪|Φ_d|²`。
+
+### 2. 本轮完成的砖（`Chapter20b_TypeITargets.lean`，已编译入包）
+
+* `e_mul_nat_cast'`：`e (x*m) = (e x)^m`；
+* `e_eq_exp_two_pi'`：`e x = exp(I·(2πx))`；
+* **`norm_geom_range_e_le`**：`‖Σ_{m<M}(e x)^m‖ ≤ 2/‖1−e x‖`（用 Ch21 的 `norm_sum_exp_geom_le`）；
+* **`norm_geom_Icc_e_le`**：尾部几何和 `‖Σ_{m∈Icc a M}(e x)^m‖ ≤ 2/‖1−e x‖`
+  （用 `Finset.sum_Ico_eq_sum_range`）；
+* **`four_mul_distToInteger_le_norm_one_sub_e`**：`4·distToInteger x ≤ ‖1−e x‖`
+  （`abs_one_sub_e` + `abs_sin_ge_two_mul_distToInteger`）；
+* **`distToInteger_mul_pos_of_mem_minorArcs`**：`α∈𝔪, 1≤d≤P ⇒ distToInteger(dα) > 0`
+  （直接用已证的 **Proposition 7.7 `dfold_separation`**(Ch7:684)）。
+
+### 3. 剩余砖（V11 闭合路线图，预计 3–5 轮）
+
+* **砖 2**：`∫_α∈𝔪 (distToInteger(dα))^{−2} dα ≤ 2Q`（`d ≤ P`）。做法：
+  `𝔪 ⊆ {α : ‖dα‖ ≥ 1/Q}`（`dfold_separation`）⇒ 用 `g(β)=1_{‖β‖≥1/Q}·‖β‖^{−2}` 的
+  **1-周期性**：`∫₀¹ g(dα)dα = ∫₀¹ g(β)dβ`（按 `d` 个小段换元，`intervalIntegral.integral_comp_mul_left`），
+  再算 `∫₀¹ g = 2∫_{1/Q}^{1/2}t^{−2}dt = 2(Q−2)`（`min β (1−β)` 分段积分）；
+* **砖 3**：逐点 `‖Φ_d(α)‖ ≤ log(N+1)/distToInteger(dα)`（`α∈𝔪`），用 Abel 求和 +
+  几何尾和（本轮已备好几何界）⇒ `∫_𝔪|Φ_d|² ≤ log²(N+1)·2Q`；
+* **砖 4**：`F1 = Σ_{d≤U}μ(d)Φ_d`（换序）⇒ `A ≤ U·Σ_d 2Q·log²(N+1) = 2U²Q·L²`，
+  而 `U = e^{L^{1/8}/2}`、`Q = N/P = Ne^{−L^{1/4}}`，故 `A/N = 2L²·e^{L^{1/8}−L^{1/4}} → 0`；
+* **砖 5（组装）**：`‖V11‖/(N/L) ≤ √(3A/N)/√L → 0`，删除 `Vmin_11_o_of_NL` 公理。
+
+### 4. 状态
+
+72 模块 / 73 文件；`Chapter20b` 8766 jobs 构建通过；本轮砖全部入包。
+下一轮从砖 2（周期积分）开始。
