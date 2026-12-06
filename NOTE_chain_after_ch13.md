@@ -151,7 +151,7 @@ tail summation -> delete `Sw_weighted_kappa_sum_axiom` (then rewire Ch20b, full 
      was written and then reverted: the user requires no extra hypotheses beyond what the
      original proposition allows. FIX: prove the paper's lemmas in their original
      unconditional form; auxiliary real-analysis lemmas may carry their own interval
-     constants (as in the paper's Lemma 18.7a) but the target statements must be unconditional.﻿
+     constants (as in the paper's Lemma 18.7a) but the target statements must be unconditional.
 ## 7. Round 8: first tail-generalisation lemmas proved (building green)
 
 Added to Goldbach/SwWeighted.lean (both 0-sorry, no new axioms):
