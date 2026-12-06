@@ -9898,3 +9898,68 @@ V^(1,1) = (1/2πi)∫_{(c)} D_{1,1}(s)Φ(s) ds,
 - 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`fb01d26`）。
 - 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
 - 剩余估计（照原文 4 步）：**4–8 轮**。
+
+## 339. Round 372（**原文另有一条更短的路线**：Theorem 17.11「k-域主证明」）
+
+继续照"回原文"的纪律，本轮读到原文 **Theorem 17.10 / 17.11**（字符 ~193900–196200），发现一条
+**针对整个 `V_𝔪`、而不是单个分量**的路线，且其第一步在仓库里**已经证好**。
+
+### 原文 Theorem 17.11（proof of `V_𝔪`, the main proof in the `k`-domain）
+
+```
+V_𝔪 = Σ_{k≠0} κ(k)(R(k) − R(0)) + o(N/L)          (17.15)
+```
+
+证明（Proposition 17.7 给出上面的分解，再代入 (17.13) 的**五部分**分解）：
+
+| 部分 | 原文估计 | 归一化后的量 |
+|---|---|---|
+| S main term | Proposition 17.9 | `4C₂N/L²·(logL)^{O(1)}` |
+| parity terms | — | `L·PL²` |
+| affine part | Lemma 18.7a 的 transient 界 | `N/(2π²PL²)` |
+| zero part | `R₁`，Theorem 19.3 | `PL^{O(1)}N^{1−δ(T)}(logT)²` |
+| strict remainder | — | 两块 `≪ Ne^{−c√L}PL^{O(1)}` |
+
+收尾的极限比较：
+```
+L(logN)^{O(1)}/P + L^{O(1)}·exp(L^{1/4} − cL^{1/3}(logL)^{−1/3}) → 0
+```
+（第二项由 `L^{1/4} < L^{1/3}` 压制。）
+
+### 为什么这条路线可能直接达成目标
+
+1. 仓库里**已有** Proposition 17.7 的 Lean 版：
+   `complete_counting_identity`（Ch20b:1385）：
+   `Vmin = Σ_k κ(k)(R(k) − R(0)) + o(N/L)` —— 并且它已经无条件证完（其证明用到
+   `integral_F_E1_eq_sum_kappa_R`、`E2term_tendsto`、`R0_mul_kappa_sum_tendsto_zero`）。
+2. 若沿 Theorem 17.11 的五部分把 `Σκ(R(k)−R(0))` 做掉，就得到 **`Vmin_target`（Ch20b:2480）**，
+   而 `Vmin_target` 目前是通过 `Vmin_o_bound_proof`（Ch20b:2384）逐分量拼出来的，其中**唯一用到
+   `Vmin_11_target` 的地方就是 Ch20b:2399**。
+3. ⇒ 一旦 `Vmin_target` 有独立证明，`Vmin_o_bound_proof` 不再被需要，
+   **`Vmin_11_target` 变成未被引用的定理 ⇒ 公理 `Vmin_11_o_of_NL` 可直接删除**（不需要证明它本身）。
+
+这与目标「删除 `Vmin_11_o_of_NL`」**完全一致**，且绕开了 §15.3 那条需要 `D̃11` 对数奇点/加权
+Lemma 18.7a 的繁琐链。原文本身也把 Theorem 17.11 当作 `V_𝔪` 的主证明（§17 标题即
+"the main proof in the k-domain"）。
+
+### 需要先核实的依赖（下一轮第一步，只查不改）
+
+- `RCount` 的五部分分解在 Lean 中已有哪些：`RCount_eq_sum_indicator`(Ch20b:473)、
+  `RCount_zero_le`(582)、`RCount_nonneg''`(637)、`symPartialSum_kappa_mul_N_add_k`(1561)、
+  `C11_re_eq_N_kappa_sum_add_error`(352)、`C11_main_part_tendsto_zero`(388)、
+  `logN_sq_div_paramP_tendsto_zero`(563)；
+- `Σ_k κ(k)(R(k)−R(0))` 里 `R(0)` 项：`R0_mul_kappa_sum_tendsto_zero`(647) 已证；
+- 五个部分各自的 Lean 对应物是否存在于 Ch19b（`V31_eq_kappa_sum`、`R1_eq_kappa_swapped`）
+  或 `Chapter21_Synthesis`（4478 行，尚未细读）。
+
+### 本轮错误（0 处代码；1 处方法层收获）
+
+- 之前把 §15.3 当成 `Vmin_11_o_of_NL` 的唯一出路；原文其实还有 §17 的 `V_𝔪` 整体证明
+  （Theorem 17.11），而它的第一步 `complete_counting_identity` **仓库已证**。
+  教训：**原文既有"逐分量"路线，也有"整体"路线；应先查整体路线的第一步是否已完成。**
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`748cd4c`）。
+- 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
+- 下一轮：核实 `Chapter21_Synthesis` 与 `Chapter19b` 中是否已有 Theorem 17.11 五部分的 Lean 版；
+  若有，直接组装 ⇒ 删除公理；若缺 1–2 部分，按原文 §17.9/17.10 补齐。
