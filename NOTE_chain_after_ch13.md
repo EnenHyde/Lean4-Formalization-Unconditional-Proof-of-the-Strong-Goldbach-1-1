@@ -9963,3 +9963,56 @@ Lemma 18.7a 的繁琐链。原文本身也把 Theorem 17.11 当作 `V_𝔪` 的�
 - 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
 - 下一轮：核实 `Chapter21_Synthesis` 与 `Chapter19b` 中是否已有 Theorem 17.11 五部分的 Lean 版；
   若有，直接组装 ⇒ 删除公理；若缺 1–2 部分，按原文 §17.9/17.10 补齐。
+
+## 340. Round 373（依赖审计：§17 整体路线需要 `(Λ*Λ)` 五部分分解，**仓库没有** ⇒ 仍回 §15.3）
+
+按 §339 的计划核实"整体路线"（Theorem 17.11）是否可行。结论：**不可行**（一年内无法补齐），
+因此回到 §338 记录的 §15.3 逐分量路线。
+
+### 一、依赖审计结果（grep 实测）
+
+| 声明 | 位置 | 被谁使用 |
+|---|---|---|
+| `complete_counting_identity`（= Prop 17.7，`Vmin = Σκ(R(k)−R(0)) + o(N/L)`） | Ch20b:1385 | **仅** `fluctuation_bound`（Ch20b:1476） |
+| `Vmin_target` | Ch20b:2480 | `constant_fraction_Vmin`(2670)、`fluctuation_bound`(2683) |
+| `Vmin_o_bound_proof` | Ch20b:2384 | `Vmin_target`(2482)、`Vmin_div_log_tendsto`(2604) |
+| `Vmin_11_target`（= 公理） | Ch20b:273 | **仅** `Vmin_o_bound_proof`(2399) |
+
+⇒ 若 `Vmin_target` 有独立证明，则 `Vmin_o_bound_proof` 仍被 `Vmin_div_log_tendsto`(2604) 使用；
+但 `Vmin_div_log_tendsto` 只需 `‖Vmin‖ = o(N/L)`（新证明可推出），可改写为用新的 `Vmin_target`。
+于是 `Vmin_o_bound_proof` 变未用 ⇒ `Vmin_11_target` 未用 ⇒ **公理可删**。逻辑通路成立。
+
+### 二、但 §17 路线的实质缺口：`(Λ*Λ)` 的五部分分解
+
+Theorem 17.11 需要把 `R(k) = Σ_{m+n=N+k}Λ(m)`（即 `(Λ*Λ)(N+k)`，原文 (17.13)）分解为
+**S main term（Prop 17.9）+ parity + affine + zero part `R₁` + strict remainder**。
+这是 Hardy–Littlewood 奇异级数在 **k-域**上的完整展开。
+
+**仓库中没有这套东西**：
+- `Chapter10_SingularSeries`（3666 行）与 `SwWeighted`（14743 行）的 `singularSeries`/`Sw` 是给
+  **major arcs / `C^(3,3)`** 用的（`singularSeries_eq_powerset_sum`、`sw_eq_Tterm_sum`、
+  `sw_main_complete_le_linear`、`sw_eq_mainPart_add_tailPart`），**不是** k-域的 `R(k)` 五部分；
+- 也没有 `(Λ*Λ)(N+k)` 的 parity/affine/zero 分解。
+
+⇒ 走 §17 需要新造约 3000–6000 行（奇异级数的 k-域展开 + 零点项 + 严格余项），
+比 §15.3 的剩余工作（4–8 轮）**昂贵得多**。
+
+### 三、结论：回到 §338 的 §15.3 路线（逐分量）
+
+§15.3 的剩余四步（原文 Step 1–4，§338 已逐字记录）：
+1. `ε_M` 主结构剥离：`ε_M = M₁(U)[M log M − M] + ρ_M`，`|ρ_M| ≪ U L^{O(1)}`；
+2. 加权 κ-界：`|Σ_k κ(k)(N+k)log^j(N+k)| ≪ (N/P)L^{O(1)}`（j=0,1），靠
+   `eventually_residuePhiDeriv_one_norm_le` / `_two_norm_le`（Ch19c:293/393）+ `residuePhi_*_eq_kappa_sum`；
+3. 误差项 `Σκ·ρ ≪ UPL^{O(1)} = o(N/L)`（`P = e^{L^{1/4}}`，`U = e^{L^{1/4}/2}`，N 对 L 指数）；
+4. 组装 `|Σκ·ε| = o(N/L)` ⇒ 套 `V11_target_of_eps_sum`（r368）⇒ 删除公理。
+
+### 四、本轮错误（0 处代码；1 处判断）
+
+- §339 猜测"整体路线可能更短"——经审计**不成立**（缺 `(Λ*Λ)` 五部分分解，约 3000–6000 行）。
+  但审计本身有价值：确认了 `Vmin_11_o_of_NL` 的**唯一引用点**是 Ch20b:2399，
+  以及 `Vmin_o_bound_proof` 还需一并改写 `Vmin_div_log_tendsto`(2604) 才能变成未用。
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`686c88c`）。
+- 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
+- 下一轮起执行 §338 的四步（不再另寻路线）。
