@@ -8715,3 +8715,61 @@ s := ⌈√x⌉₊,   Σ_{j ∈ range x \ range s} e^{−c√(log j)} ≤ x·e^{
 - **0 sorry / 7 公理**；`Chapter20b_TypeITargets` 4870 行，单独编译 8766 jobs，exit=0。
 - 下一步：`abs_E_discrete_le`（`E_d` 的统一上界 `≪ (1+logN)·M·e^{−(c/2)√logM}`），
   然后 `Σ_k|κ(k)| ≪ P·L²`（已有 `kappa_Icc_sum_le_two_P_log_sq`, PerronD31:4406）装配 `E_d` 部分。
+
+## 317. Round 349（`E_total` 的量化上界 `abs_EdTotal_le_of_ge` —— 关键砖块）
+
+### 本轮进展（新增 2 个引理，Ch20b 编译 8766 jobs 通过，5164 行）
+
+**重大修正（路线纠偏）**：r344 定下的"纯离散 `E_d`"并不等于精确误差。回查 r334 的精确恒等式：
+`Σ_{p≤x} log(N/p) = li(x)logN − x + 2 + E_total`，其中 `E_total = E(x)·log(N/x) + ∫₂ˣ (π−li)/t dt`
+是**含积分**的精确对象。而 `∫₂ˣ π/t` 才等于 `Σ_{j<x}π(j)log((j+1)/j)`（r333，精确）；
+`∫₂ˣ li/t` 也精确等于 `li(x)logx − x + 2`（r330），但两者的**差**不能换成离散和
+（`li` 在 `[j,j+1]` 上不是常数）。所以正确的误差是 `E_total`（含积分），
+r346/r347 的离散和估计只是"若用离散和近似"时的辅助，不构成精确恒等式。
+
+1. `intervalIntegrable_pi_sub_li_div (a b : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b)`：
+   `IntervalIntegrable (fun t => (π t − li t)/t) volume a b`，
+   由 `intervalIntegrable_pi_div`（π/t，Ch20b:4240 已证）+ `li/t` 的连续可积性（`li_hasDerivAt`）相减。
+
+2. **`abs_EdTotal_le_of_ge`（主结论）**：
+   ```
+   ∃ C' > 0, ∃ X > 0, ∀ N x, 1 < N → X ≤ x → x ≤ 2N →
+     |E(x)·log(N/x) + ∫₂ˣ (π−li)/t| ≤ C'·(1 + logN N)·x·e^{−(c/2)√(log x)}
+   ```
+   证明骨架：
+   - 取 `X = max(max(max 4 e^{c²}) x₀) X₂`（`X₂` 来自 r339 的 `integral_exp_neg_sqrt_log_le_main`）；
+   - **对数项**：`|π x − li x| ≤ C x e^{−c√logx}`（假设 `h`）+ `|log(N/x)| ≤ logN`（r341
+     `abs_log_div_le_logN`）+ `e^{−c√logx} ≤ e^{−(c/2)√logx}`；
+   - **积分项**：在 `s = ⌈X⌉₊` 处拆分（`s` 取自然数，使两端都是自然数端点，可直接调用引理 1）：
+     - `[2,s]` 常数段：`|π t − li t| ≤ K := 1 + Xp + Xp²/2`（`Xp = X+1`，用 `π t ≤ t+1` 与 r348
+       `li t ≤ t²/2`），故 `|∫₂ˢ| ≤ (s−2)·K/2 ≤ Xp·K/2`；
+     - `[s,x]` 精细段：`t ≥ X ≥ x₀` 给出逐点 `|(π−li)/t| ≤ C e^{−c√log t}`，
+       `∫_s^x ≤ ∫_2^x ≤ C₂ x E`（非负性 + 相邻区间可加）；
+   - **吸收常数**：`1 ≤ x·E`（由 r347 `one_le_sqrt_mul_exp` 得 `2 ≤ √x·E` 再乘 `√x`），
+     把 `Xp·K/2` 吸收成 `(Xp·K/2)·(1+L)·x·E`。
+   最终 `C' = C + C₂·C + Xp·K/2 + 1`。
+
+### 本轮错误（12 处，全为语法/工具层）
+
+1. `intervalIntegrable_pi_div` 端点是 `ℝ` 不是 `ℕ`（按 `ℕ` 调用 ⇒ `expected 1 ≤ ↑b`）。
+2. `Set.uIcc_of_le` 在 `b < a` 分支不匹配 ⇒ 用 `Set.uIcc_of_ge`。
+3. `rw [hfun] at hpi` 写错对象 ⇒ 先 `have h := hpi.sub hli` 再 `rw [hfun] at h`。
+4. **`s ≤ x` 不能用 `linarith`**（`X ≤ s` 与 `X ≤ x` 不蕴含 `s ≤ x`；`⌈X⌉` 可能超过 `x`）。
+   正确路线：`Nat.ceil_mono hxX` + `Nat.ceil_natCast`（因为 `x` 是整数）。**与 r347 同一坑，第二次踩。**
+5. `abs_add` / `abs_sub` 不存在 ⇒ `abs_add_le` 存在；`|a−b|` 用 `|a+(−b)| = |a|+|−b|` + `abs_neg`。
+6. `ContinuousOn.const_mul hexpcont C` 参数顺序错 ⇒ `hexpcont.const_mul C`。
+7. `Continuous.comp.comp_continuousOn` 不存在 ⇒ `Real.continuous_exp.comp_continuousOn`。
+8. `integral_add_adjacent_intervals` 给的是 `∫_a^b + ∫_b^c = ∫_a^c`（方向相反）⇒ 需要 `.symm` / `←`。
+9. `Nat.floor_le` 不需要 `ℤ` cast：`(⌊t⌋₊ : ℝ) ≤ t` 直接可用（否则 linarith 认成不同原子）。
+10. **`apply mul_le_mul_of_nonneg_right _ (by positivity)` 会错误匹配最外层因子**
+    （把 `c` 取成 `E` 而不是 `(1+L)*x*E`），剩余目标变成 `A*(1+L)*x ≤ B*(1+L)*x`（非线性，linarith 失败）。
+    ⇒ 必须写显式 `calc` 并用 `ring` 把乘积结合成 `A * ((1+L)*x*E)` 再 `mul_le_mul_of_nonneg_right`。
+11. `linarith` 不能从 `√x ≤ x·E` 得 `1 ≤ x·E`（缺 `2 ≤ √x`）。
+12. 需要 `set_option maxHeartbeats 2000000 in`（默认 200000 在整条引理上超时）。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；`Chapter20b_TypeITargets` 5164 行，8766 jobs，exit=0。
+- 下一步：`x < X` 的小范围 `E_total` 常数界（装配时吸收）⇒ κ-和装配
+  `Σ_k κ(k)E_total(N+k) ≪ N·e^{−(c/2)√L}·P·L² = o(N)` ⇒ `abs_E_discrete_le` 完成
+  ⇒ 剩余 `Σ_k κ(k)[li(N+k)logN − (N+k) + 2]` 的主项消去（原文 §15.3 的 residue 路线）。
+- 备份：上次 r342（第 100 轮），下次第 109–110 轮建立新备份文件。

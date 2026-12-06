@@ -4867,4 +4867,298 @@ lemma li_le_sq_div_two (M : ℝ) (hM : 2 ≤ M) : li M ≤ M ^ 2 / 2 := by
   rw [hval] at hmono
   linarith
 
+
+/-! ## V11 Step-4: quantitative bound for E_total (r349) -/
+
+/-- `(π(t) − li(t))/t` is interval-integrable on `[a,b]` for natural `a, b ≥ 2`. -/
+lemma intervalIntegrable_pi_sub_li_div (a b : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) :
+    IntervalIntegrable (fun t : ℝ => (primeCount t - li t) / t) volume (a : ℝ) (b : ℝ) := by
+  have haR : (2 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
+  have hbR : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
+  have hpi : IntervalIntegrable (fun t : ℝ => primeCount t / t) volume (a : ℝ) (b : ℝ) :=
+    intervalIntegrable_pi_div (a : ℝ) (b : ℝ) (by linarith) (by linarith)
+  have hli : IntervalIntegrable (fun t : ℝ => li t / t) volume (a : ℝ) (b : ℝ) := by
+    apply ContinuousOn.intervalIntegrable
+    rcases le_or_gt (a : ℝ) (b : ℝ) with hab | hba
+    · rw [Set.uIcc_of_le hab]
+      apply ContinuousOn.div
+      · intro t ht
+        exact (li_hasDerivAt t (by linarith [ht.1])).continuousAt.continuousWithinAt
+      · exact continuousOn_id
+      · intro t ht
+        exact ne_of_gt (by linarith [ht.1])
+    · rw [Set.uIcc_of_ge hba.le]
+      apply ContinuousOn.div
+      · intro t ht
+        exact (li_hasDerivAt t (by linarith [ht.1])).continuousAt.continuousWithinAt
+      · exact continuousOn_id
+      · intro t ht
+        exact ne_of_gt (by linarith [ht.1])
+  have hfun : (fun t : ℝ => primeCount t / t - li t / t)
+      = (fun t : ℝ => (primeCount t - li t) / t) := by
+    funext t
+    rw [sub_div]
+  have h := hpi.sub hli
+  rw [hfun] at h
+  exact h
+
+set_option maxHeartbeats 2000000 in
+/-- **Quantitative bound for the discrete error `E_total`** (paper Lemma 18.7a, error half):
+`|E(x)·log(N/x) + ∫₂ˣ (π−li)/t| ≤ C'·(1+L)·x·e^{−(c/2)√log x}` for `x` large. -/
+lemma abs_EdTotal_le_of_ge (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x₀ : ℝ)
+    (h : ∀ t : ℝ, x₀ ≤ t →
+      |primeCount t - li t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t))) :
+    ∃ C' : ℝ, 0 < C' ∧ ∃ X : ℝ, 0 < X ∧ ∀ (N x : ℕ), 1 < N → X ≤ (x : ℝ) →
+      (x : ℝ) ≤ 2 * (N : ℝ) →
+      |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+        + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+      ≤ C' * (1 + logN N) * (x : ℝ)
+          * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+  obtain ⟨C₂, hC₂pos, X₂, hX₂⟩ := integral_exp_neg_sqrt_log_le_main c hc
+  set X : ℝ := max (max (max 4 (Real.exp (c ^ 2))) x₀) X₂ with hXdef
+  have hX4 : (4 : ℝ) ≤ X :=
+    le_trans (le_max_left 4 _) (le_trans (le_max_left _ _) (le_max_left _ _))
+  have hXe : Real.exp (c ^ 2) ≤ X :=
+    le_trans (le_max_right 4 _) (le_trans (le_max_left _ _) (le_max_left _ _))
+  have hXx0 : x₀ ≤ X := le_trans (le_max_right _ _) (le_max_left _ _)
+  have hXX2 : X₂ ≤ X := le_max_right _ _
+  have hXpos : (0 : ℝ) < X := by linarith
+  set Xp : ℝ := X + 1 with hXp
+  have hXppos : (0 : ℝ) < Xp := by rw [hXp]; linarith
+  set K : ℝ := 1 + Xp + Xp ^ 2 / 2 with hK
+  have hKpos : (0 : ℝ) < K := by rw [hK]; positivity
+  refine ⟨C + C₂ * C + Xp * K / 2 + 1, by positivity, X, hXpos, ?_⟩
+  intro N x hN hxX hx2N
+  have hx4 : (4 : ℝ) ≤ (x : ℝ) := le_trans hX4 hxX
+  have hx2 : (2 : ℝ) ≤ (x : ℝ) := by linarith
+  have hx2nat : 2 ≤ x := by exact_mod_cast hx2
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  have hx0 : x₀ ≤ (x : ℝ) := le_trans hXx0 hxX
+  have hxexp : Real.exp (c ^ 2) ≤ (x : ℝ) := le_trans hXe hxX
+  have hxx2 : X₂ ≤ (x : ℝ) := le_trans hXX2 hxX
+  have hLpos : 0 < logN N := logN_pos N (by omega)
+  set L : ℝ := logN N with hL
+  set E : ℝ := Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) with hE
+  have hEpos : 0 < E := Real.exp_pos _
+  have hone : 1 ≤ (x : ℝ) * E := by
+    have hs := one_le_sqrt_mul_exp c hc (x : ℝ) hx4 hxexp
+    have hq : Real.sqrt (x : ℝ) * Real.sqrt (x : ℝ) = (x : ℝ) := Real.mul_self_sqrt hxpos.le
+    rw [hE]
+    have h1 : Real.sqrt (x : ℝ)
+        ≤ (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+      calc Real.sqrt (x : ℝ) = Real.sqrt (x : ℝ) * 1 := by ring
+        _ ≤ Real.sqrt (x : ℝ) * (Real.sqrt (x : ℝ)
+              * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))) :=
+            mul_le_mul_of_nonneg_left hs (Real.sqrt_nonneg _)
+        _ = (Real.sqrt (x : ℝ) * Real.sqrt (x : ℝ))
+              * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by ring
+        _ = (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) := by rw [hq]
+    have hsq2 : (2 : ℝ) ≤ Real.sqrt (x : ℝ) := by
+      nlinarith [Real.sq_sqrt hxpos.le, Real.sqrt_nonneg (x : ℝ)]
+    linarith
+  -- ## Part 1: the logarithmic term
+  have hA : |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))|
+      ≤ C * (1 + L) * (x : ℝ) * E := by
+    have hpt := h (x : ℝ) hx0
+    have hlogabs : |Real.log ((N : ℝ) / (x : ℝ))| ≤ L := abs_log_div_le_logN N x hN hx2nat hx2N
+    have hdec : Real.exp (-c * Real.sqrt (Real.log (x : ℝ))) ≤ E := by
+      rw [hE]
+      apply Real.exp_le_exp.mpr
+      nlinarith [Real.sqrt_nonneg (Real.log (x : ℝ)), hc]
+    rw [abs_mul]
+    calc |primeCount (x : ℝ) - li (x : ℝ)| * |Real.log ((N : ℝ) / (x : ℝ))|
+        ≤ (C * (x : ℝ) * Real.exp (-c * Real.sqrt (Real.log (x : ℝ)))) * L := by
+          apply mul_le_mul hpt hlogabs (abs_nonneg _)
+          positivity
+      _ ≤ (C * (x : ℝ) * E) * L := by
+          apply mul_le_mul_of_nonneg_right _ hLpos.le
+          exact mul_le_mul_of_nonneg_left hdec (by positivity)
+      _ ≤ C * (x : ℝ) * E * (1 + L) := by
+          apply mul_le_mul_of_nonneg_left (show L ≤ 1 + L by linarith) (by positivity)
+      _ = C * (1 + L) * (x : ℝ) * E := by ring
+  -- ## Part 2: the integral, split at `s = ⌈X⌉₊`
+  set s : ℕ := ⌈X⌉₊ with hsdef
+  have hsR : X ≤ (s : ℝ) := Nat.le_ceil X
+  have hsR' : (s : ℝ) ≤ X + 1 := by
+    have h := Nat.ceil_lt_add_one (le_of_lt hXpos)
+    rw [hsdef]
+    linarith
+  have hs2 : 2 ≤ s := by
+    have : (2 : ℝ) ≤ (s : ℝ) := by linarith
+    exact_mod_cast this
+  have hsx : s ≤ x := by
+    have h1 : ⌈X⌉₊ ≤ ⌈(x : ℝ)⌉₊ := Nat.ceil_mono hxX
+    rw [Nat.ceil_natCast] at h1
+    rw [hsdef]
+    exact h1
+  have hs2R : (2 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs2
+  have hsxR : (s : ℝ) ≤ (x : ℝ) := by exact_mod_cast hsx
+  -- continuity of `exp(−c√log)` on any `[a,b]` with `2 ≤ a ≤ b`
+  have hexpcontIci : ContinuousOn (fun t : ℝ => Real.exp (-c * Real.sqrt (Real.log t)))
+      (Set.Ici 2) := by
+    apply Real.continuous_exp.comp_continuousOn
+    apply continuousOn_const.mul
+    apply Real.continuous_sqrt.comp_continuousOn
+    apply Real.continuousOn_log.mono
+    intro t ht
+    rw [Set.mem_Ici] at ht
+    exact Set.mem_compl_singleton_iff.mpr (ne_of_gt (by linarith))
+  have hexpcont : ∀ {a b : ℝ}, 2 ≤ a → a ≤ b →
+      ContinuousOn (fun t : ℝ => Real.exp (-c * Real.sqrt (Real.log t))) (Set.uIcc a b) := by
+    intro a b ha hab
+    rw [Set.uIcc_of_le hab]
+    exact hexpcontIci.mono (fun t ht => le_trans ha ht.1)
+  -- crude bound on `[2, s]`
+  have hpointK : ∀ t : ℝ, t ∈ Set.Icc (2 : ℝ) (s : ℝ)
+      → |(primeCount t - li t) / t| ≤ K / 2 := by
+    intro t ht
+    have ht2 : (2 : ℝ) ≤ t := ht.1
+    have htpos : (0 : ℝ) < t := by linarith
+    have htXp : t ≤ Xp := by
+      rw [hXp]
+      linarith [ht.2, hsR']
+    have hpi_b := primeCount_bounds t
+    have hli_nonneg := li_nonneg_of_two_le t ht2
+    have hli_le : li t ≤ Xp ^ 2 / 2 := by
+      have h1 : li t ≤ t ^ 2 / 2 := li_le_sq_div_two t ht2
+      have h2 : t ^ 2 ≤ Xp ^ 2 := by nlinarith
+      linarith
+    have hpi_le : primeCount t ≤ t + 1 := by
+      have hfl : (⌊t⌋₊ : ℝ) ≤ t := Nat.floor_le (by linarith)
+      have h2 : primeCount t ≤ (⌊t⌋₊ : ℝ) + 1 := by
+        have h3 := hpi_b.2
+        push_cast at h3
+        exact h3
+      linarith
+    have habs : |primeCount t - li t| ≤ K := by
+      have h1 : |primeCount t - li t| ≤ primeCount t + li t := by
+        calc |primeCount t - li t| = |primeCount t + (-li t)| := by ring_nf
+          _ ≤ |primeCount t| + |(-li t)| := abs_add_le _ _
+          _ = primeCount t + li t := by
+              rw [abs_neg, abs_of_nonneg hpi_b.1, abs_of_nonneg hli_nonneg]
+      have h2 : primeCount t + li t ≤ (t + 1) + Xp ^ 2 / 2 := by linarith
+      have h3 : t + 1 + Xp ^ 2 / 2 ≤ K := by
+        rw [hK]
+        linarith
+      linarith
+    rw [abs_div, abs_of_pos htpos, div_le_iff₀ htpos]
+    have h1 : |primeCount t - li t| ≤ K / 2 * t := by
+      have h2 : K ≤ K / 2 * t := by nlinarith
+      linarith
+    linarith
+  have hcrude : |∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t| ≤ Xp * K / 2 := by
+    have hI := intervalIntegrable_pi_sub_li_div 2 s (le_refl 2) hs2
+    calc |∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t|
+        ≤ ∫ t in (2 : ℝ)..(s : ℝ), |(primeCount t - li t) / t| :=
+          intervalIntegral.abs_integral_le_integral_abs hs2R
+      _ ≤ ∫ t in (2 : ℝ)..(s : ℝ), K / 2 := by
+          apply intervalIntegral.integral_mono_on hs2R hI.abs intervalIntegrable_const
+          exact hpointK
+      _ = ((s : ℝ) - 2) * (K / 2) := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]
+      _ ≤ Xp * K / 2 := by
+          have h1 : (s : ℝ) - 2 ≤ Xp := by rw [hXp]; linarith [hsR']
+          nlinarith [hKpos]
+  -- fine bound on `[s, x]`
+  have hpointF : ∀ t : ℝ, t ∈ Set.Icc (s : ℝ) (x : ℝ)
+      → |(primeCount t - li t) / t|
+        ≤ C * Real.exp (-c * Real.sqrt (Real.log t)) := by
+    intro t ht
+    have ht0 : x₀ ≤ t := le_trans hXx0 (le_trans hsR ht.1)
+    have htpos : (0 : ℝ) < t := by linarith [ht.1, hs2R]
+    have hb := h t ht0
+    rw [abs_div, abs_of_pos htpos, div_le_iff₀ htpos]
+    calc |primeCount t - li t| ≤ C * t * Real.exp (-c * Real.sqrt (Real.log t)) := hb
+      _ = C * Real.exp (-c * Real.sqrt (Real.log t)) * t := by ring
+  have hIfine : IntervalIntegrable (fun t : ℝ => C * Real.exp (-c * Real.sqrt (Real.log t)))
+      volume (s : ℝ) (x : ℝ) := ((hexpcont hs2R hsxR).const_mul C).intervalIntegrable
+  have hIcrude : IntervalIntegrable (fun t : ℝ => C * Real.exp (-c * Real.sqrt (Real.log t)))
+      volume (2 : ℝ) (s : ℝ) :=
+    ((hexpcont (by norm_num : (2 : ℝ) ≤ 2) hs2R).const_mul C).intervalIntegrable
+  have hfine : |∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+      ≤ C₂ * C * (x : ℝ) * E := by
+    have hI := intervalIntegrable_pi_sub_li_div s x hs2 hx2nat
+    have hstep1 : |∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+        ≤ ∫ t in (s : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t)) := by
+      calc |∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+          ≤ ∫ t in (s : ℝ)..(x : ℝ), |(primeCount t - li t) / t| :=
+            intervalIntegral.abs_integral_le_integral_abs hsxR
+        _ ≤ ∫ t in (s : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t)) := by
+            apply intervalIntegral.integral_mono_on hsxR hI.abs hIfine
+            exact hpointF
+    have hstep2 : ∫ t in (s : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t))
+        ≤ ∫ t in (2 : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t)) := by
+      have hsum := intervalIntegral.integral_add_adjacent_intervals hIcrude hIfine
+      have hnonneg : 0 ≤ ∫ t in (2 : ℝ)..(s : ℝ),
+          C * Real.exp (-c * Real.sqrt (Real.log t)) := by
+        apply intervalIntegral.integral_nonneg hs2R
+        intro t _
+        positivity
+      linarith [hsum]
+    have hstep3 : ∫ t in (2 : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t))
+        = C * ∫ t in (2 : ℝ)..(x : ℝ), Real.exp (-c * Real.sqrt (Real.log t)) :=
+      intervalIntegral.integral_const_mul C _
+    have hstep4 : ∫ t in (2 : ℝ)..(x : ℝ), Real.exp (-c * Real.sqrt (Real.log t))
+        ≤ C₂ * (x : ℝ) * E := by
+      have h4 := hX₂ (x : ℝ) hxx2
+      rw [hE]
+      exact h4
+    calc |∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+        ≤ ∫ t in (s : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t)) := hstep1
+      _ ≤ ∫ t in (2 : ℝ)..(x : ℝ), C * Real.exp (-c * Real.sqrt (Real.log t)) := hstep2
+      _ = C * ∫ t in (2 : ℝ)..(x : ℝ), Real.exp (-c * Real.sqrt (Real.log t)) := hstep3
+      _ ≤ C * (C₂ * (x : ℝ) * E) := mul_le_mul_of_nonneg_left hstep4 hC.le
+      _ = C₂ * C * (x : ℝ) * E := by ring
+  -- ## Assembly
+  have hsplitint : ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t
+      = (∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t)
+        + (∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t) :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_pi_sub_li_div 2 s (le_refl 2) hs2)
+      (intervalIntegrable_pi_sub_li_div s x hs2 hx2nat)).symm
+  rw [hsplitint]
+  have hAB : |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+        + ((∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t)
+          + ∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t)|
+      ≤ C * (1 + L) * (x : ℝ) * E + Xp * K / 2 + C₂ * C * (x : ℝ) * E := by
+    have h1 : |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+          + ((∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t)
+            + ∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t)|
+        ≤ |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))|
+          + |(∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t)
+            + ∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t| := abs_add_le _ _
+    have h2 : |(∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t)
+          + ∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t|
+        ≤ |∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t|
+          + |∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t| := abs_add_le _ _
+    linarith [hA, hcrude, hfine, h1, h2]
+  have hfac1 : (1 : ℝ) ≤ 1 + L := by linarith
+  have hfac2 : (1 : ℝ) ≤ (1 + L) * ((x : ℝ) * E) := by nlinarith [hfac1, hone]
+  have hmid : Xp * K / 2 ≤ (Xp * K / 2) * (1 + L) * (x : ℝ) * E := by
+    have h0 : 0 ≤ Xp * K / 2 := by positivity
+    calc Xp * K / 2 = (Xp * K / 2) * 1 := by ring
+      _ ≤ (Xp * K / 2) * ((1 + L) * ((x : ℝ) * E)) := mul_le_mul_of_nonneg_left hfac2 h0
+      _ = (Xp * K / 2) * (1 + L) * (x : ℝ) * E := by ring
+  have hlast : C₂ * C * (x : ℝ) * E ≤ C₂ * C * (1 + L) * (x : ℝ) * E := by
+    have h0 : 0 ≤ C₂ * C * (x : ℝ) * E := by positivity
+    calc C₂ * C * (x : ℝ) * E = (C₂ * C * (x : ℝ) * E) * 1 := by ring
+      _ ≤ (C₂ * C * (x : ℝ) * E) * (1 + L) := mul_le_mul_of_nonneg_left hfac1 h0
+      _ = C₂ * C * (1 + L) * (x : ℝ) * E := by ring
+  calc |(primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+        + ((∫ t in (2 : ℝ)..(s : ℝ), (primeCount t - li t) / t)
+          + ∫ t in (s : ℝ)..(x : ℝ), (primeCount t - li t) / t)|
+      ≤ C * (1 + L) * (x : ℝ) * E + Xp * K / 2 + C₂ * C * (x : ℝ) * E := hAB
+    _ ≤ C * (1 + L) * (x : ℝ) * E + (Xp * K / 2) * (1 + L) * (x : ℝ) * E
+          + C₂ * C * (1 + L) * (x : ℝ) * E := by linarith [hmid, hlast]
+    _ = (C + Xp * K / 2 + C₂ * C) * (1 + L) * (x : ℝ) * E := by ring
+    _ ≤ (C + C₂ * C + Xp * K / 2 + 1) * (1 + L) * (x : ℝ) * E := by
+        have hcoef : C + Xp * K / 2 + C₂ * C ≤ C + C₂ * C + Xp * K / 2 + 1 := by linarith
+        have hc : (0 : ℝ) ≤ (1 + L) * (x : ℝ) * E := by
+          apply mul_nonneg (mul_nonneg (by linarith) hxpos.le) hEpos.le
+        calc (C + Xp * K / 2 + C₂ * C) * (1 + L) * (x : ℝ) * E
+            = (C + Xp * K / 2 + C₂ * C) * ((1 + L) * (x : ℝ) * E) := by ring
+          _ ≤ (C + C₂ * C + Xp * K / 2 + 1) * ((1 + L) * (x : ℝ) * E) :=
+              mul_le_mul_of_nonneg_right hcoef hc
+          _ = (C + C₂ * C + Xp * K / 2 + 1) * (1 + L) * (x : ℝ) * E := by ring
+
 end
