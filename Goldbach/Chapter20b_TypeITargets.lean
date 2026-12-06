@@ -4259,4 +4259,70 @@ lemma primeCount_one : primeCount (1 : ℝ) = 0 := by
   rw [show Finset.range (1+1) = ({0, 1} : Finset ℕ) from by decide]
   simp [Nat.not_prime_zero, Nat.not_prime_one]
 
+/-! ## V11 Step-4: sum-integral identity for pi(j)log((j+1)/j) (r333) -/
+
+/-- **`Σ_{j<x} π(j)·(log(j+1) − log j) = ∫_2^x π(t)/t dt`** (for `x ≥ 2`). -/
+theorem sum_primeCount_logsub_eq_integral (x : ℕ) (hx : 2 ≤ x) :
+    (∑ j ∈ Finset.range x, primeCount (j : ℝ) * (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)))
+      = ∫ t in (2 : ℝ)..(x : ℝ), primeCount t / t := by
+  set f : ℕ → ℝ := fun j => primeCount (j : ℝ) * (Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)) with hf
+  have hsum : (∑ k ∈ Finset.range (x - 2),
+        ∫ t in ((k : ℝ) + 2)..(((k + 1 : ℕ) : ℝ) + 2), primeCount t / t)
+      = ∫ t in (2 : ℝ)..(x : ℝ), primeCount t / t := by
+    have hint : ∀ k < x - 2, IntervalIntegrable (fun t : ℝ => primeCount t / t)
+        volume ((k : ℝ) + 2) (((k + 1 : ℕ) : ℝ) + 2) := by
+      intro k _
+      have h1 : (1 : ℝ) ≤ (k : ℝ) + 2 := by
+        have : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+        linarith
+      have h2 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) + 2 := by
+        have : (0 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+        linarith
+      exact intervalIntegrable_pi_div _ _ h1 h2
+    have h := intervalIntegral.sum_integral_adjacent_intervals
+      (a := fun k : ℕ => (k : ℝ) + 2) (n := x - 2)
+      (f := fun t : ℝ => primeCount t / t) (μ := volume) hint
+    rw [h]
+    congr 1
+    · norm_num
+    · rw [Nat.cast_sub hx]
+      norm_num
+  have hterm : ∀ k ∈ Finset.range (x - 2),
+      (∫ t in ((k : ℝ) + 2)..(((k + 1 : ℕ) : ℝ) + 2), primeCount t / t) = f (k + 2) := by
+    intro k _
+    have h := integral_pi_div_Ioc (k + 2) (by omega : 2 ≤ k + 2)
+    have e1 : (((k + 2 : ℕ) : ℝ)) = (k : ℝ) + 2 := by push_cast; ring
+    have e2 : (((k + 2 : ℕ) : ℝ) + 1) = ((k + 1 : ℕ) : ℝ) + 2 := by push_cast; ring
+    have e3 : (((k + 3 : ℕ) : ℝ)) = ((k + 2 : ℕ) : ℝ) + 1 := by push_cast; ring
+    rw [← e1, ← e2]
+    rw [h]
+    simp only [hf]
+    rw [e3]
+  have hsplit := Finset.sum_range_add f 2 (x - 2)
+  rw [show 2 + (x - 2) = x from by omega] at hsplit
+  have hzero : (∑ j ∈ Finset.range 2, f j) = 0 := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, hf]
+    push_cast
+    rw [primeCount_zero, primeCount_one]
+    norm_num
+  rw [hzero, zero_add] at hsplit
+  rw [hsplit]
+  simp_rw [show ∀ k : ℕ, (2 + k : ℕ) = k + 2 from fun k => by omega]
+  rw [← hsum]
+  exact Finset.sum_congr rfl (fun k hk => (hterm k hk).symm)
+
+
+/-- **Σ_{j<x} π(j)·log((j+1)/j) = ∫_2^x π(t)/t dt** (for x ≥ 2, ratio form). -/
+theorem sum_primeCount_log_eq_integral (x : ℕ) (hx : 2 ≤ x) :
+    (∑ j ∈ Finset.range x, primeCount (j : ℝ) * Real.log (((j + 1 : ℕ) : ℝ) / (j : ℝ)))
+      = ∫ t in (2 : ℝ)..(x : ℝ), primeCount t / t := by
+  rw [← sum_primeCount_logsub_eq_integral x hx]
+  apply Finset.sum_congr rfl
+  intro j _
+  congr 1
+  rcases Nat.eq_zero_or_pos j with h0 | hj
+  · subst h0
+    norm_num
+  · rw [Real.log_div (by positivity) (by positivity)]
+
 end

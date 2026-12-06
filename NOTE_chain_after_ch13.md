@@ -8188,3 +8188,40 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 301. Round 333 (**核心恒等式完成**：`Σ_{j<x}π(j)log((j+1)/j) = ∫_2^x π(t)/t dt`)
+
+### 入包定理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 定理 | 内容 |
+|---|---|
+| `sum_primeCount_logsub_eq_integral` | `Σ_{j<x} π(j)·(log(j+1) − log j) = ∫_2^x π(t)/t dt`（`x≥2`） |
+| **`sum_primeCount_log_eq_integral`** | **`Σ_{j<x} π(j)·log((j+1)/j) = ∫_2^x π(t)/t dt`**（`x≥2`，比值形式） |
+
+证明结构（三件套）：
+1. `hsum`：`intervalIntegral.sum_integral_adjacent_intervals`（`a k = k+2`，`n = x−2`）+
+   `intervalIntegrable_pi_div`（r331）⇒ `Σ_{k<x−2}∫_{k+2}^{k+3} = ∫_2^x`；
+2. `hterm`：每项 `∫_{k+2}^{k+3}π/t = π(k+2)(log(k+3) − log(k+2))`（r329 `integral_pi_div_Ioc`），
+   关键是**先用 `← e1, ← e2` 把目标的端点改写成 `∫_{k+2}^{k+3}` 的规范形式再 `rw [h]`**；
+3. 重指标：`Finset.sum_range_add f 2 (x−2)` + `primeCount_zero/one` 消掉 `j=0,1`。
+
+### 与现代数论主线的接线（**已成闭环的前半**）
+
+```
+Σ_{p≤x} log(N/p)
+  = π(x)·log(N/x) + Σ_{j<x} π(j)·log((j+1)/j)   [r328 精确]
+  = π(x)·log(N/x) + ∫_2^x π(t)/t dt             [r333 本轮]
+```
+
+代入 `primeCount_li_error_real`（`|π(t)−li(t)| ≤ C t e^{−c√log t}`）与 r330
+`∫_2^x li(t)/t = li(x)logx − x + 2`，即得
+**`S(x) = (1/L)(log N·li(x) − x + 2) + O(x e^{−c√log x})`**。
+
+### 下一轮（r334）
+
+1. 证明误差传递：`|∫_2^x (π−li)/t| ≤ C x e^{−c√logx}`（`primeCount_li_error_real` + 积分估计）；
+2. 得 `S(x)` 定量式，并整理为 `(x/L²)(log(N/x)+1)(1+O(1/L)) + O(x e^{−c√logx})`。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
