@@ -10112,3 +10112,58 @@ theorem tendsto_vaughanU_poly_div_N (m : ℝ) (hm : 0 ≤ m) :
   输入：`residuePhi_two_eq_kappa_sum`、`residuePhi_one_eq_kappa_sum`、
   `eventually_residuePhiDeriv_one_norm_le`/`_two_norm_le`（Ch19c:293/393）、
   `symPartialSum_kappa_mul_N_add_k_bound`（Ch20b:1576，已给 `C·N/P`）。
+
+## 343. Round 376（**§15.3 Step-4 第 2 项其实已经证好了**：两条加权 κ-界已在仓库）
+
+按纪律先读接口，结果发现原文 §15.3 Step 4 所需的**加权 κ-界（j=0,1）仓库里都已存在**。
+
+### 一、两条既有加权界（Ch19c）
+
+```lean
+lemma eventually_residuePhiDeriv_one_norm_le :
+    ∀ᶠ N, ‖residuePhiDeriv N 1‖ ≤ 1000 * paramP N * (logN N) ^ 3        -- Ch19c:293
+lemma eventually_residuePhiDeriv_two_norm_le :
+    ∀ᶠ N, ‖residuePhiDeriv N 2‖ ≤ 1000 * (N:ℝ) * (logN N) ^ 2 / paramP N  -- Ch19c:393
+```
+
+其中 `residuePhiDeriv N s = Σ_k κ(k)·log(N+k)·(N+k)^{s−1}`（Ch18:33）。于是
+
+| 原文所需 | 仓库对应 | 结果 |
+|---|---|---|
+| `Σ_k κ(k)(N+k)log(N+k)`（j=1 的加权和） | `residuePhiDeriv N 2` | `≤ 1000·N·L²/P` = **`(N/P)L^{O(1)}`** ✓ |
+| `Σ_k κ(k)(N+k)`（j=0 的加权和） | `residuePhi N 2` | `symPartialSum_kappa_mul_N_add_k_bound`（Ch20b:1576）给 `≤ C·N/P` ✓ |
+| `Φ(1) ≪ 1/P` | `residuePhi N 1` | `kappa_total_sum_bound`（Ch21:4270）给 `≤ C/P` ✓ |
+
+⇒ **原文 Step 4 的"加权有限截断界（Lemma 18.7a，j=0,1）"这一项，仓库已完整给出。**
+
+### 二、这意味着什么
+
+§338 记录的四步现在状态：
+
+| 步 | 内容 | 状态 |
+|---|---|---|
+| 1 | `ε_M = M₁(U)[M log M − M] + ρ_M`，`\|ρ_M\| ≪ U L^{O(1)}` | ❌ 待做（需 Abel 重排，见 §341） |
+| 2 | 加权 κ-界（j=0,1）`≪ (N/P)L^{O(1)}` | ✅ **已存在**（本轮确认） |
+| 3 | `UPL^{O(1)} = o(N/L)` 的因子级 | ✅ r370 两条极限引理 + 原文量级 |
+| 4 | 组装 `\|Σκ·ε\| = o(N/L)` ⇒ 套 `V11_target_of_eps_sum` | ❌ 待做（依赖 1） |
+
+⇒ **实质只剩 Step 1（`ε_M` 的 Abel 重排与 `U L^{O(1)}` 级误差）与 Step 4 的组装。**
+
+### 三、剩余需要的唯一新数学（Step 1 的精确形状）
+
+```
+c_M = M₁(U)·Σ_{n∈s} core(M−n)·ρ_n − (B+M₁)·Σ_{n∈s} ρ_n + [差值项] + [小 u 项]   (D11DiagR_split/main_rewrite)
+```
+要化成 `M₁·[M log M − M] + (≪ U L^{O(1)})`，必须用 r325–r334 已建立的 ρ-和恒等式：
+- `Σ_{n≤x} ρ_n = (1/L)(π(x)log(N/x) + Σ_{j<x}π(j)log((j+1)/j))`（r328）；
+- 以及 `Σ_{n≤x} ρ_n log(N/n)` 的同型恒等式（**尚缺，下一轮第一块**）。
+
+### 四、本轮错误（0 处代码）
+
+- 没有直接动手写"加权界"的证明，而是先查接口——结果发现它已经存在，省掉一大块重复劳动。
+  **这正是 §341 教训（先查再写）的正面案例。**
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5880 行；构建绿（`Build completed successfully (8766 jobs)`）；工作树干净（`77d7a64`）。
+- 备份：r366 整体包 97.6 MB。
+- 剩余估计：**3–6 轮**（Step 1 的 Abel 重排 2–4 轮、Step 4 组装 1–2 轮）。
