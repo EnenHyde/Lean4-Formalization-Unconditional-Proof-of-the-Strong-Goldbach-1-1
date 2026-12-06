@@ -2286,6 +2286,229 @@ lemma sum_tau_div_le (M : ℕ) :
             dsimp [H]
             ring
 
+/-- Divisor swap on the interval `N/2 < n ≤ N`.  The cofactor `m = n/d`
+runs through `1 ≤ m ≤ N/d`, with the additional condition `N/2 < d*m`. -/
+lemma sum_divisors_swap_Ioc {M : Type*} [AddCommMonoid M] (N : ℕ) (f : ℕ → ℕ → M) :
+    (∑ n ∈ Finset.Ioc (N / 2) N, ∑ d ∈ n.divisors, f d (n / d)) =
+      ∑ d ∈ Finset.Icc 1 N,
+        ∑ m ∈ (Finset.Icc 1 (N / d)).filter (fun m => N / 2 < d * m), f d m := by
+  classical
+  rw [Finset.sum_sigma' (Finset.Ioc (N / 2) N) (fun n => n.divisors)
+    (fun n d => f d (n / d))]
+  rw [Finset.sum_sigma' (Finset.Icc 1 N)
+    (fun d => (Finset.Icc 1 (N / d)).filter (fun m => N / 2 < d * m))
+    (fun d m => f d m)]
+  refine Finset.sum_bij (fun x _ => ⟨x.2, x.1 / x.2⟩) ?_ ?_ ?_ ?_
+  · rintro ⟨n, d⟩ hx
+    simp only [Finset.mem_sigma, Finset.mem_Ioc, Finset.mem_filter, Finset.mem_Icc] at hx ⊢
+    rcases hx with ⟨⟨hnlo, hnhi⟩, hd⟩
+    have hdvd : d ∣ n := Nat.dvd_of_mem_divisors hd
+    have hnpos : 0 < n := by omega
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd hnpos
+    have hdlen : d ≤ n := Nat.le_of_dvd hnpos hdvd
+    have hmpos : 0 < n / d := Nat.div_pos (Nat.le_of_dvd hnpos hdvd) hdpos
+    refine ⟨⟨hdpos, hdlen.trans hnhi⟩, ⟨⟨hmpos, ?_⟩, ?_⟩⟩
+    · exact Nat.div_le_div_right hnhi
+    · simpa [Nat.mul_div_cancel' hdvd] using hnlo
+  · rintro ⟨n, d⟩ hx ⟨n', d'⟩ hy hxy
+    simp only [Finset.mem_sigma, Finset.mem_Ioc] at hx hy
+    rcases (Sigma.mk.inj_iff.mp hxy) with ⟨hd, hnd⟩
+    have hd' : d = d' := hd
+    subst d'
+    have hdvd : d ∣ n := Nat.dvd_of_mem_divisors hx.2
+    have hdvd' : d ∣ n' := Nat.dvd_of_mem_divisors hy.2
+    refine Sigma.ext ?_ ?_
+    · have hnd' : n / d = n' / d := eq_of_heq hnd
+      calc
+        n = (n / d) * d := (Nat.div_mul_cancel hdvd).symm
+        _ = (n' / d) * d := by rw [hnd']
+        _ = n' := Nat.div_mul_cancel hdvd'
+    · exact HEq.rfl
+  · rintro ⟨d, m⟩ hy
+    simp only [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_filter] at hy
+    rcases hy with ⟨⟨hdpos, hdhi⟩, ⟨hmpos, hmhi⟩, hmlo⟩
+    have hprodpos : 0 < d * m := Nat.mul_pos hdpos hmpos
+    have hprodhi : d * m ≤ N := by
+      calc
+        d * m ≤ d * (N / d) := Nat.mul_le_mul_left d hmhi
+        _ ≤ N := Nat.mul_div_le N d
+    refine ⟨⟨d * m, d⟩, ?_, ?_⟩
+    · simp only [Finset.mem_sigma, Finset.mem_Ioc]
+      refine ⟨⟨hmlo, hprodhi⟩, ?_⟩
+      rw [Nat.mem_divisors]
+      exact ⟨⟨m, by rw [Nat.mul_comm]⟩, Nat.ne_of_gt hprodpos⟩
+    · simp only [Sigma.mk.inj_iff]
+      refine ⟨trivial, heq_of_eq ?_⟩
+      exact Nat.mul_div_right m hdpos
+  · rintro ⟨n, d⟩ hx
+    simp only [Finset.mem_sigma, Finset.mem_Ioc] at hx
+    have hdvd : d ∣ n := Nat.dvd_of_mem_divisors hx.2
+    rfl
+
+/-- The hyperbola bound on the upper half interval:
+`∑_{N/2<n≤N} τ(n)/n ≤ 2·(1+log N)`. -/
+lemma sum_tau_div_Ioc_le (N : ℕ) :
+    (∑ n ∈ Finset.Ioc (N / 2) N, (n.divisors.card : ℝ) / (n : ℝ)) ≤
+      2 * (1 + Real.log (N : ℝ)) := by
+  by_cases hN : N = 0
+  · subst N
+    simp
+  have hNpos : 0 < N := Nat.pos_of_ne_zero hN
+  have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNpos
+  have hterm : ∀ n ∈ Finset.Ioc (N / 2) N,
+      (n.divisors.card : ℝ) / (n : ℝ) = ∑ d ∈ n.divisors, (1 : ℝ) / (n : ℝ) := by
+    intro n hn
+    simp [Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]
+  calc
+    (∑ n ∈ Finset.Ioc (N / 2) N, (n.divisors.card : ℝ) / (n : ℝ))
+        = ∑ n ∈ Finset.Ioc (N / 2) N, ∑ d ∈ n.divisors, (1 : ℝ) / (n : ℝ) := by
+          exact Finset.sum_congr rfl hterm
+    _ = ∑ n ∈ Finset.Ioc (N / 2) N, ∑ d ∈ n.divisors,
+          (1 : ℝ) / ((d * (n / d) : ℕ) : ℝ) := by
+          apply Finset.sum_congr rfl
+          intro n hn
+          apply Finset.sum_congr rfl
+          intro d hd
+          have hdvd : d ∣ n := Nat.dvd_of_mem_divisors hd
+          rw [Nat.mul_div_cancel' hdvd]
+    _ = ∑ d ∈ Finset.Icc 1 N,
+          ∑ m ∈ (Finset.Icc 1 (N / d)).filter (fun m => N / 2 < d * m),
+            (1 : ℝ) / ((d * m : ℕ) : ℝ) :=
+          sum_divisors_swap_Ioc N (fun d m => (1 : ℝ) / ((d * m : ℕ) : ℝ))
+    _ ≤ ∑ d ∈ Finset.Icc 1 N, (2 : ℝ) / (d : ℝ) := by
+          apply Finset.sum_le_sum
+          intro d hd
+          have hdpos : 0 < d := (Finset.mem_Icc.mp hd).1
+          calc
+            (∑ m ∈ (Finset.Icc 1 (N / d)).filter (fun m => N / 2 < d * m),
+                (1 : ℝ) / ((d * m : ℕ) : ℝ))
+                ≤ ∑ m ∈ (Finset.Icc 1 (N / d)).filter (fun m => N / 2 < d * m),
+                    (2 : ℝ) / (N : ℝ) := by
+                      apply Finset.sum_le_sum
+                      intro m hm
+                      have hmlo : N / 2 < d * m := (Finset.mem_filter.mp hm).2
+                      have hprodR : (N : ℝ) < 2 * ((d * m : ℕ) : ℝ) := by
+                        exact_mod_cast (show N < 2 * (d * m) by omega)
+                      have hmpos : 0 < m := (Finset.mem_Icc.mp (Finset.mem_filter.mp hm).1).1
+                      have hprodpos : 0 < ((d * m : ℕ) : ℝ) := by
+                        exact_mod_cast Nat.mul_pos hdpos hmpos
+                      apply (div_le_div_iff₀ hprodpos hNposR).2
+                      nlinarith
+            _ ≤ ∑ m ∈ Finset.Icc 1 (N / d), (2 : ℝ) / (N : ℝ) := by
+                  exact Finset.sum_le_sum_of_subset_of_nonneg
+                    (Finset.filter_subset _ _)
+                    (by intro m hm hnot; positivity)
+            _ = ((N / d : ℕ) : ℝ) * ((2 : ℝ) / (N : ℝ)) := by
+                  simp [Finset.sum_const, nsmul_eq_mul]
+            _ ≤ ((N : ℝ) / (d : ℝ)) * ((2 : ℝ) / (N : ℝ)) := by
+                  apply mul_le_mul_of_nonneg_right Nat.cast_div_le (by positivity)
+            _ = (2 : ℝ) / (d : ℝ) := by
+                  field_simp [ne_of_gt hNposR, ne_of_gt (by exact_mod_cast hdpos : (0 : ℝ) < (d : ℝ))]
+    _ = 2 * (∑ d ∈ Finset.Icc 1 N, (1 : ℝ) / (d : ℝ)) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro d hd
+          ring
+    _ ≤ 2 * (1 + Real.log (N : ℝ)) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          have hharm : (∑ d ∈ Finset.Icc 1 N, (1 : ℝ) / (d : ℝ)) = (harmonic N : ℝ) := by
+            rw [harmonic_eq_sum_Icc]
+            simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, Rat.cast_one, one_div]
+          rw [hharm]
+          exact harmonic_le_one_add_log N
+
+/-- One-sided `κ` tail bound on `N/2 < n ≤ N`. -/
+theorem kappa_Ioc_tail_bound (N : ℕ) (hN : 2 * paramP N * paramP N ≤ (N : ℝ)) :
+    (∑ n ∈ Finset.Ioc ((N : ℤ) / 2) (N : ℤ), |kappa N (n : ℤ)|) ≤
+      (2 / Real.pi) * paramP N * (1 + Real.log (N : ℝ)) := by
+  classical
+  have hsum_nat :
+      (∑ n ∈ Finset.Ioc ((N : ℤ) / 2) (N : ℤ), |kappa N (n : ℤ)|) =
+        ∑ n ∈ Finset.Ioc (N / 2) N, |kappa N (n : ℤ)| := by
+    refine Finset.sum_bij (fun n _ => n.toNat) ?_ ?_ ?_ ?_
+    · intro n hn
+      rw [Finset.mem_Ioc] at hn ⊢
+      have hnnonneg : 0 ≤ n := by
+        have hbase : (0 : ℤ) ≤ (N : ℤ) / 2 := Int.ediv_nonneg (by positivity) (by norm_num)
+        omega
+      have hto : (n.toNat : ℤ) = n := Int.toNat_of_nonneg hnnonneg
+      constructor
+      · have hnlo : (N : ℤ) < 2 * (n.toNat : ℤ) := by omega
+        have hnloNat : N < 2 * n.toNat := by exact_mod_cast hnlo
+        omega
+      · have hnhi : (n.toNat : ℤ) ≤ (N : ℤ) := by omega
+        exact_mod_cast hnhi
+    · intro n hn m hm hnm
+      have hnnonneg : 0 ≤ n := by
+        rw [Finset.mem_Ioc] at hn
+        have hbase : (0 : ℤ) ≤ (N : ℤ) / 2 := Int.ediv_nonneg (by positivity) (by norm_num)
+        omega
+      have hmnonneg : 0 ≤ m := by
+        rw [Finset.mem_Ioc] at hm
+        have hbase : (0 : ℤ) ≤ (N : ℤ) / 2 := Int.ediv_nonneg (by positivity) (by norm_num)
+        omega
+      have hnto : (n.toNat : ℤ) = n := Int.toNat_of_nonneg hnnonneg
+      have hmto : (m.toNat : ℤ) = m := Int.toNat_of_nonneg hmnonneg
+      omega
+    · intro n hn
+      rw [Finset.mem_Ioc] at hn
+      have hnpos : 0 < n := by omega
+      refine ⟨(n : ℤ), ?_, ?_⟩
+      · rw [Finset.mem_Ioc]
+        constructor
+        · exact_mod_cast hn.1
+        · exact_mod_cast hn.2
+      · simp [Int.toNat_natCast]
+    · intro n hn
+      rw [Finset.mem_Ioc] at hn
+      have hnnonneg : 0 ≤ n := by
+        have hbase : (0 : ℤ) ≤ (N : ℤ) / 2 := Int.ediv_nonneg (by positivity) (by norm_num)
+        omega
+      simp [Int.toNat_of_nonneg hnnonneg]
+  rw [hsum_nat]
+  have hpt : ∀ n ∈ Finset.Ioc (N / 2) N,
+      |kappa N (n : ℤ)| ≤ (paramP N * divisorCount n) / (Real.pi * (n : ℝ)) := by
+    intro n hn
+    have hnpos : 0 < n := by
+      rw [Finset.mem_Ioc] at hn
+      omega
+    have h := kappa_pointwise_bound N (n : ℤ) (by exact_mod_cast (Nat.ne_of_gt hnpos)) hN
+    have hnat : Int.natAbs (n : ℤ) = n := by simp
+    have habs : |((n : ℤ) : ℝ)| = (n : ℝ) := by
+      rw [show ((n : ℤ) : ℝ) = (n : ℝ) by norm_num]
+      exact abs_of_nonneg (by positivity)
+    simpa [hnat, habs] using h
+  calc
+    (∑ n ∈ Finset.Ioc (N / 2) N, |kappa N (n : ℤ)|)
+        ≤ ∑ n ∈ Finset.Ioc (N / 2) N,
+            (paramP N * divisorCount n) / (Real.pi * (n : ℝ)) :=
+          Finset.sum_le_sum hpt
+    _ = (paramP N / Real.pi) *
+          (∑ n ∈ Finset.Ioc (N / 2) N, divisorCount n / (n : ℝ)) := by
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro n hn
+          rw [divisorCount_eq_card_divisors n (by
+            rw [Finset.mem_Ioc] at hn
+            omega)]
+          field_simp [Real.pi_ne_zero, show (n : ℝ) ≠ 0 by
+            rw [Finset.mem_Ioc] at hn
+            exact_mod_cast (Nat.ne_of_gt (by omega : 0 < n))]
+    _ ≤ (paramP N / Real.pi) *
+          (2 * (1 + Real.log (N : ℝ))) := by
+          have hdiv : (∑ n ∈ Finset.Ioc (N / 2) N, divisorCount n / (n : ℝ)) =
+              (∑ n ∈ Finset.Ioc (N / 2) N, (n.divisors.card : ℝ) / (n : ℝ)) := by
+            apply Finset.sum_congr rfl
+            intro n hn
+            rw [divisorCount_eq_card_divisors n (by
+              rw [Finset.mem_Ioc] at hn
+              omega)]
+          rw [hdiv]
+          apply mul_le_mul_of_nonneg_left (sum_tau_div_Ioc_le N)
+          exact div_nonneg (le_of_lt (by unfold paramP arcCutoff; exact Real.exp_pos _))
+            (le_of_lt Real.pi_pos)
+    _ = (2 / Real.pi) * paramP N * (1 + Real.log (N : ℝ)) := by ring
+
 /-- Eventually `2·P² ≤ N` (from `arcCutoff_sq_div_tendsto`). -/
 lemma paramP_sq_le_eventually :
     ∀ᶠ N : ℕ in Filter.atTop, 2 * paramP N * paramP N ≤ (N : ℝ) := by
