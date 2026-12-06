@@ -7300,3 +7300,28 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 
 - 0 sorry / 7 公理；72 模块/73 文件；`Chapter20b` 8766 jobs 通过；
 - V11 砖 1、砖 2（完整）、砖 3a 已入包；剩砖 3（Abel 换序）、砖 4（`F1` 分解 + `L²` 界）、砖 5（C-S 组装 + 删公理）。
+
+## 278. Round 309 (V11 砖 3b：log 加权和的 Abel 界)
+
+### 本轮入包（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| `sum_abs_log_diff_le` | `Σ_{j<M} |log(j+1) − log j| ≤ log M`（`log` 全变差；`sum_range_succ'` 剥 `j=0` + `sum_range_sub` 裂项） |
+| **`abs_sum_mul_log_le`** | **若 `a` 的所有部分和 `|Σ_{k≤j}a_k| ≤ C`，则 `|Σ_{k<M+1} a_k log k| ≤ 2C·log M`**（用已证 `abs_sum_mul_le_abel`(Ch18c:1764)） |
+
+这是砖 3 的核心估计：把 `Φ_d` 的实部/虚部代入（`a_k = Re/Im ((e(dα))^k)`，部分和由 r303 几何界 `≤ 2/‖1−e(dα)‖`），
+立刻得到 `|Re Φ_d|, |Im Φ_d| ≤ 4 log(N+1)/‖1−e(dα)‖`，从而 `‖Φ_d‖ ≤ 2 log(N+1)/distToInteger(dα)`。
+
+### 砖 3 收尾（r310，1 轮，纯组装）
+
+1. `Complex.re_sum`/`im_sum`/`re_mul` 把 `Φ_d` 的实部写成 `Σ log m·Re(z^m)`；
+2. 对 `a_k = (z^k).re` 与 `a_k = (z^k).im` 各用 `abs_sum_mul_log_le`，
+   部分和界 `|Σ_{k≤j}(z^k).re| ≤ ‖Σ_{k≤j}z^k‖ ≤ 2/‖1−z‖`（`Complex.abs_re_le_norm` + r303）；
+3. `z ≠ 1`：Ch18 已证 `e_ne_one_of_distToInteger_pos`(:1050) + r304 `distToInteger_mul_pos_of_mem_minorArcs`；
+4. `‖1−z‖ ≥ 4 distToInteger(dα)`（r302）⇒ `‖Φ_d‖ ≤ 2log(N+1)/distToInteger(dα)`。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件/**98,388 行**；全量编译绿（8776 jobs）；
+- V11：砖 1、砖 2（完整）、砖 3a、砖 3b 已入包；剩砖 3 收尾、砖 4（`F1` 分解 + L² 界）、砖 5（C-S + 删公理）。

@@ -3143,4 +3143,74 @@ lemma log_eq_sum_Icc_sub' (m : ℕ) :
       rw [Finset.mem_range] at hk
       congr 1 <;> push_cast <;> omega
 
+/-! ## V11 closure, Brick 3b: Abel bound for log-weighted sums (r309) -/
+
+/-- Total variation of `log` on `[1, M]`: `Σ_{j<M}|log(j+1) − log j| ≤ log M`. -/
+lemma sum_abs_log_diff_le (M : ℕ) :
+    ∑ j ∈ Finset.range M, |Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)| ≤ Real.log (M : ℝ) := by
+  rcases Nat.eq_zero_or_pos M with hM | hM
+  · subst hM
+    simp
+  · have hMsucc : M = (M - 1) + 1 := by omega
+    conv_lhs => rw [hMsucc]
+    rw [Finset.sum_range_succ']
+    have h0 : |Real.log ((0 + 1 : ℕ) : ℝ) - Real.log ((0 : ℕ) : ℝ)| = 0 := by
+      norm_num
+    rw [h0, add_zero]
+    -- for `k` in `range (M-1)`, the index `j = k+1 ≥ 1`: absolute value is a nonnegative log difference
+    have hcongr : ∀ k ∈ Finset.range (M - 1),
+        |Real.log ((k + 1 + 1 : ℕ) : ℝ) - Real.log ((k + 1 : ℕ) : ℝ)|
+          = (Real.log ((k + 1 + 1 : ℕ) : ℝ) - Real.log ((k + 1 : ℕ) : ℝ)) := by
+      intro k _
+      rw [abs_of_nonneg]
+      apply sub_nonneg.mpr
+      apply Real.log_le_log
+      · exact_mod_cast Nat.succ_pos k
+      · push_cast
+        linarith
+    rw [Finset.sum_congr rfl hcongr]
+    have htel := Finset.sum_range_sub (fun k : ℕ => Real.log ((k + 1 : ℕ) : ℝ)) (M - 1)
+    have htel' : (∑ k ∈ Finset.range (M - 1),
+        (Real.log ((k + 1 + 1 : ℕ) : ℝ) - Real.log ((k + 1 : ℕ) : ℝ)))
+        = Real.log ((M : ℕ) : ℝ) - Real.log ((0 + 1 : ℕ) : ℝ) := by
+      rw [htel]
+      rw [Nat.sub_add_cancel hM]
+    rw [htel']
+    have h01 : ((0 + 1 : ℕ) : ℝ) = 1 := by norm_num
+    rw [h01, Real.log_one, sub_zero]
+
+/-- **Abel bound**: if all partial sums of `a` are bounded by `C`, then
+`|Σ_{k<M+1} a_k log k| ≤ 2 C log M`. -/
+lemma abs_sum_mul_log_le {a : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
+    (hA : ∀ j : ℕ, |∑ k ∈ Finset.range (j + 1), a k| ≤ C) (M : ℕ) :
+    |∑ k ∈ Finset.range (M + 1), a k * Real.log (k : ℝ)| ≤ 2 * C * Real.log (M : ℝ) := by
+  have habel := abs_sum_mul_le_abel a (fun k => Real.log (k : ℝ)) M
+  have hb := hA M
+  have hTV := sum_abs_log_diff_le M
+  have hbound : |∑ k ∈ Finset.range (M + 1), a k * Real.log (k : ℝ)|
+      ≤ C * |Real.log (M : ℝ)| + C * ∑ j ∈ Finset.range M,
+          |Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)| := by
+    calc |∑ k ∈ Finset.range (M + 1), a k * Real.log (k : ℝ)|
+        ≤ |∑ k ∈ Finset.range (M + 1), a k| * |Real.log (M : ℝ)|
+          + ∑ j ∈ Finset.range M,
+              |∑ k ∈ Finset.range (j + 1), a k| * |Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)| :=
+          habel
+      _ ≤ C * |Real.log (M : ℝ)| + ∑ j ∈ Finset.range M,
+              C * |Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)| := by
+          apply add_le_add
+          · exact mul_le_mul_of_nonneg_right hb (abs_nonneg _)
+          · apply Finset.sum_le_sum
+            intro j _
+            exact mul_le_mul_of_nonneg_right (hA j) (abs_nonneg _)
+      _ = C * |Real.log (M : ℝ)| + C * ∑ j ∈ Finset.range M,
+              |Real.log ((j + 1 : ℕ) : ℝ) - Real.log (j : ℝ)| := by
+          rw [Finset.mul_sum]
+  rcases lt_or_ge M 2 with hM | hM
+  · -- `M = 0,1`: both sides vanish
+    interval_cases M <;> simp [Finset.sum_range_succ, Real.log_zero, Real.log_one]
+  · have hlogMpos : 0 < Real.log (M : ℝ) := Real.log_pos (by exact_mod_cast hM)
+    rw [abs_of_pos hlogMpos] at hbound
+    have hTV' := mul_le_mul_of_nonneg_left hTV hC
+    nlinarith
+
 end
