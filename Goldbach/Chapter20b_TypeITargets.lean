@@ -4325,4 +4325,74 @@ theorem sum_primeCount_log_eq_integral (x : ℕ) (hx : 2 ≤ x) :
     norm_num
   · rw [Real.log_div (by positivity) (by positivity)]
 
+/-! ## V11 Step-4: rho-sum = li main term + error (r334) -/
+
+/-- **`Σ_{p≤x} log(N/p) = li(x)·log N − x + 2 + E_total`**, where `E(t) = π(t) − li(t)` and
+`E_total = E(x)·log(N/x) + ∫_2^x E(t)/t dt`. -/
+theorem sum_prime_logN_div_eq_li_add_error (N x : ℕ) (hN : 1 < N) (hx : 2 ≤ x) :
+    (∑ p ∈ (Finset.range (x + 1)).filter (fun p : ℕ => p.Prime),
+        Real.log ((N : ℝ) / (p : ℝ)))
+      = li (x : ℝ) * logN N - (x : ℝ) + 2
+        + ((primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+            + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t) := by
+  have hxR : (2 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
+  -- integrability of `li t / t` on `[2,x]`
+  have hcont : ContinuousOn (fun t : ℝ => li t / t) (Set.uIcc (2 : ℝ) (x : ℝ)) := by
+    rw [Set.uIcc_of_le hxR]
+    apply ContinuousOn.div
+    · intro t ht
+      exact (li_hasDerivAt t ht.1).continuousAt.continuousWithinAt
+    · exact continuousOn_id
+    · intro t ht
+      have hpos : (0 : ℝ) < t := by linarith [ht.1]
+      exact ne_of_gt hpos
+  have hli_int : IntervalIntegrable (fun t : ℝ => li t / t) volume (2 : ℝ) (x : ℝ) :=
+    hcont.intervalIntegrable
+  have hpi_int : IntervalIntegrable (fun t : ℝ => primeCount t / t) volume (2 : ℝ) (x : ℝ) :=
+    intervalIntegrable_pi_div 2 (x : ℝ) (by norm_num) (by linarith)
+  -- split the integral of the difference
+  have hsplit : (∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t)
+      = (∫ t in (2 : ℝ)..(x : ℝ), primeCount t / t) - ∫ t in (2 : ℝ)..(x : ℝ), li t / t := by
+    rw [← intervalIntegral.integral_sub hpi_int hli_int]
+    apply intervalIntegral.integral_congr
+    intro t _
+    ring
+  rw [hsplit, integral_li_div (x : ℝ) hxR]
+  rw [sum_prime_logN_div_eq_pi_abel N x hN]
+  rw [sum_primeCount_log_eq_integral x hx]
+  have hlog : Real.log ((x : ℝ)) ≠ 0 := ne_of_gt (Real.log_pos (by linarith))
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  -- `log(N/x) + log x = log N`
+  have hlogN : Real.log ((N : ℝ)) = Real.log ((N : ℝ) / (x : ℝ)) + Real.log (x : ℝ) := by
+    rw [Real.log_div (by exact_mod_cast (by omega : N ≠ 0)) (ne_of_gt hxpos)]
+    ring
+  rw [logN, hlogN]
+  ring
+
+
+/-- **S(x) = (1/L)(li(x)·log N − x + 2) + E_total/L** — the ρ-sum with the li main term. -/
+theorem sum_rhoSeq_eq_li_main_add_error (N x : ℕ) (hN : 1 < N) (hx : 2 ≤ x) :
+    (∑ n ∈ Finset.Icc 1 x, rhoSeq N n)
+      = (1 / logN N) * (li (x : ℝ) * logN N - (x : ℝ) + 2)
+        + (1 / logN N) * ((primeCount (x : ℝ) - li (x : ℝ)) * Real.log ((N : ℝ) / (x : ℝ))
+            + ∫ t in (2 : ℝ)..(x : ℝ), (primeCount t - li t) / t) := by
+  have h := sum_prime_logN_div_eq_li_add_error N x hN hx
+  rw [sum_rhoSeq_eq_weight_sum] at *
+  -- Σ weight = (1/L) Σ log(N/p)
+  have hLpos : 0 < logN N := by
+    unfold logN
+    exact Real.log_pos (by exact_mod_cast hN)
+  have hweight : ∀ n ∈ (Finset.range (x + 1)).filter (fun n : ℕ => n.Prime), weight N n
+      = (1 / logN N) * Real.log ((N : ℝ) / (n : ℝ)) := by
+    intro n hn
+    have hp : n.Prime := (Finset.mem_filter.mp hn).2
+    have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hp.pos
+    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+    unfold weight logN
+    rw [Real.log_div hNpos.ne' hnpos.ne']
+    field_simp
+  rw [Finset.sum_congr rfl (fun n hn => hweight n hn), ← Finset.mul_sum]
+  rw [h]
+  ring
+
 end

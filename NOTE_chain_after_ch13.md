@@ -8225,3 +8225,35 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 302. Round 334 (`ρ`-和 = **li 主项 + 误差**；并确认假设范围符合原命题)
+
+### 用户澄清（记录在案）
+
+**哥德巴赫原命题只对所有偶数成立**；`N` 不可能是奇数或 0。因此任何形如
+`Even N`、`N ≥ 4`、`1 < N` 的假设都是**原命题允许的**，不构成"额外条件"。
+本仓库当前约定：所有中间引理取 `1 < N`（比 `N` 偶且 `≥4` 更弱、更一般），
+**最终定理 `Vmin_11_o_of_NL` 仍是 `∀ N` 的全称陈述**（更强），没有任何人为加条件。
+
+### 入包定理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 定理 | 内容 |
+|---|---|
+| **`sum_prime_logN_div_eq_li_add_error`** | `Σ_{p≤x} log(N/p) = li(x)·log N − x + 2 + E_total`，其中 `E_total = (π(x)−li(x))·log(N/x) + ∫_2^x (π(t)−li(t))/t dt` |
+| **`sum_rhoSeq_eq_li_main_add_error`** | **`S(x) = (1/L)(li(x)·log N − x + 2) + E_total/L`** |
+
+证明：r328（π-Abel）+ r333（离散和 = 积分）+ r330（`∫li/t`）+ `integral_sub` 拆分 + `log(N/x)+log x = log N`。
+
+**意义**：`ρ`-和的主项现在完全显式（只含 `li`），全部不确定性集中到唯一的误差项
+`E_total = E(x)log(N/x) + ∫_2^x E(t)/t dt`，其中 `E = π − li`。这正是 Remark 18.2a 的最终形式，
+下一轮只需给 `E_total` 一个界 `≪ x e^{−c√log x}·L^{O(1)}`。
+
+### 下一轮（r335）
+
+1. **误差界**：`|E_total| ≤ C·x·e^{−c√log x}·L`，用 `primeCount_li_error_real`（`|E(t)| ≤ C t e^{−c√logt}`）
+   加积分估计。`∫_2^x e^{−c√log t}dt` 的界用**按 `√x` 拆分**：`t ≥ √x` 段用衰减，`t ≤ √x` 段用 `≤ √x ≤ x e^{−c√logx}`（大 `x`）。
+2. 得 `S(x) = (x/L²)(log(N/x)+1)(1+O(1/L)) + O(x e^{−c√log x})`，即 Remark 18.2a 的定量版。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
