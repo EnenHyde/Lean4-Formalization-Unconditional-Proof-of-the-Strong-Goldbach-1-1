@@ -8157,3 +8157,34 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 ### 状态
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
+
+## 300. Round 332 (`π(1)=0` 入包 + **文件手术的 BOM 陷阱**；大恒等式差最后一步)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 引理 | 内容 |
+|---|---|
+| `primeCount_one` | `π(1) = 0`（`primeCount_eq_sum 1` + `Finset.range (1+1) = {0,1}`（`decide`）+ `Nat.not_prime_zero/one`） |
+
+这是 `Σ_{j<x}π(j)log((j+1)/j)` 中 `j=0,1` 两项消失所需的最后一个小事实（`π(0)=0` 已有）。
+
+### ⚠ 本轮踩到的新坑（**写入铁律**）
+
+1. **PowerShell `Set-Content -Encoding UTF8`（PS 5.1）会写入 BOM**；把该文件内容读入再拼接到 Lean 文件中间，
+   会在文件中部插入 `U+FEFF`，导致 `error: expected token`。
+   **铁律：对 Lean 源文件做"拼接/截断"一律用 Python（`encoding='utf-8'`, `newline=''`），禁止 `Set-Content` 中转。**
+2. 截断脚本不能假定文件以 `end` 结尾（上一轮坏拼接已把 `end` 吃掉）；应先剥掉已知标记段，再补 `end`。
+3. 已修复并复核：Ch20b 尾部结构正常、全量 8800 jobs 通过。
+
+### 仍未完成：`Σ_{j<x}π(j)·log((j+1)/j) = ∫_2^x π(t)/t dt`
+
+尝试已到 90%，卡在**类型转换的语法摩擦**（非数学问题）：
+- `sum_integral_adjacent_intervals` 的 `a (k+1)` 生成 `↑(k+1)+2`，而目标里是 `↑k+3`；
+- `integral_pi_div_Ioc (k+2)` 生成 `↑(k+2)`/`↑(k+2)+1`，与 `↑k+2`/`↑(k+1)+2` 需显式桥接；
+- 结论：需先统一成 `f k := π(↑k+2)·log((↑k+3)/(↑k+2))` 的规范形式，逐项 `push_cast; ring` 桥接，
+  再做 `Finset.sum_range_add`（`n=2, m=x−2`）重指标，最后用 `primeCount_zero/one` 消掉 `j=0,1`。
+  **下轮按此规范重写，预计一次通过。**
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。

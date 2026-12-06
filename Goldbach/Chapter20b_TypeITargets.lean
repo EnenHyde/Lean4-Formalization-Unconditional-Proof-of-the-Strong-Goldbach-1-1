@@ -4251,4 +4251,12 @@ lemma intervalIntegrable_pi_div (a b : ℝ) (ha : 1 ≤ a) (hb : 1 ≤ b) :
       rw [hempty]
       simp
 
+/-! ## V11 Step-4: pi(1) = 0 (r332) -/
+
+/-- π(1) = 0. -/
+lemma primeCount_one : primeCount (1 : ℝ) = 0 := by
+  rw [show (1:ℝ) = ((1:ℕ):ℝ) from (Nat.cast_one).symm, primeCount_eq_sum 1]
+  rw [show Finset.range (1+1) = ({0, 1} : Finset ℕ) from by decide]
+  simp [Nat.not_prime_zero, Nat.not_prime_one]
+
 end
