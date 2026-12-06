@@ -1175,4 +1175,553 @@ theorem rectBoundary_div_sub_sq_eq_two_pi_I_mul_deriv (f : ℂ → ℂ) (w : ℂ
     funext s; rw [smul_eq_mul]; ring
   rw [hsmul, rectBoundary_smul, rectBoundary_inv_sub_sq_eq_zero w ha hb hT1 hT2, smul_zero, add_zero]
 
+/-- The half-value endpoint weight in Perron's formula: `1` above the endpoint, `1/2` at it,
+and `0` below it. -/
+def perronEndpointWeight (y : ℝ) : ℂ :=
+  if 1 < y then 1 else if y = 1 then 1 / 2 else 0
+
+/-- The explicit endpoint-aware single-term truncation error. -/
+def perronEndpointError (c T y : ℝ) : ℝ :=
+  if y = 1 then 2 * Real.arctan (c / T)
+  else 2 * (Real.exp (c * Real.log y) / |Real.log y| / T)
+
+/-- At the endpoint `y = 1`, the truncated Perron integral is exactly
+`2·arctan(T/c)·I`; hence its normalized limit is `1/2`. -/
+theorem perronVert_one (c T : ℝ) (hc : c ≠ 0) :
+    perronVert 1 c T = (2 * Real.arctan (T / c) : ℝ) * I := by
+  simp only [perronVert, perronKernel, perronNum, Real.log_one, Complex.ofReal_zero,
+    mul_zero, Complex.exp_zero, one_div]
+  simp only [← one_div]
+  rw [integral_one_div_add_mul_I_symm c hc T]
+  push_cast
+  ring
+
+/-- Exact endpoint error: for `c > 0` and `T > 0`, the endpoint Perron integral differs from
+`π·I` by `2·arctan(c/T)`, which tends to zero as `T → ∞`. -/
+theorem perronVert_one_error {c T : ℝ} (hc : 0 < c) (hT : 0 < T) :
+    ‖perronVert 1 c T - (π : ℂ) * I‖ = 2 * Real.arctan (c / T) := by
+  have hcT : 0 < c / T := div_pos hc hT
+  have hinv : Real.arctan (T / c) = π / 2 - Real.arctan (c / T) := by
+    rw [show T / c = (c / T)⁻¹ by rw [inv_div], Real.arctan_inv_of_pos hcT]
+  rw [perronVert_one c T hc.ne']
+  have heq : (2 * Real.arctan (T / c) : ℝ) * I - (π : ℂ) * I
+      = ((2 * Real.arctan (T / c) - π : ℝ) : ℂ) * I := by
+    push_cast
+    ring
+  rw [heq, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  have hnonneg : 0 ≤ 2 * Real.arctan (c / T) := by
+    have := Real.arctan_nonneg.mpr hcT.le
+    linarith
+  rw [show 2 * Real.arctan (T / c) - π = -(2 * Real.arctan (c / T)) by linarith [hinv],
+    abs_neg, abs_of_nonneg hnonneg]
+
+/-- Endpoint-aware single-term Perron estimate, including the half-value contribution at `y = 1`. -/
+theorem perronVert_truncation_endpoint (y : ℝ) (hy : 0 < y) {c : ℝ} (hc : 0 < c)
+    {T : ℝ} (hT : 0 < T) :
+    ‖perronVert y c T - (2 * π * I : ℂ) * perronEndpointWeight y‖
+      ≤ perronEndpointError c T y := by
+  rcases lt_trichotomy y 1 with hlt | heq | hgt
+  · have hy1 : y ≠ 1 := ne_of_lt hlt
+    have hw : perronEndpointWeight y = 0 := by
+      simp [perronEndpointWeight, not_lt.mpr hlt.le, hy1]
+    have he : perronEndpointError c T y =
+        2 * (Real.exp (c * Real.log y) / |Real.log y| / T) := by simp [perronEndpointError, hy1]
+    rw [hw, mul_zero, sub_zero, he]
+    have h := perronVert_truncation_unified y hy hy1 hc hT
+    have hif : (if 1 < y then (1 : ℂ) else 0) = 0 := if_neg (not_lt.mpr hlt.le)
+    rw [hif, mul_zero, sub_zero] at h
+    simpa [abs_of_neg (Real.log_neg hy hlt)] using h
+  · subst y
+    have hw : perronEndpointWeight 1 = 1 / 2 := by simp [perronEndpointWeight]
+    have he : perronEndpointError c T 1 = 2 * Real.arctan (c / T) := by simp [perronEndpointError]
+    rw [hw, he]
+    have hhalf : (2 * π * I : ℂ) * (1 / 2 : ℂ) = (π : ℂ) * I := by ring
+    rw [hhalf]
+    exact (perronVert_one_error hc hT).le
+  · have hy1 : y ≠ 1 := ne_of_gt hgt
+    have hw : perronEndpointWeight y = 1 := by simp [perronEndpointWeight, hgt]
+    have he : perronEndpointError c T y =
+        2 * (Real.exp (c * Real.log y) / |Real.log y| / T) := by simp [perronEndpointError, hy1]
+    rw [hw, mul_one, he]
+    have h := perronVert_truncation_unified y hy hy1 hc hT
+    have hif : (if 1 < y then (1 : ℂ) else 0) = 1 := if_pos hgt
+    rw [hif, mul_one] at h
+    simpa [abs_of_pos (Real.log_pos hgt)] using h
+
+/-- Finite endpoint-aware truncated Perron formula (paper Appendix B.3): the residue pickup uses
+weight `1`, `1/2`, or `0` according as `y_i > 1`, `y_i = 1`, or `y_i < 1`, and the explicit error
+sum includes the exact endpoint error `2·arctan(c/T)`. -/
+theorem perronVert_sum_truncation_endpoint {ι : Type*} (s : Finset ι) (a : ι → ℂ) (y : ι → ℝ)
+    (hy : ∀ i ∈ s, 0 < y i) {c : ℝ} (hc : 0 < c) {T : ℝ} (hT : 0 < T) :
+    ‖∑ i ∈ s, a i * perronVert (y i) c T
+        - (2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i)‖
+      ≤ ∑ i ∈ s, ‖a i‖ * perronEndpointError c T (y i) := by
+  have hterm : ∑ i ∈ s, a i * ((2 * π * I : ℂ) * perronEndpointWeight (y i))
+      = (2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  have hdecomp : ∑ i ∈ s, a i * perronVert (y i) c T
+      - (2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i)
+      = ∑ i ∈ s, a i * (perronVert (y i) c T
+          - (2 * π * I : ℂ) * perronEndpointWeight (y i)) := by
+    simp only [mul_sub, Finset.sum_sub_distrib, hterm]
+  rw [hdecomp]
+  calc ‖∑ i ∈ s, a i * (perronVert (y i) c T
+        - (2 * π * I : ℂ) * perronEndpointWeight (y i))‖
+      ≤ ∑ i ∈ s, ‖a i * (perronVert (y i) c T
+          - (2 * π * I : ℂ) * perronEndpointWeight (y i))‖ := norm_sum_le _ _
+    _ = ∑ i ∈ s, ‖a i‖ * ‖perronVert (y i) c T
+        - (2 * π * I : ℂ) * perronEndpointWeight (y i)‖ := by
+        apply Finset.sum_congr rfl; intro i _; rw [norm_mul]
+    _ ≤ ∑ i ∈ s, ‖a i‖ * perronEndpointError c T (y i) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        exact mul_le_mul_of_nonneg_left
+          (perronVert_truncation_endpoint (y i) (hy i hi) hc hT) (norm_nonneg _)
+
+lemma perronEndpointError_tendsto_zero (c y : ℝ) :
+    Tendsto (fun T : ℝ => perronEndpointError c T y) atTop (𝓝 0) := by
+  by_cases hy : y = 1
+  · subst y
+    simp only [perronEndpointError]
+    have h : Tendsto (fun T : ℝ => c / T) atTop (𝓝 0) := by
+      simpa only [id_eq] using (tendsto_const_nhds (x := c)).div_atTop tendsto_id
+    have ha := (Real.continuous_arctan.tendsto (0 : ℝ)).comp h
+    simpa [Function.comp_def] using ha.const_mul 2
+  · simp only [perronEndpointError, if_neg hy]
+    simpa only [id_eq, ← mul_div_assoc] using
+      (tendsto_const_nhds (x := 2 * (Real.exp (c * Real.log y) / |Real.log y|))).div_atTop
+        tendsto_id
+
+lemma perronVert_tendsto_endpoint (y : ℝ) (hy : 0 < y) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => perronVert y c T) atTop
+      (𝓝 ((2 * π * I : ℂ) * perronEndpointWeight y)) := by
+  rw [tendsto_iff_dist_tendsto_zero]
+  simp only [dist_eq_norm]
+  apply squeeze_zero' (Eventually.of_forall (fun _ => norm_nonneg _)) _
+    (perronEndpointError_tendsto_zero c y)
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
+  exact perronVert_truncation_endpoint y hy hc hT
+
+theorem perronVert_sum_tendsto_endpoint {ι : Type*}
+    (s : Finset ι) (a : ι → ℂ) (y : ι → ℝ)
+    (hy : ∀ i ∈ s, 0 < y i) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun T : ℝ => ∑ i ∈ s, a i * perronVert (y i) c T) atTop
+      (𝓝 ((2 * π * I : ℂ) * ∑ i ∈ s, a i * perronEndpointWeight (y i))) := by
+  rw [tendsto_iff_dist_tendsto_zero]
+  simp only [dist_eq_norm]
+  have hsum : Tendsto (fun T : ℝ => ∑ i ∈ s, ‖a i‖ * perronEndpointError c T (y i))
+      atTop (𝓝 0) := by
+    simpa using tendsto_finset_sum s (fun i hi =>
+      ((perronEndpointError_tendsto_zero c (y i)).const_mul ‖a i‖))
+  apply squeeze_zero' (Eventually.of_forall (fun _ => norm_nonneg _)) _ hsum
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
+  exact perronVert_sum_truncation_endpoint s a y hy hc hT
+
+/-- The endpoint-weighted finite main term splits into the strict inequality part plus half of
+the equality part, exactly as in Appendix B.3. -/
+lemma perron_endpointWeight_sum {ι : Type*} (s : Finset ι) (a : ι → ℂ) (y : ι → ℝ) :
+    (∑ i ∈ s, a i * perronEndpointWeight (y i))
+      = (∑ i ∈ s.filter (fun i => 1 < y i), a i)
+        + (1 / 2 : ℂ) * ∑ i ∈ s.filter (fun i => y i = 1), a i := by
+  rw [← Finset.sum_filter_add_sum_filter_not s (fun i => 1 < y i)
+    (fun i => a i * perronEndpointWeight (y i))]
+  have hgt : (∑ i ∈ s.filter (fun i => 1 < y i), a i * perronEndpointWeight (y i))
+      = ∑ i ∈ s.filter (fun i => 1 < y i), a i := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    have h := (Finset.mem_filter.mp hi).2
+    simp [perronEndpointWeight, h]
+  rw [hgt]
+  congr 1
+  rw [← Finset.sum_filter_add_sum_filter_not (s.filter (fun i => ¬ 1 < y i))
+    (fun i => y i = 1) (fun i => a i * perronEndpointWeight (y i))]
+  have hfilter : (s.filter (fun i => ¬ 1 < y i)).filter (fun i => y i = 1)
+      = s.filter (fun i => y i = 1) := by
+    ext i
+    simp only [Finset.mem_filter]
+    constructor
+    · exact fun h => ⟨h.1.1, h.2⟩
+    · intro h
+      have hn : ¬ 1 < y i := by simp [h.2]
+      exact ⟨⟨h.1, hn⟩, h.2⟩
+  rw [hfilter]
+  have heq : (∑ i ∈ s.filter (fun i => y i = 1),
+      a i * perronEndpointWeight (y i))
+      = (1 / 2 : ℂ) * ∑ i ∈ s.filter (fun i => y i = 1), a i := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hieq : y i = 1 := (Finset.mem_filter.mp hi).2
+    simp [perronEndpointWeight, hieq, mul_comm]
+  have hrest : (∑ i ∈ (s.filter (fun i => ¬ 1 < y i)).filter (fun i => ¬ y i = 1),
+      a i * perronEndpointWeight (y i)) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    have hi' := Finset.mem_filter.mp hi
+    have hngt : ¬ 1 < y i := (Finset.mem_filter.mp hi'.1).2
+    have hne : y i ≠ 1 := hi'.2
+    have hlt : y i < 1 := lt_of_le_of_ne (le_of_not_gt hngt) hne
+    simp [perronEndpointWeight, not_lt.mpr hlt.le, hne]
+  rw [heq, hrest, add_zero]
+
+set_option maxHeartbeats 800000 in
+lemma rectBoundaryAsym_inv_sub_eq_two_pi_I (w : ℂ) {a b T₁ T₂ : ℝ}
+    (ha : a < w.re) (hb : w.re < b) (h1 : T₁ < w.im) (h2 : w.im < T₂) :
+    rectBoundaryAsym (fun s => 1 / (s - w)) a b T₁ T₂ = (2 * π * I : ℂ) := by
+  have hbot : (∫ x : ℝ in a..b, 1 / ((x + T₁ * I) - w))
+      = ∫ x : ℝ in (a - w.re)..(b - w.re),
+        1 / ((x : ℂ) + ((T₁ - w.im : ℝ) : ℂ) * I) := by
+    have h : (fun x : ℝ => 1 / ((x + T₁ * I) - w))
+        = (fun x : ℝ => (fun u : ℝ => 1 / ((u : ℂ) + ((T₁ - w.im : ℝ) : ℂ) * I))
+          (x - w.re)) := by
+      funext x
+      congr 1
+      apply Complex.ext <;>
+        simp [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im,
+          Complex.mul_re, Complex.mul_im]
+    rw [h, intervalIntegral.integral_comp_sub_right
+      (fun u : ℝ => 1 / ((u : ℂ) + ((T₁ - w.im : ℝ) : ℂ) * I)) w.re]
+  have htop : (∫ x : ℝ in a..b, 1 / ((x + T₂ * I) - w))
+      = ∫ x : ℝ in (a - w.re)..(b - w.re),
+        1 / ((x : ℂ) + ((T₂ - w.im : ℝ) : ℂ) * I) := by
+    have h : (fun x : ℝ => 1 / ((x + T₂ * I) - w))
+        = (fun x : ℝ => (fun u : ℝ => 1 / ((u : ℂ) + ((T₂ - w.im : ℝ) : ℂ) * I))
+          (x - w.re)) := by
+      funext x
+      congr 1
+      apply Complex.ext <;>
+        simp [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im,
+          Complex.mul_re, Complex.mul_im]
+    rw [h, intervalIntegral.integral_comp_sub_right
+      (fun u : ℝ => 1 / ((u : ℂ) + ((T₂ - w.im : ℝ) : ℂ) * I)) w.re]
+  have hvb : (∫ t : ℝ in T₁..T₂, 1 / ((b + t * I) - w))
+      = ∫ t : ℝ in (T₁ - w.im)..(T₂ - w.im),
+        1 / ((b : ℂ) - (w.re : ℂ) + (t : ℂ) * I) := by
+    have h : (fun t : ℝ => 1 / ((b + t * I) - w))
+        = (fun t : ℝ => (fun u : ℝ => 1 / ((b : ℂ) - (w.re : ℂ) + (u : ℂ) * I))
+          (t - w.im)) := by
+      funext t
+      congr 1
+      apply Complex.ext <;>
+        simp [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im,
+          Complex.mul_re, Complex.mul_im]
+    rw [h, intervalIntegral.integral_comp_sub_right
+      (fun u : ℝ => 1 / ((b : ℂ) - (w.re : ℂ) + (u : ℂ) * I)) w.im]
+  have hva : (∫ t : ℝ in T₁..T₂, 1 / ((a + t * I) - w))
+      = ∫ t : ℝ in (T₁ - w.im)..(T₂ - w.im),
+        1 / ((a : ℂ) - (w.re : ℂ) + (t : ℂ) * I) := by
+    have h : (fun t : ℝ => 1 / ((a + t * I) - w))
+        = (fun t : ℝ => (fun u : ℝ => 1 / ((a : ℂ) - (w.re : ℂ) + (u : ℂ) * I))
+          (t - w.im)) := by
+      funext t
+      congr 1
+      apply Complex.ext <;>
+        simp [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im,
+          Complex.mul_re, Complex.mul_im]
+    rw [h, intervalIntegral.integral_comp_sub_right
+      (fun u : ℝ => 1 / ((a : ℂ) - (w.re : ℂ) + (u : ℂ) * I)) w.im]
+  have hshift : rectBoundaryAsym (fun s => 1 / (s - w)) a b T₁ T₂
+      = rectBoundaryAsym (fun s => 1 / s) (a - w.re) (b - w.re) (T₁ - w.im) (T₂ - w.im) := by
+    simp only [rectBoundaryAsym, Complex.ofReal_sub]
+    rw [hbot, htop, hvb, hva]
+    simp only [Complex.ofReal_sub]
+  rw [hshift]
+  exact rectBoundaryAsym_inv_eq_two_pi_I (by linarith) (by linarith) (by linarith) (by linarith)
+
+set_option maxHeartbeats 800000 in
+lemma rectBoundaryAsym_div_sub_eq_two_pi_I_mul (f : ℂ → ℂ) (w : ℂ) {a b T₁ T₂ : ℝ}
+    (ha : a < w.re) (hb : w.re < b) (h1 : T₁ < w.im) (h2 : w.im < T₂)
+    (hf : Differentiable ℂ f) :
+    rectBoundaryAsym (fun s => f s / (s - w)) a b T₁ T₂ = (2 * π * I : ℂ) * f w := by
+  have hne_bot : ∀ x : ℝ, (x : ℂ) + T₁ * I ≠ w := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hne_top : ∀ x : ℝ, (x : ℂ) + T₂ * I ≠ w := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hne_right : ∀ t : ℝ, (b : ℂ) + t * I ≠ w := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hne_left : ∀ t : ℝ, (a : ℂ) + t * I ≠ w := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hdsdiff : Differentiable ℂ (dslope f w) := by
+    rw [← differentiableOn_univ, Complex.differentiableOn_dslope (s := Set.univ) univ_mem,
+      differentiableOn_univ]
+    exact hf
+  have hds : Continuous (dslope f w) := hdsdiff.continuous
+  have hdszero : rectBoundaryAsym (dslope f w) a b T₁ T₂ = 0 := by
+    apply rectBoundaryAsym_eq_zero_off_countable _ a b T₁ T₂ ∅ Set.countable_empty
+      hdsdiff.continuous.continuousOn
+    intro x _
+    exact hdsdiff x
+  have hbot : (∫ x : ℝ in a..b, f ((x : ℂ) + T₁ * I) / ((x : ℂ) + T₁ * I - w))
+      = ∫ x : ℝ in a..b, dslope f w ((x : ℂ) + T₁ * I)
+        + f w / ((x : ℂ) + T₁ * I - w) := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact div_sub_eq_dslope_add f w (hne_bot x)
+  have htop : (∫ x : ℝ in a..b, f ((x : ℂ) + T₂ * I) / ((x : ℂ) + T₂ * I - w))
+      = ∫ x : ℝ in a..b, dslope f w ((x : ℂ) + T₂ * I)
+        + f w / ((x : ℂ) + T₂ * I - w) := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact div_sub_eq_dslope_add f w (hne_top x)
+  have hright : (∫ t : ℝ in T₁..T₂, f ((b : ℂ) + t * I) / ((b : ℂ) + t * I - w))
+      = ∫ t : ℝ in T₁..T₂, dslope f w ((b : ℂ) + t * I)
+        + f w / ((b : ℂ) + t * I - w) := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    exact div_sub_eq_dslope_add f w (hne_right t)
+  have hleft : (∫ t : ℝ in T₁..T₂, f ((a : ℂ) + t * I) / ((a : ℂ) + t * I - w))
+      = ∫ t : ℝ in T₁..T₂, dslope f w ((a : ℂ) + t * I)
+        + f w / ((a : ℂ) + t * I - w) := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    exact div_sub_eq_dslope_add f w (hne_left t)
+  have hds_bot : Continuous (fun x : ℝ => dslope f w ((x : ℂ) + T₁ * I)) :=
+    hds.comp (by fun_prop)
+  have hds_top : Continuous (fun x : ℝ => dslope f w ((x : ℂ) + T₂ * I)) :=
+    hds.comp (by fun_prop)
+  have hds_right : Continuous (fun t : ℝ => dslope f w ((b : ℂ) + t * I)) :=
+    hds.comp (by fun_prop)
+  have hds_left : Continuous (fun t : ℝ => dslope f w ((a : ℂ) + t * I)) :=
+    hds.comp (by fun_prop)
+  have hfw_bot : Continuous (fun x : ℝ => f w / ((x : ℂ) + T₁ * I - w)) :=
+    continuous_const.div (by fun_prop) (fun x => sub_ne_zero.mpr (hne_bot x))
+  have hfw_top : Continuous (fun x : ℝ => f w / ((x : ℂ) + T₂ * I - w)) :=
+    continuous_const.div (by fun_prop) (fun x => sub_ne_zero.mpr (hne_top x))
+  have hfw_right : Continuous (fun t : ℝ => f w / ((b : ℂ) + t * I - w)) :=
+    continuous_const.div (by fun_prop) (fun t => sub_ne_zero.mpr (hne_right t))
+  have hfw_left : Continuous (fun t : ℝ => f w / ((a : ℂ) + t * I - w)) :=
+    continuous_const.div (by fun_prop) (fun t => sub_ne_zero.mpr (hne_left t))
+  have hcong : rectBoundaryAsym (fun s => f s / (s - w)) a b T₁ T₂
+      = rectBoundaryAsym (fun s => dslope f w s + f w / (s - w)) a b T₁ T₂ := by
+    simp only [rectBoundaryAsym]
+    rw [hbot, htop, hright, hleft]
+  have hadd : rectBoundaryAsym (fun s => dslope f w s + f w / (s - w)) a b T₁ T₂
+      = rectBoundaryAsym (dslope f w) a b T₁ T₂
+        + rectBoundaryAsym (fun s => f w / (s - w)) a b T₁ T₂ := by
+    simp only [rectBoundaryAsym]
+    rw [intervalIntegral.integral_add (hds_bot.intervalIntegrable a b)
+        (hfw_bot.intervalIntegrable a b),
+      intervalIntegral.integral_add (hds_top.intervalIntegrable a b)
+        (hfw_top.intervalIntegrable a b),
+      intervalIntegral.integral_add (hds_right.intervalIntegrable T₁ T₂)
+        (hfw_right.intervalIntegrable T₁ T₂),
+      intervalIntegral.integral_add (hds_left.intervalIntegrable T₁ T₂)
+        (hfw_left.intervalIntegrable T₁ T₂)]
+    simp only [smul_add]
+    abel
+  rw [hcong, hadd, hdszero, zero_add]
+  have hscale : rectBoundaryAsym (fun s => f w / (s - w)) a b T₁ T₂
+      = f w * rectBoundaryAsym (fun s => 1 / (s - w)) a b T₁ T₂ := by
+    simp only [rectBoundaryAsym, div_eq_mul_inv, intervalIntegral.integral_const_mul]
+    ring
+  rw [hscale, rectBoundaryAsym_inv_sub_eq_two_pi_I w ha hb h1 h2]
+  ring
+
+set_option maxHeartbeats 800000 in
+lemma rectBoundaryAsym_inv_sub_sq_eq_zero (w : ℂ) {a b T₁ T₂ : ℝ}
+    (ha : a < w.re) (hb : w.re < b) (h1 : T₁ < w.im) (h2 : w.im < T₂) :
+    rectBoundaryAsym (fun s => 1 / (s - w) ^ 2) a b T₁ T₂ = 0 := by
+  have hne_bot : ∀ x : ℝ, (x : ℂ) + T₁ * I ≠ w := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hne_top : ∀ x : ℝ, (x : ℂ) + T₂ * I ≠ w := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hne_right : ∀ t : ℝ, (b : ℂ) + t * I ≠ w := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hne_left : ∀ t : ℝ, (a : ℂ) + t * I ≠ w := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  set G : ℂ → ℂ := fun s => -(s - w)⁻¹ with hG
+  have hFb : ∀ x : ℝ, HasDerivAt (fun x : ℝ => G ((x : ℂ) + T₁ * I))
+      (1 / ((x : ℂ) + T₁ * I - w) ^ 2) x := by
+    intro x
+    have h1' : HasDerivAt (fun s : ℂ => s + T₁ * I - w) 1 (x : ℂ) :=
+      ((hasDerivAt_id' (x := (x : ℂ))).add_const (T₁ * I)).sub_const w
+    have h2' := (h1'.inv (sub_ne_zero.mpr (hne_bot x))).neg
+    simpa [hG, neg_div] using h2'.comp_ofReal
+  have hFt : ∀ x : ℝ, HasDerivAt (fun x : ℝ => G ((x : ℂ) + T₂ * I))
+      (1 / ((x : ℂ) + T₂ * I - w) ^ 2) x := by
+    intro x
+    have h1' : HasDerivAt (fun s : ℂ => s + T₂ * I - w) 1 (x : ℂ) :=
+      ((hasDerivAt_id' (x := (x : ℂ))).add_const (T₂ * I)).sub_const w
+    have h2' := (h1'.inv (sub_ne_zero.mpr (hne_top x))).neg
+    simpa [hG, neg_div] using h2'.comp_ofReal
+  have hFr : ∀ t : ℝ, HasDerivAt (fun t : ℝ => G ((b : ℂ) + t * I))
+      (I / ((b : ℂ) + t * I - w) ^ 2) t := by
+    intro t
+    have h1' : HasDerivAt (fun s : ℂ => (b : ℂ) + s * I - w) (1 * I) (t : ℂ) :=
+      (((hasDerivAt_id' (x := (t : ℂ))).mul_const I).const_add (b : ℂ)).sub_const w
+    have h2' := (h1'.inv (sub_ne_zero.mpr (hne_right t))).neg
+    simpa [hG, neg_div] using h2'.comp_ofReal
+  have hFl : ∀ t : ℝ, HasDerivAt (fun t : ℝ => G ((a : ℂ) + t * I))
+      (I / ((a : ℂ) + t * I - w) ^ 2) t := by
+    intro t
+    have h1' : HasDerivAt (fun s : ℂ => (a : ℂ) + s * I - w) (1 * I) (t : ℂ) :=
+      (((hasDerivAt_id' (x := (t : ℂ))).mul_const I).const_add (a : ℂ)).sub_const w
+    have h2' := (h1'.inv (sub_ne_zero.mpr (hne_left t))).neg
+    simpa [hG, neg_div] using h2'.comp_ofReal
+  have hIb : IntervalIntegrable (fun x : ℝ => 1 / ((x : ℂ) + T₁ * I - w) ^ 2) volume a b :=
+    (continuous_const.div (by fun_prop)
+      (fun x => pow_ne_zero 2 (sub_ne_zero.mpr (hne_bot x)))).intervalIntegrable a b
+  have hIt : IntervalIntegrable (fun x : ℝ => 1 / ((x : ℂ) + T₂ * I - w) ^ 2) volume a b :=
+    (continuous_const.div (by fun_prop)
+      (fun x => pow_ne_zero 2 (sub_ne_zero.mpr (hne_top x)))).intervalIntegrable a b
+  have hIr : IntervalIntegrable (fun t : ℝ => I / ((b : ℂ) + t * I - w) ^ 2) volume T₁ T₂ :=
+    (continuous_const.div (by fun_prop)
+      (fun t => pow_ne_zero 2 (sub_ne_zero.mpr (hne_right t)))).intervalIntegrable T₁ T₂
+  have hIl : IntervalIntegrable (fun t : ℝ => I / ((a : ℂ) + t * I - w) ^ 2) volume T₁ T₂ :=
+    (continuous_const.div (by fun_prop)
+      (fun t => pow_ne_zero 2 (sub_ne_zero.mpr (hne_left t)))).intervalIntegrable T₁ T₂
+  have hbot : (∫ x : ℝ in a..b, 1 / ((x : ℂ) + T₁ * I - w) ^ 2)
+      = G ((b : ℂ) + T₁ * I) - G ((a : ℂ) + T₁ * I) :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hFb x) hIb
+  have htop : (∫ x : ℝ in a..b, 1 / ((x : ℂ) + T₂ * I - w) ^ 2)
+      = G ((b : ℂ) + T₂ * I) - G ((a : ℂ) + T₂ * I) :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hFt x) hIt
+  have hright : I * (∫ t : ℝ in T₁..T₂, 1 / ((b : ℂ) + t * I - w) ^ 2)
+      = G ((b : ℂ) + T₂ * I) - G ((b : ℂ) + T₁ * I) := by
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hFr t) hIr
+    rw [← intervalIntegral.integral_const_mul]
+    rw [show (fun t : ℝ => I * (1 / ((b : ℂ) + t * I - w) ^ 2))
+        = (fun t : ℝ => I / ((b : ℂ) + t * I - w) ^ 2) from by funext t; ring]
+    exact hftc
+  have hleft : I * (∫ t : ℝ in T₁..T₂, 1 / ((a : ℂ) + t * I - w) ^ 2)
+      = G ((a : ℂ) + T₂ * I) - G ((a : ℂ) + T₁ * I) := by
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hFl t) hIl
+    rw [← intervalIntegral.integral_const_mul]
+    rw [show (fun t : ℝ => I * (1 / ((a : ℂ) + t * I - w) ^ 2))
+        = (fun t : ℝ => I / ((a : ℂ) + t * I - w) ^ 2) from by funext t; ring]
+    exact hftc
+  simp only [rectBoundaryAsym, smul_eq_mul]
+  rw [hbot, htop, hright, hleft]
+  ring
+
+set_option maxHeartbeats 800000 in
+lemma rectBoundaryAsym_div_sub_sq_eq_two_pi_I_mul_deriv (f : ℂ → ℂ) (w : ℂ)
+    {a b T₁ T₂ : ℝ} (ha : a < w.re) (hb : w.re < b) (h1 : T₁ < w.im) (h2 : w.im < T₂)
+    (hf : Differentiable ℂ f) :
+    rectBoundaryAsym (fun s => f s / (s - w) ^ 2) a b T₁ T₂
+      = (2 * π * I : ℂ) * deriv f w := by
+  have hne_bot : ∀ x : ℝ, (x : ℂ) + T₁ * I ≠ w := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hne_top : ∀ x : ℝ, (x : ℂ) + T₂ * I ≠ w := by
+    intro x h; have := congrArg Complex.im h; simp at this; linarith
+  have hne_right : ∀ t : ℝ, (b : ℂ) + t * I ≠ w := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hne_left : ∀ t : ℝ, (a : ℂ) + t * I ≠ w := by
+    intro t h; have := congrArg Complex.re h; simp at this; linarith
+  have hdsdiff : Differentiable ℂ (dslope f w) := by
+    rw [← differentiableOn_univ, Complex.differentiableOn_dslope (s := Set.univ) univ_mem,
+      differentiableOn_univ]
+    exact hf
+  have hds : Continuous (dslope f w) := hdsdiff.continuous
+  have hg_bot : Continuous (fun x : ℝ => dslope f w ((x : ℂ) + T₁ * I) / ((x : ℂ) + T₁ * I - w)) :=
+    (hds.comp (by fun_prop)).div (by fun_prop) (fun x => sub_ne_zero.mpr (hne_bot x))
+  have hg_top : Continuous (fun x : ℝ => dslope f w ((x : ℂ) + T₂ * I) / ((x : ℂ) + T₂ * I - w)) :=
+    (hds.comp (by fun_prop)).div (by fun_prop) (fun x => sub_ne_zero.mpr (hne_top x))
+  have hg_right : Continuous (fun t : ℝ => dslope f w ((b : ℂ) + t * I) / ((b : ℂ) + t * I - w)) :=
+    (hds.comp (by fun_prop)).div (by fun_prop) (fun t => sub_ne_zero.mpr (hne_right t))
+  have hg_left : Continuous (fun t : ℝ => dslope f w ((a : ℂ) + t * I) / ((a : ℂ) + t * I - w)) :=
+    (hds.comp (by fun_prop)).div (by fun_prop) (fun t => sub_ne_zero.mpr (hne_left t))
+  have hfw_bot : Continuous (fun x : ℝ => f w / ((x : ℂ) + T₁ * I - w) ^ 2) :=
+    continuous_const.div (by fun_prop) (fun x => pow_ne_zero 2 (sub_ne_zero.mpr (hne_bot x)))
+  have hfw_top : Continuous (fun x : ℝ => f w / ((x : ℂ) + T₂ * I - w) ^ 2) :=
+    continuous_const.div (by fun_prop) (fun x => pow_ne_zero 2 (sub_ne_zero.mpr (hne_top x)))
+  have hfw_right : Continuous (fun t : ℝ => f w / ((b : ℂ) + t * I - w) ^ 2) :=
+    continuous_const.div (by fun_prop) (fun t => pow_ne_zero 2 (sub_ne_zero.mpr (hne_right t)))
+  have hfw_left : Continuous (fun t : ℝ => f w / ((a : ℂ) + t * I - w) ^ 2) :=
+    continuous_const.div (by fun_prop) (fun t => pow_ne_zero 2 (sub_ne_zero.mpr (hne_left t)))
+  have hbot : (∫ x : ℝ in a..b, f ((x : ℂ) + T₁ * I) / ((x : ℂ) + T₁ * I - w) ^ 2)
+      = ∫ x : ℝ in a..b, dslope f w ((x : ℂ) + T₁ * I) / ((x : ℂ) + T₁ * I - w)
+        + f w / ((x : ℂ) + T₁ * I - w) ^ 2 := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact div_sub_sq_eq_dslope_add f w (hne_bot x)
+  have htop : (∫ x : ℝ in a..b, f ((x : ℂ) + T₂ * I) / ((x : ℂ) + T₂ * I - w) ^ 2)
+      = ∫ x : ℝ in a..b, dslope f w ((x : ℂ) + T₂ * I) / ((x : ℂ) + T₂ * I - w)
+        + f w / ((x : ℂ) + T₂ * I - w) ^ 2 := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact div_sub_sq_eq_dslope_add f w (hne_top x)
+  have hright : (∫ t : ℝ in T₁..T₂, f ((b : ℂ) + t * I) / ((b : ℂ) + t * I - w) ^ 2)
+      = ∫ t : ℝ in T₁..T₂, dslope f w ((b : ℂ) + t * I) / ((b : ℂ) + t * I - w)
+        + f w / ((b : ℂ) + t * I - w) ^ 2 := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    exact div_sub_sq_eq_dslope_add f w (hne_right t)
+  have hleft : (∫ t : ℝ in T₁..T₂, f ((a : ℂ) + t * I) / ((a : ℂ) + t * I - w) ^ 2)
+      = ∫ t : ℝ in T₁..T₂, dslope f w ((a : ℂ) + t * I) / ((a : ℂ) + t * I - w)
+        + f w / ((a : ℂ) + t * I - w) ^ 2 := by
+    apply intervalIntegral.integral_congr
+    intro t _
+    exact div_sub_sq_eq_dslope_add f w (hne_left t)
+  have hcong : rectBoundaryAsym (fun s => f s / (s - w) ^ 2) a b T₁ T₂
+      = rectBoundaryAsym (fun s => dslope f w s / (s - w) + f w / (s - w) ^ 2) a b T₁ T₂ := by
+    simp only [rectBoundaryAsym]
+    rw [hbot, htop, hright, hleft]
+  have hadd : rectBoundaryAsym (fun s => dslope f w s / (s - w) + f w / (s - w) ^ 2) a b T₁ T₂
+      = rectBoundaryAsym (fun s => dslope f w s / (s - w)) a b T₁ T₂
+        + rectBoundaryAsym (fun s => f w / (s - w) ^ 2) a b T₁ T₂ := by
+    simp only [rectBoundaryAsym]
+    rw [intervalIntegral.integral_add (hg_bot.intervalIntegrable a b)
+        (hfw_bot.intervalIntegrable a b),
+      intervalIntegral.integral_add (hg_top.intervalIntegrable a b)
+        (hfw_top.intervalIntegrable a b),
+      intervalIntegral.integral_add (hg_right.intervalIntegrable T₁ T₂)
+        (hfw_right.intervalIntegrable T₁ T₂),
+      intervalIntegral.integral_add (hg_left.intervalIntegrable T₁ T₂)
+        (hfw_left.intervalIntegrable T₁ T₂)]
+    simp only [smul_add]
+    abel
+  rw [hcong, hadd, rectBoundaryAsym_div_sub_eq_two_pi_I_mul (dslope f w) w
+    ha hb h1 h2 hdsdiff, dslope_same]
+  have hscale : rectBoundaryAsym (fun s => f w / (s - w) ^ 2) a b T₁ T₂
+      = f w * rectBoundaryAsym (fun s => 1 / (s - w) ^ 2) a b T₁ T₂ := by
+    simp only [rectBoundaryAsym, div_eq_mul_inv, intervalIntegral.integral_const_mul]
+    ring
+  rw [hscale, rectBoundaryAsym_inv_sub_sq_eq_zero w ha hb h1 h2, mul_zero, add_zero]
+
+theorem rectBoundaryAsym_congr (f g : ℂ → ℂ) (a b T₁ T₂ : ℝ)
+    (hbot : ∀ x ∈ uIcc a b, f (x + T₁ * I) = g (x + T₁ * I))
+    (htop : ∀ x ∈ uIcc a b, f (x + T₂ * I) = g (x + T₂ * I))
+    (hright : ∀ t ∈ uIcc T₁ T₂, f (b + t * I) = g (b + t * I))
+    (hleft : ∀ t ∈ uIcc T₁ T₂, f (a + t * I) = g (a + t * I)) :
+    rectBoundaryAsym f a b T₁ T₂ = rectBoundaryAsym g a b T₁ T₂ := by
+  simp only [rectBoundaryAsym]
+  rw [intervalIntegral.integral_congr hbot, intervalIntegral.integral_congr htop,
+    intervalIntegral.integral_congr hright, intervalIntegral.integral_congr hleft]
+
+theorem rectBoundaryAsym_add (f g : ℂ → ℂ) (a b T₁ T₂ : ℝ)
+    (hfb : IntervalIntegrable (fun x : ℝ => f (x + T₁ * I)) volume a b)
+    (hft : IntervalIntegrable (fun x : ℝ => f (x + T₂ * I)) volume a b)
+    (hfr : IntervalIntegrable (fun t : ℝ => f (b + t * I)) volume T₁ T₂)
+    (hfl : IntervalIntegrable (fun t : ℝ => f (a + t * I)) volume T₁ T₂)
+    (hgb : IntervalIntegrable (fun x : ℝ => g (x + T₁ * I)) volume a b)
+    (hgt : IntervalIntegrable (fun x : ℝ => g (x + T₂ * I)) volume a b)
+    (hgr : IntervalIntegrable (fun t : ℝ => g (b + t * I)) volume T₁ T₂)
+    (hgl : IntervalIntegrable (fun t : ℝ => g (a + t * I)) volume T₁ T₂) :
+    rectBoundaryAsym (f + g) a b T₁ T₂
+      = rectBoundaryAsym f a b T₁ T₂ + rectBoundaryAsym g a b T₁ T₂ := by
+  simp only [rectBoundaryAsym, Pi.add_apply, smul_eq_mul]
+  rw [intervalIntegral.integral_add hfb hgb, intervalIntegral.integral_add hft hgt,
+    intervalIntegral.integral_add hfr hgr, intervalIntegral.integral_add hfl hgl]
+  ring
+
+theorem rectBoundaryAsym_finset_sum {ι : Type*} (S : Finset ι) (f : ι → ℂ → ℂ)
+    (a b T₁ T₂ : ℝ)
+    (hb : ∀ i ∈ S, IntervalIntegrable (fun x : ℝ => f i (x + T₁ * I)) volume a b)
+    (ht : ∀ i ∈ S, IntervalIntegrable (fun x : ℝ => f i (x + T₂ * I)) volume a b)
+    (hr : ∀ i ∈ S, IntervalIntegrable (fun t : ℝ => f i (b + t * I)) volume T₁ T₂)
+    (hl : ∀ i ∈ S, IntervalIntegrable (fun t : ℝ => f i (a + t * I)) volume T₁ T₂) :
+    rectBoundaryAsym (fun s => ∑ i ∈ S, f i s) a b T₁ T₂
+      = ∑ i ∈ S, rectBoundaryAsym (f i) a b T₁ T₂ := by
+  simp only [rectBoundaryAsym, smul_eq_mul]
+  rw [intervalIntegral.integral_finsetSum (fun i hi => hb i hi),
+    intervalIntegral.integral_finsetSum (fun i hi => ht i hi),
+    intervalIntegral.integral_finsetSum (fun i hi => hr i hi),
+    intervalIntegral.integral_finsetSum (fun i hi => hl i hi),
+    Finset.mul_sum, Finset.mul_sum,
+    ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+
 end

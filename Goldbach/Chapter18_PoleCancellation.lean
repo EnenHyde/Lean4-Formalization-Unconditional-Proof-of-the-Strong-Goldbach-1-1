@@ -2956,6 +2956,25 @@ theorem mellin_dictionary_power (ρ s : ℂ) (hs : 1 + ρ.re < s.re) :
   rw [h0, h1, sub_zero]
   rw [show s - 1 - ρ + 1 = s - ρ by ring]
 
+/-- The truncated Mellin power dictionary on `[1/N,1]`, including its boundary term. -/
+theorem mellin_dictionary_power_interval (N : ℕ) (a : ℝ) (s : ℂ)
+    (hs : a < s.re) :
+    ∫ t in ((N : ℝ)⁻¹)..1, ((t : ℝ) : ℂ) ^ (s - 1 - (a : ℂ)) =
+      (1 - (N : ℂ) ^ ((a : ℂ) - s)) / (s - (a : ℂ)) := by
+  have hr : -1 < (s - 1 - (a : ℂ)).re := by simp; linarith
+  rw [integral_cpow (Or.inl hr)]
+  have harg : (N : ℂ).arg ≠ Real.pi := by
+    rw [Complex.natCast_arg]
+    exact (ne_of_gt Real.pi_pos).symm
+  have hlow : (((N : ℝ)⁻¹ : ℝ) : ℂ) ^ (s - 1 - (a : ℂ) + 1) =
+      (N : ℂ) ^ ((a : ℂ) - s) := by
+    push_cast
+    rw [Complex.inv_cpow _ _ harg,
+      show s - 1 - (a : ℂ) + 1 = s - (a : ℂ) by ring,
+      show (a : ℂ) - s = -(s - (a : ℂ)) by ring, Complex.cpow_neg]
+  rw [hlow, show s - 1 - (a : ℂ) + 1 = s - (a : ℂ) by ring]
+  simp
+
 lemma integrable_norm_gamma (s : ℂ) (hs : 0 < s.re) :
     IntegrableOn (fun t : ℝ => ‖((t : ℝ) : ℂ) ^ (s - 1)
       * Complex.exp (-(((1 : ℝ) : ℂ) * ((t : ℝ) : ℂ)))‖) (Set.Ioi 0) := by
@@ -3135,4 +3154,3 @@ theorem mellin_L3t (N : ℕ) (s : ℂ) (hs : 1 < s.re) :
   apply Finset.sum_congr rfl
   intro n hn
   ring
-

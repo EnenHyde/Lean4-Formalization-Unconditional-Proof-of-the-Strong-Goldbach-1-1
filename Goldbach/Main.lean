@@ -4,6 +4,10 @@ import Goldbach.Chapter6_MainTermIdentity
 import Goldbach.Chapter20b_TypeITargets
 import Goldbach.Chapter21_Synthesis
 import Goldbach.Chapter22_FinalAssembly
+import Goldbach.PerronCoefficientLeft
+import Goldbach.PerronProductSecondClass
+import Goldbach.PerronCenteredR1
+import Goldbach.PerronRepresentation
 
 /-!
 # The main theorem: the strong Goldbach conjecture
