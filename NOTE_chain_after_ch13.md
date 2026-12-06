@@ -9486,3 +9486,62 @@ lemma lam1MainCore_le_log_two_add {u N : ℕ} (hu : 2 ≤ u) (huN : u ≤ 2*N) :
 - 下轮：(a) 修上述 2 个编译点完成 `eventually_abs_D11DiagR_le`；
   (b) 与 r361 `norm_V11_le_sum_abs` 结合，做「有符号 κ-和」装配。
 - 备份：上次 r351（第 107 轮），**第 116 轮前后必须建新备份**。
+
+## 331. Round 364–365（**全库 4014 条声明逐条清点**：找到 κ 的"光滑抵消"与 Mertens–Abel 工具库）
+
+按"逐章看 Lean 源码"的要求，把 95 个文件的**全部 4014 条声明**（theorem/lemma/def）导出为清单
+`D:\_work\ALL_DECLS.txt`，并按 10 个关键词模式统计（`kappa` 85 条、`abel` 56 条、`phi` 492 条、
+`horizontal` 62 条、`truncation` 65 条、`layer` 44 条、`pole` 166 条、`perron` 164 条、
+`mellin` 114 条、`log_` 262 条）。重大发现：
+
+### 一、`Chapter17_Ramanujan.lean` 有完整的 κ-矩/抵消机器（此前只用了 3 条）
+
+| 声明 | 行 | 意义 |
+|---|---|---|
+| **`kappa_smooth_cancellation`** | **3841** | `BigO (fun x => \|Σ_{\|k\|≤⌊x⌋}κ(k)\|) (fun x => P·L²)` —— **对任意截断 `x` 一致的**部分和界（不只是 `x=N`） |
+| **`kappa_zero_moment_regularized`** | **3725** | 原文 **Theorem 17.3** 的 Abel 正则化零矩 |
+| `kappa_l1_bound` | 2602 | `Σ\|κ\|` 的 L¹ 界 |
+| `kappa_Ioc_tail_bound` | 2421 | κ 的尾部界 |
+| `kappa_ramanujan_expansion` | 1653 | κ 的 Ramanujan 展开（`kappa_pointwise_bound` 的来源） |
+| `kappa_odd_moment_zero` / `kappa_moment_odd_eq_zero` | 2738 / 2779 | 奇次矩为 0 |
+| `kappa_moment_ramanujan_expansion` / `kappa_moment_bound` | 3101 / 3341 | 矩的显式展开与界 |
+| `kappa_even_moment_bound` / `kappa_even_moment_bound'` | 5305 / 5248 | 偶次矩的**加强**界 |
+| `kappa_symPartialSum_le_log_general` | 3769 | `\|Σ_{\|k\|≤J}κ\| ≤ 2log(Q/2)` |
+
+### 二、`Chapter18_PoleCancellation.lean` 的一阶零矩与 Φ 界
+
+- **`symPartialSum_kappa_mul_k_eq_zero`（1586）**：`Σ_{|k|≤N} κ(k)·k = 0` **精确成立**（一阶零矩）；
+- `symPartialSum_kappa_abs_le_five_div_paramP`（1727）：`|Σκ| ≤ 5/P`；
+- `symPartialSum_kappa_tendsto_zero`（1360）、`abs_kappa_le_measureReal_majorArcs`（1509）、`kappa_boundary_tendsto_zero`（1540）。
+
+### 三、`Chapter14d_MertensAbel.lean`（2325 行，56 条 `abel*` 声明）—— 完整的 Abel 求和工具库（**从未使用**）
+
+`abelLogWeight`、`abelInvWeight`、`abs_abelLogWeight_diff_le` 等；另有 `Chapter18c:1760`
+「generic discrete Abel inequality（absolute-difference form）」。
+
+### 四、对砖 A′ 的影响（重要）
+
+砖 A′ 原本估计 6–10 轮，现修正为 **3–6 轮**：`kappa_smooth_cancellation` 提供的**一致部分和界**
+正是 Abel 求和所需的 `|S(J)| ≤ P·L²`（对一切 `J`），配 `Chapter14d` 的 Abel 工具与
+`symPartialSum_kappa_mul_k_eq_zero`（一阶零矩，吃掉主项首阶），以及 `Φ(1) ≪ 1/P`、`Φ(2) ≪ N/P`。
+
+### 五、修订后的剩余估计（第 5 次）
+
+| # | 步骤 | 估计 |
+|---|---|---|
+| 1 | 修完 `eventually_abs_D11DiagR_le`（WIP: `D:\_work\wip364_abs_D11DiagR.lean`；两处错已定位） | 1 轮 |
+| 2 | 砖 A′：有符号 κ-和（`kappa_smooth_cancellation` + Abel + 零矩 + `Φ`/`Φ′`） | **3–6 轮** |
+| 3 | 砖 B：对数层（`regularizedLogKernel` + mathlib `mellinInv_mellin_eq`） | 2–3 轮 |
+| 4 | 砖 C：横线（`Adir_le`/`Bdir_le`） | 1–2 轮 |
+| 5 | 组装 squeeze + 删公理 | 1–2 轮 |
+| | **合计** | **8–14 轮**（第 123–129 轮） |
+
+### 本轮错误（1 处，方法层）
+
+- 反复出现"漏报已有成果"（本轮已是第 4 次被用户指出）。根因是**只在熟悉的 6–8 个文件里查**，
+  没有对 95 个文件做一次性全量声明清单。本轮已建立 `D:\_work\ALL_DECLS.txt`（4014 条），
+  今后任何"缺 X"的判断前必须先查该清单。
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；构建绿（8766 jobs，exit=0）；工作树干净（0b26880）。
+- **备份逾期**（上次 r351 / 第 107 轮，现第 115 轮）：下轮第一件事建新备份包。
