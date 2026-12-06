@@ -7814,3 +7814,59 @@ verify.ps1   =   OK: 115/115 files match SHA256_MANIFEST.txt
 ### 说明
 
 本轮为"检查 + 备份"轮，无新数学引理；全量编译与独立解压验证均通过。
+
+## 291. Round 323 (V11 收尾侦察：**完成路径已彻底厘清**，含精确引理清单)
+
+### 关键发现：V11 的机器几乎已齐备（Ch18b 1900 行 + Ch18c 1741 行）
+
+此前多轮在"系数域 vs 轮廓域"之间徘徊；本轮把 Ch18b/Ch18c 完整读通后，确认仓库已选择
+**轮廓/Perron 路线**，且**绝大多数部件已证**。缺失的只是"最后 ~3 条组装引理"。
+
+已证部件（可直接引用）：
+
+| 部件 | 位置 |
+|---|---|
+| `D11(s)=ΣΛ₁(m)ρ_n(m+n)^{−s}`（Dirichlet 多项式，整函数） | Ch16:1371 |
+| `D11_laplace_mellin`：`D11(s)=(1/Γ)Mellin[L₁E₁]`（Re s>2） | Ch16:1381 |
+| `tildeD11 = −1/(L(s−2)) + c₃/(s−1)`；`tildeD11Log=log((s−2)⁻¹)` | Ch18b:29,34 |
+| `tildeD11_residue_at_two/one`（残差 −1/L、c₃） | Ch18b:48,78 |
+| **`residue_cancellation_11_positive_poles`**（极点抵消：`−1/L·Φ(2)+c₃Φ(1)=o(N/L)`） | Ch18b:386 |
+| `exists_L1t_mul_E1t_asymptotic`（t-空间 F₁E₁ 乘积渐近） | Ch18b:336 |
+| **`L1tE1t_mellin_error_integral_bound`** / `_delta` / `_log`（差异项 Mellin 积分界，`Re s=2−1/(2logN)`） | Ch18b:1651,1710,1883 |
+| `V11_eq_sum_D11Diag`（谱形式） | Ch20b:1260 |
+| `V11_eq_kappa_eps_sub_Phi`（κ-ε 形式） | Ch20b:1333 |
+| `V11_phiHalf_approx`（截断 Perron 表示 + 显式误差） | Ch20b:1368 |
+| `rectBoundary_tildeD11_kernelE`、`vert_eq_rectBoundary`、`norm_tildeD11_horizontal_le`、`norm_phiHalfKernelE_horizontal_le` | Ch18c:772,784,1057,1082 |
+| `D11_phiHalfKernel_perronVert_sum`、`D11_phiHalf_indicator_eq`（半核 K 与 κ 的配对） | Ch18c:264,389 |
+| `D11DiagR_split/main_rewrite/diff_bound/small_bound`、`lam1_main_eq_core`、`lam1MainCore_bounds` | Ch18c:1512,1742,1559,1632,1724,1733 |
+
+### 剩余组装（**目标：删除 `Vmin_11_o_of_NL`**，约 3 条引理）
+
+```
+(0) V11_phiHalf_approx:  2πi·V11 = I·∫_{-T}^{T} D11(c+it)K(c+it)dt + err, err→0
+(1) 轮廓移位:             ∮_{rect[σ₀,c]×[-T,T]} D11·K = 0 (D11 整函数)
+     ⇒ ∫_{c−iT}^{c+iT} D11·K = ∫_{σ₀−iT}^{σ₀+iT} D11·K + (横线两端)
+(2) 拆 D11 = tildeD11 + (D11−tildeD11):
+     (a) 极点:  Res[tildD11·K]_{2,1} = −1/L·Φ(2) + c₃Φ(1)  → 已由
+         residue_cancellation_11_positive_poles 证为 o(N/L)
+     (b) 对数层 + 严格剩余（D11−tildeD11）:
+         D11_laplace_mellin + L1tE1t_mellin_error_integral_bound_log（Re s=2−1/(2logN)）
+         + norm_phiHalfKernelE_horizontal_le / norm_tildeD11_horizontal_le
+         ⇒ ‖∫_{σ₀}(D11−tildeD11)K‖ / (N/L) → 0
+     (c) 水平线两端（T=N^{1+ε}）: rectBoundary_tildeD11_kernelE + 横线衰减界 ⇒ o(N/L)
+(3) squeeze: V11 = o(N/L)；用 Vmin_11_of_conv_and_major 或直接替换公理。
+```
+
+### 下一步（r324 起，纯执行）
+
+1. **砖 A**：`D11_sub_tildeD11_vert_integral_bound`——把 `L1tE1t_mellin_error_integral_bound_log`
+   经 `D11_laplace_mellin` 与 `phiHalfKernel` 的 `phiHalfWeight` 配对，得
+   `‖∫_{σ₀−iT}^{σ₀+iT}(D11−tildeD11)(s)·phiHalfKernel N s ds‖ ≤ C·(L+UL+X₁²U²+…)`，
+   并证其 `/(N/L) → 0`（`U²=P≪N/L` 已由 r320 极限引理覆盖；`eta1Quant·N` 项需 `eta1Quant≪1/L`）。
+2. **砖 B**：`log_layer_contribution_o`——`tildeD11Log` 沿竖线的配对界（或在砖 A 中一并对数层处理）。
+3. **砖 C**：`V11_perron_assembly`——把 (0)(1)(2)(3) 串成 `Tendsto ‖V11‖/(N/L) 0`，**删除公理**。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件/125,477 行；全量编译绿（8800 jobs）。
+- 本轮为侦察/规划轮（无新 Lean 代码），但把 V11 的完成路径收敛到**明确的 3 条引理**。
