@@ -7715,3 +7715,43 @@ Step-4 三项估计（结构化 `|M₁|(N/P)L^O`、残差 `UPL^O`、零矩 `Φ(1
 - `vaughanU` 展开成 `√(arcCutoff N)` 而 `paramP N` 是 `arcCutoff N` 的 def，`rw` 不能直接匹配，
   需单独证 `Real.sqrt (arcCutoff N) = (paramP N)^(1/2)`（`rw [Real.sqrt_eq_rpow]; rfl`）；
 - `rw [hgoal]` 后目标已由 rfl 自动闭合，再接 `exact hmain` 报 "No goals"。
+
+## 289. Round 321 (V11 Step-4：κ 支撑区间桥接 + `|κ| ≤ 1`；以及对数奇点路线的关键判研)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译通过）
+
+| 引理 | 内容 |
+|---|---|
+| **`sum_Icc_eq_symPartialSum_sub`** | `N ≥ 1` 时<br>`Σ_{k∈Icc(2−N,N)} f(k) = symPartialSum N f − (f(−N) + f(1−N))`<br>（实际 κ-支撑 `[2−N,N]` 与对称区间 `[−N,N]` 只差两个边界点） |
+| **`abs_kappa_le_one`** | `|κ(k)| ≤ 1`（由已证 `norm_kappaComplex_le_one` + `kappaComplex_eq_kappa`） |
+
+这两条是「κ 矩估计」与「零点矩/边界项」处理的基础设施：仓库里 `kappa_moment_bound`（Prop 17.5）
+等矩估计都是**对称区间** `symPartialSum` 形式，而 `residuePhi` 用的是**实际区间** `Icc(2−N,N)`，
+本轮给出两者之间的精确换算（含两个边界项）。
+
+### 本轮关键判研（写入 NOTE 以免重复走弯路）
+
+原文 V11 Step-4 的「对数奇点」项 `1/(t²log(1/t))` 在系数域的模型若按
+`(1/2πi)∫ log(1/(s−2))·M^{s−1}ds ≈ −M·(loglog M + γ)` 理解，则其 κ-和为
+`Σκ(k)(N+k)loglog(N+k)`；用泰勒展开 + κ 偶矩（`Σκ k = 0`、`|Σκ k²| ≪ N²P logP`）可估为
+`loglogN·Φ(2) + O(NP logP / L)`。
+**但 `NP logP/L` 比目标 `N L^O/P` 大 `P²logP/L^{O+1}` 倍，不成立**。
+⇒ **对数奇点不能用"系数域 + 绝对值/低阶矩"处理**；原文是把它作为**轮廓积分**
+`∫ log(1/(s−2))Φ(s)ds`，用 `|Φ(2)| ≪ N/P` 与 `log T = L` 得 `≪ (N/P)L^O = o(N/L)`。
+故 V11 Step-4 的正确形式是「轮廓（对数奇点）+ 系数域（严格剩余 `O(t^{−2+δ}L^O)` 字典）」混合，
+这与仓库已有 `V11_phiHalf_approx`（截断 Perron 表示，Ch18c:445）完全兼容；
+下一步应沿此路：先证严格剩余项的系数字典界（Prop 18.4b 型，`|ε_M| ≤ L^O M^{1−δ}`），
+再在轮廓上界对数奇点项。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs）。
+
+### 本轮犯错（6 次）
+
+- 桥接引理在 `N = 0` 时**不成立**（此时 `{−N,1−N}` 多算了 `1`），必须加 `1 ≤ N`；
+- `ℤ` 上的 `Icc` 无 `Finset.sum_Icc_succ_bot`/`sum_Icc_eq_sum_range`（那些是 ℕ 版），只能 `sum_sdiff`；
+- `simp only [mem_Icc]` 后 `¬(∈ Icc)` 变成 `¬(a≤k ∧ k≤b)`，`omega` 不能直接证否命题，需 `intro hc; omega`；
+- 由 `−N ≤ k` 与 `k ≠ −N` 推出 `1−N ≤ k` 时 `omega` 不用 `Ne` 假设，需先 `lt_of_le_of_ne`；
+- `abs_add` 不存在（mathlib 现名 `abs_add_le`；`abs_sub` 仍在）；
+- 覆盖 scratch 时丢失文件头部（import/open/section），出现 "unexpected identifier" 报错。

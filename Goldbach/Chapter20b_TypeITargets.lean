@@ -3846,4 +3846,55 @@ lemma tendsto_vaughanU_mul_paramP_mul_log_pow_div_div_NL (c : ℕ) :
   rw [hLc]
   field_simp
 
+/-! ## V11 Step-4: symmetric/actual `κ`-range bridge and `|κ| ≤ 1` (r321) -/
+
+/-- The actual `κ`-support `Icc (2−N) N` differs from the symmetric range `Icc (−N) N`
+by the two boundary points `−N` and `1−N` (for `N ≥ 1`). -/
+lemma sum_Icc_eq_symPartialSum_sub (N : ℕ) (hN : 1 ≤ N) (f : ℤ → ℝ) :
+    (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), f k)
+      = symPartialSum N f - (f (-(N : ℤ)) + f ((1 : ℤ) - (N : ℤ))) := by
+  rw [symPartialSum_eq_sum_Icc]
+  have hsub : Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)
+      ⊆ Finset.Icc (-(N : ℤ)) (N : ℤ) := by
+    intro k hk
+    rw [Finset.mem_Icc] at hk ⊢
+    constructor <;> omega
+  have hcompl : Finset.Icc (-(N : ℤ)) (N : ℤ) \ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ)
+      = {(-(N : ℤ)), (1 : ℤ) - (N : ℤ)} := by
+    ext k
+    simp only [Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_insert, Finset.mem_singleton]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, hnot⟩
+      by_cases hk : k = -(N : ℤ)
+      · exact Or.inl hk
+      · right
+        have hgt : -(N : ℤ) < k := lt_of_le_of_ne h1 (Ne.symm hk)
+        have hge : (1 : ℤ) - (N : ℤ) ≤ k := by omega
+        have hlt : k < (2 : ℤ) - (N : ℤ) := by
+          by_contra hcon
+          push Not at hcon
+          exact hnot ⟨hcon, h2⟩
+        omega
+    · rintro (rfl | rfl)
+      · refine ⟨⟨by omega, by omega⟩, ?_⟩
+        intro hc
+        omega
+      · refine ⟨⟨by omega, by omega⟩, ?_⟩
+        intro hc
+        omega
+  have hsplit : (∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), f k)
+      = (∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ), f k)
+        + (f (-(N : ℤ)) + f ((1 : ℤ) - (N : ℤ))) := by
+    rw [← Finset.sum_sdiff hsub, hcompl,
+      Finset.sum_pair (by omega : (-(N : ℤ)) ≠ (1 : ℤ) - (N : ℤ))]
+    ring
+  rw [hsplit]
+  ring
+
+/-- `|κ(k)| ≤ 1` (κ is a minor-arc integral of `Re e(kα)`). -/
+lemma abs_kappa_le_one (N : ℕ) (k : ℤ) : |kappa N k| ≤ 1 := by
+  have h := norm_kappaComplex_le_one N k
+  rw [kappaComplex_eq_kappa] at h
+  rwa [Complex.norm_real, Real.norm_eq_abs] at h
+
 end
