@@ -9355,3 +9355,46 @@ V11 的对应对象里，**"极点层"已经证完**，而且"平滑层"是**显
 - 0 sorry / 7 公理；95 模块 / 96 文件；本轮纯查库，无代码改动。
 - 备注：mathlib 版本 `leanprover/lean4:v4.33.1` 对应的 mathlib 位于 `.lake/packages/mathlib`，
   Mellin 相关文件已确认存在且 olean 已编译（可直接 `import Mathlib.Analysis.MellinInversion`）。
+
+## 328. Round 361（**代码轮**：`V11` 的实形式与重指标化 κ-和，5 条引理）
+
+本轮按"单轮整体写代码"要求，新增 5 条已验证引理（Ch20b 8766 jobs，exit=0，Ch20b 5559 行）。
+
+```lean
+theorem V11_eq_ofReal_sum_D11DiagR (N) :
+  V11 = ↑(Σ_{k∈Icc(2−N,N)} κ(N,k)·D11DiagR N ((N:ℤ)+k).toNat)
+theorem norm_V11_eq_abs_sum_D11DiagR (N) :
+  ‖V11‖ = |Σ_{k∈Icc(2−N,N)} κ(N,k)·D11DiagR N ((N:ℤ)+k).toNat|
+theorem V11_eq_ofReal_sum_Icc_D11DiagR (N) :
+  V11 = ↑(Σ_{M∈Icc 2 (2N)} κ(N, M−N)·D11DiagR N M)
+theorem norm_V11_eq_abs_sum_Icc_D11DiagR (N) : ‖V11‖ = |Σ_{M∈Icc 2 (2N)} κ(N,M−N)·D11DiagR N M|
+theorem norm_V11_le_sum_abs (N) : ‖V11‖ ≤ Σ_{M∈Icc 2 (2N)} |κ(N,M−N)|·|D11DiagR N M|
+```
+
+### 关键接口发现（本轮核对，修正此前误判）
+
+`D11Diag N M` **不是** ρ 的无权部分和！两者的精确形状是：
+
+- `D11Diag_eq_sum_Icc_rhoSeq (N M) (hM : 1 ≤ M)`：
+  `D11Diag N M = ↑(Σ_{n ∈ Icc (max 1 (M−N)) (min N (M−1))} Λ₁(M−n)·rhoSeq N n)` ——
+  **带 `Λ₁` 权的卷积**（`m + n = M`）；
+- 而 r325–r334 算的 `S(x) = Σ_{n ≤ x} rhoSeq N n` 是**无权 ρ-和**。
+
+所以"`D11Diag N M = (1/L)(li M·logN − M + 2) + E_total(M)/L`"**不成立**（那是无权 ρ-和的公式）。
+`D11Diag` 的主项要经 `D11DiagR_split` / `D11DiagR_main_rewrite` / `lam1MainCore` 得到，
+即 `D11DiagR N M ≈ M₁(U)·(log 结构) − (B(U)+M₁(U))` 型，配 `sum_vaughanLambda1_decomp`。
+
+**这也是本轮写实形式的动机**：所有后续工作都在 ℝ 上的 `D11DiagR` 进行，
+避免 ℂ 转换反复出现，并且天然对接 Ch18c 的 `D11DiagR_*` 机器与 `rhoSeq_nonneg`。
+
+### 本轮错误（2 处）
+
+1. 上几轮把 `D11Diag` 与无权 ρ-和混为一谈（已在本节改正）。
+2. `Finset.sum_bij` 的第 4 个参数（值一致性）中 `kappa N ((((N:ℤ)+k).toNat : ℤ)) - (N:ℤ)` 需先 `rw [hcast]` 再 `ring_nf`；
+   直接 `ring` 不行（`Int.toNat` 不是环运算）。
+
+### 状态
+- **0 sorry / 7 公理**；95 模块 / 96 文件；Ch20b 5559 行，8766 jobs，exit=0。
+- 下一步（砖 A）：在 ℝ 上做 `D11DiagR N M` 的"主项 + 严格余项"分解并用 `D11DiagR_split` /
+  `D11DiagR_main_rewrite` / `lam1MainCore_bounds` / `D11DiagR_diff_bound` / `D11DiagR_small_bound` 定量化。
+- 备份：上次 r351（第 107 轮），第 116 轮前后应建新备份。

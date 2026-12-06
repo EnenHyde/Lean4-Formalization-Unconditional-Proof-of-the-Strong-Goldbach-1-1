@@ -5604,4 +5604,88 @@ lemma tendsto_sum_kappa_EdTotal_div_N (C c : ℝ) (hC : 0 < C) (hc : 0 < c) (x�
               * Real.exp (-(c / 2) * Real.sqrt (logN N))) := by
           field_simp
 
+
+/-! ## V11 Step-4: real-form and reindexed κ-sums (r361) -/
+
+/-- **`V11` in real form**: the `(1,1)` minor-arc component is the complexification of the real
+`κ`-weighted sum of the diagonal coefficients `D11DiagR`. -/
+theorem V11_eq_ofReal_sum_D11DiagR (N : ℕ) :
+    VminComp (majorArcs N) N 1 1
+      = ((∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            kappa N k * D11DiagR N ((N : ℤ) + k).toNat : ℝ) : ℂ) := by
+  rw [V11_eq_sum_D11Diag]
+  rw [Complex.ofReal_sum]
+  refine Finset.sum_congr rfl ?_
+  intro k hk
+  rw [Finset.mem_Icc] at hk
+  obtain ⟨hk1, hk2⟩ := hk
+  have hnn : (0 : ℤ) ≤ (N : ℤ) + k := by omega
+  have hcast : ((((N : ℤ) + k).toNat : ℤ)) = (N : ℤ) + k := Int.toNat_of_nonneg hnn
+  have hM1 : 1 ≤ ((N : ℤ) + k).toNat := by omega
+  rw [D11Diag_eq_ofReal_D11DiagR N _ hM1]
+  push_cast
+  ring
+
+/-- The norm of `V11` is the absolute value of the real `κ`-sum. -/
+theorem norm_V11_eq_abs_sum_D11DiagR (N : ℕ) :
+    ‖VminComp (majorArcs N) N 1 1‖
+      = |∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+            kappa N k * D11DiagR N ((N : ℤ) + k).toNat| := by
+  rw [V11_eq_ofReal_sum_D11DiagR, Complex.norm_real, Real.norm_eq_abs]
+
+/-- **Reindexing by `M = N + k`**: the same `κ`-sum written over the diagonal index
+`M ∈ ⟦2, 2N⟧`, where the weight is `κ(N, M − N)`. -/
+theorem V11_eq_ofReal_sum_Icc_D11DiagR (N : ℕ) :
+    VminComp (majorArcs N) N 1 1
+      = ((∑ M ∈ Finset.Icc 2 (2 * N),
+            kappa N ((M : ℤ) - (N : ℤ)) * D11DiagR N M : ℝ) : ℂ) := by
+  rw [V11_eq_ofReal_sum_D11DiagR]
+  congr 1
+  refine Finset.sum_bij (fun k _ => ((N : ℤ) + k).toNat) ?_ ?_ ?_ ?_
+  · intro k hk
+    rw [Finset.mem_Icc] at hk ⊢
+    have hnn : (0 : ℤ) ≤ (N : ℤ) + k := by omega
+    have hcast : ((((N : ℤ) + k).toNat : ℤ)) = (N : ℤ) + k := Int.toNat_of_nonneg hnn
+    omega
+  · intro k1 hk1 k2 hk2 h
+    rw [Finset.mem_Icc] at hk1 hk2
+    have h1 : ((((N : ℤ) + k1).toNat : ℤ)) = (N : ℤ) + k1 :=
+      Int.toNat_of_nonneg (by omega)
+    have h2 : ((((N : ℤ) + k2).toNat : ℤ)) = (N : ℤ) + k2 :=
+      Int.toNat_of_nonneg (by omega)
+    omega
+  · intro M hM
+    rw [Finset.mem_Icc] at hM
+    refine ⟨(M : ℤ) - (N : ℤ), ?_, ?_⟩
+    · rw [Finset.mem_Icc]; omega
+    · show (((N : ℤ) + ((M : ℤ) - (N : ℤ))).toNat) = M
+      rw [show (N : ℤ) + ((M : ℤ) - (N : ℤ)) = (M : ℤ) by ring]
+      simp
+  · intro k hk
+    rw [Finset.mem_Icc] at hk
+    have hnn : (0 : ℤ) ≤ (N : ℤ) + k := by omega
+    have hcast : ((((N : ℤ) + k).toNat : ℤ)) = (N : ℤ) + k := Int.toNat_of_nonneg hnn
+    show kappa N k * D11DiagR N ((N : ℤ) + k).toNat
+        = kappa N (((((N : ℤ) + k).toNat : ℤ)) - (N : ℤ)) * D11DiagR N ((N : ℤ) + k).toNat
+    rw [hcast]
+    ring_nf
+
+/-- The norm form of the reindexed identity. -/
+theorem norm_V11_eq_abs_sum_Icc_D11DiagR (N : ℕ) :
+    ‖VminComp (majorArcs N) N 1 1‖
+      = |∑ M ∈ Finset.Icc 2 (2 * N),
+            kappa N ((M : ℤ) - (N : ℤ)) * D11DiagR N M| := by
+  rw [V11_eq_ofReal_sum_Icc_D11DiagR, Complex.norm_real, Real.norm_eq_abs]
+/-- Triangle-inequality form of 
+orm_V11_eq_abs_sum_D11DiagR. -/
+theorem norm_V11_le_sum_abs (N : ℕ) :
+    ‖VminComp (majorArcs N) N 1 1‖
+      ≤ ∑ k ∈ Finset.Icc ((2 : ℤ) - (N : ℤ)) (N : ℤ),
+          |kappa N k| * |D11DiagR N ((N : ℤ) + k).toNat| := by
+  rw [norm_V11_eq_abs_sum_D11DiagR]
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) (le_of_eq ?_)
+  apply Finset.sum_congr rfl
+  intro k _
+  exact abs_mul _ _
+
 end
