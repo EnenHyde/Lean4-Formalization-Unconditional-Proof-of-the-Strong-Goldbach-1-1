@@ -4564,4 +4564,64 @@ lemma integral_exp_neg_sqrt_log_le_main (c : ℝ) (hc : 0 < c) :
           + x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by linarith [step2, hsqrt_le]
     _ = 2 * x * Real.exp (-(c / 2) * Real.sqrt (Real.log x)) := by ring
 
+/-! ## V11 Step-4: two comparison lemmas for E_total (r341) -/
+
+/-- `|log(N/x)| ≤ log N` for `2 ≤ x ≤ 2N`, `N ≥ 2`. -/
+lemma abs_log_div_le_logN (N x : ℕ) (hN : 1 < N) (hx : 2 ≤ x) (hx2N : (x : ℝ) ≤ 2 * (N : ℝ)) :
+    |Real.log ((N : ℝ) / (x : ℝ))| ≤ logN N := by
+  have hN2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (by omega : 2 ≤ N)
+  have hx2 : (2 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
+  have hNpos : (0 : ℝ) < (N : ℝ) := by linarith
+  have hxpos : (0 : ℝ) < (x : ℝ) := by linarith
+  have h1 : Real.log ((N : ℝ) / (x : ℝ)) = logN N - Real.log (x : ℝ) := by
+    unfold logN
+    rw [Real.log_div (ne_of_gt hNpos) (ne_of_gt hxpos)]
+  rw [h1]
+  have hxle : Real.log (x : ℝ) ≤ Real.log (2 * (N : ℝ)) := Real.log_le_log hxpos hx2N
+  have h2N : Real.log (2 * (N : ℝ)) = Real.log 2 + logN N := by
+    unfold logN
+    rw [Real.log_mul (by norm_num) (ne_of_gt hNpos)]
+  have hlog2 : Real.log 2 ≤ logN N := by
+    unfold logN
+    exact Real.log_le_log (by norm_num : (0 : ℝ) < 2) hN2
+  have hlogx0 : 0 ≤ Real.log (x : ℝ) := Real.log_nonneg (by linarith)
+  rw [h2N] at hxle
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- `1 ≤ x·exp(−(c/2)√log x)·log N` for `x ≥ e^{c²}`. -/
+lemma one_le_x_mul_exp_mul_logN (c : ℝ) (hc : 0 < c) (N x : ℕ) (hN : 1 < N) (hN3 : 3 ≤ N)
+    (hxexp : Real.exp (c ^ 2) ≤ (x : ℝ)) (hxpos : 0 < (x : ℝ)) :
+    1 ≤ (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ))) * logN N := by
+  have hNpos : (1 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+  have hlogx : c ^ 2 ≤ Real.log (x : ℝ) := by
+    have h := Real.log_le_log (Real.exp_pos (c ^ 2)) hxexp
+    rwa [Real.log_exp] at h
+  have hlogpos : 0 < Real.log (x : ℝ) := by nlinarith [sq_pos_of_pos hc]
+  have hc_le : c ≤ Real.sqrt (Real.log (x : ℝ)) := by
+    rw [show c = Real.sqrt (c ^ 2) from (Real.sqrt_sq hc.le).symm]
+    exact Real.sqrt_le_sqrt hlogx
+  have hexp_le : Real.exp ((c / 2) * Real.sqrt (Real.log (x : ℝ))) ≤ (x : ℝ) := by
+    have h1 : Real.exp ((c / 2) * Real.sqrt (Real.log (x : ℝ)))
+        ≤ Real.exp (Real.log (x : ℝ)) := by
+      apply Real.exp_le_exp.mpr
+      nlinarith [hc_le, Real.sq_sqrt hlogpos.le, Real.sqrt_nonneg (Real.log (x : ℝ)), hc]
+    rwa [Real.exp_log hxpos] at h1
+  have hstep : (x : ℝ) * Real.exp (-(c / 2) * Real.sqrt (Real.log (x : ℝ)))
+      = (x : ℝ) / Real.exp ((c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+    have harg : -(c / 2) * Real.sqrt (Real.log (x : ℝ))
+        = -((c / 2) * Real.sqrt (Real.log (x : ℝ))) := by ring
+    rw [harg, Real.exp_neg, div_eq_mul_inv]
+    rw [div_eq_mul_inv]
+  rw [hstep]
+  have hge : 1 ≤ (x : ℝ) / Real.exp ((c / 2) * Real.sqrt (Real.log (x : ℝ))) := by
+    rw [le_div_iff₀ (Real.exp_pos _), one_mul]
+    exact hexp_le
+  have hL1 : 1 ≤ logN N := by
+    unfold logN
+    have h3 : (3 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN3
+    have hexp : Real.exp 1 ≤ (N : ℝ) := by linarith [Real.exp_one_lt_three]
+    exact (Real.le_log_iff_exp_le (show (0 : ℝ) < (N : ℝ) by linarith)).mpr hexp
+  nlinarith [hge, hL1]
+
 end

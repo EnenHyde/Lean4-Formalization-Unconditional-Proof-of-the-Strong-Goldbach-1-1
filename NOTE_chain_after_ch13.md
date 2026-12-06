@@ -8437,3 +8437,36 @@ S(x) = (1/L)·[ Σ_{p≤x} log(N/p) ] = (1/L)·[ li(x)log(N/x) + Σ_{j<x} li(j)l
 
 - **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）；脚手架已清理（0 个 `_scratch*.lean`）。
 - 本轮无新增引理入库；下轮按上述脚本一次性写完 `exists_E_total_bound`。
+
+## 309. Round 341 (两个比较引理入包，`E_total` 界的拼图齐备)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 **8800 jobs**、7 公理 / 0 sorry）
+
+| 引理 | 内容 |
+|---|---|
+| **`abs_log_div_le_logN`** | **`|log(N/x)| ≤ log N`**（`2 ≤ x ≤ 2N`，`N ≥ 2`） |
+| **`one_le_x_mul_exp_mul_logN`** | **`1 ≤ x·e^{−(c/2)√log x}·log N`**（`x ≥ e^{c²}`，`N ≥ 3`） |
+
+`abs_log_div_le_logN` 证明：`log(N/x) = L − log x`，由 `x ≤ 2N` 得 `log x ≤ log 2 + L`，
+由 `x ≥ 2` 得 `log x ≥ 0`，故 `−log2 ≤ L − logx ≤ L`。
+`one_le_x_mul_exp_mul_logN`：`log x ≥ c²` ⇒ `c ≤ √log x` ⇒ `(c/2)√logx ≤ log x/2 ≤ log x`
+⇒ `e^{(c/2)√logx} ≤ x` ⇒ `x·e^{−(c/2)√logx} ≥ 1`，再乘 `log N ≥ 1`。
+
+### 本轮记下的两个 LEAN 坑（第 4 类）
+
+1. **`Real.exp_neg` 的模式匹配**：`-(c/2) * s` 被 Lean 归一为 `-(c * 2⁻¹) * s`，
+   `show` 里必须写 `= -((c/2) * s)`（`by ring`），且 `div_eq_mul_inv` 可能需 **重复一次** 才把
+   `x / e^u` 变成 `x * (e^u)⁻¹`；
+2. `Real.le_log_iff_exp_le` **没有名为 `a` 的显式参数**，用位置参数
+   `(Real.le_log_iff_exp_le (show 0 < (N:ℝ) by linarith)).mpr h`；
+3. `1 ≤ log N` 需要 **`N ≥ 3`**（`N=2` 时 `log 2 < 1`）——故该引理带 `hN3 : 3 ≤ N`
+   （原命题里 N 是大偶数，此假设合法）。
+
+### 距 `exists_E_total_bound` 的剩余工作
+
+全部单步已就绪：`hE`（PNT 误差）、`abs_log_div_le_logN`、r339 的积分主界、
+`one_le_x_mul_exp_mul_logN`（吸收常数）——只差把它们按 §308 脚本组装。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs，exit=0）。
