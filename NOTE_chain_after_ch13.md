@@ -7423,3 +7423,62 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 ### 本轮犯错统计（1 次）
 
 - `Finset.norm_sum_le` 不存在（全局 `norm_sum_le s f`）。
+
+## 282. Round 313 (**重要更正**: L² 路线失败；V11 必须回到原文 Step-4 ε-字典路线)
+
+### 发现的错误（本轮自查）
+
+把数值代入后：`vaughanU N = sqrt(arcCutoff N) = e^{L^{1/4}/2}`（**不是** `e^{L^{1/8}/2}`！
+我们之前误把 `arcCutoff = e^{L^{1/4}}` 的平方根指数记作 `L^{1/8}`）。因此
+
+* `U² = vaughanU² = arcCutoff = P = e^{L^{1/4}}`，于是 `U²/P = 1`（不发散到 0！）；
+* L² 路线给出 `A = ∫_𝔪|F1|² ≤ (#S)²·8QL² ≤ 8(U+1)²·(N/P)·L² ≈ 8N·L²`，
+  从而
+  `‖V11‖/(N/L) ≤ √(3A/N)/√L ≈ √(24L²)/√L = √24·√L → ∞`（**不收敛**）。
+
+即 **L²/averaging 路线只能给 `O(N/L)·√L` 级别，达不到 `o(N/L)`**——这与原文 L1927 的
+论证一致（原文说 averaging 路线不饱和目标）。此前 r302–r312 的"L² 闭合 V11"计划**作废**。
+
+### 仍然有效的部分
+
+砖 1–3（r302–r310：几何和、周期换元、minor-arc `distToInteger` L² 积分、Abel 逐点界
+`‖Φ_d‖ ≤ 2L/‖dα‖`）在数学上都是正确的，可作为：
+* V21（`Φ_d` 同族，`E1` 对 `E1` 的相关估计）；
+* V31 的 smooth 层/其它 averaging 估计的备件。
+
+砖 4a（r312：`F1 = ΣμΦ_d` + 逐点 C-S）也是正确恒等式。
+
+### V11 的正确路线（原文 §15.3 Steps 2–4，回退到 ε-字典）
+
+`V11 = Σ_k κ(k)ε_{N+k} − Φ(2)/L + c₃Φ(1)`（已有 `V11_eq_kappa_eps_sub_Phi`），
+`Φ` 项已证 `o(N/L)`（`residue_cancellation_11_at_two/one`）。剩余：**`Σκ ε = o(N/L)`**，需原文
+Step 4 的系数分解：
+
+```
+c_M = Σ_n Λ1(M−n)ρ_n
+    = [显式主结构 g(M) = M1(U)·(log M 结构) − (B(U)+M1(U))·Σ_nρ_n 型]
+      + [结构化修正 h(M)（M1(U)·M log M 型）]
+      + [残差 ≪ U·L^{O(1)}（逐点）]
+```
+
+然后：
+* `g/h` 部分用 **有符号 κ 加权**的 Lemma 18.7a 加权形式（仓库已有：
+  `eventually_residuePhiDeriv_one/two_norm_le`(Ch19c:293/393)、`dirichlet_kernel_truncation_sharp`、
+  `sum_abs_one_sided_kappa_le`(Ch18c:1820)、`kappa_pointwise_bound`）⇒ `|M1|(N/P)L^{O(1)} = o(N/L)`；
+* 残差部分用**绝对值**求和 `Σ|κ| ≪ P L²` 乘 `U L^{O(1)}` ⇒ `U P L^{O(1)} = e^{1.5L^{1/4}+o} = o(N/L)` ✓；
+* 关键细化：Stirling 误差的**差分** `(Λ1−lam1_main)(u) = Σ_{d|u}μ(d)(e(u/d)−e(u/d−1))`
+  需用 `e(v) = ½log(2πv)+O(1/v)` 的精细形式（仓库 `exists_log_factorial_stirling_bound` 只给
+  `O(log v)`，需补一个带 `½log` 误差形式的 Stirling 引理）。
+
+### 下一步（r314 起，按此新路线）
+
+1. 补 Stirling 精细误差引理（`log(n!) = nlog n − n + ½log(2πn) + O(1/n)` 的 Lean 版本，
+   或用现有 `Stirling` 库的 `Stirling.le_log_factorial_stirling` 双向界组合出 `O(1/n)` 差分形式）；
+2. 证明 `Σ_{d|u}μ(d)(e(u/d)−e(u/d−1))` 的逐点界（`≪ L^{O(1)}` 或 `≪ U`）；
+3. 按 r263–r268 的 V31 归约经验，把 V11 的 ε-字典拆成"主结构/结构修正/残差"三块（预计 8–15 砖）；
+4. 用加权 Φ/Φ' 界与 `Σ|κ|` 界完成 `Σκ ε = o(N/L)`，删除公理。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件/**98,562 行**；全量编译绿（8776 jobs）；verify 92/92；
+- 本轮无 Lean 代码变更（发现路线错误，避免在错误方向上继续投入）。
