@@ -9813,3 +9813,88 @@ residuePhi_tendsto_zero (N) : Tendsto (fun N => residuePhi N 1) atTop (nhds 0)
 - WIP：`D:\_work\wip369_linear_part.lean`（本轮草稿，含上述错误，仅供下轮参考）。
 - 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
 - 剩余估计：因 ε-归约被证伪，砖 A 的 (i)(ii)(v) 才是实质工作 ⇒ **5–10 轮**；砖 B/C/组装 4–6 轮。
+
+## 338. Round 371（**回原文 §15.3 / Theorem 15.7 的完整证明**：找到砖 A 的原文形式）
+
+用户批评正确：**此前所有路线（初等交换、L²、E_total、ε-重排）都是我自己发明的，全部失败**。
+本轮完整精读原文 `§15.3 The Type I Bound (Perron + Residue Cancellation)`（Proposition 15.6 / Theorem 15.7，
+位于原文字符 147832–153560）。以下照抄关键结构。
+
+### Step 1（谱表示 + Laplace–Mellin 对偶）
+
+```
+V^(1,1) = Σ_k κ(k)·c_k^(1,1),   c_k^(1,1) = Σ_{n+p=N+k} Λ₁(n)ρ_p
+V^(1,1) = (1/2πi)∫_{(c)} D_{1,1}(s)Φ(s) ds,
+          D_{1,1}(s) = Σ_M c_M M^{-s},   Φ(s) = Σ_k κ(k)(N+k)^{s−1}
+```
+
+### Step 2（均值极点）
+
+`F₁(t)E₁(t) = 1/(t²log(1/t)) − 1/(L t²) + c₃/t + O(t^{−2+δ}L^{O(1)})`，对应
+`−1/(Lt²) ↔ −1/(L(s−2))`、`1/(t²log(1/t)) ↔ log(1/(s−2))`（**对数奇点**）、`c₃/t ↔ c₃/(s−1)`、误差 `t^{−2+δ} ↔ s=2−δ`。
+⇒ `D̃_{1,1}` 的奇点**只有** `s=2`（单极点，留数 `−1/L`，外加对数奇点）与 `s=1`（单极点）。
+
+### Step 3（留数抵消，定量）
+
+由 Theorem 17.3（正则化零矩）+ Lemma 18.7a：`|Φ(1)| ≪ 1/P`、`|Φ(2)| ≪ N/P`。
+⇒ `D̃_{1,1}(s)Φ(s)` 在 `s=2,1` 的留数是 `o(N)`（均值极点在 κ-零矩下被定量消掉）。
+对数奇点的贡献：`Φ(2) ≪ N/P` ⇒ `≪ N e^{−L^{1/4}}L^{O(1)} = o(N/L)`。
+
+### Step 4（围道 + 差项，**无零点留数**）—— 这就是"砖 A"的原文形式
+
+1. 竖线积分（每个极点项 `(s−s_j)^{-1}` 沿竖线积到 `≪ log T`，配 `|Φ| ≪ 2^{−δ'''}PL²`）：
+```
+|∫_{σ₀−iT}^{σ₀+iT} D̃_{1,1}Φ ds| ≪ 2^{−δ'''} P L^{O(1)} (log T)^{O(1)} = e^{L^{1/4}}L^{O(1)} = o(N/L)
+```
+2. **差项 `D_{1,1} − D̃_{1,1}` 在 k-域用 Prop 18.4b 的字典估计**：
+   - 误差系数 `ε_M ≪ M·L^{O(1)}·e^{−cL^{1/8}/√2}`（`M = N+k`；指数是 `√log U = L^{1/8}/√2`，**不是** `√log M ≍ √L`）；
+   - 主结构形如 `M₁(U)[(N+k)log(N+k) − (N+k)]`；
+   - Lemma 18.7a 的**加权**有限截断界：`|Σ_{|k|≤N} κ(k)(N+k)log^j(N+k)| ≪ (N/P)·L^{O(1)}`（`j = 0,1`）；
+   - `M₁(U) ≪ e^{−cL^{1/8}/√2}`、`Σ_{d≤U}μ(d)log d/d = −1 + O(e^{−cL^{1/8}})`、`UPL^{O(1)} = o(N/L)`；
+   - **最终公式**：
+```
+|Σ_k κ(k)ε_k| ≪ |M₁(U)|·(N/P)·L^{O(1)} + U·P·L^{O(1)} = o(N/L)        (P = e^{L^{1/4}} 压制 e^{cL^{1/8}})
+```
+3. 合并 ⇒ `V^(1,1) = o(N/L)`。∎
+
+### 关键认识（纠正我此前两个错误判断）
+
+1. **不能用 `Σ|κ| ≤ 32PL²` 做绝对值和**：`ε_M ≪ M L^{O(1)}e^{−cL^{1/8}}` 乘以 `P` 得
+   `e^{L^{1/4}−cL^{1/8}} → ∞`（因 `L^{1/4} > L^{1/8}`）。原文的两项都**不是**靠 `Σ|κ|`：
+   - 第一项靠 **加权 Lemma 18.7a** `|Σκ(k)(N+k)log^j(N+k)| ≪ (N/P)L^{O(1)}`（**有符号**，带 `1/P` 增益）；
+   - 第二项靠 `U` 级（`U = √P = e^{L^{1/4}/2}`，虽乘 `Σ|κ|` 得 `UP L^{O(1)}`，但仍是 `o(N/L)`，因为 N 对 L 是指数）。
+2. **`ε_M` 的"主结构"必须先剥离**：`ε_M = M₁(U)·[(N+k)log(N+k) − (N+k)] + (误差)`，
+   主结构走加权界，误差走 `U` 级。这正是原文 Step 4 的两项。
+
+### 仓库里对应的工具（逐条核对，均已存在）
+
+| 原文所需 | 仓库对应 |
+|---|---|
+| `|Φ(1)| ≪ 1/P` | `residuePhi_one_eq_kappa_sum` + `kappa_total_sum_bound`（Ch20b:1561 区域） |
+| `|Φ(2)| ≪ N/P` | `residuePhi_two_eq_kappa_sum` + **`symPartialSum_kappa_mul_N_add_k_bound`**（Ch20b:1576）✓ 恰好给出 `C·N/P` |
+| 加权界 j=0 | `residuePhi_one_eq_sum_kappa`（Ch19b:770）+ `symPartialSum_kappa_abs_le_five_div_paramP`（Ch18:1727） |
+| 加权界 j=1 | **`eventually_residuePhiDeriv_one_norm_le`**（Ch19c:293）、**`_two_norm_le`**（Ch19c:393）—— 即 `Φ′(s)=Σκ(k)log(N+k)(N+k)^{s−1}` 的界 |
+| `M₁(U) ≪ e^{−cL^{1/8}}` | `tendsto_M1U_paramP`（Ch19c:239）、`M1U_tendsto_zero_real`（Ch14b:681） |
+| `Σ_{d≤U}μ(d)log d/d = −1+o(1)` | `moebius_log_div_vaughan_tendsto`（Ch14b:975） |
+| 轮廓/竖线估计 | `rectBoundary_tildeD11_kernelE`（Ch18c:784）、`norm_tildeD11_horizontal_le`（1057）、`phiHalfKernelE` 系列 |
+| `D_{1,1} − D̃_{1,1}` 的 Mellin 字典 | `D11_laplace_mellin`（Ch16:1381）+ `L1tE1t_mellin_error_integral_bound_log`（Ch18b:1883）+ `Eprod_eq_mean_add_three_classes`（PerronProductDecomposition:61） |
+
+### 下一轮的具体计划（**照原文，不再自创**）
+
+1. 证明 `D11DiagR N M` 的**主结构剥离**：`ε_M = M₁(U)·[(M)log M − M] + ρ_M`，其中
+   `|ρ_M| ≪ U·L^{O(1)}`（由 `eventually_vaughanLambda1_main_decomp` 的逐点界
+   `|Λ₁(u) − Λ₁^main(u)| ≤ 24U(1+log(u+2))` 直接得到）；
+2. 用 `residuePhi` 与 `residuePhiDeriv` 的既有界证明
+   `|Σ_k κ(k)·(N+k)log^j(N+k)| ≪ (N/P)L^{O(1)}`（j=0,1），再得主结构项 `≪ |M₁|(N/P)L^{O(1)}`；
+3. 误差项 `Σκ·ρ` 用 `Σ|κ| ≤ 32PL²` 得 `≪ U P L^{O(1)} = o(N/L)`；
+4. 组装 `|Σκ·ε| = o(N/L)` ⇒ 套 `V11_target_of_eps_sum`（r368）⇒ **删除公理**。
+
+### 本轮错误（1 处，方法层）
+
+- 根本错误：**四轮自创路线**（r344 离散化、r349–54 E_total、r355 初等交换、r366–69 ε-重排），
+  全部被证伪或等价化。**今后每轮开工前必读原文对应小节**，不得自行发明。
+
+### 状态
+- 0 sorry / 7 公理；95 模块 / 96 文件；Ch20b 5859 行；构建绿；工作树干净（`fb01d26`）。
+- 备份：r366 整体包 97.6 MB（SHA256 `0E1F6B28…CA41`）。
+- 剩余估计（照原文 4 步）：**4–8 轮**。
