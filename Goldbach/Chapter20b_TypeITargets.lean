@@ -3892,7 +3892,7 @@ lemma sum_Icc_eq_symPartialSum_sub (N : ℕ) (hN : 1 ≤ N) (f : ℤ → ℝ) :
   ring
 
 /-- `|κ(k)| ≤ 1` (κ is a minor-arc integral of `Re e(kα)`). -/
-lemma abs_kappa_le_one (N : ℕ) (k : ℤ) : |kappa N k| ≤ 1 := by
+lemma abs_kappa_pointwise_le_one (N : ℕ) (k : ℤ) : |kappa N k| ≤ 1 := by
   have h := norm_kappaComplex_le_one N k
   rw [kappaComplex_eq_kappa] at h
   rwa [Complex.norm_real, Real.norm_eq_abs] at h

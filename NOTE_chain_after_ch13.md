@@ -7754,4 +7754,6 @@ Step-4 三项估计（结构化 `|M₁|(N/P)L^O`、残差 `UPL^O`、零矩 `Φ(1
 - `simp only [mem_Icc]` 后 `¬(∈ Icc)` 变成 `¬(a≤k ∧ k≤b)`，`omega` 不能直接证否命题，需 `intro hc; omega`；
 - 由 `−N ≤ k` 与 `k ≠ −N` 推出 `1−N ≤ k` 时 `omega` 不用 `Ne` 假设，需先 `lt_of_le_of_ne`；
 - `abs_add` 不存在（mathlib 现名 `abs_add_le`；`abs_sub` 仍在）；
-- 覆盖 scratch 时丢失文件头部（import/open/section），出现 "unexpected identifier" 报错。
+- 覆盖 scratch 时丢失文件头部（import/open/section），出现 "unexpected identifier" 报错；
+- 新引理名 `abs_kappa_le_one` 与 `Chapter19b_V31Major:729` 已有同名引理冲突（Ch20b 传递导入 Ch19b），
+  全量编译报 "already been declared"；改名为 `abs_kappa_pointwise_le_one` 后全量 8800 jobs 通过。
