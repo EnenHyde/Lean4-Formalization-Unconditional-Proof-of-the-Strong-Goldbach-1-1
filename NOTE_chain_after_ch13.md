@@ -7365,3 +7365,32 @@ averaging 估计），而这正是仓库 Ch15 已定义的 `Phi_d` 机件要处�
 - `div_le_div_iff` 不存在（改用 `div_le_iff₀`/`le_div_iff₀` + 显式乘法）；
 - `field_simp` 已关闭目标后再 `ring_nf` ⇒ "No goals"；
 - `linarith` 对 `8L/A` 与 `4L/A + 4L/A` 的归一化失败 ⇒ 改显式 `calc` + `add_le_add` + `ring`。
+
+## 280. Round 311 (V11 砖 4–5 侦察：复用 Ch15 已有组件的最短组装链)
+
+### 侦察结果（关键：Ch15 已有现成组件）
+
+| 需要的步骤 | 现成组件 |
+|---|---|
+| `‖V11‖ ≤ ∫_𝔪 ‖F1‖·‖E1‖` | **`VminComp_norm_le_integral_1`**(Ch15:976)（`VminComp (majorArcs N) N i 1` 版本） |
+| `‖F1‖_{L²(𝔪)}` 的 Cauchy–Schwarz | 需在 `volume.restrict 𝔪` 上做 C-S（仿 `cauchy_schwarz_Icc`(Ch15:408) 的 `integral_mul_le_Lp_mul_Lq_of_nonneg` 手法）；`F1`、`E1` 连续（`continuous_F1`(Ch14:263)、`continuous_E1`） |
+| `‖E1‖₂² ≤ 3N/L³`（全体） | **`eventually_L2normSq_E1_le_three_div_L3`**(Ch15:1134) |
+| `∫_𝔪|Φ_d|²` 的界 | 砖 3（r310）+ 砖 2（r307）：`≤ 4L²·2Q = 8QL²` |
+| `F1 = Σ_{d≤U}μ(d)Φ_d` | 待证（换序）：`Λ1(n)=Σ_{d|n,d≤U}μ(d)log(n/d)` ⇒ `F1=Σ_d μ(d)Φ_d`，`Φ_d` 定义见 Ch15:249 |
+
+### 组装链（预计 2 轮）
+
+1. **砖 4a**：`F1_eq_sum_Phi_d : F1 N α = Σ_{d∈range(⌊U⌋+1)} (μ(d):ℂ)·Φ_d N d α`
+   （双重和换序 + 整除重指标；用 `Finset.sum_sigma`/`sum_bij`）；
+2. **砖 4b**：逐点 C-S `‖F1‖² ≤ (⌊U⌋+1)·Σ_d |μ(d)|²‖Φ_d‖²`
+   （`Finset.sum_mul_sq_le_sq_mul_sq` 或 Cauchy–Schwarz over d）；
+3. **砖 4c**：`∫_𝔪|F1|² ≤ (⌊U⌋+1)²·8QL²`，且 `A/N → 0`
+   （`U=e^{L^{1/8}/2}`, `Q/N=1/P=e^{−L^{1/4}}`）；
+4. **砖 5**：`restrict 𝔪` 上的 C-S + `VminComp_norm_le_integral_1` +
+   `eventually_L2normSq_E1_le_three_div_L3` ⇒ `‖V11‖/(N/L) ≤ √(3A/N)/√L → 0`；
+   删除公理 `Vmin_11_o_of_NL`，改 `Vmin_11_target := Vmin_11_proved`。
+
+### 状态
+
+- 0 sorry / 7 公理；72 模块/73 文件/**98,505 行**；全量编译绿（8776 jobs）；verify 92/92；
+- V11 分析部分（砖 1/2/3）全部完成并入包；砖 4–5 为纯组装，预计 r312–r313 删除第一条内部公理。
