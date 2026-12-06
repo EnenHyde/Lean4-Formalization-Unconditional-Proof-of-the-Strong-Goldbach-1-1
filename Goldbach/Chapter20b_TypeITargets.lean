@@ -3426,4 +3426,64 @@ lemma stirlingErr_sub (n : ℕ) (hn : 2 ≤ n) :
   rw [hlog]
   ring
 
+/-! ## V11 Step-4 input: sharp finite-difference bound for the Stirling error (r316) -/
+
+/-- The sharp bound on the finite difference of the Stirling error:
+`|f(n) − f(n−1)| ≤ 1/(n−1)`. -/
+lemma abs_stirlingErr_sub_le (n : ℕ) (hn : 2 ≤ n) :
+    |stirlingErr n - stirlingErr (n - 1)| ≤ 1 / ((n : ℝ) - 1) := by
+  rw [stirlingErr_sub n hn]
+  set x : ℝ := (n : ℝ) - 1 with hx
+  have hxpos : 0 < x := by
+    have : (2:ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    rw [hx]; linarith
+  have hnpos : (0:ℝ) < (n:ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hne : ((n : ℝ) - 1) ≠ 0 := by
+    have : (1:ℝ) < (n:ℝ) := by exact_mod_cast (by omega : 1 < n)
+    linarith
+  have hratio : (n : ℝ) / ((n : ℝ) - 1) = 1 + 1 / x := by
+    rw [hx]
+    field_simp
+    ring
+  rw [hratio]
+  -- lower bound `log(1+1/x) ≥ 1/(x+1)` via `log(x/(x+1)) ≤ x/(x+1) − 1`
+  have hlow : 1 / (x + 1) ≤ Real.log (1 + 1 / x) := by
+    have hargpos : (0:ℝ) < x / (x + 1) := by positivity
+    have h := Real.log_le_sub_one_of_pos hargpos
+    have hval : x / (x + 1) - 1 = -(1 / (x + 1)) := by
+      field_simp
+      ring
+    rw [hval] at h
+    have hlog : Real.log (x / (x + 1)) = -Real.log (1 + 1 / x) := by
+      have he : x / (x + 1) = (1 + 1 / x)⁻¹ := by
+        field_simp
+      rw [he, Real.log_inv]
+    rw [hlog] at h
+    linarith
+  -- upper bound `log(1+1/x) ≤ 1/x`
+  have hupper : Real.log (1 + 1 / x) ≤ 1 / x := by
+    have hpos : (0:ℝ) < 1 + 1 / x := by positivity
+    have h := Real.log_le_sub_one_of_pos hpos
+    have hval : 1 + 1 / x - 1 = 1 / x := by ring
+    rw [hval] at h
+    exact h
+  have hxlog_le : x * Real.log (1 + 1 / x) ≤ 1 := by
+    have hm := mul_le_mul_of_nonneg_left hupper hxpos.le
+    have hval : x * (1 / x) = 1 := by field_simp
+    linarith
+  have hnonneg : 0 ≤ 1 - x * Real.log (1 + 1 / x) := by linarith
+  rw [abs_of_nonneg hnonneg]
+  have hkey : 1 - x * Real.log (1 + 1 / x) ≤ 1 / (x + 1) := by
+    have hm := mul_le_mul_of_nonneg_left hlow hxpos.le
+    have hval : x * (1 / (x + 1)) = x / (x + 1) := by ring
+    rw [hval] at hm
+    have : 1 - x / (x + 1) = 1 / (x + 1) := by
+      field_simp
+      ring
+    linarith
+  have hfin : 1 / (x + 1) ≤ 1 / x :=
+    one_div_le_one_div_of_le hxpos (by linarith)
+  rw [hx] at hkey hfin
+  exact le_trans hkey hfin
+
 end

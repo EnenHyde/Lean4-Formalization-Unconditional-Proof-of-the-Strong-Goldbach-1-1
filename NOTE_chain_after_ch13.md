@@ -7554,3 +7554,42 @@ log-Mellin 正则化字典、V31−R1 = 轮廓项 + 原始左剩余 的等价性
 
 - 0 sorry / **7 公理**；95 模块/96 文件/**125,006 行**；全量编译绿（8800 jobs）；
 - 镜像仓库分支 `integrate-pr18` 已合并入 `main` 并推送。
+
+## 285. Round 316 (全量编译检查 + 纯净可复现备份包 r316)
+
+### 本轮内容
+
+1. **Stirling 误差的尖锐有限差分界**（r314 精确公式的收尾）入包 `Chapter20b_TypeITargets.lean`：
+
+   | 引理 | 内容 |
+   |---|---|
+   | `abs_stirlingErr_sub_le` | **`|f(n) − f(n−1)| ≤ 1/(n−1)`**（`f` = Stirling 误差，`n ≥ 2`） |
+
+   证明：`f(n)−f(n−1) = 1 − x·log(1+1/x)`（`x=n−1`）；用 `log(1+1/x) ≥ 1/(x+1)`（由
+   `Real.log_le_sub_one_of_pos` 作用于 `x/(x+1)`）与 `log(1+1/x) ≤ 1/x` 双边界，得
+   `0 ≤ 1 − x log ≤ 1/(x+1) ≤ 1/x`。这是 V11/V31 Step-4「ε-字典」中残差项 `≪ U·L` 之外的精细输入
+   （用于 `Λ₁ − lam1_main = Σ_{d|u,d≤U} μ(d)(f(u/d) − f(u/d−1))` 的逐点估计）。
+
+2. **全量编译检查**（按用户要求，重新完整验证）：
+   `lake build` ⇒ **`Build completed successfully (8800 jobs)`**；`sorry` = **0**；`axiom` = **7**。
+
+3. **文档更新**：`REPRODUCE.md` 更新为当前状态（95 模块/96 文件/125,066 行/8800 jobs/115 项 SHA256），
+   并新增 PR #18（imzhou）贡献说明；新增 `README-CLEAN-REPRODUCE.md`（纯净包构建说明与预期值）。
+
+4. **纯净可复现备份包**（新文件，按要求单独完整备份一次）：
+   - 位置：`C:\Users\ASUS\Desktop\Goldbach-LEAN4-Ch1-22-Clean-Buildable-PR18-20261206\goldbach-ch122-Ch1-22-Clean-Buildable-r316-PR18-20261206.zip`
+   - SHA256：`2CCB1503904E5EB969CEF0695AC8E27A89ECCBC1FD4C708ADD6A699A740E4628`
+   - 大小：**77.1 MB**（zip）；staged **10,193 文件 / 159.9 MB**
+   - 内容：`Goldbach/` 95 个模块 + `Goldbach.lean` + lake 配置（`lean-toolchain`/`lakefile.toml`/
+     `lake-manifest.json`）+ **vendored 依赖源码**（`.lake/packages/{mathlib,batteries,aesop,Qq,
+     proofwidgets,importGraph,LeanSearchClient,plausible,Cli}`，剔除各自 `.lake` 构建产物）+
+     手稿原文 + 全部审计/进度文档 + `verify.ps1`/`verify.sh` + `toolchain/` 小体积二进制
+   - **纯净性检查**：staging 中无 `.lake/build`、`.olean`、`.ilean`、`.c`（脚本内断言）
+   - **独立复现验证**：解压到临时目录后 `verify.ps1` ⇒ **`OK: 115/115 files match SHA256_MANIFEST.txt`**，
+     95 个 Goldbach 模块、mathlib 源码 31 个顶层目录、关键配置文件全部存在
+   - 存档脚本：`D:\_work\backup_r316_clean.ps1`（日志 `D:\_work\backup_r316_clean.log`）
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件/**125,066 行**；全量编译绿（8800 jobs）；
+- 纯净包可独立复现（解压 + `lake exe cache get` + `lake build` 预期 8800 jobs）。
