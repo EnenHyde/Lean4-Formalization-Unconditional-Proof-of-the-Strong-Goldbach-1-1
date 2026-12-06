@@ -3543,4 +3543,271 @@ lemma sum_inv_divisors_le (u : ℕ) (hu : 1 ≤ u) :
   rw [hharm] at h
   exact h.trans (harmonic_le_one_add_log u)
 
+/-! ## V11/V31 Step-4: floor main form of `Λ₁` (r318) -/
+
+/-- `G(v) = v·log v − v`: the smooth part of `log(v!)`. -/
+noncomputable def stirlingMain (v : ℕ) : ℝ := (v:ℝ) * Real.log (v:ℝ) - (v:ℝ)
+
+/-- `stirlingErr v = log(v!) − G(v)` (definitional). -/
+lemma stirlingErr_eq_log_sub_main (v : ℕ) :
+    stirlingErr v = Real.log ((v.factorial : ℕ) : ℝ) - stirlingMain v := rfl
+
+/-- `log(v!) = Σ_{m≤v} log m`. -/
+lemma log_factorial_eq_sum_log (v : ℕ) :
+    Real.log ((v.factorial : ℕ) : ℝ) = ∑ m ∈ Finset.range (v + 1), Real.log (m : ℝ) := by
+  induction v with
+  | zero => simp
+  | succ n ih =>
+      rw [Nat.factorial_succ, Finset.sum_range_succ]
+      push_cast
+      have h1 : ((n : ℝ) + 1) ≠ 0 := by positivity
+      have h2 : ((n.factorial : ℕ) : ℝ) ≠ 0 := by
+        exact_mod_cast Nat.factorial_ne_zero n
+      rw [Real.log_mul h1 h2, ih]
+      ring
+
+/-- `Σ_{0<m≤v} log m = Σ_{m≤v} log m` (`log 0 = 0`). -/
+lemma sum_filter_pos_log_range (v : ℕ) :
+    (∑ m ∈ (Finset.range (v + 1)).filter (fun m => 0 < m), Real.log (m : ℝ))
+      = ∑ m ∈ Finset.range (v + 1), Real.log (m : ℝ) := by
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro m _
+  by_cases hm : 0 < m
+  · simp [hm]
+  · have hm0 : m = 0 := by omega
+    subst hm0
+    simp
+
+/-- For `u ≥ ⌊U⌋` the `Λ₁`-filter set is the full set of positive `d ≤ ⌊U⌋`. -/
+lemma vaughanFilter_eq (N u : ℕ) (hu : ⌊vaughanU N⌋₊ ≤ u) :
+    (Finset.range (u + 1)).filter (fun d : ℕ => 0 < d ∧ (d : ℝ) ≤ vaughanU N)
+      = (Finset.range (⌊vaughanU N⌋₊ + 1)).filter (fun d : ℕ => 0 < d) := by
+  ext d
+  simp only [Finset.mem_filter, Finset.mem_range]
+  constructor
+  · rintro ⟨hdu, hd0, hdU⟩
+    exact ⟨by have := Nat.le_floor hdU; omega, hd0⟩
+  · rintro ⟨hdU, hd0⟩
+    refine ⟨by omega, hd0, ?_⟩
+    have hdle : d ≤ ⌊vaughanU N⌋₊ := by omega
+    have h1 : (d : ℝ) ≤ (⌊vaughanU N⌋₊ : ℝ) := by exact_mod_cast hdle
+    exact le_trans h1 (Nat.floor_le (vaughanU_nonneg N))
+
+/-! ## V11/V31 Step-4: exact floor-main decomposition of `Λ₁` (r318) -/
+
+/-- `log(v!) = G(v) + f(v)` (smooth part plus Stirling error). -/
+lemma log_factorial_eq_main_add_err (v : ℕ) :
+    Real.log ((v.factorial : ℕ) : ℝ) = stirlingMain v + stirlingErr v := by
+  unfold stirlingMain stirlingErr
+  ring
+
+/-- Main decomposition of `Λ₁` into the floor main form plus the Stirling-error difference. -/
+lemma vaughanLambda1_eq_lam1Floor_add_err (N u : ℕ) (hUu : ⌊vaughanU N⌋₊ + 1 ≤ u) :
+    vaughanLambda1 N u
+      = (∑ d ∈ (Finset.range (⌊vaughanU N⌋₊ + 1)).filter (fun d : ℕ => 0 < d),
+          moebius d * (stirlingMain (u / d) - stirlingMain ((u - 1) / d)))
+        + (∑ d ∈ (Finset.range (⌊vaughanU N⌋₊ + 1)).filter (fun d : ℕ => 0 < d),
+          moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))) := by
+  have hu1 : ⌊vaughanU N⌋₊ ≤ u := by omega
+  have hu2 : ⌊vaughanU N⌋₊ ≤ u - 1 := by omega
+  rw [← Lambda1Sum_sub N u]
+  unfold Lambda1Sum
+  rw [sum_vaughanLambda1_partial N u, sum_vaughanLambda1_partial N (u - 1)]
+  rw [vaughanFilter_eq N u hu1, vaughanFilter_eq N (u - 1) hu2]
+  have hstep1 : ∀ d : ℕ,
+      (∑ m ∈ (Finset.range (u / d + 1)).filter (fun m => 0 < m), Real.log (m : ℝ))
+        = stirlingMain (u / d) + stirlingErr (u / d) := by
+    intro d
+    rw [sum_filter_pos_log_range, ← log_factorial_eq_sum_log, log_factorial_eq_main_add_err]
+  have hstep2 : ∀ d : ℕ,
+      (∑ m ∈ (Finset.range ((u - 1) / d + 1)).filter (fun m => 0 < m), Real.log (m : ℝ))
+        = stirlingMain ((u - 1) / d) + stirlingErr ((u - 1) / d) := by
+    intro d
+    rw [sum_filter_pos_log_range, ← log_factorial_eq_sum_log, log_factorial_eq_main_add_err]
+  simp_rw [hstep1, hstep2]
+  rw [← Finset.sum_sub_distrib]
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro d _
+  ring
+
+/-! ## V11/V31 Step-4: bound for the Stirling-error part of `Λ₁` (r319) -/
+
+/-! ## Division predicates for `(u−1)/d` -/
+
+/-- If `d ∤ u` then `⌊(u−1)/d⌋ = ⌊u/d⌋`. -/
+lemma div_pred_eq_of_not_dvd (u d : ℕ) (hd : 0 < d) (hnd : ¬ d ∣ u) :
+    (u - 1) / d = u / d := by
+  have hq : d * (u / d) + u % d = u := Nat.div_add_mod u d
+  have hrlt : u % d < d := Nat.mod_lt u hd
+  have hrpos : 0 < u % d := by
+    rcases Nat.eq_zero_or_pos (u % d) with h | h
+    · exact absurd (Nat.dvd_of_mod_eq_zero h) hnd
+    · exact h
+  have hsub : u - 1 = d * (u / d) + (u % d - 1) := by omega
+  rw [hsub, add_comm (d * (u / d)) (u % d - 1)]
+  rw [Nat.add_mul_div_left (y := d) (z := u / d) (H := hd)]
+  rw [Nat.div_eq_of_lt (by omega : u % d - 1 < d), Nat.zero_add]
+
+/-- If `d ∣ u` (`u > 0`) then `⌊(u−1)/d⌋ = ⌊u/d⌋ − 1`. -/
+lemma div_pred_eq_pred_div_of_dvd (u d : ℕ) (hd : 0 < d) (hdvd : d ∣ u) (hu : 0 < u) :
+    (u - 1) / d = u / d - 1 := by
+  obtain ⟨q, rfl⟩ := hdvd
+  have hq : 0 < q := by
+    rcases Nat.eq_zero_or_pos q with h | h
+    · subst h; simp at hu
+    · exact h
+  rw [Nat.mul_div_right q hd]
+  rcases q with _ | q1
+  · omega
+  · rw [Nat.mul_succ]
+    rw [show d * q1 + d - 1 = d * q1 + (d - 1) by omega]
+    rw [add_comm (d * q1) (d - 1)]
+    rw [Nat.add_mul_div_left (y := d) (z := q1) (H := hd)]
+    rw [Nat.div_eq_of_lt (by omega : d - 1 < d), Nat.zero_add]
+    omega
+
+/-- Termwise bound: `|f(⌊u/d⌋) − f(⌊(u−1)/d⌋)| ≤ 2d/u` for `0 < d ≤ u`. -/
+lemma abs_stirlingErr_diff_div_le (u d : ℕ) (hd : 0 < d) (hdu : d ≤ u) :
+    |stirlingErr (u / d) - stirlingErr ((u - 1) / d)| ≤ 2 * (d:ℝ) / (u:ℝ) := by
+  have hu : 0 < u := lt_of_lt_of_le hd hdu
+  have huR : (0:ℝ) < (u:ℝ) := by exact_mod_cast hu
+  have hdR : (0:ℝ) < (d:ℝ) := by exact_mod_cast hd
+  by_cases hdvd : d ∣ u
+  · -- `d ∣ u`: reduce to the sharp difference bound at `v = u/d`
+    have hv1 : (u - 1) / d = u / d - 1 := div_pred_eq_pred_div_of_dvd u d hd hdvd hu
+    rw [hv1]
+    set v : ℕ := u / d with hvdef
+    have hvpos : 0 < v := Nat.div_pos (Nat.le_of_dvd hu hdvd) hd
+    have hvd : v * d = u := Nat.div_mul_cancel hdvd
+    rcases lt_or_ge v 2 with hv | hv
+    · -- `v = 1`: `d = u`, and `f(1) − f(0) = 1 ≤ 2`
+      have hv1' : v = 1 := by omega
+      have hdvdu : d = u := by
+        have : v * d = u := hvd
+        rw [hv1'] at this
+        omega
+      have hvone : v = 1 := hv1'
+      have hdvdu : d = u := by
+        have h := hvd
+        rw [hvone] at h
+        omega
+      rw [hvone]
+      rw [show (1:ℕ) - 1 = 0 from rfl, stirlingErr_one, stirlingErr_zero, sub_zero, abs_one]
+      have h2 : 2 * (d:ℝ) / (u:ℝ) = 2 := by
+        rw [hdvdu]
+        field_simp
+      rw [h2]
+      norm_num
+    · have hv2 : 2 ≤ v := hv
+      have hsharp := abs_stirlingErr_sub_le v hv2
+      have hvR : (2:ℝ) ≤ (v:ℝ) := by exact_mod_cast hv2
+      have hle : (1:ℝ) / ((v:ℝ) - 1) ≤ 2 * (d:ℝ) / (u:ℝ) := by
+        have hv1pos : (0:ℝ) < (v:ℝ) - 1 := by linarith
+        have hdvR : (v:ℝ) * (d:ℝ) = (u:ℝ) := by exact_mod_cast hvd
+        rw [div_le_iff₀ hv1pos]
+        rw [show 2 * (d:ℝ) / (u:ℝ) * ((v:ℝ) - 1) = 2 * (d:ℝ) * ((v:ℝ) - 1) / (u:ℝ) by ring]
+        rw [le_div_iff₀ huR]
+        nlinarith [hdR, hvR, hdvR, mul_nonneg hdR.le (by linarith : (0:ℝ) ≤ (v:ℝ) - 1)]
+      exact hsharp.trans hle
+  · -- `d ∤ u`: both floors agree
+    rw [div_pred_eq_of_not_dvd u d hd hdvd, sub_self, abs_zero]
+    positivity
+
+/-- `Σ_{d∈u.divisors} d/u = Σ_{d∈u.divisors} 1/d`. -/
+lemma sum_div_divisors_eq_sum_inv (u : ℕ) (hu : u ≠ 0) :
+    (∑ d ∈ u.divisors, (d : ℝ) / (u : ℝ)) = ∑ d ∈ u.divisors, (1:ℝ) / (d : ℝ) := by
+  have h1 : (∑ d ∈ u.divisors, (d : ℝ) / (u : ℝ))
+      = ∑ d ∈ u.divisors, (1:ℝ) / ((u / d : ℕ) : ℝ) := by
+    apply Finset.sum_congr rfl
+    intro d hd
+    rw [Nat.mem_divisors] at hd
+    obtain ⟨hdvd, -⟩ := hd
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdvd (Nat.pos_of_ne_zero hu)
+    have hvR : ((u / d : ℕ) : ℝ) = (u:ℝ) / (d:ℝ) := by
+      have hv : (u / d) * d = u := Nat.div_mul_cancel hdvd
+      have hv' : ((u / d : ℕ) : ℝ) * (d:ℝ) = (u:ℝ) := by exact_mod_cast hv
+      exact (eq_div_iff (by exact_mod_cast (ne_of_gt hdpos))).mpr hv'
+    rw [hvR]
+    field_simp
+  rw [h1, sum_inv_div_divisors u hu]
+
+/-- Bound for the Stirling-error part of the decomposition of `Λ₁`. -/
+lemma abs_lam1_err_le (N u : ℕ) (hUu : ⌊vaughanU N⌋₊ + 1 ≤ u) :
+    |∑ d ∈ (Finset.range (⌊vaughanU N⌋₊ + 1)).filter (fun d : ℕ => 0 < d),
+        moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))|
+      ≤ 4 * (1 + Real.log (u : ℝ)) := by
+  set S : Finset ℕ := (Finset.range (⌊vaughanU N⌋₊ + 1)).filter (fun d : ℕ => 0 < d) with hS
+  have hu1 : 1 ≤ u := by omega
+  have hu0 : u ≠ 0 := by omega
+  have huR : (0:ℝ) < (u:ℝ) := by exact_mod_cast (by omega : 0 < u)
+  have hlog_nonneg : (0:ℝ) ≤ Real.log (u:ℝ) := Real.log_nonneg (by exact_mod_cast hu1)
+  -- membership facts
+  have hmem : ∀ d ∈ S, 0 < d ∧ d ≤ u := by
+    intro d hd
+    rw [hS, Finset.mem_filter, Finset.mem_range] at hd
+    exact ⟨hd.2, by omega⟩
+  -- term bound
+  have hterm : ∀ d ∈ S,
+      |moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))|
+        ≤ 2 * ((d:ℝ) / (u:ℝ)) := by
+    intro d hd
+    obtain ⟨hdpos, hdle⟩ := hmem d hd
+    rw [abs_mul]
+    have hmu : |moebius d| ≤ 1 := by
+      have h := ArithmeticFunction.abs_moebius_le_one (n := d)
+      have h' : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ (1:ℝ) := by exact_mod_cast h
+      simpa [moebius] using h'
+    have hbound := abs_stirlingErr_diff_div_le u d hdpos hdle
+    have hnonneg : (0:ℝ) ≤ |stirlingErr (u / d) - stirlingErr ((u - 1) / d)| := abs_nonneg _
+    have h2 : 2 * ((d:ℝ) / (u:ℝ)) = 2 * (d:ℝ) / (u:ℝ) := by ring
+    rw [h2]
+    calc |moebius d| * |stirlingErr (u / d) - stirlingErr ((u - 1) / d)|
+        ≤ 1 * (2 * (d:ℝ) / (u:ℝ)) := mul_le_mul hmu hbound hnonneg (by norm_num)
+      _ = 2 * (d:ℝ) / (u:ℝ) := one_mul _
+  -- restrict to divisors
+  have hzero : ∀ d ∈ S, ¬ d ∣ u → |moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))| = 0 := by
+    intro d hd hnd
+    obtain ⟨hdpos, -⟩ := hmem d hd
+    rw [show (u - 1) / d = u / d from div_pred_eq_of_not_dvd u d hdpos hnd,
+      sub_self, mul_zero, abs_zero]
+  have hsum : |∑ d ∈ S, moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))|
+      ≤ ∑ d ∈ S.filter (fun d => d ∣ u), 2 * ((d:ℝ) / (u:ℝ)) := by
+    have hptw : ∀ d ∈ S,
+        |moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))|
+          ≤ if d ∣ u then 2 * ((d:ℝ) / (u:ℝ)) else 0 := by
+      intro d hd
+      by_cases h : d ∣ u
+      · rw [if_pos h]
+        exact hterm d hd
+      · rw [if_neg h, hzero d hd h]
+    calc |∑ d ∈ S, moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))|
+        ≤ ∑ d ∈ S, |moebius d * (stirlingErr (u / d) - stirlingErr ((u - 1) / d))| :=
+          Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ d ∈ S, (if d ∣ u then 2 * ((d:ℝ) / (u:ℝ)) else 0) := Finset.sum_le_sum hptw
+      _ = ∑ d ∈ S.filter (fun d => d ∣ u), 2 * ((d:ℝ) / (u:ℝ)) :=
+          (Finset.sum_filter (s := S) (p := fun d => d ∣ u)
+            (f := fun d => 2 * ((d:ℝ) / (u:ℝ)))).symm
+  -- subset of divisors
+  have hsubset : S.filter (fun d => d ∣ u) ⊆ u.divisors := by
+    intro d hd
+    rw [Finset.mem_filter] at hd
+    obtain ⟨hdS, hdvd⟩ := hd
+    obtain ⟨hdpos, -⟩ := hmem d hdS
+    rw [Nat.mem_divisors]
+    exact ⟨hdvd, hu0⟩
+  have hle_div : (∑ d ∈ S.filter (fun d => d ∣ u), 2 * ((d:ℝ) / (u:ℝ)))
+      ≤ ∑ d ∈ u.divisors, 2 * ((d:ℝ) / (u:ℝ)) := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg hsubset
+    intro d _ _
+    positivity
+  -- evaluate the divisor sum
+  have hdiv : (∑ d ∈ u.divisors, 2 * ((d:ℝ) / (u:ℝ)))
+      = 2 * (∑ d ∈ u.divisors, (1:ℝ) / (d:ℝ)) := by
+    rw [← sum_div_divisors_eq_sum_inv u hu0, Finset.mul_sum]
+  rw [hdiv] at hle_div
+  have hharm := sum_inv_divisors_le u hu1
+  linarith
+
 end

@@ -7625,3 +7625,51 @@ log-Mellin 正则化字典、V31−R1 = 轮廓项 + 原始左剩余 的等价性
 - `harmonic_eq_sum_Icc` 的 `n` 是隐式参数，不能 `(harmonic_eq_sum_Icc u)`，须 `(n := u)`；
 - `harmonic` 是 ℚ 值，转 ℝ 需 `push_cast`，且 `(↑i)⁻¹` 与 `1/↑i` 需 `rw [one_div]` 对齐；
 - `Finset.sum_image` 的 `g` 类型推断失败 ⇒ 改用 `conv_rhs => rw [← himg]` + `rw [Finset.sum_image]`。
+
+## 287. Rounds 318–319 (V11/V31 Step-4：`Λ₁` 的「地面主形式」分解 + 残差界)
+
+### 入包引理（`Chapter20b_TypeITargets.lean`，全量编译 8800 jobs 通过）
+
+| 引理 | 内容 |
+|---|---|
+| `stirlingMain` | `G(v) = v·log v − v`（`log(v!)` 的光滑部分） |
+| `stirlingErr_eq_log_sub_main` | `f(v) = log(v!) − G(v)`（定义展开） |
+| `log_factorial_eq_sum_log` | `log(v!) = Σ_{m≤v} log m`（对 `v` 归纳，`Real.log_mul`） |
+| `sum_filter_pos_log_range` | `Σ_{0<m≤v} log m = Σ_{m≤v} log m`（`log 0 = 0`） |
+| `vaughanFilter_eq` | 当 `u ≥ ⌊U⌋` 时 `Λ₁` 的 filter 集 `{d ∈ range(u+1) : 0<d ∧ d ≤ U}` 就是全体 `{d ≤ ⌊U⌋ : 0<d}` |
+| `log_factorial_eq_main_add_err` | `log(v!) = G(v) + f(v)` |
+| **`vaughanLambda1_eq_lam1Floor_add_err`** | **精确分解**：`u ≥ ⌊U⌋+1` 时<br>`Λ₁(u) = Σ_{d∈S₀} μ(d)(G(⌊u/d⌋) − G(⌊(u−1)/d⌋)) + Σ_{d∈S₀} μ(d)(f(⌊u/d⌋) − f(⌊(u−1)/d⌋))` |
+| `div_pred_eq_of_not_dvd` | `d ∤ u ⇒ ⌊(u−1)/d⌋ = ⌊u/d⌋` |
+| `div_pred_eq_pred_div_of_dvd` | `d ∣ u, u>0 ⇒ ⌊(u−1)/d⌋ = ⌊u/d⌋ − 1` |
+| `abs_stirlingErr_diff_div_le` | `0<d≤u ⇒ |f(⌊u/d⌋) − f(⌊(u−1)/d⌋)| ≤ 2d/u`（用 r316 尖锐差分界 + 两个 floor 引理） |
+| `sum_div_divisors_eq_sum_inv` | `Σ_{d|u} d/u = Σ_{d|u} 1/d` |
+| **`abs_lam1_err_le`** | **`|Σ_{d∈S₀} μ(d)(f(⌊u/d⌋)−f(⌊(u−1)/d⌋))| ≤ 4(1+log u)`** |
+
+### 数学意义
+
+原文 Lemma 15.7a 的误差项写作 `O(U log u)`（按 `d` 绝对求和），并声称 Step-4 中
+「有效误差完全来自 U-截断，误差系数 `ε_M ≪ M L^{O(1)} e^{−cL^{1/8}/√2}`」。
+要在 Lean 中实现这一步，需要把 `Λ₁` 精确写成「**地面主形式**（对 `⌊u/d⌋` 而非实数 `u/d`）+
+`f`-差分残差」，并且残差能按 `Σ_{d|u}` 求和：
+- 以前仓库的 `eventually_vaughanLambda1_main_decomp`（Ch18c:1290）给出 `24·U·(1+log u)` 粗界（含 `U` 因子）；
+- 本轮把残差**从 `U·log` 降到 `log`**（`4(1+log u)`），因为只有 `d | u` 时 `f`-差分才非零，
+  且每项 `≤ 2d/u`，按 `Σ_{d|u} d/u = Σ_{d|u}1/d ≤ 1+log u` 求和。
+
+这是 V11/V31 Step-4「ε-字典」的关键一步：U 因子消失后，
+`|Σκ ε| ≤ |M1|(N/P)L^O + UPL^O = o(N/L)` 的第一项可以纯靠结构化的 `M1·(N+k)log(N+k)` 字典处理。
+
+### 状态
+
+- **0 sorry / 7 公理**；95 模块/96 文件；全量编译绿（8800 jobs）；
+- 已推送镜像；纯备份 r316 仍为最新独立复现包。
+
+### 本轮犯错统计（8 次）
+
+- `Nat.add_mul_div_left` 的参数名是 `x y z H`，且形式为 `(x + z*y)/y = x/y + z`（`y` 是**除数且是乘积第二因子**）；
+  第一次直接 `rw [Nat.add_mul_div_left]` 留下 `0<d` 侧目标，第二次 `(a := ...)` 名称报错；
+- 乘积因子顺序必须让除数 `d` 出现在乘积**第二**位置（`z*y`），否则模式不匹配；
+- `f(1) = 1 ≠ 0`（r317 已发现），所以 `v=1` 分支不能 `rw [stirlingErr_one, stirlingErr_zero]` 后 `abs_zero`；
+- `Nat.mul_succ` 展开后 `omega` 无法处理 `(d1+1)*(q1+1)` 型乘积原子（需先 `show ... by omega` 把 `a+b−1` 改写）；
+- `moebius d` 的 ℝ 值需要 `simpa [moebius] using h'`（`unfold` + `rw at h' ⊢` 失败）；
+- `Finset.sum_filter` 的 rewrite 方向导致目标变成 range 层双 if；改用 `(Finset.sum_filter ...).symm` 显式给出；
+- `lambda1` 分解中对 `Lambda1Sum` 需 `unfold Lambda1Sum` 才能 `rw [sum_vaughanLambda1_partial]`。
