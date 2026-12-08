@@ -46,6 +46,7 @@ Source file index - English edition, Chapters 1-22
     637  Goldbach/Chapter20_FivePiece.lean
    6022  Goldbach/Chapter20b_TypeITargets.lean
     261  Goldbach/Chapter20c_OscillatoryIntegral.lean
+    287  Goldbach/Chapter20d_ZeroFluctuation.lean
    4546  Goldbach/Chapter21_Synthesis.lean
     216  Goldbach/Chapter22_FinalAssembly.lean
    1193  Goldbach/Chapter5_WeightedSubstitution.lean
@@ -97,7 +98,7 @@ Source file index - English edition, Chapters 1-22
   15122  Goldbach/SwWeighted.lean
     682  Goldbach/TotientSumEstimate.lean
     295  Goldbach/ZetaZeros.lean
-     68  Goldbach.lean
+     69  Goldbach.lean
   -------  ----
- 127599  total (96 Lean files)
+ 127887  total (97 Lean files)
 
